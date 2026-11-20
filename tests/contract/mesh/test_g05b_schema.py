@@ -132,15 +132,28 @@ def test_e3t_0_levels_and_raw_copies(crop, record_property):
 
 
 def test_e3t_ps_finite_positive_and_bounded(crop, record_property):
-    """e3t_ps finite and > 0 at derived wet columns; e3t_ps <= e3t_1d[mbathy-1] * (1 + 1e-3) (mirrors KELP's 1e-3 check)."""
+    """e3t_ps finite and > 0 at derived wet columns. mbathy < 49: e3t_ps <= e3t_1d[mbathy-1] * (1 + 1e-3) (mirrors KELP's 1e-3
+    check). mbathy = 49 (deepest wet level, D-016): exact identity e3t_ps == hdepw - gdepw_1d[48] in float64 (abs 0, rel 0).
+    mbathy > 49 is outside every case of the contract and fails."""
     c = crop
     mb = c.mbathy
     wet = mb > 0
+    mw = mb[wet]
     ps = c.mv("e3t_ps")[wet]
-    ub = c.mv("e3t_1d")[mb[wet] - 1] * (1 + 1e-3)
+    n_over = int((mw > 49).sum())
+    assert n_over == 0, f"{n_over} derived wet columns with mbathy > 49 (values {sorted({int(q) for q in mw[mw > 49]})}): outside the contract (D-016: global max mbathy = 49)"
+    hdepw = c.mv("hdepw").astype(np.float64)[wet]
+    gw48 = float(raw_zgr_1d("gdepw_0").astype(np.float64)[48])
+    shallow, deepest = mw < 49, mw == 49
+    ub = c.mv("e3t_1d")[np.where(shallow, mw, 1) - 1] * (1 + 1e-3)
+    dev = np.abs(ps.astype(np.float64) - (hdepw - gw48))[deepest]
     record_property("n_wet_columns", int(wet.sum()))
-    record_property("n_ps_above_bound", int((ps > ub).sum()))
-    record_property("max_ratio_ps_over_e3t_1d", float((ps / (ub / (1 + 1e-3))).max()))
-    record_property("mbathy_of_violations", sorted({int(q) for q in mb[wet][ps > ub]}))
+    record_property("n_branch_mbathy_lt_49", int(shallow.sum()))
+    record_property("n_branch_mbathy_eq_49", int(deepest.sum()))
+    record_property("n_ps_above_bound_mbathy_lt_49", int((ps > ub)[shallow].sum()))
+    record_property("max_ratio_ps_over_e3t_1d_mbathy_lt_49", float((ps / (ub / (1 + 1e-3)))[shallow].max()) if shallow.any() else 0.0)
+    record_property("n_identity_violations_mbathy_eq_49", int((dev != 0).sum()))
+    record_property("max_abs_deviation_identity_m", float(dev.max()) if deepest.any() else 0.0)
     assert np.isfinite(ps).all() and (ps > 0).all(), "e3t_ps must be finite and > 0 at derived wet columns"
-    assert (ps <= ub).all(), f"{int((ps > ub).sum())} columns with e3t_ps > e3t_1d[mbathy-1]*(1+1e-3)"
+    assert (ps[shallow] <= ub[shallow]).all(), f"{int((ps > ub)[shallow].sum())} columns with mbathy < 49 and e3t_ps > e3t_1d[mbathy-1]*(1+1e-3)"
+    assert (dev == 0).all(), f"{int((dev != 0).sum())} columns with mbathy = 49 where e3t_ps != hdepw - gdepw_1d[48] exactly (max |dev| {dev.max():.3e} m)"

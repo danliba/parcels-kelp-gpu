@@ -65,22 +65,28 @@ def test_ocean_volume(crop, record_property):
 
 
 def test_hdept_hdepw_brackets_raw_part(crop, record_property):
-    """Raw zgr only (mbathy_raw, R included): gdepw[m-1]-s <= hdepw <= gdepw[m]+s; gdepw[m-1]-s <= hdept <= hdepw+s."""
+    """Raw zgr only (mbathy_raw, R included): gdepw[m-1]-s <= hdepw; hdepw <= gdepw[m]+s for m < 49 only; at m = 49 (D-016)
+    the exact identity e3t_ps == hdepw - gdepw_1d[48] (abs 0, rel 0) replaces the upper bracket; gdepw[m-1]-s <= hdept <= hdepw+s.
+    m > 49 is outside every case of the contract and fails."""
     c = crop
     m = c.mv("mbathy_raw").astype(np.int64)
     assert np.array_equal(m, c.lev_t_raw), "mbathy_raw != raw zgr mbathy"
     gw = raw_zgr_1d("gdepw_0").astype(np.float64)
-    e1d = raw_zgr_1d("e3t_0").astype(np.float64)
-    gw51 = np.r_[gw, gw[49] + e1d[49]]                          # gdepw_1d[50] := gdepw_1d[49] + e3t_1d[49]
     hdepw = raw_zgr("hdepw", c.ys, c.ye, c.xs, c.xe).astype(np.float64)
     hdept = raw_zgr("hdept", c.ys, c.ye, c.xs, c.xe).astype(np.float64)
+    ps = raw_zgr("e3t_ps", c.ys, c.ye, c.xs, c.xe).astype(np.float64)
     wet = m > 0
+    n_over = int((m > 49).sum())
+    assert n_over == 0, f"{n_over} raw wet columns with mbathy_raw > 49 (values {sorted({int(q) for q in m[m > 49]})}): outside the contract (D-016: global max mbathy = 49)"
     mm = np.where(wet, m, 1)
     s = 1.0 + 1.0e-3 * hdepw
-    top, bot = gw51[mm - 1], gw51[mm]
+    top, bot = gw[mm - 1], gw[np.minimum(mm, 49)]
+    shallow, deepest = wet & (m < 49), wet & (m == 49)
+    ident = np.where(deepest, ps - (hdepw - gw[48]), 0.0)
     viol = {
         "hdepw_below_top": wet & (hdepw < top - s),
-        "hdepw_above_bottom": wet & (hdepw > bot + s),
+        "hdepw_above_bottom_m_lt_49": shallow & (hdepw > bot + s),
+        "e3t_ps_identity_m_eq_49": deepest & (ident != 0),
         "hdept_below_top": wet & (hdept < top - s),
         "hdept_above_hdepw": wet & (hdept > hdepw + s),
         "nonfinite": wet & ~(np.isfinite(hdepw) & np.isfinite(hdept)),
@@ -88,7 +94,10 @@ def test_hdept_hdepw_brackets_raw_part(crop, record_property):
     for k, v in viol.items():
         record_property(f"raw.{k}", int(v.sum()))
     record_property("raw.n_columns_incl_R", int(wet.sum()))
-    record_property("raw.max_hdepw_above_bottom_m", float(np.max((hdepw - bot)[wet])))
+    record_property("raw.n_m_lt_49", int(shallow.sum()))
+    record_property("raw.n_m_eq_49", int(deepest.sum()))
+    record_property("raw.max_identity_abs_dev_m", float(np.abs(ident).max()))
+    record_property("raw.max_hdepw_above_bottom_m_lt_49", float(np.max((hdepw - bot)[shallow])) if shallow.any() else 0.0)
     record_property("raw.max_top_above_hdepw_m", float(np.max((top - hdepw)[wet])))
     bad = {k: int(v.sum()) for k, v in viol.items() if v.any()}
     assert not bad, f"bracket violations: {bad}"

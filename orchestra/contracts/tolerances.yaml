@@ -12,6 +12,12 @@
 #               of cumsum(e3t_0) vs gdepw_0 instead of the estimate; forcing_kelp nan_rule corrected for temp/salt
 #               (KELP returns NaN, not 0.0, on land T points and on the frame row/column). No abs, rel or metric
 #               value changed.
+#   2026-11-20  contract v0 (Phase 0) amendment, P0-T0 architect (r4). Reason: D-016 (deepest wet level mbathy = 49:
+#               NEMO stretches the deepest wet cell k = 48 to the bathymetry; approved 2026-11-20, human). Changes,
+#               G0.5b schema and hdept_hdepw_brackets only: for mbathy = 49 the e3t_ps upper bound and the hdepw upper
+#               bracket are replaced by the exact identity e3t_ps == hdepw - gdepw_1d[48] (abs 0, rel 0); the
+#               gdepw_1d[50] definition (m = 50) is dropped, no longer referenced; both reasons updated. Unchanged:
+#               every rule for mbathy < 49, the lower and hdept brackets, every abs, rel, metric, test list and gate.
 #
 # Comparison rule (all entries unless stated otherwise):
 #   a = value under test, b = reference. Both widened to float64 (exact for float32 -> float64).
@@ -280,8 +286,11 @@ P0:
     hdept_hdepw_brackets:
       tests: tests/contract/mesh/test_g05b_invariants.py
       quantity: >-
-        raw part, at raw wet columns (m = mbathy_raw > 0, R included): gdepw_1d[m-1] - s <= hdepw <= gdepw_1d[m] + s
-        (gdepw_1d[50] := gdepw_1d[49] + e3t_1d[49] for m = 50); gdepw_1d[m-1] - s <= hdept <= hdepw + s. Adapter
+        raw part, at raw wet columns (m = mbathy_raw > 0, R included): gdepw_1d[m-1] - s <= hdepw for all m;
+        hdepw <= gdepw_1d[m] + s for m < 49 only; for m = 49 (the deepest wet level; NEMO level jpk = 50 is always
+        land) the upper bracket is replaced by the exact identity e3t_ps == hdepw - gdepw_1d[48] (float64, abs 0,
+        rel 0, no slack s; amended 2026-11-20, D-016; the former gdepw_1d[50] definition for m = 50 is dropped, no
+        longer referenced); gdepw_1d[m-1] - s <= hdept <= hdepw + s for all m. Adapter
         part, at derived wet columns (m = mbathy > 0, R excluded): the adapter's top of the bottom cell
         zw[m-1] - s <= hdept. s = 1.0 m + 1e-3*depth
       abs: 1.0          # m (s)
@@ -296,8 +305,15 @@ P0:
         land). The slack covers the zw vs gdepw offset measured by the conductor (max 1.06 m at k = 39, ~1810 m,
         where s = 2.81 m; max relative 1.1 % at shallow levels, where the 1.0 m term dominates; same argument as
         column_depth_vs_hdepw); the raw-only brackets need no slack in exact NEMO arithmetic and get it for float
-        rounding only.
-      status: approved 2026-11-20 (human)   # was OPEN-4
+        rounding only. Amended 2026-11-20 (D-016): at m = 49 the upper bracket failed at ~1200 Peru columns (P0-T1),
+        because NEMO stretches the deepest wet cell k = 48 to the true bathymetry (e3t_ps up to 2.02 x e3t_1d[48]),
+        so hdepw can be deeper than gdepw_1d[49] + s. The conductor measured e3t_ps == hdepw - gdepw_0[48]
+        (= gdepw_1d[48]) exactly, 0 m, at all 1897 m = 49 crop columns, so that identity replaces the upper bracket
+        there, bit-exact and without slack (stricter than any bracket). It does not hold exactly at m < 49
+        (|e3t_ps - (hdepw - gdepw_0[m-1])| <= 0.082 m measured), where the approved bracket stays. The lower bracket
+        and the hdept brackets are kept unchanged at m = 49: with e3t_ps > 0 the identity gives hdepw > gdepw_1d[48],
+        and hdept at m = 49 was not measured separately by the conductor.
+      status: approved 2026-11-20 (human)   # was OPEN-4; m = 49 upper bracket amended 2026-11-20 (D-016, human)
     schema:
       tests: tests/contract/mesh/test_g05b_schema.py
       quantity: >-
@@ -306,11 +322,21 @@ P0:
         mbathy == 0 on R; mbathy_raw == raw zgr mbathy; tmask[:, :, -1] == 0 (last column all land); e3t_0 == e3t_1d
         at every non-bottom level and on land, including all levels of R; e3t_ps, e3w_ps, hdept, hdepw == raw values
         at every crop cell including R (not modified); e3t_ps finite and > 0 at derived wet columns;
-        e3t_ps <= e3t_1d[mbathy-1] * (1 + 1e-3) at derived wet columns; the R list in the file attributes equals
-        PROVENANCE.json
+        e3t_ps <= e3t_1d[mbathy-1] * (1 + 1e-3) at derived wet columns with mbathy < 49 only; at derived wet columns
+        with mbathy = 49 (the deepest wet level; NEMO level jpk = 50 is always land) instead the exact identity
+        e3t_ps == hdepw - gdepw_1d[48] (float64, abs 0, rel 0; amended 2026-11-20, D-016); the R list in the file
+        attributes equals PROVENANCE.json
       abs: 0.0
       rel: 0.0
       horizon: static
       metric: max
       exact_expected: true
-      reason: The schema is the contract with KELP's reader; the e3t_ps upper bound mirrors KELP's 1e-3 check.
+      reason: >-
+        The schema is the contract with KELP's reader; for mbathy < 49 the e3t_ps upper bound mirrors KELP's 1e-3
+        check (unchanged). Amended 2026-11-20 (D-016): for mbathy = 49 the bound failed at ~1200 Peru columns (P0-T1),
+        because NEMO stretches the deepest wet cell k = 48 to the true bathymetry, e3t_ps up to 2.02 x e3t_1d[48]
+        (MERGE_SPEC section 4, deepest level). The conductor measured e3t_ps == hdepw - gdepw_0[48] (= gdepw_1d[48])
+        exactly, 0 m, at all 1897 mbathy = 49 crop columns, so the identity is checked bit-exact there. At mbathy < 49
+        it is not exact (|e3t_ps - (hdepw - gdepw_0[m-1])| <= 0.082 m, ratio e3t_ps / e3t_1d[m-1] <= 1.0 measured)
+        and the bound stays. KELP takes e3b = e3t_0[nlev-1] and accepted such stretched cells in the test-engineer's
+        synthetic run. Not test-data specific: the real forcing uses the same mesh.

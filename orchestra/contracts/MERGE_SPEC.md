@@ -16,6 +16,9 @@ Change log
 - 2026-11-20 contract v0 (Phase 0) amendment (P0-T0 architect, final pass). Reason: D-011 (east edge option a is
   permanent; the option (c) data request is dropped). Change: section 3 rule 4, last sentence only (the data-request
   wording replaced by the D-011 statement). The rule, R, the |R| == 7 test idea and all other text are unchanged.
+- 2026-11-20 contract v0 (Phase 0) amendment (P0-T0 architect, r4). Reason: D-016 (deepest wet level mbathy = 49;
+  approved 2026-11-20, human). Changes: section 4 new paragraph "Deepest wet level"; section 5 new row 10. The
+  derivation of every variable and all other text are unchanged.
 
 ## Deferred to contract v1 (stated so nobody assumes them)
 
@@ -147,6 +150,15 @@ fallback and must agree with it). zw = r_[0, cumsum(e3t_1d)]. e3t_0, e3u_0, e3v_
 e3t_0[nlev−1]. _check_zps_rule must pass. e2u/e1v are present → model face widths. The layout is regional. KELP
 sees R as land (nlev 0), so the last column's east faces have face level 0, a closed wall.
 
+Deepest wet level (added 2026-11-20, reason D-016): the maximum mbathy in GLORYS is 49 (global, measured by the
+conductor); NEMO level jpk = 50 (k = 49) is always land. In a column with mbathy = 49 the deepest wet cell k = 48 is
+stretched to the true bathymetry: e3t_ps == hdepw − gdepw_1d[48] exactly (0 m at all 1897 such Peru columns), up to
+~2 × e3t_1d[48] (measured max 2.02). The derivation does not change: e3t_0[48] = e3t_ps as for every bottom cell, and
+e3u_0/e3v_0 take the min as everywhere. At mbathy < 49, e3t_ps ≤ e3t_1d[mbathy−1] (ratio ≤ 1.0 measured) and the
+identity holds only to 0.082 m. KELP takes e3b = e3t_0[nlev−1] without a special case and accepted such cells in the
+test-engineer's synthetic run. G0.5b (tolerances.yaml schema, hdept_hdepw_brackets) checks the identity exactly at
+mbathy = 49 and keeps the approved bounds for mbathy < 49. Not test-data specific: the real forcing uses the same mesh.
+
 ### 5. Derivation vs KELP's _check_zps_rule vs Fix_W — conflicts stated, not silently chosen
 
 | # | Point | KELP (_vertical.py:44, reader.py:430-444) | Fix_W.ipynb cells 4-6 | Contract (D-006) |
@@ -160,6 +172,7 @@ sees R as land (nlev 0), so the last column's east faces have face level 0, a cl
 | 7 | Bathymetry | not used when 3-D (depth2d skipped, reader.py:467) | not used | **Conflict with the brief.** The invariant is against hdepw (column depth), not hdept (bottom T depth). It is not exact, because NEMO's gdepw differs from cumsum(e3t_1d): measured max 1.06 m at k = 39 (~1810 m), max relative 1.1 % at shallow levels (conductor, 2026-11-20; D-007; tolerances approved 2026-11-20). hdept/hdepw are float64 in the raw file. |
 | 8 | e3t_ps on land | not read | masked out | ignored. NEMO 3.x writes e3t_0(mbkt)·tmask, which is 0 on land. The data-clerk confirms. |
 | 9 | Rule-4 cells R (added 2026-11-20, D-005 amended) | land (nlev 0), since it reads the derived tmask; faces to R have level 0 | wet (Fix_W uses the raw mbathy) | **Deliberate difference.** The derived mesh makes R land (section 3 rule 4). G0.5b excludes R from the adapter-vs-Fix_W value comparisons and checks the wet-set difference = E_T exactly; raw-only checks keep R using mbathy_raw. |
+| 10 | Deepest wet level, mbathy = 49 (added 2026-11-20, D-016) | e3b = e3t_0[nlev−1], no special case; accepted cells with e3t_ps up to ~2 × e3t_1d[48] in the test-engineer's synthetic run | e3t_ps where z+1 = mbathy, no special case | No conflict in the derivation: e3t_0[48] = e3t_ps (row 2). mbathy max is 49 in GLORYS (level jpk = 50 always land); cell k = 48 is stretched to the bathymetry, e3t_ps == hdepw − gdepw_1d[48] exactly, up to ~2 × e3t_1d[48]. The G0.5b bounds e3t_ps ≤ e3t_1d[mbathy−1]·(1 + 1e-3) and hdepw ≤ gdepw_1d[m] + s hold only for mbathy < 49; at mbathy = 49 both are replaced by that identity (abs 0, rel 0). |
 
 ### 6. Derived file names and layout
 

@@ -1,5 +1,5 @@
 # STATUS (source of truth; conductor updates after every step)
-Phase: P0 · Step: 3 REFERENCES & TESTS (T1 + T2 done and committed; STOPPED: contract issue on deepest partial cells) · Updated: 2026-11-20 (D-002, D-004 recorded)
+Phase: P0 · Step: 4 BUILD (step 3 closed: contract v0 + D-016, tests frozen, analytic golden; T3 running) · Updated: 2026-11-20 (D-002, D-004 recorded)
 
 ## Environment (checked 2026-11-20)
 - default env: Python 3.13.18, numba 0.68.1, numba.cuda available; RTX 2060 6 GB, driver 621.24
@@ -67,6 +67,5 @@ Finding: KELP cannot read the GLORYS mesh as is, so the mesh adapter is tools/ma
 - Session 2 finished: tests frozen (26 files), harness 45/45, data/mesh SKIP. Contract issue CI-1 (below).
 
 ## Next action
-STOPPED for the human (tolerance/check change): CI-1 = two G0.5b checks fail on raw GLORYS at mbathy = 49 columns
-(NEMO deepest-level stretch). Recommended: architect replaces, for m = 49 only, the e3t_ps upper bound and the hdepw upper
-bracket by the exact identity e3t_ps == hdepw - gdepw_1d[48]; test-engineer updates the two tests and re-freezes. Then T3.
+T3 (integration-engineer, worktree) running. On return: verify_manifests branch <branch> + check, task suites data + mesh
+against the scratch output named in its report, merge into main, save report + Cost. Then T5 with the commands from T3.

@@ -159,3 +159,15 @@ stops short, the remainder is split per suite.
 Consequences: more, smaller test-engineer tasks; the freeze happens once, in the last of them. ORCHESTRA.md v0.4: raise
 test-engineer maxTurns for multi-suite tasks (.claude/agents/test-engineer.md, human-only).
 Approved by: human, 2026-11-20.
+
+## D-016 2026-11-20 Deepest wet level (mbathy = 49): exact identity instead of upper bounds
+Context: P0-T1 found two approved G0.5b checks failing on the raw GLORYS mesh: e3t_ps <= e3t_1d[mbathy-1]*(1+1e-3)
+and hdepw <= gdepw_1d[m] + s, at ~1200 Peru columns with mbathy = 49. Conductor evidence: global max mbathy = 49 (NEMO
+level jpk = 50 is always land); at all 1897 mbathy = 49 crop columns e3t_ps == hdepw - gdepw_0[48] exactly (0 m), up to
+2.02 x e3t_1d[48]; at mbathy < 49 the ratio is <= 1.0 and |e3t_ps - (hdepw - gdepw_0[m-1])| <= 0.082 m. NEMO stretches
+the deepest wet cell to the true bathymetry. Not test-data specific (same mesh for the real forcing).
+Decision: tolerances.yaml P0.G0.5b: for mbathy = 49 only, the e3t_ps upper bound and the hdepw upper bracket are
+replaced by the exact identity e3t_ps == hdepw - gdepw_1d[48]; all approved bounds unchanged for mbathy < 49.
+MERGE_SPEC sections 4 and 5 state the deepest-level rule. The test-engineer updates the two mesh tests and re-freezes.
+Consequences: architect amendment, mesh-suite test update + re-freeze, then P0-T3.
+Approved by: human, 2026-11-20.
