@@ -38,7 +38,62 @@ zarr = ">=3.1"
 
 
 [dependencies]
-parcels = { path = "." }
+# ORCHESTRA (ORCHESTRA.md section 9): the fork itself is NOT installed into any environment used by
+# the agents. It is always imported from the checkout's src/ through orchestra/bin/run, so a worktree
+# tests its own code. The list below is the fork's run-dependencies (keep in sync with
+# [package.run-dependencies] and pyproject.toml). The docs environment still builds the package.
+python = ">=3.11"
+cf_xarray = ">=0.10.0"
+cftime = ">=1.6.3"
+dask = ">=2025.7.0"
+netcdf4 = ">=1.6.0"
+numpy = ">=2.3.0"
+pandas = ">=2.3"
+polars = ">=1.32.0"
+pooch = ">=1.8.0"
+pyarrow = ">=21.0.0"
+tabulate = ">=0.9.0"
+tqdm = ">=4.67.0"
+uxarray = ">=2026.04.1"
+xarray = ">=2025.8.0"
+zarr = ">=3.1"
+
+# --- ORCHESTRA: GPU build of the fork (linux-64 = WSL2) --------------------------------------
+[feature.gpu]
+platforms = ["linux-64"]
+
+[feature.gpu.dependencies]
+python = "3.13.*"
+numba = ">=0.60"
+scipy = "*"
+
+[feature.gpu.pypi-dependencies]
+# CUDA 12 runtime, NVRTC and NVVM come as pip wheels; only the NVIDIA driver is needed on Windows.
+numba-cuda = { version = ">=0.30", extras = ["cu12"] }
+
+# --- ORCHESTRA: tools the pipeline needs (check.py, gates) -----------------------------------
+[feature.orchestra.dependencies]
+pytest = "*"
+pyyaml = "*"
+
+# --- ORCHESTRA: reference codes for golden outputs and baselines (orchestra/bin/run-oracle) --
+[feature.oracle]
+platforms = ["linux-64"]
+
+[feature.oracle.dependencies]
+python = "3.13.*"
+numba = ">=0.60"
+scipy = "*"
+pyproj = "*"
+psutil = "*"
+matplotlib-base = "*"
+pyyaml = "*"
+pytest = "*"
+
+[feature.oracle.pypi-dependencies]
+parcels = { git = "https://github.com/Parcels-code/Parcels.git", rev = "6befcc7005014dd9e97f438137d4ef71a8b4770a" }
+kelp-tracker = { git = "https://github.com/CliDyn/kelp.git", rev = "e72e3b76f5463d13eb1ee9081c89236b6356ac91" }
+oceantracker = "==0.5.3.10"
 
 [feature.min-versions.dependencies]
 python = "3.11.*"
@@ -178,13 +233,16 @@ typing = { cmd = "mypy", description = "Run static type checking with mypy." }
 
 [environments]
 default = { features = [
+  "gpu",
+  "orchestra",
   "test",
   "notebooks",
   "typing",
   "pre-commit",
   "numpydoc",
   "devtools",
-], solve-group = "main" }
+] } # ORCHESTRA: gpu + orchestra added; own solve (gpu is linux-64 only)
+oracle = { features = ["oracle"], no-default-feature = false } # ORCHESTRA: stock Parcels, KELP, OceanTracker
 test = { features = [
   "test",
 ], solve-group = "main" } # resolves to the latest Python
