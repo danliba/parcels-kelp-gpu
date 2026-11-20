@@ -158,9 +158,11 @@ def check(event: dict, agent: str | None) -> str | None:
 
 
 def identity(event: dict, argv: list[str]) -> str | None:
+    a = event.get("agent_type") or event.get("agent_name")
+    if a and event.get("agent_id"):
+        return str(a).split(":")[-1]       # a subagent's call: its own type wins over any --as
     if "--as" in argv:
         return argv[argv.index("--as") + 1]
-    a = event.get("agent_type") or event.get("agent_name")
     if a:
         return str(a).split(":")[-1]
     return None
