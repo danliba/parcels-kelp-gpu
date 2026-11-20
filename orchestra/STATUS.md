@@ -1,5 +1,5 @@
 # STATUS (source of truth; conductor updates after every step)
-Phase: P0 · Step: 4 BUILD (T3 merged 9be2dd8b; T5 data-clerk running) · Updated: 2026-11-20 (D-002, D-004 recorded)
+Phase: P0 · Step: 4 BUILD (T5 done: derived data 5.8 GB, data 33/35 + mesh 13/13 on real data; T6 running) · Updated: 2026-11-20 (D-002, D-004 recorded)
 
 ## Environment (checked 2026-11-20)
 - default env: Python 3.13.18, numba 0.68.1, numba.cuda available; RTX 2060 6 GB, driver 621.24
@@ -69,5 +69,6 @@ Finding: KELP cannot read the GLORYS mesh as is, so the mesh adapter is tools/ma
 - Session 2 finished: tests frozen (26 files), harness 45/45, data/mesh SKIP. Contract issue CI-1 (below).
 
 ## Next action
-T5 data-clerk running (brief updated with T3's commands). Then conductor runs suites data + mesh on main against
-~/data/derived/p0 (gate evidence), then T6 (oracle-keeper golden KELP + Parcels).
+T6 (oracle-keeper: KELP + stock Parcels golden on W10) running. On return: conductor sanity re-check (D-014), golden
+manifest + verify_manifests, data suite (G0.2 must PASS), commit. Then step 5 VERIFY (full suite on main), 6 AUDIT,
+7 GATE (check.py gates P0), 8 REPORT -> STOP for the human at the Phase 0 gate.
