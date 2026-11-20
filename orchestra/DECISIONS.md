@@ -270,3 +270,12 @@ Decision: D-015 is lifted. Test-engineer briefs may cover several suites again; 
 large.
 Consequences: none for Phase 0 (only VERIFY remains, already multi-suite). No code, tolerance or gate change.
 Approved by: human, 2026-11-20.
+
+## D-025 2026-11-21 Phase 0 gate approved; Phase 1 starts with the check.py evidence fix (human)
+Context: PHASE-P0.md, all 7 P0 gates PASS at 8858c86e; audit PASS-WITH-ISSUES with 2 major issues in tests/check.py
+(I4-1 partial evidence via -k/--deselect; I4-2 data overrides not recorded).
+Decision: Phase 0 gate approved (PASS-WITH-ISSUES); tag gate-P0 at 60829d4c. The first Phase 1 task is the check.py fix:
+reject -k/--deselect runs and data overrides as gate evidence, check each gate's expected test list, re-freeze. The human
+handles the worktree base (P-2) and the clean-up (P0-T3 worktree, bootstrap zip) and moves the repo to ~/parcels-gpu.
+Consequences: gate mechanics change in Phase 1 (approved here); tests manifest re-freeze by the test-engineer.
+Approved by: human, 2026-11-21.

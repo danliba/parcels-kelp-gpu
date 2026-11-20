@@ -1,5 +1,5 @@
 # STATUS (source of truth; conductor updates after every step)
-Phase: P0 · Step: 8 REPORT done -> WAITING for the human at the Phase 0 gate (all 7 P0 gates PASS at 8858c86e; audit PASS-WITH-ISSUES) · Updated: 2026-11-20
+Phase: P1 · Step: 0 not started (Phase 0 gate approved, tag gate-P0 at 60829d4c) · Updated: 2026-11-21
 
 ## Environment (checked 2026-11-20)
 - default env: Python 3.13.18, numba 0.68.1, numba.cuda available; RTX 2060 6 GB, driver 621.24
@@ -96,6 +96,28 @@ P0-A2 done: verdict PASS-WITH-ISSUES; I4-1 (partial evidence via PYTEST_ADDOPTS 
 check.py gates P0 at clean 8858c86e, PYTEST_ADDOPTS/ORCHESTRA_* unset: G0.1, G0.2, G0.4, G0.5, G0.5b, G0.6, G0.7 PASS;
 counts by hand harness 45, data 35, mesh 13 (kexpr none, dataset peru, clean). ~/.orchestra-results/gates-P0-8858c86e74.json.
 
+## Phase 0 closed
+Human approved the Phase 0 gate 2026-11-21 (PASS-WITH-ISSUES, D-025); tag gate-P0 at 60829d4c. Carried-forward issues:
+orchestra/reports/PHASE-P0.md "Issues carried forward".
+
+## Repository move (human, 2026-11-21)
+The human moves the repo from /mnt/t/Parcels-kelp/parcels-gpu to ~/parcels-gpu (/home/danliba/parcels-gpu), fixes the
+worktree base (P-2: worktrees from local main) and removes the P0-T3 worktree and orchestra_bootstrap_v031.zip.
+Old absolute paths remain only in history: briefs, reports, oracle/ docstrings and golden PROVENANCE.json command lines
+(record of how the golden was made; do not rewrite). Not path-dependent: ~/data, ~/.orchestra-results, ~/.orchestra-locks.
+Phase 1 conductor checks at session start, from ~/parcels-gpu:
+  1. `git log --oneline -1` (this commit) and `git tag -l gate-P0`;
+  2. `python3 -I orchestra/bin/verify_manifests.py check` -> manifests OK;
+  3. `orchestra/bin/run python -c "import parcels, numba; print(parcels.__file__)"` -> under ~/parcels-gpu/src
+     and `orchestra/bin/run-oracle python -c "import parcels, kelp_tracker"` (pixi envs embed absolute prefixes; if either
+     fails, ask the human to reinstall the envs; never call pixi yourself);
+  4. `git worktree list` (only the main checkout expected);
+  5. G0.1 margin (was 49.1 / 60 s on /mnt/t) is re-measured by the first harness run; report it, change nothing.
+
 ## Next action
-WAITING for the human: approve Phase 0 gate (PHASE-P0.md). On approval: tag gate-P0 at the report commit, then Phase 1
-in a fresh conductor session (first task: check.py evidence fix I4-1/I4-2 if approved).
+Fresh conductor session for Phase 1 at ~/parcels-gpu: read ORCHESTRA.md, this file, PHASE-P0.md, DECISIONS.md; run
+the start checks above. First task (approved, D-025): P1-T0 test-engineer fixes tests/check.py gate evidence
+(audit I4-1/I4-2): reject results made with -k/--deselect/PYTEST_ADDOPTS selections and with data overrides
+(ORCHESTRA_DERIVED/RAW/GOLDEN/P0_DATASET) as gate evidence (record them in the results JSON), gates check each gate's
+expected test-id list, re-freeze the tests manifest; consider I4-3, I4-4, I3-1 in the same brief. Then the Phase 1 loop
+(section 5) from PLAN, starting with contract v1 (picks up I1-1, I1-3, I6-1, edge_bottom tolerance for G2.1).
