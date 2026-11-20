@@ -1,0 +1,63 @@
+{
+  "env": {
+    "CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH": "1"
+  },
+  "permissions": {
+    "defaultMode": "acceptEdits",
+    "allow": [
+      "Bash(orchestra/bin/run:*)",
+      "Bash(python3 -I orchestra/bin/lock.py:*)",
+      "Bash(orchestra/bin/run-oracle:*)",
+      "Bash(python3 -I orchestra/bin/verify_manifests.py:*)",
+      "Bash(git status:*)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(git show:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(git merge:*)",
+      "Bash(git tag:*)",
+      "Bash(git branch:*)",
+      "Bash(git worktree list:*)",
+      "Bash(git rev-parse:*)",
+      "Bash(nvidia-smi:*)",
+      "Bash(nsys:*)",
+      "Bash(ls:*)",
+      "Bash(cat:*)",
+      "Bash(head:*)",
+      "Bash(tail:*)",
+      "Bash(wc:*)",
+      "Bash(grep:*)",
+      "Bash(sha256sum:*)",
+      "Bash(du:*)",
+      "Bash(df:*)"
+    ],
+    "deny": [
+      "Bash(git push:*)",
+      "Bash(git reset --hard:*)",
+      "Bash(git clean:*)",
+      "Bash(rm:*)",
+      "Bash(chmod:*)",
+      "Bash(chattr:*)",
+      "Bash(chown:*)",
+      "Bash(sudo:*)",
+      "Bash(pixi add:*)",
+      "Bash(pixi remove:*)",
+      "Bash(pip install:*)",
+      "Bash(pip uninstall:*)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I \"$CLAUDE_PROJECT_DIR/orchestra/bin/guard.py\" --project"
+          }
+        ]
+      }
+    ]
+  }
+}

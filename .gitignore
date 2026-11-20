@@ -43,3 +43,8 @@ pixi.lock
 
 # Temporary notebook created by `pixi run docs-run-notebook`
 /tmp-docs-run-notebook/
+.numba_cache/
+.numba_cache_oracle/
+.pixi/
+.claude/worktrees/
+__pycache__/
