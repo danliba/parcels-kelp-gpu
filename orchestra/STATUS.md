@@ -121,10 +121,13 @@ Phase 1 conductor checks at session start, from ~/parcels-gpu:
   Left for the test-engineer: comment in tests/check.py:75 mentions "/mnt/t" (cosmetic; P1-T0 brief).
 - Open tasks: P1-W0 (integration-engineer, worktree base probe, no changes) -> P1-T0 (test-engineer, check.py evidence)
   -> PLAN contract v1 (P1-T1 architect).
-- Blockers: none.
+- P1-W0 done: worktree base OK (HEAD == main == merge-base a27563c2; P-2 fixed). FAIL on step 6: orchestra/bin/run
+  "Permission denied" in a new worktree; all orchestra/bin files are 100644 in git, core.fileMode=false (NTFS legacy).
+- Blockers: P-6 (infra, human): exec bit for orchestra/bin/{run,run-oracle,...} in git. Blocks worktree engineers only;
+  P1-T0 (test-engineer, main checkout) is not blocked.
 
 ## Next action
-Spawn P1-W0; on PASS, write and spawn P1-T0. (Previous session's text below, for reference.)
+Human: fix P-6 (or tell the conductor to proceed). Then re-run P1-W0 step 6; write and spawn P1-T0. (Previous session's text below, for reference.)
 Fresh conductor session for Phase 1 at ~/parcels-gpu: read ORCHESTRA.md, this file, PHASE-P0.md, DECISIONS.md; run
 the start checks above. First task (approved, D-025): P1-T0 test-engineer fixes tests/check.py gate evidence
 (audit I4-1/I4-2): reject results made with -k/--deselect/PYTEST_ADDOPTS selections and with data overrides
