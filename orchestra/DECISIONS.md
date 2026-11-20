@@ -1,3 +1,138 @@
 # DECISIONS
 
 Format: ## D-NNN YYYY-MM-DD title · context · decision · consequences · approved by
+
+## D-001 2026-11-20 Minimal Phase 0 contract by the architect
+Context: Phase 0 skips the contract step, but `check.py gates P0` reads orchestra/contracts/gates.yaml and G0.5/G0.5b
+need tolerances; only the architect may write orchestra/contracts/.
+Decision: the architect writes a minimal "contract v0" (P0-T0): gates.yaml P0, tolerances for G0.1/G0.5/G0.5b, and a
+MERGE_SPEC section for the derived KELP mesh, crop rule and time windows. Human approves before step 3.
+Consequences: deviation from ORCHESTRA.md section 7 ("Step 2 is skipped"); listed for v0.4.
+Approved by: human, 2026-11-20.
+
+## D-003 2026-11-20 Mesh adapter as a tools/ script
+Context: KELP cannot read the GLORYS PSY4V3R1 hgr/zgr meshes (needs one file, 3-D e3t_0/e3u_0/e3v_0, tmask or
+bottom_level); the oracle environment must never see the fork.
+Decision: the mesh adapter is tools/make_kelp_mesh.py (integration-engineer), run by the data-clerk, writing a derived
+mesh file into ~/data/derived/. KELP reads that file through run-oracle. A fork-side adapter in src/ waits for Phase 1.
+Consequences: common-mode risk R-001 (oracle and fork share the adapter), mitigated by G0.5b against Fix_W.ipynb.
+Approved by: human, 2026-11-20.
+
+## D-002 2026-11-20 Real forcing days instead of a looped day
+Context: ORCHESTRA.md Phase 0 assumed one GLORYS day looped virtually. ~/data/raw now holds 31 real daily means,
+2013-10-01..2013-10-31 (stamped 12:00), for U, V, W, T, S on the 437x480 box, plus the PSY4V3R1 hgr/zgr meshes.
+Decision: golden runs, tests and benchmark case 1 use 10 real consecutive days, 2013-10-01..2013-10-10. Benchmark
+case 2 and Phase 5 (loader, ring of time levels) use the full month 2013-10-01..10-31. A looped single day is kept
+only where a test needs a frozen field on purpose.
+Consequences: P0-T0, T3, T4, T5, T6, T8 briefs updated; no OceanTracker copies needed; case 2 needs no new data
+request. ORCHESTRA.md section 7 text ("1 GLORYS day ... looped virtually") is now superseded by this decision (the
+human edits ORCHESTRA.md). Amended 2026-11-20 (human): records are daily means at 12:00, so the 10-day window uses records 0-10,
+2013-10-01 12:00 to 2013-10-11 12:00, a full 10-day run.
+Approved by: human, 2026-11-20.
+
+## D-004 2026-11-20 OceanTracker dropped from the benchmark (closes R-002)
+Context: OceanTracker has no NEMO reader; its GLORYS reader takes only the regular A-grid CMEMS product, while this
+project is about the native ORCA12 C-grid.
+Decision: benchmark contenders are stock Parcels (1 core), KELP (all cores), fork CPU build and fork GPU build.
+Benchmark case 1 keeps its setup (10 days, 5-min steps, RK4, 30 release points, 1k to 2M particles) on our native
+data. OceanTracker is removed from P0-T4, G0.3 and the accuracy comparison. The oracle environment stays as it is.
+Consequences: G0.3 reports Parcels and KELP only (fork builds come in at G4.6 and the final benchmark); P0-T0 brief
+tells the architect to write G0.3 that way; R-002 closed. ORCHESTRA.md sections 1, 7 and the Phase 0 text still name
+OceanTracker (human-only file).
+Approved by: human, 2026-11-20.
+
+## D-005 2026-11-20 Peru box crop rule (contract v0)
+Context: KELP's C-grid mesh needs a positional crop whose elements have all faces and F corners (_mesh.py:105-109),
+treats the raster edge as open (_mesh.py:217-222), and the forcing box (~29.95°S..4.91°N, 110°W..70°W) is fixed. The
+conductor checked the raw data: the last forcing column (0-based global x = 2604, ~70.08°W) has 7 wet T cells at
+about 21.2-21.6°S (Chilean coast), so a rule "last column must be land, else refuse" would refuse.
+Decision: one slice for T/U/V/F, mesh and forcing; row 0 / column 0 are a frame; 12-cell margins west of 100°W and
+north of 0°; south edge = first forcing row as frame (no margin; the target cannot reach 30°S exactly, first element
+row ~29.88°S); east edge = last forcing column (xe = 2604). Amended before approval (human, 2026-11-20, option a):
+the derived mesh makes every wet T cell of the crop's last column land at all levels (derived mbathy = 0; tmask,
+bottom_level, top_level, e3t_0, e3u_0, e3v_0 follow), keeps the raw level count in the mesh variable mbathy_raw and
+lists the cells in PROVENANCE.json; the forcing is not modified; the mask check reports these cells as the only
+expected mismatch set (any other mismatch fails). MERGE_SPEC "Derived mesh for KELP (Phase 0)" section 3 rule 4,
+sections 4-8; tolerances.yaml G0.5 mask_consistency, forcing_kelp, G0.5b.
+Consequences: release points and golden runs must lie inside the element region; the crop's south edge is an open
+boundary at ~29.9°S; the coast at 21.2-21.6°S is a wall at 70.08°W, a few km west of the true coast; G0.5b excludes
+the landed cells from adapter-vs-Fix_W value comparisons and checks the difference as an exact set. DATA REQUEST
+before the campaign: forcing extended east to ~69°W (option c); see RISKS.md R-003.
+Approved by: human, 2026-11-20.
+
+## D-006 2026-11-20 Derived KELP mesh schema and partial-step derivation (contract v0)
+Context: D-003 adapter; KELP needs tmask or bottom_level/top_level, e3t_1d, 3-D e3t_0/e3u_0/e3v_0, zps-consistent
+faces; Fix_W.ipynb leaves non-wet cells NaN.
+Decision: NEMO mesh_mask conventions: zgr 1-D e3t_0/e3w_0/gdept_0/gdepw_0 renamed *_1d; e3t_0 3-D = e3t_1d except the
+bottom wet level = e3t_ps; e3u_0/e3v_0 = min of the two neighbouring e3t_0 at every level, neighbours from the global
+mesh at the crop edge; below-bottom/land values finite (e3t_1d), not NaN (conflict with Fix_W representation stated in
+MERGE_SPEC section 5, row 4); attributes VertCoord=zps, ln_zps=1, IsfCav=0, Iperio=Jperio=NFold=0. All derivation uses
+the derived mbathy (D-005 rule 4 applied); mbathy_raw keeps the raw values; e3t_ps/e3w_ps/hdept/hdepw are copied
+unchanged (float64 in the raw file).
+Consequences: G0.5b compares wet cells only; KELP's _check_zps_rule passes with zero deviation by construction.
+Approved by: human, 2026-11-20.
+
+## D-007 2026-11-20 Column-depth invariant against hdepw, not hdept
+Context: the P0-T0 brief says "column depth vs hdept"; in NEMO 3.x mesh files hdept is the bottom T-point depth and
+hdepw the bottom W depth (= bathymetry); ORCHESTRA.md says "vs GLORYS bathymetry".
+Decision: column depth and ocean volume are checked against hdepw; hdept enters only a bracket check (inside the
+bottom cell). Tolerances are not exact because cumsum(e3t_1d) differs from gdepw_1d: the conductor measured max
+|cumsum(e3t_0) - gdepw_0| = 1.06 m at k = 39 (~1810 m), max relative 1.1 % at shallow levels. Values: abs 1.0 m +
+rel 1e-3 (column depth, brackets), rel 1e-3 (ocean volume), as proposed (OPEN-2..4).
+Consequences: tolerances.yaml P0.G0.5b column_depth_vs_hdepw, ocean_volume, hdept_hdepw_brackets.
+Approved by: human, 2026-11-20.
+
+## D-008 2026-11-20 G0.1 test piece, timing rule and the M31 window
+Context: G0.1 needs "the test piece" and a time limit; D-002 says "full month" without a record range.
+Decision: test piece = 32x32 T-cell sub-slice of the Peru crop centred on 12°S at the coast, records 0-2; limit 60 s
+per suite, gated on the warm run, cold run reported; nested runs write to a scratch results directory. M31 = records
+0-30 = 2013-10-01 12:00..10-31 12:00, at most a 30-day run (no extrapolation); W10 = records 0-10 per D-002 amended.
+Consequences: benchmark case 2 runs at most 30 days, not 31; suites accept ORCHESTRA_P0_DATASET=peru|piece.
+Approved by: human, 2026-11-20.
+
+## D-009 2026-11-20 gates.yaml conventions for Phase 0
+Context: check.py `gates` takes the newest results file of a suite at the commit, which may be a -k or test-piece
+run; a gate that held the GPU lock would deadlock the lock test; G0.2 needs a golden layout.
+Decision: P0 gates list explicit test-file prefixes (no `tests: all`); test files are named
+tests/contract/<suite>/test_g<NN>[b]_<topic>.py; all P0 gates gpu: false; nested check.py runs inside tests use a
+scratch ORCHESTRA_RESULTS; golden layout ~/data/golden/p0/{parcels,kelp,analytic}/ with a PROVENANCE.json each.
+Mask mismatches between forcing and mesh are findings for the human, never tolerances.
+Consequences: the test-engineer names files accordingly; the oracle-keeper brief must match the golden layout.
+Approved by: human, 2026-11-20.
+
+## D-010 2026-11-20 Standing rule: October 2013 is test data
+Context: the October 2013 GLORYS month is a test set; the real forcing is downloaded later.
+Decision: details that only affect this test set (coastline slivers, crop edges, missing cells, small mismatches with
+the raw files) are decided by the conductor with the simplest safe choice, logged here as "test-data decision", and
+mentioned in one line in the phase report. Anything that changes code behaviour, a tolerance or a gate still goes to
+the human. Where such a choice must be written into orchestra/contracts/, the architect writes it.
+Approved by: human, 2026-11-20.
+
+## D-011 2026-11-20 East edge: option (a) permanent, no data request (test-data decision; amends D-005)
+Context: D-005 made the 7 wet T cells of the crop's last column (70.08°W, ~21.2-21.6°S) land and recorded a data request
+(option c, forcing east to ~69°W). The data end at ~70°W because the coast is there; the cells are a one-cell sliver
+south of the study's nursery zones (6-16°S).
+Decision: option (a) is permanent, not Phase 0 only. The option (c) data request is dropped; the D-005 sentence
+"DATA REQUEST before the campaign ..." and MERGE_SPEC section 3 rule 4's mention of it are superseded. R-003 accepted.
+Consequences: the architect removes the data-request wording from MERGE_SPEC section 3 in its next pass; no change to
+any tolerance, gate or the |R| == 7 test idea.
+Approved by: human, 2026-11-20 (east edge); classified as test-data decision under D-010.
+
+## D-012 2026-11-20 Phase 0 trimmed to what Phases 1-2 need
+Context: priority is the shortest path to a working Parcels+KELP CPU run (end of Phase 2).
+Decision: Phase 0 runs T0 (contract v0), T1 (check.py harness), T2 (Fix_W/mesh reference; analytic golden as G0.2
+requires), T3 + T5 (crop scripts, mesh adapter, derived data) and T6 (golden KELP and stock Parcels runs). Deferred
+until after Phase 2: T4 benchmark harness, T8 CPU baselines (G0.3), T7 per-agent guard probes (G0.4 probe part).
+G0.3 and G0.4's probe part move out of P0 to gate group P2b. All gates that remain in P0 keep their approved strictness.
+Consequences: gates.yaml change (architect); R-004 (live enforcement unprobed until then).
+Resolved 2026-11-20 (human): G0.3 and G0.4's probe part go to gate group P2b (after the Phase 2 gate, before Phase 3);
+the analytic golden cases stay in Phase 0 as G0.2 requires.
+Approved by: human, 2026-11-20.
+
+## D-013 2026-11-20 Fix_W reference is a script, not a stored golden file (conductor, process)
+Context: the contract (tolerances.yaml P0.G0.5b) re-runs Fix_W.ipynb cells 4-6 on the raw zgr slice; the approved golden
+layout (D-009) has no fixw/ folder; brief P0-T2 had the oracle-keeper store a Fix_W golden file.
+Decision: the oracle-keeper writes oracle/fixw_mesh.py (verbatim re-implementation, run via run-oracle); the G0.5b tests
+call it. No golden file for Fix_W. This keeps the Fix_W code separate from the test-engineer and from the adapter author.
+Consequences: P0-T1 and P0-T2 briefs rewritten; no gate, tolerance or golden layout change.
+Approved by: conductor (no contract change; ORCHESTRA.md section 10 not triggered).

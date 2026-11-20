@@ -1,0 +1,316 @@
+# tolerances.yaml -- contract v0 (Phase 0)
+#
+# Change log
+#   2026-11-20  contract v0 (Phase 0), P0-T0 architect. Reason: D-001 (G0.1 limit, G0.5 and G0.5b need numbers).
+#   2026-11-20  contract v0 (Phase 0) amendment, P0-T0 architect (re-run). Reason: human approval 2026-11-20 of
+#               OPEN-1..OPEN-9 (all as proposed) and of D-005..D-009 with D-005 amended for the east edge
+#               (option a). Changes: every "status: OPEN" -> "status: approved 2026-11-20 (human)";
+#               G0.5 mesh_vertical_kelp, forcing_kelp, mask_consistency and all G0.5b entries state how the rule-4
+#               cells (MERGE_SPEC section 3 rule 4) are treated; G0.5b column_depth_fixw float32_case removed
+#               (all raw zgr fields are float64 and Fix_W does not cast before H_bottom); reasons of
+#               column_depth_vs_hdepw, ocean_volume and hdept_hdepw_brackets cite the conductor's measurement
+#               of cumsum(e3t_0) vs gdepw_0 instead of the estimate; forcing_kelp nan_rule corrected for temp/salt
+#               (KELP returns NaN, not 0.0, on land T points and on the frame row/column). No abs, rel or metric
+#               value changed.
+#
+# Comparison rule (all entries unless stated otherwise):
+#   a = value under test, b = reference. Both widened to float64 (exact for float32 -> float64).
+#   A point passes iff |a - b| <= abs + rel * |b|. abs = rel = 0 means bit-identical in float64.
+#   metric: max   -> every compared point must pass (a single failure fails the test);
+#           median/p95 are always REPORTED in the results JSON (user_properties) for every entry, gated only where
+#           metric names them.
+#   NaN: each entry with forcing states its nan_rule. A NaN or inf in a quantity that must be finite is a failure.
+#   horizon: which time records / static. No P0 tolerance involves integration in time.
+#
+# Rule-4 cells (D-005 amended, MERGE_SPEC section 3 rule 4): the wet T cells of the crop's last column, made land
+# in the derived mesh at all levels. Their list (1-based global j, i, raw mbathy) is in
+# ~/data/derived/p0/PROVENANCE.json ("crop_rule4_landed") and in the mesh variable mbathy_raw. The sets used below:
+#   R    = the rule-4 columns (j, xe), from PROVENANCE
+#   E_T  = T points (k, j, xe) with (j, xe) in R and k < mbathy_raw(j, xe)
+#   E_U  = U points where umask_raw = 1 and umask_derived = 0 (the faces west and east of an R cell)
+#   E_V  = V points where vmask_raw = 1 and vmask_derived = 0 (the faces south and north of an R cell)
+#   *_raw masks are derived from mbathy_raw, *_derived masks from the mesh's mbathy (rule 4 applied), both by
+#   tmask = k < mbathy, umask = tmask(j,i)*tmask(j,i+1), vmask = tmask(j,i)*tmask(j+1,i), with the neighbours at the
+#   crop's last column/row taken from the global raw zgr.
+#
+# Datasets: peru (the Peru crop) for the gates; piece (G0.1 test piece) for G0.1 runs. Windows W10/M31/F1 and the
+# subsets (edges, coast, partial_bottom, interior, rule4) are defined in MERGE_SPEC "Derived mesh for KELP (Phase 0)".
+
+version: contract v0 (Phase 0)
+
+P0:
+
+  G0.1:
+    suite_wall_time:
+      tests: tests/contract/harness/test_g01_timing.py
+      quantity: elapsed_s of `check.py suite <name>` (results JSON) for each of harness (-k "not g01"), data, mesh
+      dataset: piece
+      abs: 60.0          # seconds
+      rel: null
+      horizon: one warm run per suite (immediately after one cold run on the same commit; the cold run is reported)
+      metric: max over the three suites
+      exact_expected: n/a
+      reason: >-
+        ORCHESTRA.md G0.1 says "< 1 min on the test piece". The warm run excludes the one-off numba compilation of
+        KELP in the oracle env and the cold page cache, which are not properties of the harness. Lock wait time is
+        excluded (time spent waiting in lock.held is subtracted; the harness logs it). The cold run's elapsed_s is
+        recorded in the results JSON, not gated.
+      status: approved 2026-11-20 (human)   # was OPEN-1: gated on the warm run, cold run reported
+
+  G0.5:
+    # Crops (forcing + mesh) as read by KELP's own reader vs the raw files at the same global cell.
+    # All of these are pure slicing / copying with no arithmetic, so exact equality is expected.
+    # The forcing crops are NOT modified by rule 4 (raw values kept); only the mesh carries the rule-4 land.
+    mesh_horizontal:
+      tests: tests/contract/data/test_g05_mesh_kelp.py
+      quantity: glamt, gphit, glamf, gphif, e1t, e2t, e2u, e1v (KELP _read_raster output and Mesh.nodes_lon/lat for F)
+      reference: raw PSY4V3R1_mesh_hgr.nc at global 0-based (ys + jc, xs + ic)
+      subsets: [all]       # 2-D, cheap: every crop cell
+      abs: 0.0
+      rel: 0.0
+      horizon: static
+      metric: max
+      exact_expected: true
+      reason: >-
+        Same float64 values copied, no operation; KELP only reshapes into its canonical raster (regional crop: no halo
+        copies). Any difference is a crop offset or a dtype narrowing, both errors. Rule 4 does not touch hgr fields.
+    mesh_vertical_kelp:
+      tests: tests/contract/data/test_g05_mesh_kelp.py
+      quantity: >-
+        KELP mesh._nemo_cgrid_nlev_raster vs the derived mbathy (rule 4 applied: 0 on R) at element cells
+        (jc >= 1, ic >= 1; KELP's raster is 0 on the frame row/column); the mesh's mbathy_raw vs raw zgr mbathy at
+        every crop cell, and mesh mbathy == mbathy_raw outside R; KELP zw (_nemo_cgrid_zw) vs
+        r_[0, cumsum(raw e3t_0 1-D)] (float64); KELP bottom-cell thickness (_nemo_cgrid_e3b) vs raw e3t_ps at derived
+        wet columns (R excluded: land); KELP area (_nemo_cgrid_area) vs e1t*e2t
+      subsets: [all]
+      abs: 0.0
+      rel: 0.0
+      horizon: static
+      metric: max
+      exact_expected: true
+      reason: >-
+        Integer copy (mbathy, mbathy_raw) and one integer substitution on R; same float64 cumsum in the same
+        sequential order (np.cumsum on both sides); a copy (e3t_ps, float64 in the raw file); one float64 product
+        with the same operands. If KELP's private attribute names change, the test fails loudly rather than skips.
+    mesh_kelp_load:
+      tests: tests/contract/data/test_g05_mesh_kelp.py
+      quantity: >-
+        KELP NemoReader.load_mesh(cgrid) on the derived mesh: no exception; log line "partial bottom cells (e3t_0,
+        e3u_0, e3v_0)"; mesh._nemo_cgrid_zps_refusal is None; layout label = regional (no halo, no fold); 50 levels;
+        KELP U face levels of the crop's last column (_nemo_cgrid_face_levels["U"][:, -1]) are all 0
+      abs: null
+      rel: null
+      horizon: static
+      metric: boolean
+      exact_expected: n/a
+      reason: >-
+        KELP's own load-time checks (_check_zps_rule 1e-4 rel, e3t_0 vs e3t_1d 1e-3 rel above the bottom,
+        contiguous tmask, cavities, e1t/e2t > 0) are the zps invariants ORCHESTRA.md names; the adapter must pass them
+        with margin (it writes the exact rule, so its own deviation is 0). The last-column face levels are the
+        observable effect of rule 4 in KELP (_mesh.py:220-222: the raster edge takes the cell's own level).
+    forcing_kelp:
+      tests: tests/contract/data/test_g05_forcing_kelp.py
+      quantity: u (vozocrtx, grid_U), v (vomecrty, grid_V), temp (votemper), salt (vosaline) (grid_T) as returned by
+        KELP's NemoReader (open_dataset, then read_velocities with Fdrift3D for u/v, read_scalar_fields with Fdrift3D
+        for temp/salt) on the W10 crop
+      reference: raw {U,V,T,S}_2013-10.nc at forcing-local (jc + ys - 1117, ic + xs - 2125), same record and level
+      subsets: [edges, coast, partial_bottom, interior, rule4]
+      sample: >-
+        edges: every cell of the frame row/col, first/last element row/col, the 100W column and the 0N row, at
+        k in {0, 25, 49} and records {0, 10}; coast: every coastal wet cell at k=0, records {0, 10}, plus 500 random
+        coastal cells at random wet k, random record in 0..10; partial_bottom: 2000 random wet columns at
+        k = mbathy-1 and k = mbathy (first land level, if < 50), records {0, 5, 10}; interior: 2000 random wet (j, i)
+        at k in {0, 10, 25, mbathy-1}, records {0, 1, 5, 10}; rule4: every point of E_T, E_U, E_V, records {0, 10}.
+        "wet" and "coast" use the derived mask. RNG numpy.random.default_rng(20131001), drawn once per subset in this
+        order; the drawn indices are stored in the results JSON.
+      abs: 0.0
+      rel: 0.0
+      horizon: W10 records 0-10
+      metric: max
+      exact_expected: true
+      nan_rule: >-
+        u, v: raw NaN -> KELP 0.0, and the face must be land in the derived face mask; on E_U / E_V the raw value is
+        finite and KELP returns 0.0 (KELP zeroes every face whose derived face level says land, reader.py:202-206);
+        every other raw finite value -> KELP the same value. temp, salt: at derived land T points, including E_T and
+        the frame row/column (no element there, _mesh.py:215-216), KELP returns NaN (reader.py:767-772) whatever the
+        raw value (raw NaN on land, raw finite on E_T); at derived wet element T points raw finite -> KELP the same
+        value. A raw NaN at a derived wet point fails.
+      reason: >-
+        Same float32 values, slicing only, widening to float64 is exact; KELP's only changes are NaN -> 0 and the
+        masking of land faces (u, v) and land T points (temp, salt) by the derived mesh. The rule-4 points are where
+        those masks remove raw finite values, so they are sampled completely.
+    forcing_raw_month:
+      tests: tests/contract/data/test_g05_forcing_raw.py
+      quantity: all variables of the M31 and W10 crops incl. vovecrtz (grid_W, never read by KELP) and time_counter;
+        W10 must equal M31 records 0-10 bit for bit
+      reference: raw files, same global cells
+      subsets: [edges, interior, rule4]   # same rule as forcing_kelp; records {0, 15, 30} for M31
+      abs: 0.0
+      rel: 0.0
+      horizon: M31 records 0-30; W10 records 0-10
+      metric: max
+      exact_expected: true
+      nan_rule: NaN == NaN (no KELP in the path); on the rule4 subset the crop holds the raw finite values (not NaN)
+      reason: >-
+        Pure copy; rule 4 changes only the mesh, never the forcing files. grid_W is checked here because KELP never
+        reads it (W from continuity), but Phase 1 will.
+    mask_consistency:
+      tests: tests/contract/data/test_g05_masks.py
+      quantity: >-
+        (1) raw consistency: count of points where (raw U finite) != umask_raw, (raw V finite) != vmask_raw,
+        (raw T finite) != tmask_raw; expected 0. (2) derived: the mismatch set M of points where (raw U/V/T finite)
+        != umask/vmask/tmask_derived; expected M == E_U + E_V + E_T exactly (the points made land by rule 4); count of
+        points in M outside E and count of points in E outside M, both expected 0. (3) mask_derived <= mask_raw
+        everywhere, and the T columns where they differ are exactly R as listed in PROVENANCE.json. Record 0, all
+        crop cells and levels; |E_T|, |E_U|, |E_V| and the R list (lat, lon, mbathy_raw) are reported in the results
+        JSON.
+      abs: 0          # count of mismatches outside the expected set E (and of E points that are not mismatches)
+      rel: null
+      horizon: W10 record 0 (masks are time-invariant; record 10 checked on edges and rule4 only)
+      metric: count
+      exact_expected: true
+      reason: >-
+        GLORYS land is NaN from the same mask; a mismatch outside E means the forcing and the mesh are offset by a
+        row/column or the mask derivation is wrong. The only intended difference is rule 4 (D-005 amended): the
+        conductor found 7 wet T cells in the last forcing column (0-based global x = 2604, ~70.08 W, ~21.2-21.6 S),
+        which the derived mesh makes land. Mask mismatches are findings for the human, never tolerances: any
+        mismatch outside E fails, and E is not widened to absorb one.
+      status: approved 2026-11-20 (human)   # was OPEN-9; expected set amended for rule 4 (D-005 option a)
+
+  G0.5b:
+    # Adapter output (tools/make_kelp_mesh.py product) vs Fix_W.ipynb cells 4-6 re-implemented verbatim with xarray
+    # on the raw zgr, sliced to the crop extended by one row north and one column east (so the faces of the last
+    # row/column have their neighbour). No fork, kelp or adapter import.
+    # Rule-4 cells: Fix_W uses the raw mbathy, so R is wet in Fix_W and land in the adapter output. R is EXCLUDED
+    # from every adapter-vs-reference value comparison below (the adapter has no water there); the difference is
+    # checked as an exact set in e3t_full, and raw-only checks (hdept_hdepw_brackets, raw part) use mbathy_raw and
+    # include R. Each entry reports how many cells/faces/columns it excluded for R.
+    e3t_full:
+      tests: tests/contract/mesh/test_g05b_fixw.py
+      quantity: >-
+        adapter e3t_0[k, j, i] vs Fix_W e3t_full at every derived wet cell (k < mbathy, R excluded); wet sets: Fix_W
+        non-NaN == (k < mbathy_raw) and (adapter tmask == 1) is a subset of Fix_W non-NaN, with the difference equal
+        to E_T exactly (set equality)
+      subsets: [all]
+      abs: 0.0
+      rel: 0.0
+      horizon: static
+      metric: max
+      exact_expected: true
+      reason: >-
+        Both are a selection between the same two float64 inputs (1-D e3t_0 or 2-D e3t_ps) by the same level rule,
+        without arithmetic. A difference means a level off by one or the wrong source. The set check makes rule 4
+        the only allowed wet-set difference.
+    faces:
+      tests: tests/contract/mesh/test_g05b_faces.py
+      quantity: >-
+        adapter e3u_0 vs min(Fix_W e3t_full(j,i), e3t_full(j,i+1)) and e3v_0 vs min(e3t_full(j,i), e3t_full(j+1,i))
+        at every derived wet face level (k < min of the two derived mbathy), including the crop's last column / row
+        (neighbour from the extension). Faces touching an R cell are land in the derived mesh and are not compared
+        (count reported).
+      subsets: [all]
+      abs: 0.0
+      rel: 0.0
+      horizon: static
+      metric: max
+      exact_expected: true
+      reason: min() of identical operands is exact. This independent copy of the NEMO partial-step rule is what KELP
+        checks at 1e-4 rel, but here it is checked on all faces, including the ones KELP skips (crop edge).
+    column_depth_fixw:
+      tests: tests/contract/mesh/test_g05b_fixw.py
+      quantity: >-
+        adapter column depth D(j,i) = sum over k of e3t_0*tmask (float64, sequential in k) vs Fix_W H_bottom at
+        derived wet columns (R excluded); on R the adapter D == 0 exactly (asserted; Fix_W H_bottom > 0 there)
+      subsets: [all]
+      abs: 1.0e-9       # m
+      rel: 0.0
+      horizon: static
+      metric: max
+      exact_expected: false
+      reason: >-
+        Same terms, but the summation order is not guaranteed equal: xarray sum (skipna) on a dask array chunked by
+        the file's netCDF chunks (Fix_W opens with chunks={}) may sum partial chunks, the adapter sums sequentially.
+        All raw zgr fields are float64 (e3t_ps, e3t_0 1-D; conductor, 2026-11-20) and Fix_W does not cast before
+        H_bottom (its only cast, W_fixed.astype('float32'), comes after; the notebook's own output shows H float64),
+        so only the float64 case exists: at most 50 roundings of partial sums <= 6000 m (ulp 9.1e-13 m) -> < 5e-11 m;
+        1e-9 m leaves a factor 20 margin. The test asserts H_bottom.dtype == float64 and records it; a float32
+        H_bottom fails the test (it would mean Fix_W or the inputs changed).
+    column_depth_vs_hdepw:
+      tests: tests/contract/mesh/test_g05b_invariants.py
+      quantity: >-
+        adapter column depth D(j,i) vs raw hdepw (bottom W depth = bathymetry) at derived wet columns. R is excluded,
+        not compared against raw mbathy: the adapter has no water there, and the raw consistency of those columns is
+        covered by hdept_hdepw_brackets (raw part)
+      subsets: [all, coast, partial_bottom]   # reported separately
+      abs: 1.0          # m
+      rel: 1.0e-3
+      horizon: static
+      metric: max (median, p95 reported per subset)
+      exact_expected: false
+      reason: >-
+        Adapter-independent invariant (ORCHESTRA.md "column depth vs GLORYS bathymetry"). D uses the cumulative sum of
+        e3t_1d; NEMO's hdepw uses gdepw_1d plus the partial cell rescaled by delta(gdepw)/e3t_1d. The conductor
+        measured on the raw zgr (2026-11-20): max |cumsum(e3t_0) - gdepw_0| = 1.06 m at k = 39 (~1810 m), max
+        relative 1.1 % at shallow levels. At 1810 m the tolerance is 1.0 + 1.81 = 2.81 m (margin 2.6). The 1-D offset
+        passes at every depth d: exceeding 1.0 m + 1e-3*d needs d < 60 m (from the 1.06 m maximum) and d > 100 m
+        (from the 1.1 % maximum) at once. The bottom partial cell adds e3t_ps*|delta(gdepw)/e3t_1d - 1|, which is not
+        measured; median/p95/max per subset show it. hdepw is float64 in the raw file. The check catches gross errors
+        (a missing or extra mid-depth layer >= 10 m, e3t_1d used instead of e3t_ps in deep columns); exact level errors
+        are caught by e3t_full above.
+      status: approved 2026-11-20 (human)   # was OPEN-2
+    ocean_volume:
+      tests: tests/contract/mesh/test_g05b_invariants.py
+      quantity: >-
+        V_adapter = sum e1t*e2t*e3t_0*tmask vs V_bathy = sum over derived wet columns of e1t*e2t*hdepw (crop element
+        cells only, i.e. without the frame row/col; e1t, e2t from raw hgr). R is excluded from both sums; its raw
+        volume sum over R of e1t*e2t*hdepw is reported (informative, not gated)
+      abs: 0.0
+      rel: 1.0e-3
+      horizon: static
+      metric: single value
+      exact_expected: false
+      reason: >-
+        Same systematic as column_depth_vs_hdepw, averaged over the volume. From the conductor's measurement
+        (max 1.06 m at ~1810 m, max 1.1 % at shallow levels) the relative depth offset of a column of depth d is at
+        most min(1.06 m / d, 1.1 %), i.e. <= 1e-3 for every column deeper than 1060 m; shallower columns can reach
+        1.1 % but carry a small share of the volume of a deep-ocean box. This is an estimate, not a bound: the test
+        reports the measured relative difference and the volume share of columns shallower than 1060 m. Checks the
+        total, not a single column.
+      status: approved 2026-11-20 (human)   # was OPEN-3
+    hdept_hdepw_brackets:
+      tests: tests/contract/mesh/test_g05b_invariants.py
+      quantity: >-
+        raw part, at raw wet columns (m = mbathy_raw > 0, R included): gdepw_1d[m-1] - s <= hdepw <= gdepw_1d[m] + s
+        (gdepw_1d[50] := gdepw_1d[49] + e3t_1d[49] for m = 50); gdepw_1d[m-1] - s <= hdept <= hdepw + s. Adapter
+        part, at derived wet columns (m = mbathy > 0, R excluded): the adapter's top of the bottom cell
+        zw[m-1] - s <= hdept. s = 1.0 m + 1e-3*depth
+      abs: 1.0          # m (s)
+      rel: 1.0e-3
+      horizon: static
+      metric: max
+      exact_expected: false
+      reason: >-
+        hdept is the depth of the bottom T point (NEMO 3.x), not the column depth (D-007): it must lie inside the
+        bottom cell, and hdepw inside level m-1's reference range. This checks mbathy against the bathymetry without
+        the adapter, including the R columns (their raw data must be consistent even though the mesh makes them
+        land). The slack covers the zw vs gdepw offset measured by the conductor (max 1.06 m at k = 39, ~1810 m,
+        where s = 2.81 m; max relative 1.1 % at shallow levels, where the 1.0 m term dominates; same argument as
+        column_depth_vs_hdepw); the raw-only brackets need no slack in exact NEMO arithmetic and get it for float
+        rounding only.
+      status: approved 2026-11-20 (human)   # was OPEN-4
+    schema:
+      tests: tests/contract/mesh/test_g05b_schema.py
+      quantity: >-
+        variable names, dims, dtypes, attributes of the adapter output per MERGE_SPEC section 4; tmask == (k <
+        bottom_level), bottom_level == mbathy, top_level == (bottom_level > 0); mbathy == mbathy_raw outside R and
+        mbathy == 0 on R; mbathy_raw == raw zgr mbathy; tmask[:, :, -1] == 0 (last column all land); e3t_0 == e3t_1d
+        at every non-bottom level and on land, including all levels of R; e3t_ps, e3w_ps, hdept, hdepw == raw values
+        at every crop cell including R (not modified); e3t_ps finite and > 0 at derived wet columns;
+        e3t_ps <= e3t_1d[mbathy-1] * (1 + 1e-3) at derived wet columns; the R list in the file attributes equals
+        PROVENANCE.json
+      abs: 0.0
+      rel: 0.0
+      horizon: static
+      metric: max
+      exact_expected: true
+      reason: The schema is the contract with KELP's reader; the e3t_ps upper bound mirrors KELP's 1e-3 check.

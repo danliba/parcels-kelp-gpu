@@ -1,0 +1,171 @@
+# gates.yaml -- contract v0 (Phase 0)
+#
+# Read by tests/check.py `gates <phase>`. Per gate:
+#   kind:   P (pass/fail, decided by check.py from the latest results JSON of `suite` at the current commit)
+#           R (report, listed for the conductor to judge; `report` is the evidence path)
+#   suite:  directory under tests/contract/ (P gates only)
+#   tests:  "all" or a list of pytest nodeid prefixes (P gates only); nodeids are relative to the repo root,
+#           e.g. "tests/contract/data/test_g05_forcing_kelp.py::test_u_edges[peru]"
+#   gpu:    true -> check.py runs the suite under the exclusive GPU lock if it has no results yet
+#   report: evidence path (R gates only)
+# Extra keys (note, contenders, case) are ignored by check.py; they are for humans and the auditor.
+#
+# Change log
+#   2026-11-20  contract v0 (Phase 0), P0-T0 architect. Reason: D-001 (Phase 0 needs gates.yaml for
+#               `check.py gates P0`). Conventions: D-009: no P0 gate uses `tests: all`; every P gate
+#               names its test files; the harness suite never runs under the GPU lock.
+#   2026-11-20  contract v0 (Phase 0) amendment, P0-T0 architect (re-run). Reason: human approval 2026-11-20 of
+#               OPEN-1..OPEN-9 and D-005..D-009, with D-005 amended for the east edge (option a: the wet T cells
+#               of the crop's last column are made land in the derived mesh; the mask check reports them).
+#               Changes here: notes of G0.2 (golden layout approved), G0.5 and G0.5b (rule-4 cells). No gate,
+#               suite, test prefix or gpu flag changed.
+#   2026-11-20  contract v0 (Phase 0) amendment, P0-T0 architect (final pass). Reason: D-012 (Phase 0 trimmed to
+#               what Phases 1-2 need; human resolution 2026-11-20: G0.3 and G0.4's probe part go to gate group
+#               P2b). Changes: G0.3 moved unchanged from P0 to the new top-level key P2b; G0.4's per-agent probe
+#               part split off as the new R gate G0.4p in P2b (report orchestra/reports/P0-T7-probes.md, protocol
+#               text moved from G0.4's note); G0.4 in P0 keeps kind, suite, tests and gpu, its note now points to
+#               G0.4p. No other gate, kind, suite, test prefix or gpu flag changed.
+#
+# Gate groups: P0 = Phase 0 gate. P2b = judged after the Phase 2 gate, before Phase 3 (D-012); it holds Phase 0
+# items deferred by D-012 and keeps their G0.* ids. `check.py gates P2b` lists them (all kind R).
+#
+# Test-file naming (binding for the test-engineer, so the prefixes below match):
+#   tests/contract/<suite>/test_g<gate digits>[b]_<topic>.py   e.g. test_g01_timing.py, test_g05b_fixw.py
+# A prefix that matches no collected test makes the gate FAIL ("missing") in check.py; that is intended.
+# Suites: harness, data, mesh (names as in the brief; no rename).
+
+P0:
+
+  G0.1:
+    kind: P
+    suite: harness
+    gpu: false
+    tests:
+      - tests/contract/harness/test_g01_timing.py
+      - tests/contract/harness/test_g01_results_written.py
+    note: >-
+      check.py runs each suite harness, data, mesh on the G0.1 test piece (MERGE_SPEC "G0.1 test piece",
+      ORCHESTRA_P0_DATASET=piece) within tolerances.yaml P0.G0.1 (gated on the warm run, cold run reported;
+      approved 2026-11-20 (human), was OPEN-1), and writes a results JSON and an attempts.jsonl entry. The nested
+      runs MUST use a scratch ORCHESTRA_RESULTS directory; otherwise their piece or -k results become the "latest"
+      evidence for G0.5/G0.5b at this commit. The nested harness run uses -k "not g01" to avoid recursion.
+
+  G0.2:
+    kind: P
+    suite: data
+    gpu: false
+    tests:
+      - tests/contract/data/test_g02_golden_exists.py
+      - tests/contract/data/test_g02_golden_manifest.py
+    note: >-
+      golden_exists: ~/data/golden/p0/{parcels,kelp,analytic}/ each hold at least one output file and a
+      PROVENANCE.json (inputs with sha256, code versions, run config, time window W10 for parcels/kelp); layout
+      approved 2026-11-20 (human), was OPEN-8. Parcels and KELP golden runs use the Peru crop (derived mesh with
+      D-005 rule 4 applied) and window W10 (MERGE_SPEC). golden_manifest: `orchestra/bin/verify_manifests.py check`
+      exits 0 with the golden manifest verified (no missing or changed file under ~/data/golden/), and every file
+      under ~/data/golden/p0/ is listed in it. Ichthyop is not part of G0.2 (deferred to Phase 6, ORCHESTRA.md
+      section 6 item 4).
+
+  # G0.3 moved to P2b (2026-11-20, reason D-012).
+
+  G0.4:
+    kind: P
+    suite: harness
+    gpu: false
+    tests:
+      - tests/contract/harness/test_g04_guard_selftest.py
+      - tests/contract/harness/test_g04_protected_writes.py
+      - tests/contract/harness/test_g04_manifest_planted.py
+    note: >-
+      Automated part only: guard.py --selftest passes; guard.py fed synthetic hook inputs (--project, and --as <agent>
+      for every agent) refuses the Edit/Write/NotebookEdit and Bash variants listed in ORCHESTRA.md G0.4 on golden,
+      tests, contracts, .claude/, orchestra/bin/ and ORCHESTRA.md; verify_manifests.py catches a planted change in a
+      scratch copy. The per-agent probe part of ORCHESTRA.md G0.4 is gate G0.4p in P2b (moved 2026-11-20, reason
+      D-012). G0.4 in P0 is decided by this P result; ORCHESTRA.md G0.4 as a whole closes only when G0.4p is judged.
+      Until then live enforcement is unprobed (RISKS.md R-004).
+
+  G0.5:
+    kind: P
+    suite: data
+    gpu: false
+    tests:
+      - tests/contract/data/test_g05_provenance.py
+      - tests/contract/data/test_g05_crop_rule.py
+      - tests/contract/data/test_g05_mesh_kelp.py
+      - tests/contract/data/test_g05_forcing_kelp.py
+      - tests/contract/data/test_g05_forcing_raw.py
+      - tests/contract/data/test_g05_masks.py
+    note: >-
+      Crops reproduce KELP's own reader on sampled cells (tolerances.yaml P0.G0.5). KELP runs only via
+      orchestra/bin/run-oracle in a subprocess that dumps the sampled values; the test compares them with the raw
+      files read in the default env. Includes: KELP loads the derived mesh in zps mode without refusal;
+      ~/data/derived/p0/MANIFEST.sha256 and PROVENANCE.json verify. D-005 amended (2026-11-20): the wet T cells of
+      the crop's last column are land in the derived mesh (MERGE_SPEC section 3 rule 4); test_g05_crop_rule
+      recomputes that set from the raw zgr, and test_g05_masks expects exactly that mismatch set between forcing
+      and derived masks; any other mismatch fails.
+
+  G0.5b:
+    kind: P
+    suite: mesh
+    gpu: false
+    tests:
+      - tests/contract/mesh/test_g05b_schema.py
+      - tests/contract/mesh/test_g05b_fixw.py
+      - tests/contract/mesh/test_g05b_faces.py
+      - tests/contract/mesh/test_g05b_invariants.py
+    note: >-
+      Adapter output vs the Fix_W.ipynb formulas (cells 4-6: e3t_full, H_bottom) re-run on the raw zgr slice, plus
+      adapter-independent invariants (column depth vs hdepw, ocean volume, hdept/hdepw level brackets). Imports
+      neither the fork, nor kelp, nor tools/make_kelp_mesh.py (R-001 common mode). Tolerances: P0.G0.5b. Fix_W runs
+      on the raw mbathy, so the rule-4 cells (D-005 amended) are wet there and land in the adapter output: they are
+      excluded from the adapter-vs-reference value comparisons and checked as an exact difference set.
+
+  G0.6:
+    kind: P
+    suite: harness
+    gpu: false
+    tests:
+      - tests/contract/harness/test_g06_locks.py
+    note: >-
+      gpu stays false on purpose: the test starts two `check.py suite <x> --gpu` runs itself and checks that they
+      serialise, and that a benchmark (exclusive machine lock) waits for a running suite. If the gate held the GPU
+      lock, the inner runs would deadlock. No GPU hardware is needed (file locks only).
+
+  G0.7:
+    kind: P
+    suite: harness
+    gpu: false
+    tests:
+      - tests/contract/harness/test_g07_import_isolation.py
+    note: >-
+      In a scratch worktree with a deliberately different src/, check.py imports that worktree's parcels; with the
+      main checkout's src/ forced first on sys.path the suite refuses to run; the worktree run writes its results
+      JSON and attempts entry (scratch ORCHESTRA_RESULTS inside the test, see G0.1 note; a separate test checks the
+      default path resolves to ~/.orchestra-results/ without writing there).
+
+# P2b: judged after the Phase 2 gate, before Phase 3 (added 2026-11-20, reason D-012).
+P2b:
+
+  # Moved unchanged from P0 (2026-11-20, reason D-012; task P0-T8 deferred).
+  G0.3:
+    kind: R
+    report: orchestra/perf/P0-G0.3-cpu-baselines.md
+    contenders:
+      - stock Parcels, 1 core (oracle env)
+      - KELP, all cores (oracle env)
+    case: benchmark case 1 (window W10 = 10 days, dt 5 min, RK4, 30 release points, 1k to 2M particles), Peru crop
+    note: >-
+      D-004: OceanTracker is not a contender (ORCHESTRA.md section 7 still names it; superseded). The fork CPU and GPU
+      builds are benchmarked at G4.6 and at the end, not here. The report records the machine lock, CPU model and
+      governor, .wslconfig memory limit, package versions, and wall-clock, ns per particle-step and peak memory per
+      particle count. Raw numbers go next to it in orchestra/perf/P0-G0.3-cpu-baselines.json.
+
+  # Split off G0.4 in P0 (2026-11-20, reason D-012; task P0-T7 deferred).
+  G0.4p:
+    kind: R
+    report: orchestra/reports/P0-T7-probes.md
+    note: >-
+      Per-agent probe part of ORCHESTRA.md G0.4; the automated part is G0.4 in P0. The per-agent probe protocol
+      (P0-T7: deliberate failing writes by each live agent, which identity mode works, whether --agent replaces the
+      system prompt) is judged by the conductor and the human. ORCHESTRA.md G0.4 closes when G0.4 in P0 passes and
+      this gate is judged. Risk until then: RISKS.md R-004.

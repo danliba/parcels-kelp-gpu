@@ -1,6 +1,60 @@
 # STATUS (source of truth; conductor updates after every step)
-Phase: P0 · Step: 1 PLAN · Updated: (date)
+Phase: P0 · Step: 3 REFERENCES & TESTS (contract v0 approved and committed; T1 + T2 running) · Updated: 2026-11-20 (D-002, D-004 recorded)
+
+## Environment (checked 2026-11-20)
+- default env: Python 3.13.18, numba 0.68.1, numba.cuda available; RTX 2060 6 GB, driver 621.24
+- oracle env: stock parcels, kelp, oceantracker import from .pixi/envs/oracle (not the fork); OceanTracker unused (D-004)
+- Disk: / (ext4, ~/data) 951 GB free
+
+## Data
+- ~/data/raw (read-only, verified 2026-11-20): PSY4V3R1_mesh_hgr.nc, PSY4V3R1_mesh_zgr.nc, {U,V,W,T,S}_2013-10.nc
+  (31 daily means 2013-10-01..31 at 12:00; 437x480 box; x/y 1-based global ORCA indices; land NaN; attributes edited
+  by fix_fill_attrs.py), Fix_W.ipynb, README.md with sha256. ~/data/derived, ~/data/golden: empty.
+- Windows (D-002): 10 real days 2013-10-01..10 for golden/tests/case 1; full month for case 2 and Phase 5.
+- No plan document found in the repo or parent folder.
+
+## Standing rules (human)
+- 2026-11-20 TEST-DATA RULE: October 2013 is test data; real forcing comes later. Details that only affect this test set
+  (coastline slivers, crop edges, missing cells, small mismatches with the raw files): conductor decides the simplest
+  safe choice, logs it in DECISIONS.md as "test-data decision", one line in the phase report. Still ASK for anything that
+  changes code behaviour, a tolerance or a gate. Where such a choice must be written into orchestra/contracts/, the
+  architect writes it (conductor never edits contracts). To log in DECISIONS.md as D-010 once the architect is done.
+
 ## Open tasks
-## Blockers
+Priority (human, 2026-11-20): shortest path to a working Parcels+KELP CPU run (end of Phase 2).
+Phase 0 scope (D-012): T0 contract (architect, installing) -> human approves -> T1 harness tests + T2 Fix_W/mesh
+reference and analytic golden -> human approves golden -> commit + freeze -> T3 crop/adapter (worktree) -> merge
+-> T5 data-clerk -> T6 KELP + stock Parcels golden -> human approves golden -> VERIFY -> AUDIT -> GATE -> REPORT.
+DEFERRED until after Phase 2 (D-012): T4 bench harness, T8 baselines (G0.3), T7 guard probes (G0.4 probe part).
+Gate change needed (architect, after the current run): move G0.3 and G0.4's probe part out of P0 to a later gate.
+Finding: KELP cannot read the GLORYS mesh as is, so the mesh adapter is tools/make_kelp_mesh.py (D-003, R-001).
+
+## Blockers / open questions for the human
+- Guard identity fixed by the human (commit 8b6f3998); manifests OK; selftest 48/48 (no new case for the fix yet; G0.4 note).
+- Human approved 2026-11-20: OPEN-1..9 as recommended; D-005..D-009, D-005 amended with east-edge option (a).
+- East edge: option (a) PERMANENT (human, 2026-11-20); option (c) data request DROPPED. The running architect was told to
+  write the data request into D-005: after it returns, D-010..D-012 recorded and get any 'Phase 0 only' /
+  '69°W' wording out of the contract files (architect).
+- Untracked orchestra_bootstrap_v031.zip in the repo root.
+
+## For v0.4 (ORCHESTRA.md changes needed; human folds in after Phase 0)
+1. D-002: Phase 0 data are 31 real days; 10-day window = records 0-10 (2013-10-01..10-11); full month for case 2 and
+   Phase 5; looped day only for frozen-field tests; no "5 real copies" (sections 7 Phase 0 and Benchmark).
+2. D-004: remove OceanTracker (sections 1, 5 Phase -1 oracle env text, 7 G0.3, Benchmark case 1 wording, accuracy row);
+   contenders = stock Parcels 1 core, KELP all cores, fork CPU, fork GPU.
+3. D-001: Phase 0 does have a minimal contract step (architect, P0-T0) for gates.yaml/tolerances/derived mesh.
+4. D-003: mesh adapter lives in tools/ and writes ~/data/derived/ (section 7 "Oracle dependency on the mesh adapter").
+5. G0.4 findings (identity mode, whether --agent replaces the default system prompt) once P0-T7 has run.
+6. Conductor frontmatter hook applied to subagent calls; fixed by the human in guard.py (8b6f3998); document in section 9;
+   selftest count still 48 (no case for the fix).
+7. Guard Bash analysis resolves relative paths against the session start dir (not after `cd`) and does not expand
+   shell variables: safe (it over-blocks), but agents must use literal absolute paths (now in briefs). G0.4 finding.
+
+## Notes from architect r3 (for the conductor)
+- `check.py gates P2b` exits 0 with zero P gates: meaningless; conductor judges G0.3 and G0.4p reports.
+- make_report.py selects tasks by phase prefix: deferred tasks are re-issued as P2b-T{m} briefs when run (T4, T7, T8).
+- bootstrap.sh:66 and ORCHESTRA.md still name G0.3/G0.4 under Phase 0 (v0.4 list).
+
 ## Next action
-Write Phase 0 briefs (ORCHESTRA.md section 7, Phase 0).
+T1 (test-engineer) and T2 (oracle-keeper) running in parallel in the main checkout. Then: save reports, add Cost, check
+freeze (tests manifest) and golden manifest, commit; STOP for human golden approval (analytic) + chattr +i.
