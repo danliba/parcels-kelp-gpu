@@ -1,7 +1,7 @@
 # P0-A2 Phase 0 audit, part 2 of 2 — gate-auditor (opus, high)   [D-023]
 Goal: part 2 of the independent Phase 0 audit and the overall verdict. The full checklist and inputs are in
 orchestra/briefs/P0-A-gate-auditor.md; you cover items 3, 4, 6, 7 and 8. Part 1 (items 1, 2, 5) is already in
-/mnt/t/Parcels-kelp/parcels-gpu/orchestra/reports/P0-AUDIT.md: read it, keep it verbatim, and do not redo it (you may
+/home/danliba/parcels-gpu/orchestra/reports/P0-AUDIT.md: read it, keep it verbatim, and do not redo it (you may
 add a note if you find something that contradicts it).
 TURN DISCIPLINE: within your first 3 turns, Write P0-AUDIT.md = part 1 verbatim + "Part 2: items 3, 4, 6, 7, 8 — in
 progress". After each item, Write the whole file again with that item filled in. Prefer one Bash script that checks

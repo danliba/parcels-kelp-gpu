@@ -1,5 +1,5 @@
 # STATUS (source of truth; conductor updates after every step)
-Phase: P1 · Step: 0 not started (Phase 0 gate approved, tag gate-P0 at 60829d4c) · Updated: 2026-11-21
+Phase: P1 · Step: 1 PLAN (pre-loop: P1-W0 worktree probe, then P1-T0 check.py fix) · Updated: 2026-11-21
 
 ## Environment (checked 2026-11-20)
 - default env: Python 3.13.18, numba 0.68.1, numba.cuda available; RTX 2060 6 GB, driver 621.24
@@ -114,7 +114,17 @@ Phase 1 conductor checks at session start, from ~/parcels-gpu:
   4. `git worktree list` (only the main checkout expected);
   5. G0.1 margin (was 49.1 / 60 s on /mnt/t) is re-measured by the first harness run; report it, change nothing.
 
+## Phase 1 session log (2026-11-21, conductor at /home/danliba/parcels-gpu)
+- Start checks: HEAD 2389eb90, tag gate-P0 present; manifests OK; fork imports from /home/danliba/parcels-gpu/src;
+  oracle env imports stock parcels + kelp (module is `kelp`; check 3 above said `kelp_tracker` by mistake); worktree list:
+  main only. Briefs' absolute repo paths rewritten to /home/danliba/parcels-gpu (_common.md, P0-A1, P0-A2, P0-V, P0-T5).
+  Left for the test-engineer: comment in tests/check.py:75 mentions "/mnt/t" (cosmetic; P1-T0 brief).
+- Open tasks: P1-W0 (integration-engineer, worktree base probe, no changes) -> P1-T0 (test-engineer, check.py evidence)
+  -> PLAN contract v1 (P1-T1 architect).
+- Blockers: none.
+
 ## Next action
+Spawn P1-W0; on PASS, write and spawn P1-T0. (Previous session's text below, for reference.)
 Fresh conductor session for Phase 1 at ~/parcels-gpu: read ORCHESTRA.md, this file, PHASE-P0.md, DECISIONS.md; run
 the start checks above. First task (approved, D-025): P1-T0 test-engineer fixes tests/check.py gate evidence
 (audit I4-1/I4-2): reject results made with -k/--deselect/PYTEST_ADDOPTS selections and with data overrides

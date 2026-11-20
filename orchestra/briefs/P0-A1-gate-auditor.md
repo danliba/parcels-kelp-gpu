@@ -2,7 +2,7 @@
 Goal: part 1 of the independent Phase 0 audit. The full checklist and inputs are in orchestra/briefs/P0-A-gate-auditor.md;
 you cover items 1, 2 and 5 only. Part 2 (another session) covers items 3, 4, 6, 7, 8 and the overall verdict.
 TURN DISCIPLINE (a previous single audit ran out of turns and lost everything): within your first 3 turns, Write
-/mnt/t/Parcels-kelp/parcels-gpu/orchestra/reports/P0-AUDIT.md with a skeleton ("Part 1: items 1, 2, 5 — in progress";
+/home/danliba/parcels-gpu/orchestra/reports/P0-AUDIT.md with a skeleton ("Part 1: items 1, 2, 5 — in progress";
 "Part 2: pending"). After finishing each item, Write the file again with that item's findings filled in. Prefer one
 Bash script that checks several things over many single commands. Budget about 10 turns per item.
 Item 1 — contract compliance on the data: spot-check ~/data/derived/p0 against MERGE_SPEC sections 3, 4, 6, 7 (crop

@@ -1,7 +1,7 @@
 # P0-V Phase 0 VERIFY: full suite on main — test-engineer (sonnet, medium)
 Goal: run every Phase 0 suite on main at the phase head (5ec7a6c9 or later, clean tree) with no overrides
 (no ORCHESTRA_DERIVED, ORCHESTRA_P0_DATASET or -k), producing the results JSON the gate uses.
-Commands (from /mnt/t/Parcels-kelp/parcels-gpu, in order):
+Commands (from /home/danliba/parcels-gpu, in order):
 1. `git status --short` (only orchestra_bootstrap_v031.zip may be untracked; otherwise stop) and
    `python3 -I orchestra/bin/verify_manifests.py check` (must print "manifests OK"; otherwise stop).
 2. `orchestra/bin/run python tests/check.py suite harness --task P0-V`

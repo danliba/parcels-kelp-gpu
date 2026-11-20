@@ -1,6 +1,6 @@
 # Phase 0 — shared facts for every brief (conductor, 2026-11-20)
 
-E = /mnt/t/Parcels-kelp/parcels-gpu/.pixi/envs/oracle/lib/python3.13/site-packages  (stock Parcels, KELP; OceanTracker installed but unused, D-004)
+E = /home/danliba/parcels-gpu/.pixi/envs/oracle/lib/python3.13/site-packages  (stock Parcels, KELP; OceanTracker installed but unused, D-004)
 Run fork-side Python only via `orchestra/bin/run`; reference codes only via `orchestra/bin/run-oracle`.
 
 Raw data (read-only, ~/data/raw/, placed by the human 2026-11-20; sha256 in ~/data/raw/README.md):
