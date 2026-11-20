@@ -1,5 +1,5 @@
 # STATUS (source of truth; conductor updates after every step)
-Phase: P0 · Step: 5 VERIFY (BUILD done: T6 golden approved per D-014, frozen 43 files; full-suite run next) · Updated: 2026-11-20 (D-002, D-004 recorded)
+Phase: P0 · Step: 6 AUDIT (VERIFY PASS at 7699c04c: harness 45/45, data 35/35, mesh 13/13; gate-auditor running) · Updated: 2026-11-20 (D-002, D-004 recorded)
 
 ## Environment (checked 2026-11-20)
 - default env: Python 3.13.18, numba 0.68.1, numba.cuda available; RTX 2060 6 GB, driver 621.24
@@ -83,5 +83,6 @@ convert.py (_flip_w_to_positive_down); one-particle check 2.46 m vs 3.6 m expect
 KELP output has no t=0 record (240 records from 13:00 day 1); Parcels 241 records incl. t=0.
 
 ## Next action
-Step 5 VERIFY: test-engineer runs harness, data, mesh on main at the phase head; results JSON. Then 6 AUDIT (gate-auditor,
-diff 4aa36e2e..HEAD), 7 GATE (check.py gates P0), 8 REPORT (make_report.py P0 + prose) -> STOP at the Phase 0 gate.
+Gate-auditor running (brief P0-A). Then 7 GATE: `check.py gates P0` at HEAD (suites re-run at the new commit), judge
+audit findings -> PASS / PASS-WITH-ISSUES / FAIL; tag gate-P0 only after human approval? (ORCHESTRA: conductor tags at
+step 7; human approves at step 8). 8 REPORT: make_report.py P0 + prose -> STOP for the human.
