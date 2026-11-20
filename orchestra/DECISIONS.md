@@ -249,3 +249,15 @@ The golden is not "fixed" by nudging particles or changing W.
 Consequences: R-007 (stock Parcels grid search fails exactly on a grid edge; the fork must not inherit this; Phase 2
 status-code work, G2.2). No code, tolerance or gate change.
 Approved by: conductor (reference-run choice; ORCHESTRA.md section 10 not triggered).
+
+## D-023 2026-11-20 Phase 0 audit split into two sequential parts (conductor, process)
+Context: the P0 gate-auditor (brief P0-A) hit its maxTurns 40 without writing a report (216,907 tokens, 44 tool uses,
+304 s); nothing written, no side effects. The guard lets the gate-auditor write only orchestra/reports/P{n}-AUDIT.md.
+Decision: the audit runs as two sequential gate-auditor sessions on the same checklist split in halves: P0-A1 (contract
+compliance on the data, test validity, independence) writes P0-AUDIT.md part 1; P0-A2 (manifests and edit history,
+check.py evidence, golden provenance, later-phase risks, process deviations) reads part 1, adds part 2 and the overall
+verdict. Each writes its report skeleton first and updates it after every checklist item. The checklist is unchanged;
+no conclusions are handed to the auditors (only file and commit lists).
+Consequences: ORCHESTRA.md v0.4: gate-auditor maxTurns 40 too low for a full phase audit; per-part audits or a higher
+limit (.claude/agents/gate-auditor.md, human-only).
+Approved by: conductor (process; ORCHESTRA.md section 10 not triggered).
