@@ -1,5 +1,5 @@
 # STATUS (source of truth; conductor updates after every step)
-Phase: P0 · Step: 4 BUILD (step 3 closed: contract v0 + D-016, tests frozen, analytic golden; T3 running) · Updated: 2026-11-20 (D-002, D-004 recorded)
+Phase: P0 · Step: 4 BUILD (T3 merged 9be2dd8b; T5 data-clerk running) · Updated: 2026-11-20 (D-002, D-004 recorded)
 
 ## Environment (checked 2026-11-20)
 - default env: Python 3.13.18, numba 0.68.1, numba.cuda available; RTX 2060 6 GB, driver 621.24
@@ -53,6 +53,8 @@ Finding: KELP cannot read the GLORYS mesh as is, so the mesh adapter is tools/ma
    in a command that also contains open(, is taken as a write target. Use Edit/Write for prose. G0.4 finding.
 7. Guard Bash analysis resolves relative paths against the session start dir (not after `cd`) and does not expand
    shell variables: safe (it over-blocks), but agents must use literal absolute paths (now in briefs). G0.4 finding.
+10. Worktrees are created from upstream 6befcc70, not local main (P0-T3 had to fast-forward); check worktree base
+   (ORCHESTRA.md section 5 'Worktrees branch from main'). G0.4 finding.
 9. test-engineer maxTurns 60 too low for multi-suite tasks (P0-T1 hit it); raise it in .claude/agents/test-engineer.md (D-015).
 
 ## Notes from architect r3 (for the conductor)
@@ -67,5 +69,5 @@ Finding: KELP cannot read the GLORYS mesh as is, so the mesh adapter is tools/ma
 - Session 2 finished: tests frozen (26 files), harness 45/45, data/mesh SKIP. Contract issue CI-1 (below).
 
 ## Next action
-T3 (integration-engineer, worktree) running. On return: verify_manifests branch <branch> + check, task suites data + mesh
-against the scratch output named in its report, merge into main, save report + Cost. Then T5 with the commands from T3.
+T5 data-clerk running (brief updated with T3's commands). Then conductor runs suites data + mesh on main against
+~/data/derived/p0 (gate evidence), then T6 (oracle-keeper golden KELP + Parcels).

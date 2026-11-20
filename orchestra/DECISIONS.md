@@ -171,3 +171,12 @@ replaced by the exact identity e3t_ps == hdepw - gdepw_1d[48]; all approved boun
 MERGE_SPEC sections 4 and 5 state the deepest-level rule. The test-engineer updates the two mesh tests and re-freezes.
 Consequences: architect amendment, mesh-suite test update + re-freeze, then P0-T3.
 Approved by: human, 2026-11-20.
+
+## D-017 2026-11-20 Piece rule-4 attributes and raw forcing re-hash (test-data decision)
+Context: P0-T3: the contract does not say what the G0.1 piece mesh's crop_rule4_* attributes hold; p0_provenance.py
+re-hashes only hgr/zgr and copies the five forcing hashes from ~/data/raw/README.md.
+Decision: keep the engineer's choice (piece copies the Peru crop_rule4_* attributes plus crop_rule4_scope = "Peru crop;
+this piece contains no cell of R" and piece_* attributes). The data-clerk (P0-T5) re-hashes all raw inputs and records any
+difference from README.md; a difference stops T5.
+Consequences: no code, tolerance or gate change. One line in the Phase 0 report.
+Approved by: conductor (test-data decision under D-010).
