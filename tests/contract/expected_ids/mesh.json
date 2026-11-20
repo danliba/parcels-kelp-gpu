@@ -1,0 +1,21 @@
+{
+ "suite": "mesh",
+ "tests_conftest_sha256": "8d8c86e66b9b80d7af5a8e291cc999f5d019b4581b7652f13cc50041ea98b6ea",
+ "pyproject_sha256": "30ed80f74bde6efa751b094eb91757a540ce09eb6822ae827601d21699fd2faa",
+ "count": 13,
+ "ids": [
+  "tests/contract/mesh/test_g05b_faces.py::test_e3u_e3v_vs_fixw_min",
+  "tests/contract/mesh/test_g05b_fixw.py::test_column_depth_vs_fixw_H_bottom",
+  "tests/contract/mesh/test_g05b_fixw.py::test_e3t_full_values_and_wet_sets",
+  "tests/contract/mesh/test_g05b_invariants.py::test_column_depth_vs_hdepw",
+  "tests/contract/mesh/test_g05b_invariants.py::test_hdept_bracket_adapter_part",
+  "tests/contract/mesh/test_g05b_invariants.py::test_hdept_hdepw_brackets_raw_part",
+  "tests/contract/mesh/test_g05b_invariants.py::test_ocean_volume",
+  "tests/contract/mesh/test_g05b_schema.py::test_e3t_0_levels_and_raw_copies",
+  "tests/contract/mesh/test_g05b_schema.py::test_e3t_ps_finite_positive_and_bounded",
+  "tests/contract/mesh/test_g05b_schema.py::test_global_attributes",
+  "tests/contract/mesh/test_g05b_schema.py::test_level_variables",
+  "tests/contract/mesh/test_g05b_schema.py::test_rule4_attributes_equal_provenance",
+  "tests/contract/mesh/test_g05b_schema.py::test_variables_dims_dtypes_no_fill"
+ ]
+}

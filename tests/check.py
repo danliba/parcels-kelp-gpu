@@ -6,6 +6,7 @@ through the wrapper, so the right checkout and environment are used:
 
   orchestra/bin/run python tests/check.py suite <name> [--task P1-T2] [--budget 5] [--gpu] [-k EXPR]
   orchestra/bin/run python tests/check.py gates P1
+  orchestra/bin/run python tests/check.py freeze-ids [suite ...]
 
 suite   Runs tests/contract/<name>/ with pytest. Holds the machine lock (shared) and, with --gpu,
         the GPU lock (exclusive). Writes ~/.orchestra-results/<name>/<time>-<commit>-<branch>.json and logs
@@ -15,10 +16,25 @@ gates   Reads orchestra/contracts/gates.yaml and decides every pass/fail (P) gat
         the latest results at the current commit, re-running suites that have none. Report (R)
         gates are listed for the conductor to judge. Writes ~/.orchestra-results/gates-<phase>-<commit>.json.
 
-Evidence hygiene (P0-T1, architect report r1 issue 8, D-009): every results JSON records the -k expression
-("kexpr"), ORCHESTRA_P0_DATASET ("dataset_env", "dataset") and the lock wait ("lock_wait_s"). `gates` only accepts a
-results file made without -k, with the default dataset (peru) and at the current commit/branch/dirty state; otherwise
-it re-runs the suite (without -k and without ORCHESTRA_P0_DATASET). Tests may add per-test properties (tolerance
+Evidence hygiene (P0-T1, D-009; P1-T0, audit I4-1..I4-4 and I3-1, D-025). `gates` accepts only complete,
+default-data, reproducible evidence. Every results JSON records: the -k expression ("kexpr"), every PYTEST_* variable
+("pytest_env", the pytest command line in "pytest_cmd"), the data variables ORCHESTRA_DERIVED / _RAW / _GOLDEN /
+_P0_DATASET and ORCHESTRA_RESULTS ("data_env", value or null; "dataset_env", "dataset"), the sha256 of the derived
+and golden MANIFEST.sha256 ("derived_manifest_sha256", "golden_manifest_sha256", null if absent), a tree fingerprint
+("tree_fp" at the start, "tree_fp_end" at the end of the run: sha256 of `git diff HEAD` plus the names and content
+hashes of untracked, non-ignored files) and the sha256 of tests/conftest.py, tests/contract/conftest.py and
+pyproject.toml ("config_sha256"). `latest()` rejects a run with a non-empty kexpr or PYTEST_ADDOPTS/PYTEST_PLUGINS (any
+selection: -k, --deselect, -x, --lf, --sw, -m), with a data variable set to a non-default value, with a different
+derived/golden manifest hash, tree fingerprint or config hash than now, or that lacks any of these fields; a `suite` run
+may still use such options for iteration (recorded, never evidence). When there is no usable evidence `gates` re-runs
+the suite without -k, PYTEST_ADDOPTS, PYTEST_PLUGINS and the data variables.
+A P gate passes only if every expected node id of the gate (tests/contract/expected_ids/<suite>.json, frozen
+from a full collection by `check.py freeze-ids [suite ...]`, filtered by the gate's `tests` prefixes) is in the
+evidence and passed/xfail; a collected id absent from the list, or a listed id not collected, makes the gate FAIL with
+the ids printed. The expected-id files also store the sha256 of tests/conftest.py and pyproject.toml at freeze time
+(both are outside the tests manifest scope, audit I3-1); `gates` FAILs a gate if they differ. After changing any contract
+test run `check.py freeze-ids` and then `verify_manifests.py freeze tests`.
+Tests may add per-test properties (tolerance
 statistics, skip reasons) through the sidecar "<results file>.extra" written by tests/contract/conftest.py; they are
 merged into the results JSON under "extra".
 
@@ -49,6 +65,10 @@ def git(*args: str) -> str:
     return subprocess.run(["git", *args], cwd=HERE, capture_output=True, text=True).stdout.strip()
 
 
+def git_bytes(*args: str) -> bytes:
+    return subprocess.run(["git", *args], cwd=HERE, capture_output=True).stdout
+
+
 def commit_info() -> tuple[str, str, bool]:
     commit = git("rev-parse", "--short=10", "HEAD") or "nocommit"
     branch = (git("rev-parse", "--abbrev-ref", "HEAD") or "detached").replace("/", "_")
@@ -56,23 +76,63 @@ def commit_info() -> tuple[str, str, bool]:
     return commit, branch, dirty
 
 
+def file_sha(path: Path) -> str | None:
+    try:
+        return hashlib.sha256(path.read_bytes()).hexdigest()
+    except OSError:
+        return None
+
+
+def tree_fingerprint() -> str:
+    """sha256 over `git diff HEAD` and the names plus content hashes of untracked, non-ignored files."""
+    h = hashlib.sha256()
+    h.update(git_bytes("diff", "HEAD", "--binary"))
+    names = git_bytes("ls-files", "--others", "--exclude-standard", "-z").split(b"\0")
+    for n in sorted(x for x in names if x and b"__pycache__" not in x):
+        h.update(b"\0untracked\0" + n + b"\0" + (file_sha(HERE / n.decode(errors="surrogateescape")) or "none").encode())
+    return h.hexdigest()
+
+
 DEFAULT_DATASET = "peru"
+DATA_VARS = ("ORCHESTRA_DERIVED", "ORCHESTRA_RAW", "ORCHESTRA_GOLDEN", "ORCHESTRA_P0_DATASET")
+RECORDED_VARS = DATA_VARS + ("ORCHESTRA_RESULTS",)
+DROP_FOR_GATES = DATA_VARS + ("PYTEST_ADDOPTS", "PYTEST_PLUGINS")
+REJECT_PYTEST_VARS = ("PYTEST_ADDOPTS", "PYTEST_PLUGINS")
+DERIVED_MANIFEST = Path.home() / "data" / "derived" / "p0" / "MANIFEST.sha256"
+EXPECTED_DIR = HERE / "tests" / "contract" / "expected_ids"
+CONFIG_FILES = {"tests/conftest.py": "tests/conftest.py", "tests/contract/conftest.py": "tests/contract/conftest.py",
+                "pyproject.toml": "pyproject.toml"}
 
 
-def run_suite(name: str, gpu: bool, kexpr: str | None, drop_env: tuple[str, ...] = ()) -> tuple[Path, dict, float]:
+def config_hashes() -> dict:
+    return {k: file_sha(HERE / v) for k, v in CONFIG_FILES.items()}
+
+
+def manifest_hashes() -> dict:
+    return {"derived_manifest_sha256": file_sha(DERIVED_MANIFEST),
+            "golden_manifest_sha256": file_sha(HERE / "tests" / "golden" / "MANIFEST.sha256")}
+
+
+def suite_target(name: str) -> Path:
     target = HERE / "tests" / "contract" / name
     if not target.exists():
         target = HERE / "tests" / "contract" / f"{name}.py"
     if not target.exists():
         sys.exit(f"check.py: no suite tests/contract/{name}[/.py]")
+    return target
+
+
+def run_suite(name: str, gpu: bool, kexpr: str | None, drop_env: tuple[str, ...] = ()) -> tuple[Path, dict, float]:
+    target = suite_target(name)
     commit, branch, dirty = commit_info()
+    fp0 = tree_fingerprint()
     stamp = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
     out = RESULTS / name / f"{stamp}-{commit}{'-dirty' if dirty else ''}-{branch}.json"
     env = {k: v for k, v in os.environ.items() if k not in drop_env}
     env.update(ORCHESTRA_RESULTS_FILE=str(out),
                PYTHONPATH=f"{BIN}{os.pathsep}{os.environ.get('PYTHONPATH', '')}")
     # The contract suites need no third-party pytest plugin; autoloading the environment's (anyio, hypothesis, nbval,
-    # cov, html, timeout, zarr.testing) costs 10-20 s per run on this machine (slow /mnt/t), against G0.1's 60 s limit.
+    # cov, html, timeout, zarr.testing) costs 10-20 s per run on this machine, against G0.1's 60 s limit.
     env.setdefault("PYTEST_DISABLE_PLUGIN_AUTOLOAD", "1")
     cmd = [sys.executable, "-m", "pytest", str(target), "-p", "pytest_results", "-q", "-rfEs"]
     if kexpr:
@@ -102,7 +162,11 @@ def run_suite(name: str, gpu: bool, kexpr: str | None, drop_env: tuple[str, ...]
     data.update({"suite": name, "commit": commit, "branch": branch, "dirty": dirty,
                  "gpu": gpu, "elapsed_s": round(elapsed, 2), "lock_wait_s": round(lock_wait, 3),
                  "kexpr": kexpr, "dataset_env": dataset_env, "dataset": dataset_env or DEFAULT_DATASET,
-                 "time_utc": stamp})
+                 "pytest_env": {k: v for k, v in sorted(env.items()) if k.startswith("PYTEST_")},
+                 "pytest_cmd": cmd[3:],
+                 "data_env": {k: env.get(k) for k in RECORDED_VARS},
+                 "tree_fp": fp0, "tree_fp_end": tree_fingerprint(), "config_sha256": config_hashes(),
+                 **manifest_hashes(), "time_utc": stamp})
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(data, indent=1))
     return out, data, elapsed
@@ -130,27 +194,93 @@ def log_attempt(task: str, suite: str, data: dict, budget: int) -> int:
     return 0
 
 
+def reject_reason(r: dict, commit: str, branch: str, fp: str, cfg: dict, man: dict) -> str | None:
+    """Why results `r` are not gate evidence at the current state (None: usable)."""
+    if r.get("commit") != commit or r.get("branch") != branch:
+        return "other commit or branch"
+    for key in ("kexpr", "dataset", "pytest_env", "data_env", "tree_fp", "tree_fp_end", "config_sha256",
+                "derived_manifest_sha256", "golden_manifest_sha256"):
+        if key not in r:
+            return f"field {key} missing (older file)"
+    if r["kexpr"]:
+        return "made with -k"
+    if r["dataset"] != DEFAULT_DATASET:
+        return "non-default dataset"
+    if any(r["pytest_env"].get(k) for k in REJECT_PYTEST_VARS):
+        return "made with PYTEST_ADDOPTS or PYTEST_PLUGINS"
+    cmd = r.get("pytest_cmd") or []
+    if any(c in cmd for c in ("-k", "-m", "-x", "--lf", "--sw", "--deselect", "--maxfail")):
+        return "pytest selection option on the command line"
+    if any(r["data_env"].get(k) for k in DATA_VARS):
+        return "data variable set (non-default data)"
+    if r["tree_fp"] != fp or r["tree_fp_end"] != fp:
+        return "tree fingerprint differs (or the tree changed during the run)"
+    if r["config_sha256"] != cfg:
+        return "tests/conftest.py, tests/contract/conftest.py or pyproject.toml changed"
+    if r["derived_manifest_sha256"] != man["derived_manifest_sha256"] \
+            or r["golden_manifest_sha256"] != man["golden_manifest_sha256"]:
+        return "derived or golden MANIFEST.sha256 differs"
+    return None
+
+
 def latest(suite: str, commit: str, branch: str, dirty: bool | None = None) -> dict | None:
-    """Newest results of `suite` usable as gate evidence: same commit, branch and dirty state, made without -k
-    and with the default dataset. Anything else (a -k run, a test-piece run, an older commit) is ignored."""
+    """Newest results of `suite` usable as gate evidence (see the docstring, "Evidence hygiene"): same commit, branch,
+    tree fingerprint, config and data-manifest hashes, made without any selection and on the default data. Anything
+    else (a -k run, a PYTEST_ADDOPTS run, scratch data, an older commit or tree) is ignored. `dirty` is kept for
+    call compatibility; the tree fingerprint decides."""
     d = RESULTS / suite
     if not d.exists():
         return None
+    fp, cfg, man = tree_fingerprint(), config_hashes(), manifest_hashes()
     for p in sorted(d.glob("*.json"), reverse=True):
         try:
             r = json.loads(p.read_text())
         except ValueError:
             continue
-        if r.get("commit") != commit or r.get("branch") != branch:
-            continue
-        if dirty is not None and bool(r.get("dirty")) != dirty:
-            continue
-        if r.get("kexpr"):
-            continue
-        if "kexpr" not in r or "dataset" not in r or r["dataset"] != DEFAULT_DATASET:
-            continue                                  # older files lack the fields: not trusted as evidence
-        return r
+        if reject_reason(r, commit, branch, fp, cfg, man) is None:
+            return r
     return None
+
+
+def collect_ids(name: str) -> list[str]:
+    """Full default collection of a suite (no selection, no data variables): sorted unique node ids."""
+    env = {k: v for k, v in os.environ.items() if k not in DROP_FOR_GATES}
+    env.update(PYTHONPATH=f"{BIN}{os.pathsep}{os.environ.get('PYTHONPATH', '')}")
+    env.setdefault("PYTEST_DISABLE_PLUGIN_AUTOLOAD", "1")
+    p = subprocess.run([sys.executable, "-m", "pytest", str(suite_target(name)), "--collect-only", "-q"],
+                       cwd=HERE, env=env, capture_output=True, text=True)
+    if p.returncode != 0:
+        sys.exit(f"check.py: collection of suite {name} failed (rc {p.returncode}):\n{p.stdout[-1500:]}{p.stderr[-1500:]}")
+    return sorted({ln.strip() for ln in p.stdout.splitlines() if "::" in ln and ln.startswith("tests/")})
+
+
+def freeze_ids(names: list[str]) -> int:
+    if not names:
+        names = sorted(p.name for p in (HERE / "tests" / "contract").iterdir()
+                       if p.is_dir() and p.name not in ("expected_ids", "__pycache__") and any(p.glob("test_*.py")))
+    EXPECTED_DIR.mkdir(parents=True, exist_ok=True)
+    cfg = config_hashes()
+    for n in names:
+        ids = collect_ids(n)
+        (EXPECTED_DIR / f"{n}.json").write_text(json.dumps(
+            {"suite": n, "tests_conftest_sha256": cfg["tests/conftest.py"], "pyproject_sha256": cfg["pyproject.toml"],
+             "count": len(ids), "ids": ids}, indent=1) + "\n")
+        print(f"[freeze-ids] {n}: {len(ids)} node ids -> {EXPECTED_DIR / (n + '.json')}")
+    return 0
+
+
+def expected_for(suite: str, wanted) -> tuple[list[str] | None, list[str], str | None]:
+    """(expected ids of the gate, whole-suite expected ids, problem text)."""
+    f = EXPECTED_DIR / f"{suite}.json"
+    if not f.exists():
+        return None, [], f"no frozen expected-id file {f} (run check.py freeze-ids)"
+    ex = json.loads(f.read_text())
+    cfg = config_hashes()
+    if ex.get("tests_conftest_sha256") != cfg["tests/conftest.py"] or ex.get("pyproject_sha256") != cfg["pyproject.toml"]:
+        return None, ex["ids"], "tests/conftest.py or pyproject.toml differs from the hashes frozen with the expected ids"
+    allids = ex["ids"]
+    ids = allids if wanted == "all" else [i for i in allids if any(i.startswith(w) for w in wanted)]
+    return ids, allids, None
 
 
 def gates(phase: str) -> int:
@@ -164,34 +294,47 @@ def gates(phase: str) -> int:
         sys.exit(f"check.py: no gates for {phase} in orchestra/contracts/gates.yaml")
     commit, branch, dirty = commit_info()
     if dirty:
-        print("[gates] WARNING: working tree has uncommitted changes; gate results are not reproducible")
+        print("[gates] WARNING: working tree has uncommitted changes; evidence is matched by tree fingerprint")
     rows, all_pass = [], True
     for gid, g in phase_gates.items():
         kind = g.get("kind", "P")
         if kind == "R":
             rows.append({"gate": gid, "kind": "R", "result": "REPORT", "evidence": g.get("report", "")})
             continue
+        wanted = g.get("tests", "all")
         res = latest(g["suite"], commit, branch, dirty)
         if res is None:
-            _, res, _ = run_suite(g["suite"], bool(g.get("gpu")), None, drop_env=("ORCHESTRA_P0_DATASET",))
-        wanted = g.get("tests", "all")
-        tests = res["tests"]
-        if wanted != "all":
-            tests = [t for t in tests if any(t["nodeid"].startswith(w) for w in wanted)]
-            missing = [w for w in wanted if not any(t["nodeid"].startswith(w) for t in res["tests"])]
+            _, res, _ = run_suite(g["suite"], bool(g.get("gpu")), None, drop_env=DROP_FOR_GATES)
+        expected, allids, problem = expected_for(g["suite"], wanted)
+        by_id: dict[str, list[str]] = {}
+        for t in res["tests"]:
+            by_id.setdefault(t["nodeid"], []).append(t["outcome"])
+        bad, missing, unexpected = [], [], []
+        if problem:
+            missing = [problem]
         else:
-            missing = [] if tests else ["<no tests ran>"]
-        bad = [t["nodeid"] for t in tests if t["outcome"] not in ("passed", "xfail")]
-        ok = not bad and not missing and (wanted != "all" or res["exitstatus"] == 0)
+            bad = sorted(i for i in expected if i in by_id and any(o not in ("passed", "xfail") for o in by_id[i]))
+            missing = [i for i in expected if i not in by_id]
+            known = set(allids)
+            unexpected = sorted(i for i in by_id if i not in known and (wanted == "all" or any(i.startswith(w) for w in wanted)))
+            if wanted != "all":
+                missing += [w for w in wanted if not any(i.startswith(w) for i in allids)]
+            elif not expected:
+                missing.append("<no expected tests>")
+            if wanted == "all" and res["exitstatus"] != 0:
+                bad.append(f"<pytest exit {res['exitstatus']}>")
+        ok = not bad and not missing and not unexpected
         all_pass &= ok
         rows.append({"gate": gid, "kind": "P", "result": "PASS" if ok else "FAIL",
-                     "evidence": f"{g['suite']} @ {commit}", "failing": bad, "missing": missing})
+                     "evidence": f"{g['suite']} @ {commit}", "failing": bad, "missing": missing,
+                     "unexpected": unexpected, "expected_count": len(expected or [])})
     RESULTS.mkdir(parents=True, exist_ok=True)
     out = RESULTS / f"gates-{phase}-{commit}.json"
     out.write_text(json.dumps({"phase": phase, "commit": commit, "branch": branch, "dirty": dirty,
-                               "gates": rows}, indent=1))
+                               "tree_fp": tree_fingerprint(), "gates": rows}, indent=1))
     for r in rows:
-        extra = f"  failing={r['failing']} missing={r['missing']}" if r.get("failing") or r.get("missing") else ""
+        extra = (f"  failing={r['failing']} missing={r['missing']} unexpected={r['unexpected']}"
+                 if r.get("failing") or r.get("missing") or r.get("unexpected") else "")
         print(f"{r['gate']:7s} {r['kind']}  {r['result']:7s} {r['evidence']}{extra}")
     print(f"[gates] {phase}: {'all pass/fail gates PASS' if all_pass else 'FAIL'}; written {out}")
     return 0 if all_pass else 1
@@ -208,7 +351,11 @@ def main() -> int:
     s.add_argument("-k", dest="kexpr")
     g = sub.add_parser("gates")
     g.add_argument("phase")
+    f = sub.add_parser("freeze-ids")
+    f.add_argument("names", nargs="*")
     a = ap.parse_args()
+    if a.cmd == "freeze-ids":
+        return freeze_ids(a.names)
     if a.cmd == "gates":
         return gates(a.phase)
     out, data, elapsed = run_suite(a.name, a.gpu, a.kexpr)
