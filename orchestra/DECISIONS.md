@@ -261,3 +261,5 @@ no conclusions are handed to the auditors (only file and commit lists).
 Consequences: ORCHESTRA.md v0.4: gate-auditor maxTurns 40 too low for a full phase audit; per-part audits or a higher
 limit (.claude/agents/gate-auditor.md, human-only).
 Approved by: conductor (process; ORCHESTRA.md section 10 not triggered).
+Addendum 2026-11-20: the human raised maxTurns to 120 for gate-auditor and test-engineer (34d68a06), so the v0.4 item is
+done. P0-A1 keeps its 40-turn limit (already running); P0-A2 runs at 120.

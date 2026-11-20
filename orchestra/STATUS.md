@@ -20,7 +20,8 @@ Phase: P0 · Step: 6 AUDIT (VERIFY PASS at 7699c04c: harness 45/45, data 35/35, 
   changes code behaviour, a tolerance or a gate. Where such a choice must be written into orchestra/contracts/, the
   architect writes it (conductor never edits contracts). To log in DECISIONS.md as D-010 once the architect is done.
 
-- 2026-11-20 ONE SUITE PER TEST-ENGINEER BRIEF (D-015) until v0.4 raises maxTurns; freeze in the last brief.
+- 2026-11-20 ONE SUITE PER TEST-ENGINEER BRIEF (D-015) until v0.4 raises maxTurns; freeze in the last brief. (maxTurns now 120,
+  34d68a06; rule kept until the human lifts it.)
 
 ## Open tasks
 Priority (human, 2026-11-20): shortest path to a working Parcels+KELP CPU run (end of Phase 2).
@@ -56,7 +57,6 @@ Finding: KELP cannot read the GLORYS mesh as is, so the mesh adapter is tools/ma
 10. Worktrees are created from upstream 6befcc70, not local main (P0-T3 had to fast-forward); check worktree base
    (ORCHESTRA.md section 5 'Worktrees branch from main'). G0.4 finding.
 11. D-018: ORCHESTRA.md section 7 benchmark case 1 '5-min steps' -> 20 min.
-9. test-engineer maxTurns 60 too low for multi-suite tasks (P0-T1 hit it); raise it in .claude/agents/test-engineer.md (D-015).
 
 ## Notes from architect r3 (for the conductor)
 - `check.py gates P2b` exits 0 with zero P gates: meaningless; conductor judges G0.3 and G0.4p reports.
@@ -84,7 +84,7 @@ KELP output has no t=0 record (240 records from 13:00 day 1); Parcels 241 record
 
 ## Audit log
 P0-A (single session): hit maxTurns 40, no report, no side effects; 216,907 tokens, 44 tool uses, 304 s (D-023).
-For v0.4 item 12: gate-auditor maxTurns 40 too low for a full phase audit.
+Human raised maxTurns to 120 for gate-auditor and test-engineer (34d68a06); P0-A1 runs at 40, P0-A2 at 120.
 
 ## Next action
 P0-A1 (items 1, 2, 5) running -> then P0-A2 (items 3, 4, 6, 7, 8 + verdict). Then 7 GATE (check.py gates P0 at HEAD),
