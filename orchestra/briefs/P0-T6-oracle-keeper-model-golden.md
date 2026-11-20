@@ -1,14 +1,28 @@
 # P0-T6 Stock Parcels and pure KELP golden runs — oracle-keeper (sonnet, medium)
-Goal: golden trajectories on the derived 10 REAL days, records 0-10 = 2013-10-01..10-11 (D-002; no looping): (a) pure KELP, cgrid zps path, using the derived mesh,
-10k particles, 10 days, RK4, dt 5 min, fixed seed, output every hour; (b) stock Parcels v4 (6befcc70) on the
-same release set via nemo_to_sgrid + FieldSet.from_sgrid_conventions with CGrid_Velocity; (c) a short 1-day,
-1k-particle version of both for fast tests. Propose the 10k release set (30 release points incl. shelf, offshore,
-near-bottom; depths stated) and record it as a golden input. Scripts in oracle/; outputs in ~/data/golden/p0/;
-README per output (inputs sha256, env, commits, exact config); freeze golden manifest.
-Files to read: _common.md; MERGE_SPEC.md; E/kelp/tracking.py (:1665, :2980), E/kelp/core/config.py;
-E/parcels/convert.py:328-420, E/parcels/_core/fieldset.py:310, E/parcels/interpolators/_xinterpolators.py:194,
-E/parcels/_core/particlefile.py; docs/user_guide/convert_nemo.ipynb (example).
-Files you may write: oracle/**, ~/data/golden/p0/**, tests/golden/MANIFEST.sha256.
-Tests that must pass: G0.2 tests in suite `harness`/`data` per gates.yaml (golden exists, manifest verifies).
-Attempt budget: 5.  Dependencies: P0-T5 done. Human golden-approval checkpoint follows.
-Out of scope: Ichthyop (Phase 6, ORCHESTRA.md section 6 item 4); W from file. Report: orchestra/reports/P0-T6-oracle-keeper.md.
+Goal: golden trajectories on the derived Peru crop, window W10 (records 0-10 = 2013-10-01 12:00 .. 10-11 12:00, real days,
+no looping; MERGE_SPEC section 2), for G0.2 and later G2.1:
+(a) pure KELP (oracle env), cgrid zps path, derived mesh ~/data/derived/p0/mesh/PSY4V3R1_peru_mesh_mask.nc and forcing
+    ~/data/derived/p0/forcing/w10/; 10k particles, 10 days, RK4, dt 5 min, fixed seed, output every hour;
+(b) stock Parcels v4 (6befcc70, oracle env) on the same release set and window: nemo_to_sgrid +
+    FieldSet.from_sgrid_conventions with CGrid_Velocity, same dt and output interval;
+(c) a short version of both (1k particles, 1 day) for fast tests.
+Release set (golden input, recorded): 30 release points inside the element region (MERGE_SPEC section 3: not on the frame
+row/column, not in R, not within the 12-cell west/north margins), spread over shelf, slope and offshore between 6 and 16°S
+(nursery zones) plus a few elsewhere in the box; depths stated (incl. near-bottom on the shelf); 10k particles split over
+them. Write it as a file in each output folder.
+Outputs: ~/data/golden/p0/kelp/ and ~/data/golden/p0/parcels/, each with PROVENANCE.json (inputs with sha256 incl. the
+derived MANIFEST, env versions, commits, exact config, seed, command). Scripts in oracle/. Then freeze golden
+(`python3 -I orchestra/bin/verify_manifests.py freeze golden`) and `... check`.
+Sanity checks to run and report (D-014; the conductor re-checks): no NaN positions for active particles; particle counts
+conserved (active + each status = total) at every output; status counts per code at day 10; KELP and stock Parcels median
+and p95 separation at day 1 and day 10 (reported only, no threshold); particles stay inside the crop or are flagged out.
+Guard note: literal absolute paths in Bash commands that write files.
+Files to read: orchestra/briefs/_common.md; orchestra/contracts/MERGE_SPEC.md (sections 1-3, 6); DECISIONS.md D-002,
+D-005, D-009, D-011, D-014; ~/data/derived/p0/PROVENANCE.json; E/kelp/tracking.py (run_single_realization :1665,
+run_tracking :2980), E/kelp/core/config.py (MeshConfig :458, DataConfig :659, NumericsConfig :270); E/parcels/convert.py
+:328-420, E/parcels/_core/fieldset.py:310, E/parcels/interpolators/_xinterpolators.py:194, E/parcels/_core/particlefile.py;
+docs/user_guide/convert_nemo.ipynb (example).
+Files you may write: oracle/**, ~/data/golden/p0/{kelp,parcels}/**, tests/golden/MANIFEST.sha256. Do not commit.
+Tests that must pass: `orchestra/bin/run python tests/check.py suite data` G0.2 tests PASS.
+Attempt budget: 5.  Dependencies: P0-T5 done (derived data and manifest).
+Out of scope: Ichthyop (Phase 6); W from file; fork code. Report: final message -> orchestra/reports/P0-T6-oracle-keeper.md.

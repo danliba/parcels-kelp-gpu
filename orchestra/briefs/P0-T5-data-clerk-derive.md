@@ -1,9 +1,12 @@
 # P0-T5 Produce derived data — data-clerk (haiku, low)
-Goal: produce the 10-day crop (records 0-10, 2013-10-01..10-11, D-002) and the derived mesh: run the merged tools/ scripts exactly as given below (commands filled in by the conductor from the P0-T3
-report), writing new files only under ~/data/derived/p0/. Record sha256 of all raw inputs and outputs and a
-provenance.json per file (command, script commit, inputs). Never overwrite or delete; stop if a target exists.
-Commands: <filled in after P0-T3 merge>.
-Files to read: _common.md; tools/ (merged); ~/data/raw.  Files you may write: ~/data/derived/p0/**.
-Tests that must pass: none run by you; conductor then runs suites `data` and `mesh`.
-Attempt budget: 2 (a script failure is reported, not fixed).  Dependencies: P0-T3 merged.
-Out of scope: editing scripts. Report path: orchestra/reports/P0-T5-data-clerk.md.
+Goal: produce ~/data/derived/p0/ (MERGE_SPEC section 6: mesh, forcing m31 + w10, piece, PROVENANCE.json, MANIFEST.sha256)
+by running the merged tools/ scripts exactly as listed below, through /mnt/t/Parcels-kelp/parcels-gpu/orchestra/bin/run.
+Write new files only under ~/data/derived/p0/; never overwrite or delete; stop and report if a target exists or a
+command fails (a script failure is reported, not fixed). Record each command, its exit code and run time.
+Commands: <filled in by the conductor from the P0-T3 report after merge>.
+Afterwards: list every output file with size, and confirm MANIFEST.sha256 and PROVENANCE.json exist.
+Guard note: literal absolute paths in every command (no shell variables, no ~ in write targets).
+Files to read: this brief; tools/ (merged); ~/data/raw/README.md. Files you may write: ~/data/derived/p0/**.
+Tests: none run by you; the conductor then runs suites data and mesh.
+Attempt budget: 2.  Dependencies: P0-T3 merged into main.
+Out of scope: editing scripts. Report: final message -> orchestra/reports/P0-T5-data-clerk.md.

@@ -15,6 +15,13 @@ gates   Reads orchestra/contracts/gates.yaml and decides every pass/fail (P) gat
         the latest results at the current commit, re-running suites that have none. Report (R)
         gates are listed for the conductor to judge. Writes ~/.orchestra-results/gates-<phase>-<commit>.json.
 
+Evidence hygiene (P0-T1, architect report r1 issue 8, D-009): every results JSON records the -k expression
+("kexpr"), ORCHESTRA_P0_DATASET ("dataset_env", "dataset") and the lock wait ("lock_wait_s"). `gates` only accepts a
+results file made without -k, with the default dataset (peru) and at the current commit/branch/dirty state; otherwise
+it re-runs the suite (without -k and without ORCHESTRA_P0_DATASET). Tests may add per-test properties (tolerance
+statistics, skip reasons) through the sidecar "<results file>.extra" written by tests/contract/conftest.py; they are
+merged into the results JSON under "extra".
+
 Results always go to ~/.orchestra-results/ (override: $ORCHESTRA_RESULTS), outside every checkout, so the
 conductor sees runs from the main checkout and every worktree in one place.
 """
@@ -49,7 +56,10 @@ def commit_info() -> tuple[str, str, bool]:
     return commit, branch, dirty
 
 
-def run_suite(name: str, gpu: bool, kexpr: str | None) -> tuple[Path, dict, float]:
+DEFAULT_DATASET = "peru"
+
+
+def run_suite(name: str, gpu: bool, kexpr: str | None, drop_env: tuple[str, ...] = ()) -> tuple[Path, dict, float]:
     target = HERE / "tests" / "contract" / name
     if not target.exists():
         target = HERE / "tests" / "contract" / f"{name}.py"
@@ -58,22 +68,41 @@ def run_suite(name: str, gpu: bool, kexpr: str | None) -> tuple[Path, dict, floa
     commit, branch, dirty = commit_info()
     stamp = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
     out = RESULTS / name / f"{stamp}-{commit}{'-dirty' if dirty else ''}-{branch}.json"
-    env = dict(os.environ, ORCHESTRA_RESULTS_FILE=str(out),
+    env = {k: v for k, v in os.environ.items() if k not in drop_env}
+    env.update(ORCHESTRA_RESULTS_FILE=str(out),
                PYTHONPATH=f"{BIN}{os.pathsep}{os.environ.get('PYTHONPATH', '')}")
+    # The contract suites need no third-party pytest plugin; autoloading the environment's (anyio, hypothesis, nbval,
+    # cov, html, timeout, zarr.testing) costs 10-20 s per run on this machine (slow /mnt/t), against G0.1's 60 s limit.
+    env.setdefault("PYTEST_DISABLE_PLUGIN_AUTOLOAD", "1")
     cmd = [sys.executable, "-m", "pytest", str(target), "-p", "pytest_results", "-q", "-rfEs"]
     if kexpr:
         cmd += ["-k", kexpr]
     t0 = time.time()
+    lock_wait = 0.0
+    t = time.time()
     with held("machine", exclusive=False):
+        lock_wait += time.time() - t
         if gpu:
+            t = time.time()
             with held("gpu"):
+                lock_wait += time.time() - t
                 rc = subprocess.call(cmd, cwd=HERE, env=env)
         else:
             rc = subprocess.call(cmd, cwd=HERE, env=env)
     elapsed = time.time() - t0
     data = json.loads(out.read_text()) if out.exists() else {"exitstatus": rc, "tests": []}
+    extra = Path(str(out) + ".extra")
+    if extra.exists():
+        try:
+            data["extra"] = json.loads(extra.read_text())
+        except ValueError:
+            data["extra"] = {"<unreadable sidecar>": extra.read_text()[:2000]}
+        extra.unlink()
+    dataset_env = env.get("ORCHESTRA_P0_DATASET")
     data.update({"suite": name, "commit": commit, "branch": branch, "dirty": dirty,
-                 "gpu": gpu, "elapsed_s": round(elapsed, 2), "time_utc": stamp})
+                 "gpu": gpu, "elapsed_s": round(elapsed, 2), "lock_wait_s": round(lock_wait, 3),
+                 "kexpr": kexpr, "dataset_env": dataset_env, "dataset": dataset_env or DEFAULT_DATASET,
+                 "time_utc": stamp})
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(data, indent=1))
     return out, data, elapsed
@@ -101,12 +130,26 @@ def log_attempt(task: str, suite: str, data: dict, budget: int) -> int:
     return 0
 
 
-def latest(suite: str, commit: str, branch: str) -> dict | None:
+def latest(suite: str, commit: str, branch: str, dirty: bool | None = None) -> dict | None:
+    """Newest results of `suite` usable as gate evidence: same commit, branch and dirty state, made without -k
+    and with the default dataset. Anything else (a -k run, a test-piece run, an older commit) is ignored."""
     d = RESULTS / suite
     if not d.exists():
         return None
-    for p in sorted(d.glob(f"*-{commit}-{branch}.json"), reverse=True):
-        return json.loads(p.read_text())
+    for p in sorted(d.glob("*.json"), reverse=True):
+        try:
+            r = json.loads(p.read_text())
+        except ValueError:
+            continue
+        if r.get("commit") != commit or r.get("branch") != branch:
+            continue
+        if dirty is not None and bool(r.get("dirty")) != dirty:
+            continue
+        if r.get("kexpr"):
+            continue
+        if "kexpr" not in r or "dataset" not in r or r["dataset"] != DEFAULT_DATASET:
+            continue                                  # older files lack the fields: not trusted as evidence
+        return r
     return None
 
 
@@ -128,9 +171,9 @@ def gates(phase: str) -> int:
         if kind == "R":
             rows.append({"gate": gid, "kind": "R", "result": "REPORT", "evidence": g.get("report", "")})
             continue
-        res = latest(g["suite"], commit, branch)
+        res = latest(g["suite"], commit, branch, dirty)
         if res is None:
-            _, res, _ = run_suite(g["suite"], bool(g.get("gpu")), None)
+            _, res, _ = run_suite(g["suite"], bool(g.get("gpu")), None, drop_env=("ORCHESTRA_P0_DATASET",))
         wanted = g.get("tests", "all")
         tests = res["tests"]
         if wanted != "all":
@@ -143,6 +186,7 @@ def gates(phase: str) -> int:
         all_pass &= ok
         rows.append({"gate": gid, "kind": "P", "result": "PASS" if ok else "FAIL",
                      "evidence": f"{g['suite']} @ {commit}", "failing": bad, "missing": missing})
+    RESULTS.mkdir(parents=True, exist_ok=True)
     out = RESULTS / f"gates-{phase}-{commit}.json"
     out.write_text(json.dumps({"phase": phase, "commit": commit, "branch": branch, "dirty": dirty,
                                "gates": rows}, indent=1))

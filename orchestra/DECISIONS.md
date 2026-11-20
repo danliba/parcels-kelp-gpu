@@ -136,3 +136,26 @@ Decision: the oracle-keeper writes oracle/fixw_mesh.py (verbatim re-implementati
 call it. No golden file for Fix_W. This keeps the Fix_W code separate from the test-engineer and from the adapter author.
 Consequences: P0-T1 and P0-T2 briefs rewritten; no gate, tolerance or golden layout change.
 Approved by: conductor (no contract change; ORCHESTRA.md section 10 not triggered).
+
+## D-014 2026-11-20 No chattr +i for Phase 0 golden; manifest is the protection (test-data decision)
+Context: ORCHESTRA.md sections 9 and 10 have the human set approved golden outputs immutable (chattr +i). The Phase 0
+golden outputs are built on the October 2013 test data (D-010), which will be replaced by the real forcing.
+Decision: skip chattr +i for ~/data/golden/p0/ (as the conductor reads it: the KELP and stock Parcels golden on the
+October 2013 data and the Phase 0 analytic cases). Protection is the golden manifest: verify_manifests.py check before
+every merge and gate; any mismatch is an automatic FAIL and a human checkpoint. Golden approval in Phase 0 is delegated:
+golden outputs produced as briefed, with the golden manifest frozen and verify_manifests passing, count as approved;
+the conductor stops only if a golden output fails its own sanity check (the producing script's self-checks and the
+conductor's independent check, e.g. analytic trajectories vs their closed form, no NaN in active particles, particle
+counts conserved) or needs a tolerance or gate change.
+Consequences: filesystem layer (section 9, layer 2) not used for p0 golden; R-005. Golden for the real forcing gets
+chattr +i as ORCHESTRA.md says unless decided otherwise.
+Approved by: human, 2026-11-20 (test-data decision under D-010).
+
+## D-015 2026-11-20 One test-engineer brief per suite
+Context: P0-T1 (harness + data + mesh suites in one brief) hit the test-engineer's maxTurns 60 without a report.
+Decision: until v0.4 raises the limit, a test-engineer task that covers more than one suite is split into one brief per
+suite (P{n}-T{m}a/b/... or separate task ids). The running P0-T1 session 2 (data + mesh) started before this rule; if it
+stops short, the remainder is split per suite.
+Consequences: more, smaller test-engineer tasks; the freeze happens once, in the last of them. ORCHESTRA.md v0.4: raise
+test-engineer maxTurns for multi-suite tasks (.claude/agents/test-engineer.md, human-only).
+Approved by: human, 2026-11-20.

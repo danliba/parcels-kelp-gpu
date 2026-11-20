@@ -1,5 +1,5 @@
 # STATUS (source of truth; conductor updates after every step)
-Phase: P0 · Step: 3 REFERENCES & TESTS (contract v0 approved and committed; T1 + T2 running) · Updated: 2026-11-20 (D-002, D-004 recorded)
+Phase: P0 · Step: 3 REFERENCES & TESTS (T1 + T2 done and committed; STOPPED: contract issue on deepest partial cells) · Updated: 2026-11-20 (D-002, D-004 recorded)
 
 ## Environment (checked 2026-11-20)
 - default env: Python 3.13.18, numba 0.68.1, numba.cuda available; RTX 2060 6 GB, driver 621.24
@@ -19,6 +19,8 @@ Phase: P0 · Step: 3 REFERENCES & TESTS (contract v0 approved and committed; T1 
   safe choice, logs it in DECISIONS.md as "test-data decision", one line in the phase report. Still ASK for anything that
   changes code behaviour, a tolerance or a gate. Where such a choice must be written into orchestra/contracts/, the
   architect writes it (conductor never edits contracts). To log in DECISIONS.md as D-010 once the architect is done.
+
+- 2026-11-20 ONE SUITE PER TEST-ENGINEER BRIEF (D-015) until v0.4 raises maxTurns; freeze in the last brief.
 
 ## Open tasks
 Priority (human, 2026-11-20): shortest path to a working Parcels+KELP CPU run (end of Phase 2).
@@ -47,14 +49,24 @@ Finding: KELP cannot read the GLORYS mesh as is, so the mesh adapter is tools/ma
 5. G0.4 findings (identity mode, whether --agent replaces the default system prompt) once P0-T7 has run.
 6. Conductor frontmatter hook applied to subagent calls; fixed by the human in guard.py (8b6f3998); document in section 9;
    selftest count still 48 (no case for the fix).
+8. Guard Bash analysis also over-blocks heredoc text: a protected file name (e.g. ORCHESTRA.md) inside heredoc prose,
+   in a command that also contains open(, is taken as a write target. Use Edit/Write for prose. G0.4 finding.
 7. Guard Bash analysis resolves relative paths against the session start dir (not after `cd`) and does not expand
    shell variables: safe (it over-blocks), but agents must use literal absolute paths (now in briefs). G0.4 finding.
+9. test-engineer maxTurns 60 too low for multi-suite tasks (P0-T1 hit it); raise it in .claude/agents/test-engineer.md (D-015).
 
 ## Notes from architect r3 (for the conductor)
 - `check.py gates P2b` exits 0 with zero P gates: meaningless; conductor judges G0.3 and G0.4p reports.
 - make_report.py selects tasks by phase prefix: deferred tasks are re-issued as P2b-T{m} briefs when run (T4, T7, T8).
 - bootstrap.sh:66 and ORCHESTRA.md still name G0.3/G0.4 under Phase 0 (v0.4 list).
 
+## T1 log
+- Session 1 hit maxTurns 60 without a report (219,919 tokens, 65 tool uses, 1974 s). Left: check.py extension, conftest,
+  p0lib, kelp_dump, harness/ (7 files), data/ G0.2 x2 + G0.5 crop_rule + provenance. Conductor run: harness 44/45
+  (only failure: G0.1 timing on mesh, no mesh tests yet). Not frozen.
+- Session 2 finished: tests frozen (26 files), harness 45/45, data/mesh SKIP. Contract issue CI-1 (below).
+
 ## Next action
-T1 (test-engineer) and T2 (oracle-keeper) running in parallel in the main checkout. Then: save reports, add Cost, check
-freeze (tests manifest) and golden manifest, commit; STOP for human golden approval (analytic) + chattr +i.
+STOPPED for the human (tolerance/check change): CI-1 = two G0.5b checks fail on raw GLORYS at mbathy = 49 columns
+(NEMO deepest-level stretch). Recommended: architect replaces, for m = 49 only, the e3t_ps upper bound and the hdepw upper
+bracket by the exact identity e3t_ps == hdepw - gdepw_1d[48]; test-engineer updates the two tests and re-freezes. Then T3.
