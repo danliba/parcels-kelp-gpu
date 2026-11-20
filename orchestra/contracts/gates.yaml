@@ -11,6 +11,7 @@
 # Extra keys (note, contenders, case) are ignored by check.py; they are for humans and the auditor.
 #
 # Change log
+#   2026-11-20  P0-T0 architect (r5). Reason: D-018. P2b G0.3 `case`: "dt 5 min" -> "dt 20 min" (dt value only).
 #   2026-11-20  contract v0 (Phase 0), P0-T0 architect. Reason: D-001 (Phase 0 needs gates.yaml for
 #               `check.py gates P0`). Conventions: D-009: no P0 gate uses `tests: all`; every P gate
 #               names its test files; the harness suite never runs under the GPU lock.
@@ -153,7 +154,7 @@ P2b:
     contenders:
       - stock Parcels, 1 core (oracle env)
       - KELP, all cores (oracle env)
-    case: benchmark case 1 (window W10 = 10 days, dt 5 min, RK4, 30 release points, 1k to 2M particles), Peru crop
+    case: benchmark case 1 (window W10 = 10 days, dt 20 min, RK4, 30 release points, 1k to 2M particles), Peru crop
     note: >-
       D-004: OceanTracker is not a contender (ORCHESTRA.md section 7 still names it; superseded). The fork CPU and GPU
       builds are benchmarked at G4.6 and at the end, not here. The report records the machine lock, CPU model and

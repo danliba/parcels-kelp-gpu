@@ -180,3 +180,14 @@ this piece contains no cell of R" and piece_* attributes). The data-clerk (P0-T5
 difference from README.md; a difference stops T5.
 Consequences: no code, tolerance or gate change. One line in the Phase 0 report.
 Approved by: conductor (test-data decision under D-010).
+
+## D-018 2026-11-20 Time step dt = 20 min for golden runs and benchmark case 1
+Context: dt = 5 min came from OceanTracker's paper setup, dropped with OceanTracker (D-004). The production step is 20 min.
+Decision: the P0-T6 golden runs (KELP and stock Parcels, W10, 10k and the short 1k/1-day versions) and benchmark case 1
+use dt = 20 min. Particles, release points, the 10-day window W10 and hourly output are unchanged. The contract entry
+gates.yaml P2b G0.3 `case` (text "dt 5 min") is changed by the architect, dt value only. P0-T6, which had started with
+5 min, is stopped and rerun with 20 min (or, if it cannot be stopped, rerun after it returns, overwriting its outputs
+before the golden manifest is accepted).
+Consequences: P0-T6 and P0-T4 briefs updated; no tolerance change; G2.1 later compares against the 20-min golden.
+Supersedes "5-min steps" in D-004 (benchmark case 1 setup) and in ORCHESTRA.md section 7 (v0.4 list).
+Approved by: human, 2026-11-20.

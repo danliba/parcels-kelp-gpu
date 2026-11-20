@@ -1,7 +1,7 @@
 > DEFERRED until after Phase 2 (D-012, human 2026-11-20): benchmark harness. Not spawned in Phase 0; brief to be refreshed before use.
 
 # P0-T4 Benchmark harness, case 1 — integration-engineer (sonnet, medium), worktree
-Goal: bench/ harness for benchmark case 1 on our native C-grid data (10 REAL days, records 0-10 = 2013-10-01..10-11 12:00, 5-min steps,
+Goal: bench/ harness for benchmark case 1 on our native C-grid data (10 REAL days, records 0-10 = 2013-10-01..10-11 12:00, 20-min steps (D-018),
 RK4, 30 release points, particle counts 1k → 2M). Contenders (D-004): stock Parcels (1 core) and KELP (all cores),
 run via `orchestra/bin/run-oracle`; plus slots for the fork CPU build and fork GPU build (run via `orchestra/bin/run`),
 defined now but wired and run only from Phase 2/4 on (a clear 'not available yet' in Phase 0). The accuracy

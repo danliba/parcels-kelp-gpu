@@ -55,6 +55,7 @@ Finding: KELP cannot read the GLORYS mesh as is, so the mesh adapter is tools/ma
    shell variables: safe (it over-blocks), but agents must use literal absolute paths (now in briefs). G0.4 finding.
 10. Worktrees are created from upstream 6befcc70, not local main (P0-T3 had to fast-forward); check worktree base
    (ORCHESTRA.md section 5 'Worktrees branch from main'). G0.4 finding.
+11. D-018: ORCHESTRA.md section 7 benchmark case 1 '5-min steps' -> 20 min.
 9. test-engineer maxTurns 60 too low for multi-suite tasks (P0-T1 hit it); raise it in .claude/agents/test-engineer.md (D-015).
 
 ## Notes from architect r3 (for the conductor)
@@ -69,6 +70,7 @@ Finding: KELP cannot read the GLORYS mesh as is, so the mesh adapter is tools/ma
 - Session 2 finished: tests frozen (26 files), harness 45/45, data/mesh SKIP. Contract issue CI-1 (below).
 
 ## Next action
-T6 (oracle-keeper: KELP + stock Parcels golden on W10) running. On return: conductor sanity re-check (D-014), golden
-manifest + verify_manifests, data suite (G0.2 must PASS), commit. Then step 5 VERIFY (full suite on main), 6 AUDIT,
-7 GATE (check.py gates P0), 8 REPORT -> STOP for the human at the Phase 0 gate.
+- Architect r5 done and verified (dt value only). P0-T1c test-engineer re-freezing tests manifest (gates.yaml).
+- T6 STILL RUNNING WITH dt = 300 s (confirmed in kelp_config.yaml; 10-day KELP run in progress). Waiting for the human to
+  stop it. Its outputs are NOT golden: do not accept or commit them; rerun T6 with dt 20 min (brief updated), overwriting.
+- Current verify_manifests mismatches: 16 golden "not in manifest" (T6 in-progress files) + tests gates.yaml (re-freeze).

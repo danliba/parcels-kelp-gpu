@@ -1,8 +1,8 @@
-# P0-T6 Stock Parcels and pure KELP golden runs — oracle-keeper (sonnet, medium)
+# P0-T6 Stock Parcels and pure KELP golden runs (dt 20 min, D-018) — oracle-keeper (sonnet, medium)
 Goal: golden trajectories on the derived Peru crop, window W10 (records 0-10 = 2013-10-01 12:00 .. 10-11 12:00, real days,
 no looping; MERGE_SPEC section 2), for G0.2 and later G2.1:
 (a) pure KELP (oracle env), cgrid zps path, derived mesh ~/data/derived/p0/mesh/PSY4V3R1_peru_mesh_mask.nc and forcing
-    ~/data/derived/p0/forcing/w10/; 10k particles, 10 days, RK4, dt 5 min, fixed seed, output every hour;
+    ~/data/derived/p0/forcing/w10/; 10k particles, 10 days, RK4, dt 20 min (D-018; production step), fixed seed, output every hour;
 (b) stock Parcels v4 (6befcc70, oracle env) on the same release set and window: nemo_to_sgrid +
     FieldSet.from_sgrid_conventions with CGrid_Velocity, same dt and output interval;
 (c) a short version of both (1k particles, 1 day) for fast tests.
