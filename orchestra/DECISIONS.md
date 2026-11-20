@@ -191,3 +191,61 @@ before the golden manifest is accepted).
 Consequences: P0-T6 and P0-T4 briefs updated; no tolerance change; G2.1 later compares against the 20-min golden.
 Supersedes "5-min steps" in D-004 (benchmark case 1 setup) and in ORCHESTRA.md section 7 (v0.4 list).
 Approved by: human, 2026-11-20.
+
+## D-019 2026-11-20 Stock Parcels golden reads W from file (conductor, reference setup)
+Context: P0-T6 asked whether the stock Parcels golden may use W from grid_W: stock Parcels cannot compute W from
+continuity; KELP computes its own W. ORCHESTRA.md section 6 lists "W: read from file (positive up)" as the Parcels side.
+Decision: the stock Parcels golden uses W from the derived grid_W file (its native behaviour) with AdvectionRK4_3D; land
+NaN/_FillValue -> 0 for stock Parcels. The W sign/orientation must follow stock Parcels' own NEMO handling (convert.py
+nemo_to_sgrid and its 3-D NEMO tutorial data), verified by a one-particle check (positive-up W moves a particle
+shallower), and recorded in PROVENANCE.json. This is a reference run of unmodified Parcels, not a fork convention: the
+fork's w_source is decided in contract v1 (G1.3).
+Consequences: KELP and stock Parcels golden differ in W by design; their separation is reported, never gated in Phase 0.
+No code, tolerance or gate change.
+Approved by: conductor (ORCHESTRA.md section 10 not triggered).
+Addendum 2026-11-20 (human): with raw GLORYS W, stock Parcels particles hitting/crossing the surface and going out of
+bounds are expected (the reason Fix_W exists). Report their counts at day 1 and day 10 (surface hit/cross, out of
+bounds); they are not a sanity failure and W is not corrected.
+
+## D-020 2026-11-20 Golden release set: open ocean deeper than 350 m (test-data decision; supersedes the T6 release set)
+Context: the P0-T6 release set (30 points, mostly 6-16°S nursery zones) is replaced by the human.
+Decision: release the 10k particles anywhere in the box's open ocean where the seafloor is deeper than 350 m; nursery
+zones ignored. 90% (9000) at 300 m depth (main set); 10% (1000) as an edge-case set: 500 at 10 m depth and 500 at 10 m
+above the seafloor; the edge-case set is reported separately and is report-only. dt = 20 min, W10 (10 real days),
+hourly output unchanged. Conductor's reading, simplest safe choice: "the box" = the element region of the Peru crop
+inside the target box (MERGE_SPEC section 3: no frame row/column, no 12-cell west/north margins, no R cell);
+"seafloor" = the derived column depth D = sum of e3t_0 over wet levels (mesh used by KELP; hdepw differs by <= ~1 m);
+positions drawn uniformly over the eligible wet T cells (one cell per particle with replacement, uniform position
+within the cell), seed 20131001; the short 1k/1-day version uses the same rules (900 / 50 / 50).
+Consequences: P0-T6 restarted with this release set; G2.1 will later use the main set (the edge-case set's role in
+G2.1 tolerances is for contract v1, architect + human). No code, tolerance or gate change.
+Approved by: human, 2026-11-20 (test-data decision under D-010; conductor's reading stated above).
+
+## D-021 2026-11-20 Release set: 2° from every edge; output every 4 h (test-data decision; amends D-020)
+Context: the human refined D-020 before P0-T6 run 3.
+Decision: as D-020 (open ocean, seafloor deeper than 350 m, nursery zones ignored; 9000 at 300 m; edge-case set 500 at
+10 m + 500 at 10 m above the seafloor, reported separately, report-only; dt = 20 min; W10 real days), plus: every release
+position at least 2° (taken as 24 grid cells) from every edge of the forcing box; output every 4 hours (was hourly).
+Conductor's reading, simplest safe choice: the edge distance is measured in grid cells from every edge of the derived
+Peru forcing crop the models actually read (rows ys..ye, columns xs..xe of MERGE_SPEC section 3, incl. the open north/
+west/south edges and the east edge at 70.08°W): eligible T cells need j - ys >= 24, ye - j >= 24, i - xs >= 24,
+xe - i >= 24 (crop-local 24 <= jc <= ny-25, 24 <= ic <= nx-25). On the south and east edges this is the same as measuring
+from the raw forcing box; on the north and west edges it is stricter (the raw box extends further). Also kept from
+D-020: inside the target box, not in R, wet, D > 350 m. Output: KELP output_freq 12 (4 h / 20 min), Parcels outputdt
+14400 s; the time axis of every golden output is 0, 4, ..., 240 h.
+Consequences: P0-T6 run 3 uses this set; the conductor's sanity counts (D-019 addendum) are taken at day 1 and day 10
+outputs (24 h, 240 h). No code, tolerance or gate change.
+Approved by: human, 2026-11-20 (test-data decision under D-010; conductor's reading stated above).
+
+## D-022 2026-11-20 Stock Parcels golden: delete particles on error and log them (conductor, reference setup)
+Context: P0-T6 run 2: unmodified stock Parcels 4.0.4.dev7 aborted the 10k run with GridSearchingError at 7.3 h for a
+particle exactly on a grid edge (x = -79.708336); with a delete-on-error recovery kernel (stock Parcels pattern) 117 of
+10000 particles were deleted by day 10. KELP kept all 10000.
+Decision: the stock Parcels golden keeps the delete-on-error kernel. Every deletion is logged per particle (trajectory id,
+time, Parcels StatusCode / error type, last position) in a file next to the trajectories, so that surface crossings and
+out-of-bounds (D-019 addendum: expected with raw W, report-only) are separated from grid-search errors. KELP vs Parcels
+comparisons use the particles present in both at the compared time; the deleted counts are reported per type.
+The golden is not "fixed" by nudging particles or changing W.
+Consequences: R-007 (stock Parcels grid search fails exactly on a grid edge; the fork must not inherit this; Phase 2
+status-code work, G2.2). No code, tolerance or gate change.
+Approved by: conductor (reference-run choice; ORCHESTRA.md section 10 not triggered).

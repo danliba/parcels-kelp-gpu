@@ -1,5 +1,5 @@
 # STATUS (source of truth; conductor updates after every step)
-Phase: P0 · Step: 4 BUILD (T5 done: derived data 5.8 GB, data 33/35 + mesh 13/13 on real data; T6 running) · Updated: 2026-11-20 (D-002, D-004 recorded)
+Phase: P0 · Step: 5 VERIFY (BUILD done: T6 golden approved per D-014, frozen 43 files; full-suite run next) · Updated: 2026-11-20 (D-002, D-004 recorded)
 
 ## Environment (checked 2026-11-20)
 - default env: Python 3.13.18, numba 0.68.1, numba.cuda available; RTX 2060 6 GB, driver 621.24
@@ -69,8 +69,19 @@ Finding: KELP cannot read the GLORYS mesh as is, so the mesh adapter is tools/ma
   (only failure: G0.1 timing on mesh, no mesh tests yet). Not frozen.
 - Session 2 finished: tests frozen (26 files), harness 45/45, data/mesh SKIP. Contract issue CI-1 (below).
 
+## T6 log
+- Run 1 (dt 300 s) stopped on D-018 (88,610 tokens, 31 tool uses, 618 s). Left stale: oracle/golden_{release_set,kelp,
+  parcels}.py (dt 300 s hard-coded, uncommitted); golden/p0/kelp/{w10_10k (partial traj), short_1k_1d}, parcels/*
+  (release files only), stray kelp/release_set.txt + release_points.json (identical copies; rm denied). Not frozen.
+- KELP: ~190 ms/step independent of N at dt 300 s -> ~11 min per 10-day run; at dt 1200 s ~3 min.
+- D-019: stock Parcels uses W from file (native), sign per stock Parcels' NEMO handling, one-particle check.
+
+## T6 run 2 (ended; superseded by D-020/D-021)
+52,558 tokens, 23 tool uses, 706 s. dt 1200 s, hourly, old 30-point set. KELP 10k x 10 d 142 s, all alive; stock Parcels
+51 s, GridSearchingError on an exact grid edge -> delete-on-error kernel, 117/10000 deleted (D-022, R-007). W sign from
+convert.py (_flip_w_to_positive_down); one-particle check 2.46 m vs 3.6 m expected (R-008). Counts-conserved check buggy.
+KELP output has no t=0 record (240 records from 13:00 day 1); Parcels 241 records incl. t=0.
+
 ## Next action
-- Architect r5 done and verified (dt value only). P0-T1c test-engineer re-freezing tests manifest (gates.yaml).
-- T6 STILL RUNNING WITH dt = 300 s (confirmed in kelp_config.yaml; 10-day KELP run in progress). Waiting for the human to
-  stop it. Its outputs are NOT golden: do not accept or commit them; rerun T6 with dt 20 min (brief updated), overwriting.
-- Current verify_manifests mismatches: 16 golden "not in manifest" (T6 in-progress files) + tests gates.yaml (re-freeze).
+Step 5 VERIFY: test-engineer runs harness, data, mesh on main at the phase head; results JSON. Then 6 AUDIT (gate-auditor,
+diff 4aa36e2e..HEAD), 7 GATE (check.py gates P0), 8 REPORT (make_report.py P0 + prose) -> STOP at the Phase 0 gate.
