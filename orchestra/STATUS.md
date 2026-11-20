@@ -20,8 +20,8 @@ Phase: P0 · Step: 6 AUDIT (VERIFY PASS at 7699c04c: harness 45/45, data 35/35, 
   changes code behaviour, a tolerance or a gate. Where such a choice must be written into orchestra/contracts/, the
   architect writes it (conductor never edits contracts). To log in DECISIONS.md as D-010 once the architect is done.
 
-- 2026-11-20 ONE SUITE PER TEST-ENGINEER BRIEF (D-015) until v0.4 raises maxTurns; freeze in the last brief. (maxTurns now 120,
-  34d68a06; rule kept until the human lifts it.)
+- 2026-11-20 D-015 LIFTED (D-024): test-engineer briefs may cover several suites again (maxTurns 120, 34d68a06);
+  split only if a task is unusually large.
 
 ## Open tasks
 Priority (human, 2026-11-20): shortest path to a working Parcels+KELP CPU run (end of Phase 2).

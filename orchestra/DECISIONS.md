@@ -263,3 +263,10 @@ limit (.claude/agents/gate-auditor.md, human-only).
 Approved by: conductor (process; ORCHESTRA.md section 10 not triggered).
 Addendum 2026-11-20: the human raised maxTurns to 120 for gate-auditor and test-engineer (34d68a06), so the v0.4 item is
 done. P0-A1 keeps its 40-turn limit (already running); P0-A2 runs at 120.
+
+## D-024 2026-11-20 D-015 lifted (human)
+Context: D-015 limited test-engineer briefs to one suite until maxTurns was raised; the human raised it to 120 (34d68a06).
+Decision: D-015 is lifted. Test-engineer briefs may cover several suites again; split a brief only if a task is unusually
+large.
+Consequences: none for Phase 0 (only VERIFY remains, already multi-suite). No code, tolerance or gate change.
+Approved by: human, 2026-11-20.
