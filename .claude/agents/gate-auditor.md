@@ -6,7 +6,7 @@ effort: high
 tools: Read, Grep, Glob, Bash, Write
 disallowedTools: Edit, Agent
 omitClaudeMd: true
-maxTurns: 40
+maxTurns: 120
 hooks:
   PreToolUse:
     - matcher: "Edit|Write|MultiEdit|NotebookEdit|Bash"
