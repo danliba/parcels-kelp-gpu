@@ -1,5 +1,5 @@
 # STATUS (source of truth; conductor updates after every step)
-Phase: P0 · Step: 6 AUDIT (VERIFY PASS at 7699c04c: harness 45/45, data 35/35, mesh 13/13; audit split in two parts, D-023) · Updated: 2026-11-20 (D-002, D-004 recorded)
+Phase: P0 · Step: 7 GATE (AUDIT PASS-WITH-ISSUES: 0 blocker, 2 major I4-1/I4-2 in check.py evidence selection, 20 minor) · Updated: 2026-11-20 (D-002, D-004 recorded)
 
 ## Environment (checked 2026-11-20)
 - default env: Python 3.13.18, numba 0.68.1, numba.cuda available; RTX 2060 6 GB, driver 621.24
@@ -85,7 +85,11 @@ KELP output has no t=0 record (240 records from 13:00 day 1); Parcels 241 record
 ## Audit log
 P0-A (single session): hit maxTurns 40, no report, no side effects; 216,907 tokens, 44 tool uses, 304 s (D-023).
 Human raised maxTurns to 120 for gate-auditor and test-engineer (34d68a06); P0-A1 runs at 40, P0-A2 at 120.
+P0-A1 done: items 1, 2, 5 — no blocker/major, 11 minor (I1-1..I5-2) + method note M-1; P0-AUDIT.md part 1 written.
+  Cost P0-A1: 193,172 tokens, 37 tool uses, 684 s (opus, high).
+P0-A2 done: verdict PASS-WITH-ISSUES; I4-1 (partial evidence via PYTEST_ADDOPTS / file-level matching) and I4-2
+  (ORCHESTRA_DERIVED/RAW/GOLDEN not recorded) major; Phase 0 evidence unaffected. Cost P0-A2: pending notification.
 
 ## Next action
-P0-A1 (items 1, 2, 5) running -> then P0-A2 (items 3, 4, 6, 7, 8 + verdict). Then 7 GATE (check.py gates P0 at HEAD),
-8 REPORT (make_report.py P0 + prose) -> STOP for the human; tag gate-P0 only after approval.
+GATE: check.py gates P0 on clean HEAD with PYTEST_ADDOPTS, ORCHESTRA_DERIVED/RAW/GOLDEN unset; counts by hand
+(harness 45, data 35, mesh 13). Then make_report.py P0 + PHASE-P0.md -> STOP for the human.
