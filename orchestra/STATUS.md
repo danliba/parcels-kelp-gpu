@@ -128,6 +128,17 @@ Phase 1 conductor checks at session start, from ~/parcels-gpu:
 
 - 2026-11-21 human: start P1-T0 now; human fixes P-6 in parallel and confirms. P1-T0 brief written, spawned (main checkout).
 
+- Human fixed P-6 (7561a5eb: orchestra/bin scripts 100755, core.fileMode=true); manifests OK. Side effect P-7: main
+  checkout files are 777 on disk (NTFS copy), so with fileMode=true `git status` shows 486 mode-only changes (0 lines);
+  check.py sees the main checkout as dirty. Fix is the human's (chmod; agents may not). Conductor holds commits until fixed
+  (git add would record 100755).
+- P1-W0 rerun PASS at 7561a5eb: worktree HEAD == main, clean, run executable, parcels from worktree src/. P-2, P-6 closed.
+
+- Human fixed P-7 (file modes match git, core.fileMode=true). P1-T1 architect brief drafted (Explore file list).
+- 2026-11-21 human (going to sleep): run unattended: finish P1-T0 + re-freeze, gates P0 on the clean commit, contract v1
+  PLAN + architect draft; STOP at the contract approval checkpoint with one summary. On any earlier blocker: record here
+  and stop.
+
 ## Next action
 Wait for P1-T0 (test-engineer) and the human's P-6 confirmation. Then: commit P1-T0, re-run gates P0 on the clean commit;
 re-run P1-W0 step 6 (new worktree, orchestra/bin/run under worktree src/); then PLAN contract v1 (P1-T1 architect). (Previous session's text below, for reference.)

@@ -21,3 +21,9 @@ Conductor follow-up: `git ls-files -s orchestra/bin/` shows every script committ
 the NTFS mount /mnt/t, where every file showed as 777). The main checkout's copies are 777 on disk (copied in the move), so
 `run` works in main; fresh worktrees on ext4 get 644. Fix is infra (human only): mark run, run-oracle (and the .py
 scripts, bootstrap.sh) executable in git and commit; consider core.fileMode = true now that the repo is on ext4.
+
+## Rerun after 7561a5eb (human: exec bits, core.fileMode=true) — PASS
+Cost: 9,206 tokens, 3 tool uses, 9 s (conductor, from agent usage). Steps 2, 3, 4, 6 + `ls -l` + status count.
+HEAD = main = merge-base = 7561a5eb; branch worktree-agent-aae23911...; status clean (0 lines);
+run and run-oracle -rwxr-xr-x; step 6: /home/danliba/parcels-gpu/.claude/worktrees/agent-aae23911.../src/parcels/__init__.py.
+P-2 and P-6 closed: worktrees branch from local main and test their own src/.
