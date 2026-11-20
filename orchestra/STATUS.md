@@ -1,5 +1,5 @@
 # STATUS (source of truth; conductor updates after every step)
-Phase: P0 · Step: 7 GATE (AUDIT PASS-WITH-ISSUES: 0 blocker, 2 major I4-1/I4-2 in check.py evidence selection, 20 minor) · Updated: 2026-11-20 (D-002, D-004 recorded)
+Phase: P0 · Step: 8 REPORT done -> WAITING for the human at the Phase 0 gate (all 7 P0 gates PASS at 8858c86e; audit PASS-WITH-ISSUES) · Updated: 2026-11-20
 
 ## Environment (checked 2026-11-20)
 - default env: Python 3.13.18, numba 0.68.1, numba.cuda available; RTX 2060 6 GB, driver 621.24
@@ -9,7 +9,9 @@ Phase: P0 · Step: 7 GATE (AUDIT PASS-WITH-ISSUES: 0 blocker, 2 major I4-1/I4-2 
 ## Data
 - ~/data/raw (read-only, verified 2026-11-20): PSY4V3R1_mesh_hgr.nc, PSY4V3R1_mesh_zgr.nc, {U,V,W,T,S}_2013-10.nc
   (31 daily means 2013-10-01..31 at 12:00; 437x480 box; x/y 1-based global ORCA indices; land NaN; attributes edited
-  by fix_fill_attrs.py), Fix_W.ipynb, README.md with sha256. ~/data/derived, ~/data/golden: empty.
+  by fix_fill_attrs.py), Fix_W.ipynb, README.md with sha256.
+- ~/data/derived/p0: 16 files, 5.8 GB (P0-T5, own MANIFEST.sha256). ~/data/golden/p0: analytic, kelp, parcels, compare
+  (43 files in tests/golden/MANIFEST.sha256; approved under D-014, no chattr).
 - Windows (D-002): 10 real days 2013-10-01..10 for golden/tests/case 1; full month for case 2 and Phase 5.
 - No plan document found in the repo or parent folder.
 
@@ -25,11 +27,11 @@ Phase: P0 · Step: 7 GATE (AUDIT PASS-WITH-ISSUES: 0 blocker, 2 major I4-1/I4-2 
 
 ## Open tasks
 Priority (human, 2026-11-20): shortest path to a working Parcels+KELP CPU run (end of Phase 2).
-Phase 0 scope (D-012): T0 contract (architect, installing) -> human approves -> T1 harness tests + T2 Fix_W/mesh
-reference and analytic golden -> human approves golden -> commit + freeze -> T3 crop/adapter (worktree) -> merge
--> T5 data-clerk -> T6 KELP + stock Parcels golden -> human approves golden -> VERIFY -> AUDIT -> GATE -> REPORT.
+Phase 0 scope (D-012): T0 contract -> T1 harness tests + T2 Fix_W/mesh reference and analytic golden -> freeze ->
+T3 crop/adapter -> T5 data-clerk -> T6 golden (golden approval delegated to the conductor's sanity check, D-014) ->
+VERIFY -> AUDIT -> GATE -> REPORT: ALL DONE.
 DEFERRED until after Phase 2 (D-012): T4 bench harness, T8 baselines (G0.3), T7 guard probes (G0.4 probe part).
-Gate change needed (architect, after the current run): move G0.3 and G0.4's probe part out of P0 to a later gate.
+G0.3 and G0.4p moved to gate group P2b (done, contract v0).
 Finding: KELP cannot read the GLORYS mesh as is, so the mesh adapter is tools/make_kelp_mesh.py (D-003, R-001).
 
 ## Blockers / open questions for the human
@@ -88,8 +90,12 @@ Human raised maxTurns to 120 for gate-auditor and test-engineer (34d68a06); P0-A
 P0-A1 done: items 1, 2, 5 — no blocker/major, 11 minor (I1-1..I5-2) + method note M-1; P0-AUDIT.md part 1 written.
   Cost P0-A1: 193,172 tokens, 37 tool uses, 684 s (opus, high).
 P0-A2 done: verdict PASS-WITH-ISSUES; I4-1 (partial evidence via PYTEST_ADDOPTS / file-level matching) and I4-2
-  (ORCHESTRA_DERIVED/RAW/GOLDEN not recorded) major; Phase 0 evidence unaffected. Cost P0-A2: pending notification.
+  (ORCHESTRA_DERIVED/RAW/GOLDEN not recorded) major; Phase 0 evidence unaffected. Cost P0-A2: 139,929 tokens, 38 tool uses, 615 s (opus, high).
+
+## Gate P0 (step 7)
+check.py gates P0 at clean 8858c86e, PYTEST_ADDOPTS/ORCHESTRA_* unset: G0.1, G0.2, G0.4, G0.5, G0.5b, G0.6, G0.7 PASS;
+counts by hand harness 45, data 35, mesh 13 (kexpr none, dataset peru, clean). ~/.orchestra-results/gates-P0-8858c86e74.json.
 
 ## Next action
-GATE: check.py gates P0 on clean HEAD with PYTEST_ADDOPTS, ORCHESTRA_DERIVED/RAW/GOLDEN unset; counts by hand
-(harness 45, data 35, mesh 13). Then make_report.py P0 + PHASE-P0.md -> STOP for the human.
+WAITING for the human: approve Phase 0 gate (PHASE-P0.md). On approval: tag gate-P0 at the report commit, then Phase 1
+in a fresh conductor session (first task: check.py evidence fix I4-1/I4-2 if approved).
