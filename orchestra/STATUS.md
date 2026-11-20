@@ -126,8 +126,11 @@ Phase 1 conductor checks at session start, from ~/parcels-gpu:
 - Blockers: P-6 (infra, human): exec bit for orchestra/bin/{run,run-oracle,...} in git. Blocks worktree engineers only;
   P1-T0 (test-engineer, main checkout) is not blocked.
 
+- 2026-11-21 human: start P1-T0 now; human fixes P-6 in parallel and confirms. P1-T0 brief written, spawned (main checkout).
+
 ## Next action
-Human: fix P-6 (or tell the conductor to proceed). Then re-run P1-W0 step 6; write and spawn P1-T0. (Previous session's text below, for reference.)
+Wait for P1-T0 (test-engineer) and the human's P-6 confirmation. Then: commit P1-T0, re-run gates P0 on the clean commit;
+re-run P1-W0 step 6 (new worktree, orchestra/bin/run under worktree src/); then PLAN contract v1 (P1-T1 architect). (Previous session's text below, for reference.)
 Fresh conductor session for Phase 1 at ~/parcels-gpu: read ORCHESTRA.md, this file, PHASE-P0.md, DECISIONS.md; run
 the start checks above. First task (approved, D-025): P1-T0 test-engineer fixes tests/check.py gate evidence
 (audit I4-1/I4-2): reject results made with -k/--deselect/PYTEST_ADDOPTS selections and with data overrides
