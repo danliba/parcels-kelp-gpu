@@ -1,5 +1,5 @@
 # STATUS (source of truth; conductor updates after every step)
-Phase: P1 · Step: 1 PLAN (pre-loop: P1-W0 worktree probe, then P1-T0 check.py fix) · Updated: 2026-11-21
+Phase: P1 · Step: 2 CONTRACT (P1-T1 architect drafting contract v1; P1-W0, P1-T0 done) · Updated: 2026-11-21
 
 ## Environment (checked 2026-11-20)
 - default env: Python 3.13.18, numba 0.68.1, numba.cuda available; RTX 2060 6 GB, driver 621.24
@@ -139,9 +139,14 @@ Phase 1 conductor checks at session start, from ~/parcels-gpu:
   PLAN + architect draft; STOP at the contract approval checkpoint with one summary. On any earlier blocker: record here
   and stop.
 
+- P1-T0 PASS, committed 81897762 (report orchestra/reports/P1-T0-test-engineer.md): new evidence rules, expected ids
+  (harness 52, data 35, mesh 13), tests re-frozen 29 files. Cost 69,241 tokens.
+- gates P0 re-run at clean 81897762 (no PYTEST_*/data overrides): 7/7 PASS, ~/.orchestra-results/gates-P0-8189776281.json.
+- Step 2 CONTRACT: P1-T1 architect (contract v1) spawned, brief orchestra/briefs/P1-T1-architect-contract-v1.md.
+
 ## Next action
-Wait for P1-T0 (test-engineer) and the human's P-6 confirmation. Then: commit P1-T0, re-run gates P0 on the clean commit;
-re-run P1-W0 step 6 (new worktree, orchestra/bin/run under worktree src/); then PLAN contract v1 (P1-T1 architect). (Previous session's text below, for reference.)
+Wait for P1-T1. Save its report, commit the draft contract (approval pending), then STOP at checkpoint 1 (contract
+approval) with one summary for the human. (Previous session's text below, for reference.)
 Fresh conductor session for Phase 1 at ~/parcels-gpu: read ORCHESTRA.md, this file, PHASE-P0.md, DECISIONS.md; run
 the start checks above. First task (approved, D-025): P1-T0 test-engineer fixes tests/check.py gate evidence
 (audit I4-1/I4-2): reject results made with -k/--deselect/PYTEST_ADDOPTS selections and with data overrides
