@@ -1,5 +1,5 @@
 # STATUS (source of truth; conductor updates after every step)
-Phase: P1 · Step: 2 CONTRACT (P1-T1 architect drafting contract v1; P1-W0, P1-T0 done) · Updated: 2026-11-21
+Phase: P1 · Step: 2 CONTRACT — WAITING AT CHECKPOINT 1 (contract v1 draft complete, human approval) · Updated: 2026-11-21
 
 ## Environment (checked 2026-11-20)
 - default env: Python 3.13.18, numba 0.68.1, numba.cuda available; RTX 2060 6 GB, driver 621.24
@@ -152,8 +152,14 @@ Phase 1 conductor checks at session start, from ~/parcels-gpu:
   P1-T1b spawned (part B).
 
 ## Next action
-Wait for P1-T1. Save its report, commit the draft contract (approval pending), then STOP at checkpoint 1 (contract
-approval) with one summary for the human. (Previous session's text below, for reference.)
+- P1-T1b done (135,762 tokens, 47 tool uses, 653 s): part B draft, OPEN-12..20, D-033..D-041 pending; YAML parses;
+  OPEN-16 resolved by conductor check (KELP golden lon/lat/z float64).
+- Contract v1 draft (uncommitted by design): orchestra/contracts/{MERGE_SPEC.md,tolerances.yaml,gates.yaml},
+  src/parcels/{kelp,gpu}/interfaces.py, DECISIONS D-027..D-041. Evidence: orchestra/reports/P1-T1a-architect.md,
+  P1-T1b-architect.md. verify_manifests: 3 expected contract mismatches (re-freeze in step 3).
+HUMAN: approve / amend OPEN-1..20 and D-027..D-041 (checkpoint 1). Then: architect revision r2 if amended; step 3
+briefs: oracle-keeper (Phase 1 fixtures ~/data/golden/p1, Fix_W questions OPEN-4/5), test-engineer (suites conversion,
+wfield + G1.2; freeze-ids; stub-failure run; re-freeze); commit contract+stubs+tests+manifests; then BUILD. (Previous session's text below, for reference.)
 Fresh conductor session for Phase 1 at ~/parcels-gpu: read ORCHESTRA.md, this file, PHASE-P0.md, DECISIONS.md; run
 the start checks above. First task (approved, D-025): P1-T0 test-engineer fixes tests/check.py gate evidence
 (audit I4-1/I4-2): reject results made with -k/--deselect/PYTEST_ADDOPTS selections and with data overrides
