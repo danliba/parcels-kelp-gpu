@@ -171,7 +171,8 @@ Phase 1 conductor checks at session start, from ~/parcels-gpu:
   manifests OK. D-046: P1-T1e done (187,344 tokens; parcels.kelp._conversion, parcels.gpu._wfield, binding; stubs still
   fail 81/81, 29/29). P1-T3b done (31,427 tokens): conversion 87 tests, 0/87 + 0/29 on stubs, re-frozen.
 - STEP 3 COMMITTED 8c2db46e (contract v1, stubs, tests, golden + tests manifests, oracle scripts); manifests OK.
-- BUILD: P1-T4 integration (src/parcels/kelp/_conversion.py, G1.1) and P1-T5 numerics (src/parcels/gpu/_wfield.py,
+- BUILD done: P1-T4 merged e3e5b076 (conversion 87/87, data 35/35), P1-T5 merged 6232a473 (wfield 29/29; needed T4s
+  decode_land). P1-T6 integration (G1.3/G1.5 report scripts in tools/) spawned. Earlier: P1-T4 integration (src/parcels/kelp/_conversion.py, G1.1) and P1-T5 numerics (src/parcels/gpu/_wfield.py,
   G1.4) spawned in parallel worktrees. Merge each after branch check + manifests + task suite. Then VERIFY,
   G1.3/G1.5 reports, AUDIT, GATE (checkpoint 3). Earlier plan text: commit
   the step-3 bundle and BUILD P1-T4 / P1-T5. (Previous session's text below, for reference.)
