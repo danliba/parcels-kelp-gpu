@@ -146,6 +146,10 @@ Phase 1 conductor checks at session start, from ~/parcels-gpu:
   P1-T1 hit maxTurns 40 after 63 reads, nothing written (201,305 tokens, 63 tool uses, 333 s). D-026: split into
   P1-T1a (Phase 1 rows, gates/tolerances P1, stubs, fixtures) then P1-T1b (other rows, plan items 3/4/6, G2.1 metrics).
   P1-T1a spawned.
+- P1-T1a done (151,279 tokens, 66 tool uses, 769 s): part A draft complete, OPEN-1..11, D-027..D-032 pending; YAML parses,
+  stubs import. Draft (orchestra/contracts/*, src/parcels/{kelp,gpu}/interfaces.py, DECISIONS D-027..) is UNCOMMITTED in
+  the main checkout by design (commit at end of step 3); verify_manifests shows the 3 expected contract mismatches.
+  P1-T1b spawned (part B).
 
 ## Next action
 Wait for P1-T1. Save its report, commit the draft contract (approval pending), then STOP at checkpoint 1 (contract
