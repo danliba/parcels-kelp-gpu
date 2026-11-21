@@ -1,5 +1,5 @@
 # STATUS (source of truth; conductor updates after every step)
-Phase: P1 · Step: 5 VERIFY (+ P1-T7 G1.3/G1.5 report runs); BUILD merged (T4, T5, T6) · Updated: 2026-11-21
+Phase: P1 · Step: 6 AUDIT (P1-A); VERIFY PASS at fce05fe0 · Updated: 2026-11-21
 
 ## Environment (checked 2026-11-20)
 - default env: Python 3.13.18, numba 0.68.1, numba.cuda available; RTX 2060 6 GB, driver 621.24
@@ -172,7 +172,9 @@ Phase 1 conductor checks at session start, from ~/parcels-gpu:
   fail 81/81, 29/29). P1-T3b done (31,427 tokens): conversion 87 tests, 0/87 + 0/29 on stubs, re-frozen.
 - STEP 3 COMMITTED 8c2db46e (contract v1, stubs, tests, golden + tests manifests, oracle scripts); manifests OK.
 - BUILD done: P1-T4 merged e3e5b076 (conversion 87/87, data 35/35), P1-T5 merged 6232a473 (wfield 29/29; needed T4s
-  decode_land). P1-T6 merged 1f5a2653 (report scripts). P1-T7 data-clerk (run reports) and P1-V VERIFY spawned. Earlier: P1-T4 integration (src/parcels/kelp/_conversion.py, G1.1) and P1-T5 numerics (src/parcels/gpu/_wfield.py,
+  decode_land). P1-T6 merged 1f5a2653 (report scripts). P1-T7 done (reports in ~/data/derived/p1/reports, .md copied to
+  orchestra/reports). P1-V VERIFY PASS at fce05fe0 (52/35/13/87/29). P-8: conductor wrote a file during VERIFY (gate re-runs).
+  Step 6 AUDIT: P1-A gate-auditor spawned. Earlier: P1-T4 integration (src/parcels/kelp/_conversion.py, G1.1) and P1-T5 numerics (src/parcels/gpu/_wfield.py,
   G1.4) spawned in parallel worktrees. Merge each after branch check + manifests + task suite. Then VERIFY,
   G1.3/G1.5 reports, AUDIT, GATE (checkpoint 3). Earlier plan text: commit
   the step-3 bundle and BUILD P1-T4 / P1-T5. (Previous session's text below, for reference.)
