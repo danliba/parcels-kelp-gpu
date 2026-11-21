@@ -1,5 +1,5 @@
 # STATUS (source of truth; conductor updates after every step)
-Phase: P1 · Step: 3 REFERENCES & TESTS (P1-T2 oracle-keeper fixtures; then P1-T3 tests) · Updated: 2026-11-21
+Phase: P1 · Step: 4 BUILD (P1-T4 conversion, P1-T5 W in parallel worktrees; step 3 committed 8c2db46e) · Updated: 2026-11-21
 
 ## Environment (checked 2026-11-20)
 - default env: Python 3.13.18, numba 0.68.1, numba.cuda available; RTX 2060 6 GB, driver 621.24
@@ -169,7 +169,11 @@ Phase 1 conductor checks at session start, from ~/parcels-gpu:
   finding: Fix_W z = -depthw_ps -> D-045; P1-T1d done (115,621 tokens; text + fixw_reproduce signature, new stub
   fixw_depthw_ps; no numbers/gates). P1-T3 done (244,858 tokens): 110 tests, 110/110 fail on stubs, frozen 43 files,
   manifests OK. D-046: P1-T1e done (187,344 tokens; parcels.kelp._conversion, parcels.gpu._wfield, binding; stubs still
-  fail 81/81, 29/29). P1-T3b test-engineer (north-edge count + re-freeze) spawned. Then commit
+  fail 81/81, 29/29). P1-T3b done (31,427 tokens): conversion 87 tests, 0/87 + 0/29 on stubs, re-frozen.
+- STEP 3 COMMITTED 8c2db46e (contract v1, stubs, tests, golden + tests manifests, oracle scripts); manifests OK.
+- BUILD: P1-T4 integration (src/parcels/kelp/_conversion.py, G1.1) and P1-T5 numerics (src/parcels/gpu/_wfield.py,
+  G1.4) spawned in parallel worktrees. Merge each after branch check + manifests + task suite. Then VERIFY,
+  G1.3/G1.5 reports, AUDIT, GATE (checkpoint 3). Earlier plan text: commit
   the step-3 bundle and BUILD P1-T4 / P1-T5. (Previous session's text below, for reference.)
 Fresh conductor session for Phase 1 at ~/parcels-gpu: read ORCHESTRA.md, this file, PHASE-P0.md, DECISIONS.md; run
 the start checks above. First task (approved, D-025): P1-T0 test-engineer fixes tests/check.py gate evidence
