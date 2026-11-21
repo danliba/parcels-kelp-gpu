@@ -165,7 +165,8 @@ Phase 1 conductor checks at session start, from ~/parcels-gpu:
   wfield, G1.2; stub failures; freeze-ids; re-freeze) -> commit -> BUILD P1-T4 integration (conversion, G1.1) and P1-T5
   numerics (W, G1.4) in parallel worktrees -> VERIFY -> G1.3/G1.5 reports -> AUDIT -> GATE (checkpoint 3).
 - P1-T1c done (rerun; 220,531 tokens): approval folded in, no numbers/gates/signatures changed; D-044 (surface_fix floor
-  precondition). Step 3: P1-T2 oracle-keeper spawned (p1 fixtures). Next: P1-T3 test-engineer after P1-T2. (Previous session's text below, for reference.)
+  precondition). Step 3: P1-T2 oracle-keeper done (968 MB fixtures, golden frozen 49 files, conductor check OK, D-043);
+  finding: Fix_W z = -depthw_ps -> D-045, P1-T1d architect amendment spawned. Then P1-T3 test-engineer. (Previous session's text below, for reference.)
 Fresh conductor session for Phase 1 at ~/parcels-gpu: read ORCHESTRA.md, this file, PHASE-P0.md, DECISIONS.md; run
 the start checks above. First task (approved, D-025): P1-T0 test-engineer fixes tests/check.py gate evidence
 (audit I4-1/I4-2): reject results made with -k/--deselect/PYTEST_ADDOPTS selections and with data overrides

@@ -475,3 +475,14 @@ v1.5 W1/W5/W6 and added a precondition to src/parcels/gpu/interfaces.py surface_
 Decision: keep it: surface_fix raises ValueError at a wet column if d[nlev] != H or d[0] != 0. It implements the approved
 floor rule (no tolerance, gate or signature change); listed for the human in the next checkpoint summary.
 Approved by: conductor (implements D-042; ORCHESTRA.md section 10 not triggered).
+
+## D-045 2026-11-21 Fix_W reproduction uses the notebook's own z = -depthw_ps (conductor, implements D-042)
+Context: P1-T2 found that Fix_W.ipynb cell 13 uses z = -depthw_ps (per-column interface depth, cells 4-5 and 7, partial
+cell included), not the W file's 1-D depthw assumed in MERGE_SPEC v1.5 W6 and the fixw_reproduce stub. With it,
+depthw_ps[mbathy] == H_bottom bitwise, so Fix_W's floor value is exactly 0 (the OPEN-4 concern does not arise);
+W_fixed/W_eta are NaN below the floor and on land, as written. Conductor sanity check of the p1 fixtures (D-043): KELP
+continuity W recomputed from the fixture fluxes equals w_cont bit for bit; w_cont == 0 at k >= nlev; fixw finite at wet
+points, W_fixed[0] == 0 at wet columns, W_fixed == W_merc - W_eta exactly at wet points.
+Decision: architect amendment P1-T1d: W6, the floor paragraph, v1.9 notes, tolerance reason text and the fixw_reproduce
+signature follow the notebook as written (D-042). No tolerance number, gate, suite or prefix changes.
+Approved by: conductor (implements the human's D-042 "reproduce Fix_W as written"); listed for the human.
