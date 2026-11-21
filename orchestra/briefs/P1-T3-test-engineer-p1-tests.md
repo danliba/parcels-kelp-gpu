@@ -17,6 +17,12 @@ Suites and files (names fixed by orchestra/contracts/gates.yaml P1; one file per
   d, H; fixw_day compares at wet points, reports floor values ungated; first check depthw[0] == 0); against
   src/parcels/gpu/interfaces.py and ~/data/golden/p1/{kelp_reader,fixw}/. Optional: surface_fix raises ValueError on
   d[nlev] != H (D-044).
+- Also apply P1-T1d (orchestra/reports/P1-T1d-architect.md "Inputs changed", D-045): Fix_W uses z = -depthw_ps;
+  test_g14_fixw_day computes depthw_ps = fixw_depthw_ps(...) and H = fixw_h_bottom(...) from the derived mesh and calls
+  fixw_reproduce(w_dec, depthw_ps, H, mbathy_raw); the golden's depthw is not an input; compare only k < mbathy_raw at
+  mbathy_raw > 0 (golden W_fixed/W_eta are NaN elsewhere, as written); report floor values (0 non-zero expected) and the
+  count of wet columns with depthw_ps[m] == H bitwise (121,997 expected); test_g14_surface_floor's precondition is
+  depthw_ps[0] == 0 at every column (replaces "depthw[0] == 0" above).
 - Do NOT create tests/contract/wfield/test_g14b_fixw_month.py (P4b, after the Phase 4 gate, D-027).
 - G1.2 = existing tests/contract/data/test_g05_mesh_kelp.py: no new test.
 - G1.3, G1.5 are report gates: no tests here.
