@@ -168,7 +168,8 @@ Phase 1 conductor checks at session start, from ~/parcels-gpu:
   precondition). Step 3: P1-T2 oracle-keeper done (968 MB fixtures, golden frozen 49 files, conductor check OK, D-043);
   finding: Fix_W z = -depthw_ps -> D-045; P1-T1d done (115,621 tokens; text + fixw_reproduce signature, new stub
   fixw_depthw_ps; no numbers/gates). P1-T3 done (244,858 tokens): 110 tests, 110/110 fail on stubs, frozen 43 files,
-  manifests OK. D-046: P1-T1e architect (impl module names + binding, L3 north edge, clarifications) spawned. Then commit
+  manifests OK. D-046: P1-T1e done (187,344 tokens; parcels.kelp._conversion, parcels.gpu._wfield, binding; stubs still
+  fail 81/81, 29/29). P1-T3b test-engineer (north-edge count + re-freeze) spawned. Then commit
   the step-3 bundle and BUILD P1-T4 / P1-T5. (Previous session's text below, for reference.)
 Fresh conductor session for Phase 1 at ~/parcels-gpu: read ORCHESTRA.md, this file, PHASE-P0.md, DECISIONS.md; run
 the start checks above. First task (approved, D-025): P1-T0 test-engineer fixes tests/check.py gate evidence
