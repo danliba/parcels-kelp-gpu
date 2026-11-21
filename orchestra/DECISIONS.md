@@ -292,3 +292,186 @@ output. Both are drafts for one human approval at checkpoint 1. Contract scope u
 Consequences: ORCHESTRA.md v0.4: architect maxTurns 40 is low for a full contract pass (.claude/agents/architect.md,
 human-only).
 Approved by: conductor (process; ORCHESTRA.md section 10 not triggered).
+
+## D-027 2026-11-21 Surface-fix test: one day in Phase 1, one month before Phase 5 (architect, P1-T1a; plan item 5)
+Context: ORCHESTRA.md section 6 plan inconsistency 5: the plan reproduces one month of W_YYYY-MMfc.nc, Phase 1 has one
+day. The arithmetic per record is identical, so a one-day check finds every formula error; the month adds only
+coverage of the other 30 records, which nothing uses before Phase 5.
+Decision (proposed): G1.4 checks record 0 (2013-10-01) against a one-day Fix_W golden (tolerances P1.G1.4
+fixw_reproduction_day: max over wet W points of |a - b| <= 2**-23 * max(|b|, |W_merc|), 0 differing points expected).
+The month is a new P gate G1.4b in a new gate group P4b (judged after the Phase 4 gate, before Phase 5 tests are
+frozen), suite wfield, test file test_g14b_fixw_month.py, same tolerance per record (tolerances P4b.G1.4b); its golden
+~/data/golden/p1/fixw/W_2013-10fc_peru.nc is produced by the oracle-keeper after the Phase 4 gate. (OPEN-11.)
+Consequences: gates.yaml new key P4b; check.py `gates P4b` must work like `gates P2b`; one oracle-keeper task and one
+test-engineer task are scheduled after the Phase 4 gate.
+Approved by: human, 2026-11-21 (D-042).
+
+## D-028 2026-11-21 W at the seam: sign, options, parity default; continuity W gated exactly (architect, P1-T1a)
+Context: KELP computes W from continuity, positive down, on K+1 interfaces, w = 0 at the floor, surface value = the
+residual; GLORYS file W is positive up; stock Parcels negates it (convert.py:321); Fix_W.ipynb subtracts a linear
+profile from the file W. ORCHESTRA G1.3: the human chooses w_source after the report.
+Decision (proposed): MERGE_SPEC v1.5. Seam W is m/s positive down on K+1 interfaces, 0 at and below the floor.
+w_source in {continuity, file} (file = decoded vovecrtz negated, as stock Parcels); w_surface in {residual, fixw}
+(fixw = w - ((H - d)/H) w(0), identical to Fix_W cells 13-14 after negating W and z); all four combinations stay in
+the contract (OPEN-3). Tests and every oracle comparison use continuity + residual (the KELP combination). The
+production default is not set here: the human picks it after G1.3. The Fix_W reproduction uses the notebook's depthw
+and H_bottom on the raw mesh and is compared at wet W points only, floor values reported (OPEN-4), on W decoded from
+the fill value first (OPEN-5). Continuity W is gated bit-exact against the KELP fixture in G1.4 (OPEN-2).
+Consequences: interfaces src/parcels/gpu/interfaces.py (WSource, WSurface, w_from_continuity, surface_fix,
+fixw_h_bottom, fixw_reproduce, w_at_seam); G1.4 tests test_g14_continuity_w.py, test_g14_surface_floor.py,
+test_g14_linear.py, test_g14_fixw_day.py.
+Approved by: human, 2026-11-21 (D-042).
+
+## D-029 2026-11-21 Horizontal index mapping and velocity location; regional layout only (architect, P1-T1a)
+Context: Parcels' nemo_to_sgrid uses F points as nodes with LOW face padding; KELP makes element (j, i) of T(j, i)
+with F corners SW = F(j-1, i-1) .. NE = F(j, i), u on the east and v on the north face. The Peru crop is regional.
+Decision (proposed): MERGE_SPEC v1.1 and v1.2. SGRID node (y, x) = F(j, i) with (y, x) = (j, i); Parcels node-cell
+(yi, xi) = KELP element (yi + 1, xi + 1); U[y_center = j, x = i] = u[j, i], V[y = j, x_center = i] = v[j, i], no index
+shift; the frame row/column is the SGRID LOW padding face; open raster edges S, N, W, the east edge closed by rule 4.
+The conversion supports the regional layout only (pad_cols = pad_row = False, c0 = 0, ni = 0) and refuses periodic or
+folded layouts (OPEN-1). Stock Parcels' CGrid_Velocity offsets are pinned by a test, not assumed.
+Consequences: interfaces src/parcels/kelp/interfaces.py; G1.1 tests test_g11_index_mapping.py, test_g11_layout.py.
+Approved by: human, 2026-11-21 (D-042).
+
+## D-030 2026-11-21 G1.2 is already gated by G0.5 / G0.5b (architect, P1-T1a)
+Context: ORCHESTRA G1.2 "mesh adapter passes KELP's zps checks (if not already gated in G0)". The adapter moved to
+Phase 0 (tools/make_kelp_mesh.py, D-003); G0.5 mesh_kelp_load runs KELP's checks, G0.5b schema checks the min rule.
+Decision (proposed): G1.2 is a P gate that re-runs tests/contract/data/test_g05_mesh_kelp.py (suite data) at the
+Phase 1 commit with the P0 tolerances unchanged; no new test file (OPEN-6).
+Consequences: gates.yaml P1.G1.2; the data suite must be run at the Phase 1 gate commit.
+Approved by: human, 2026-11-21 (D-042).
+
+## D-031 2026-11-21 Partial cells from the derived mesh; land decoding (I1-1); I1-3 count fix (architect, P1-T1a)
+Context: D-003 put the GLORYS mesh adapter in tools/ (data-clerk); audit I1-1: T, S and W mark land with the float32
+fill 9.96921e36, U and V with NaN; audit I1-3: the m = 49 column count is 1882, not 1897.
+Decision (proposed): MERGE_SPEC v1.6 and v1.7. The fork has no mesh adapter in src/: its conversion reads the derived
+mesh file and reproduces KELP's compact partial levels (common mode R-001 accepted; G0.5b remains the independent
+check). Fluxes (u e2u) e3u, (v e1v) e3v and volumes area e3t in float64 in that order. Land: U/V NaN -> 0 and face-level
+masking; T/S/W fill (attribute or default) and NaN -> land, decoded without relying on xarray masking; any other
+non-finite or > 1e30 value, or land at a derived wet point, is refused. I1-3: "1897" -> 1882 at MERGE_SPEC section 4
+and tolerances.yaml G0.5b (two reasons), text only.
+Consequences: G1.1 tests test_g11_face_fluxes.py, test_g11_cell_volumes.py, test_g11_land_decoding.py.
+Approved by: human, 2026-11-21 (D-042).
+
+## D-032 2026-11-21 Vertical coordinate ownership and units at the kernel boundary (architect, P1-T1a)
+Context: KELP's 3-D step runs in s = k + zeta, converting z -> s at step start and s -> z at step end; Parcels' depth is
+metres positive down; Parcels' spherical interpolators return degrees/s, KELP converts m/s in the integrator.
+Decision (proposed): MERGE_SPEC v1.3 and v1.4. The kernel owns s and keeps it local to a step; particle state and every
+other interface carry z in metres positive down (OPEN-8). Interfaces are zw = r_[0, cumsum(e3t_1d)], not depthw.
+Only SI quantities cross the conversion -> kernel boundary; the KELP-path kernel uses KELP's geometry constants
+(copied, recorded in the fixture); user kernels keep Parcels' degrees/s (OPEN-7).
+Consequences: part B (storage) must store z, not s, unless OPEN-8 is answered (b).
+Approved by: human, 2026-11-21 (D-042).
+
+## D-033 2026-11-21 Status codes: one mapping table, KELP pair stored, Parcels state derived (architect, P1-T1b)
+Context: ORCHESTRA row 7; Parcels StatusCode is a transient kernel-loop state, KELP keeps ParticleStatus + sticky
+FailureReason per particle; R-007 (stock Parcels GridSearchingError on an exact grid edge); part A H5 (dry ring), H6
+(open edges).
+Decision (proposed): MERGE_SPEC v1.12 S1-S13. The KELP path stores (kelp_status, failure_reason) and derives Parcels'
+state: (ALIVE, NONE) -> Success, (OUTSIDE, INTERPOLATION_FAILED) -> 51, (OUTSIDE, OUT_OF_BOUNDS) -> 60; codes 52 and 61
+never occur on the KELP path; SURFACE_HIT / BOTTOM_HIT stay reserved; the dry ring is in-domain with zero velocity; exits
+through the open S/N/W edges are S2/S3. After OUTSIDE the particle is kept frozen in its slot (OPEN-12 (a)).
+Consequences: G2.2 tolerance P2.G2.2 status_mapping; oracle-keeper builds the edge-case fixture in Phase 2.
+Approved by: human, 2026-11-21 (D-042).
+
+## D-034 2026-11-21 Particle storage: device SoA, slot states, float64 positions (architect, P1-T1b)
+Context: ORCHESTRA row 8; D-032 (state carries z in m); Parcels' default Particle is float32 in x, y, z.
+Decision (proposed): MERGE_SPEC v1.13: one array per field (particle_id i8, lon/lat/z f8, t_release f8, codes i8,
+slot_state u1 FREE/PENDING/ACTIVE/RETIRED, elem hint i4, state i4, user variables); data never moves between slots;
+RETIRED -> FREE only after the final output write. The KELP path keeps float64 positions whatever the user's particle
+class (OPEN-13 (a)).
+Consequences: G3.1, G4.4 sizing (v1.19); G2.3 unaffected by the dtype.
+Approved by: human, 2026-11-21 (D-042).
+
+## D-035 2026-11-21 Particle identity and RNG keyed on particle_id (architect, P1-T1b)
+Context: ORCHESTRA rows 9, 10: stable id independent of slot; KELP's SplitMix64 scheme unchanged.
+Decision (proposed): MERGE_SPEC v1.14, v1.15. particle_id (int64, cf_role trajectory_id) assigned 0, 1, ... in creation
+order, never reused; fork id k = KELP index k for every oracle comparison. RNG key (seed, realization_id = 0,
+particle_id, step_i, component_id) in uint64, KELP's chain, uniforms and Box-Muller unchanged. KELP's 3-D C-grid step
+has no diffusion, so G2.1/G4.1 trajectories draw no random numbers.
+Consequences: G4.2 per-id rerun and RNG checks (tolerances P4.G4.2).
+Approved by: human, 2026-11-21 (D-042).
+
+## D-036 2026-11-21 Time: the fork's run loop owns the clock; G2.1 matches by time (architect, P1-T1b)
+Context: ORCHESTRA row 11; audit I6-1: the KELP golden has no t = 0 record (60 records 4..240 h vs stock Parcels' 61).
+Decision (proposed): MERGE_SPEC v1.16. t float64 s from record 0; bracket and stage weights as KELP's
+_resolve_time_bracket / _make_stage_vels; on the KELP path dt and release times are integer seconds on step boundaries
+(OPEN-20), so every clock value is exact; step_i keys RNG and release; comparisons with KELP output match by time value.
+Consequences: time-bracket fixture (oracle-keeper, Phase 2); G3.3 checkpoints step_i.
+Approved by: human, 2026-11-21 (D-042).
+
+## D-037 2026-11-21 GPU math mode and the G4.1 metric (plan item 1) (architect, P1-T1b)
+Context: ORCHESTRA row 12, to be fixed before Phase 4 tests are frozen; KELP CPU has fastmath off everywhere;
+numba-cuda contracts multiply-adds into FMA by default; plan item 1: about 1 m after 10 days (resolved in the plan).
+Decision (proposed): MERGE_SPEC v1.17, option (A) of OPEN-14: fastmath off; FMA contraction off on the GPU, proved by a
+probe kernel and a PTX scan (no fma/mad); IEEE division and sqrt; libdevice transcendentals (cos in every stage; log,
+sqrt, cos, sin in the RNG normals). Consequences for gates: W field (w_from_continuity, surface_fix) and RNG hash and
+uniforms bit-identical CPU vs GPU; G4.1 trajectories by tolerance (per step 1e-6 m; day 10 main set horizontal median
+0.1 / p95 1.0 / max 10 m, vertical 0.01 / 0.1 / 1 m); G4.2 GPU reruns bit-identical per particle id.
+Alternatives: (B) fork-owned cos/log/sin for bit-identical G4.1 at the cost of exact G2.1 per-step; (C) fastmath.
+Consequences: tolerances P4.G4.1, P4.G4.2 (written for (A)); if undecided at checkpoint 1, it stays a blocker for the
+Phase 4 test freeze.
+Approved by: human, 2026-11-21 (D-042).
+
+## D-038 2026-11-21 G2.1 "to float rounding" as numbers (architect, P1-T1b; plan item 6)
+Context: ORCHESTRA section 6 item 6; D-020/D-021 sets (main 9000 at 300 m; edge_surface, edge_bottom report-only);
+context numbers KELP vs stock Parcels at day 10 (main 52 m / 0.54 km median / p95).
+Decision (proposed): tolerances P2.G2.1: per step max 1e-6 m (h and v) and codes exact on all three sets; trajectory
+main set at day 1 and day 10: horizontal median 0.01 / p95 0.1 / max 1.0 m, vertical 0.001 / 0.01 / 0.1 m, codes exact;
+edge sets: codes gated, day-10 metrics reported (OPEN-15 (a), amends D-020/D-021 for per-step and codes only). Requires
+float64 KELP golden positions (OPEN-16 (a)). Tests use W10 real days (D-002 amended), not "looped" days.
+Consequences: oracle-keeper per-step fixture in Phase 2; gates.yaml P2 written in the Phase 2 contract step.
+Approved by: human, 2026-11-21 (D-042).
+
+## D-039 2026-11-21 Phase 5 done-criterion (architect, P1-T1b; plan item 3)
+Context: the plan's done-criterion is one 223-day season without the GPU waiting on disk; ORCHESTRA gates a 30-day run
+(G5.4) and makes the season R gate G5.5 deferrable to Phase 8 by a recorded decision; ~24 GB of real data needed.
+Decision (proposed, OPEN-17 (a)): Phase 5 gate = G5.1-G5.4 plus G5.2; G5.5 deferred to Phase 8; a G5.5-proxy R report
+in Phase 5 runs 223 days on M31 cycled with records reloaded from disk. Option (b): keep G5.5 in Phase 5 if the human
+supplies the season's data before Phase 5 tests are frozen.
+Consequences: Phase 5 contract step writes the proxy entry; no gate changed now.
+Approved by: human, 2026-11-21 (D-042).
+
+## D-040 2026-11-21 Ichthyop reference runs deferred to Phase 6 (architect, P1-T1b; plan item 4)
+Context: the plan puts Ichthyop reference runs in Phase 0; ORCHESTRA defers them to Phase 6 (JDK and configs, biology).
+Decision (proposed): confirmed deferral to Phase 6; no gate before Phase 6 references Ichthyop; G0.2 holds no Ichthyop
+golden (consistent); Ichthyop source code stays out of scope.
+Consequences: none before Phase 6.
+Approved by: human, 2026-11-21 (D-042).
+
+## D-041 2026-11-21 Package identity and memory budget (architect, P1-T1b)
+Context: ORCHESTRA rows 13, 14; G0.7 import isolation; plan item 2 (2.0 M peak, 20,000 per day).
+Decision (proposed): MERGE_SPEC v1.18: fork only from src/, stock Parcels and KELP only in the oracle env, no fork
+module imports kelp, fork output carries its commit. MERGE_SPEC v1.19 (OPEN-19): capacity 2.5 M slots (25 % margin),
+<= 140 B per slot (<= 350 MB), ring depth 4 (min 3) at about 88 MB per record for the Peru crop, statics <= 500 MB,
+peak VRAM <= 4.5 GB on the 6 GB card; auto-sizing reports its choice.
+Consequences: G4.4 budget; G5.1 ring depth.
+Approved by: human, 2026-11-21 (D-042).
+
+## D-042 2026-11-21 Contract v1 approved (human, checkpoint 1)
+Context: contract v1 draft (P1-T1a, P1-T1b): OPEN-1..OPEN-20, D-027..D-041.
+Decision: approved with these answers. OPEN-4: reproduce Fix_W as written, compare at wet points only, report floor
+values without gating; the intended behaviour, and the fork's, is W = 0 at the true floor including partial cells.
+OPEN-14: option (A) (fastmath off, FMA contraction off proven by probe kernel + PTX scan, standard libdevice); revisit
+only in tuning. OPEN-10: salinity proxy (test data). OPEN-3, 15, 17, 19 and all other OPEN items as recommended
+(OPEN-16 resolved: KELP golden lon/lat/z are float64). D-027..D-041 approved.
+Consequences: architect revision P1-T1c removes the draft marks, writes the answers into the contract (incl. the fork's
+floor W = 0 requirement under OPEN-4) and sets D-027..D-041 to approved. Then step 3.
+Approved by: human, 2026-11-21.
+
+## D-043 2026-11-21 Phase 1 fixtures approved by the conductor's sanity check (extends D-014; test-data decision)
+Context: ORCHESTRA.md section 10 item 2 (golden approval). D-014 delegated golden approval for ~/data/golden/p0 (October
+2013 test data). The Phase 1 fixtures (~/data/golden/p1) are built on the same test data; the human asked the conductor
+on 2026-11-21 to proceed through fixtures, tests, freeze, commit and BUILD unattended.
+Decision: D-014 applies to ~/data/golden/p1: no chattr +i; fixtures produced as briefed, golden manifest frozen,
+verify_manifests passing and the producing script's self-checks plus the conductor's independent check passing count as
+approved. The conductor stops if a fixture fails its sanity check or needs a tolerance or gate change.
+Consequences: R-005 covers p1 too.
+Approved by: conductor under the human's instruction of 2026-11-21 (test-data decision under D-010); listed for the human.
+
+## D-044 2026-11-21 surface_fix refuses a column depth that is not the true floor (conductor, from P1-T1c)
+Context: D-042 (OPEN-4): the fork's W is 0 at the true floor including partial cells. P1-T1c wrote this into MERGE_SPEC
+v1.5 W1/W5/W6 and added a precondition to src/parcels/gpu/interfaces.py surface_fix / w_at_seam(FIXW).
+Decision: keep it: surface_fix raises ValueError at a wet column if d[nlev] != H or d[0] != 0. It implements the approved
+floor rule (no tolerance, gate or signature change); listed for the human in the next checkpoint summary.
+Approved by: conductor (implements D-042; ORCHESTRA.md section 10 not triggered).

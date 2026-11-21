@@ -1,5 +1,5 @@
 # STATUS (source of truth; conductor updates after every step)
-Phase: P1 · Step: 2 CONTRACT — approved (D-042); P1-T1c architect folding in answers, then step 3 · Updated: 2026-11-21
+Phase: P1 · Step: 3 REFERENCES & TESTS (P1-T2 oracle-keeper fixtures; then P1-T3 tests) · Updated: 2026-11-21
 
 ## Environment (checked 2026-11-20)
 - default env: Python 3.13.18, numba 0.68.1, numba.cuda available; RTX 2060 6 GB, driver 621.24
@@ -164,7 +164,8 @@ Phase 1 conductor checks at session start, from ~/parcels-gpu:
 - Plan: P1-T1c architect (fold in answers) -> P1-T2 oracle-keeper (p1 fixtures) -> P1-T3 test-engineer (conversion,
   wfield, G1.2; stub failures; freeze-ids; re-freeze) -> commit -> BUILD P1-T4 integration (conversion, G1.1) and P1-T5
   numerics (W, G1.4) in parallel worktrees -> VERIFY -> G1.3/G1.5 reports -> AUDIT -> GATE (checkpoint 3).
-Next: spawn P1-T1c. (Previous session's text below, for reference.)
+- P1-T1c done (rerun; 220,531 tokens): approval folded in, no numbers/gates/signatures changed; D-044 (surface_fix floor
+  precondition). Step 3: P1-T2 oracle-keeper spawned (p1 fixtures). Next: P1-T3 test-engineer after P1-T2. (Previous session's text below, for reference.)
 Fresh conductor session for Phase 1 at ~/parcels-gpu: read ORCHESTRA.md, this file, PHASE-P0.md, DECISIONS.md; run
 the start checks above. First task (approved, D-025): P1-T0 test-engineer fixes tests/check.py gate evidence
 (audit I4-1/I4-2): reject results made with -k/--deselect/PYTEST_ADDOPTS selections and with data overrides
