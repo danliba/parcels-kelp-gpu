@@ -143,6 +143,9 @@ Phase 1 conductor checks at session start, from ~/parcels-gpu:
   (harness 52, data 35, mesh 13), tests re-frozen 29 files. Cost 69,241 tokens.
 - gates P0 re-run at clean 81897762 (no PYTEST_*/data overrides): 7/7 PASS, ~/.orchestra-results/gates-P0-8189776281.json.
 - Step 2 CONTRACT: P1-T1 architect (contract v1) spawned, brief orchestra/briefs/P1-T1-architect-contract-v1.md.
+  P1-T1 hit maxTurns 40 after 63 reads, nothing written (201,305 tokens, 63 tool uses, 333 s). D-026: split into
+  P1-T1a (Phase 1 rows, gates/tolerances P1, stubs, fixtures) then P1-T1b (other rows, plan items 3/4/6, G2.1 metrics).
+  P1-T1a spawned.
 
 ## Next action
 Wait for P1-T1. Save its report, commit the draft contract (approval pending), then STOP at checkpoint 1 (contract

@@ -279,3 +279,16 @@ reject -k/--deselect runs and data overrides as gate evidence, check each gate's
 handles the worktree base (P-2) and the clean-up (P0-T3 worktree, bootstrap zip) and moves the repo to ~/parcels-gpu.
 Consequences: gate mechanics change in Phase 1 (approved here); tests manifest re-freeze by the test-engineer.
 Approved by: human, 2026-11-21.
+
+## D-026 2026-11-21 Contract v1 drafted in two architect sessions (conductor, process)
+Context: P1-T1 (one brief for all of contract v1) hit the architect's maxTurns 40 after 63 reads, nothing written
+(201,305 tokens, 333 s). No side effects (git status clean).
+Decision: contract v1 is drafted in two sequential architect sessions with narrowed reading lists and a skeleton-first
+rule: P1-T1a = what Phase 1 needs (rows horizontal grid, velocity location, vertical, units, W, partial cells; land
+decoding I1-1; I1-3 text fix; plan item 5; tolerances and gates P1 G1.1-G1.5; Phase 1 interface stubs; Phase 1 fixture
+list); P1-T1b = the other section 6 rows (status codes incl. R-007, storage, identity, RNG, time incl. I6-1, package
+identity, memory budget, GPU math mode options) and plan items 3, 4, 6 (G2.1 metrics incl. edge sets). T1b reads T1a's
+output. Both are drafts for one human approval at checkpoint 1. Contract scope unchanged.
+Consequences: ORCHESTRA.md v0.4: architect maxTurns 40 is low for a full contract pass (.claude/agents/architect.md,
+human-only).
+Approved by: conductor (process; ORCHESTRA.md section 10 not triggered).
