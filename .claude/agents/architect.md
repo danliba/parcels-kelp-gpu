@@ -5,7 +5,7 @@ model: opus
 effort: high
 tools: Read, Grep, Glob, Write, Edit
 disallowedTools: Agent, Bash
-maxTurns: 40
+maxTurns: 120
 hooks:
   PreToolUse:
     - matcher: "Edit|Write|MultiEdit|NotebookEdit|Bash"

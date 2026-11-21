@@ -36,7 +36,8 @@ SCOPES = {
                (ROOT, ".claude/settings.json"), (ROOT, ".claude/agents/*.md"), (ROOT, "ORCHESTRA.md")]),
     "tests": (ROOT / "tests/MANIFEST.sha256",
               [(ROOT, "tests/contract/**/*"), (ROOT, "tests/check.py"),
-               (ROOT, "orchestra/contracts/**/*")]),
+               (ROOT, "orchestra/contracts/**/*"), (ROOT, "tests/conftest.py"),
+               (ROOT, "pyproject.toml")]),
     "golden": (ROOT / "tests/golden/MANIFEST.sha256", [(GOLDEN, "**/*")]),
 }
 ENGINEERING_PATHS = ("src/", "bench/", "tools/")
