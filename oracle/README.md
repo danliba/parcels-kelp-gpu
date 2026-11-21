@@ -15,3 +15,9 @@ Writes no golden file (D-013); the G0.5b tests call it.
 
 ## analytic_cases.py
 Closed-form C-grid cases (G0.2 analytic golden), written to `~/data/golden/p0/analytic/` with PROVENANCE.json.
+
+## fixture_kelp_reader.py
+Phase 1 KELP fixtures (`~/data/golden/p1/kelp_reader/`, MERGE_SPEC v1.9): reproduces `_read_nemo_cgrid_3d` with KELP's own functions, asserts bit equality with `read_velocities` (records 0, 10). `orchestra/bin/run-oracle python /home/danliba/parcels-gpu/oracle/fixture_kelp_reader.py`
+
+## fixture_fixw.py
+Phase 1 Fix_W fixture (`~/data/golden/p1/fixw/fixw_20131001_peru.nc`): notebook cells 10-14, 18-19 on raw W record 0, decoded per v1.7 L2, H_bottom via fixw_mesh.py. `orchestra/bin/run-oracle python /home/danliba/parcels-gpu/oracle/fixture_fixw.py`

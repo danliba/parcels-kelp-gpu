@@ -1,4 +1,4 @@
-# gates.yaml -- contract v0 (Phase 0)
+# gates.yaml -- contract v1, approved 2026-11-21 (D-042) (P0, P2b gates: contract v0, approved 2026-11-20)
 #
 # Read by tests/check.py `gates <phase>`. Per gate:
 #   kind:   P (pass/fail, decided by check.py from the latest results JSON of `suite` at the current commit)
@@ -26,6 +26,15 @@
 #               part split off as the new R gate G0.4p in P2b (report orchestra/reports/P0-T7-probes.md, protocol
 #               text moved from G0.4's note); G0.4 in P0 keeps kind, suite, tests and gpu, its note now points to
 #               G0.4p. No other gate, kind, suite, test prefix or gpu flag changed.
+#   2026-11-21  contract v1 part A (Phase 1) DRAFT, P1-T1a architect. Reason: D-026; proposed D-027 (P4b, G1.4b),
+#               D-030 (G1.2) and the rest of D-027..D-032, pending human. Changes: new top-level keys P1 (G1.1-G1.5)
+#               and P4b (G1.4b); new suites conversion and wfield. No P0 or P2b gate changed.
+#   2026-11-21  contract v1, approved 2026-11-21 (D-042), P1-T1c architect. Reason: the human's approval at
+#               checkpoint 1 (D-042). Changes: header, P1 and P4b comments and the notes of G1.1, G1.2, G1.3, G1.4
+#               and G1.4b: draft / pending marks removed; G1.3 note names the labelled salinity proxy (OPEN-10); G1.4
+#               note states which entry gates the fork's true-floor W and which gates Fix_W as written (OPEN-4) and
+#               points to the approved math mode (OPEN-14 (A)). No gate, kind, suite, test prefix, gpu flag or
+#               report path changed.
 #
 # Gate groups: P0 = Phase 0 gate. P2b = judged after the Phase 2 gate, before Phase 3 (D-012); it holds Phase 0
 # items deferred by D-012 and keeps their G0.* ids. `check.py gates P2b` lists them (all kind R).
@@ -33,7 +42,9 @@
 # Test-file naming (binding for the test-engineer, so the prefixes below match):
 #   tests/contract/<suite>/test_g<gate digits>[b]_<topic>.py   e.g. test_g01_timing.py, test_g05b_fixw.py
 # A prefix that matches no collected test makes the gate FAIL ("missing") in check.py; that is intended.
-# Suites: harness, data, mesh (names as in the brief; no rename).
+# Suites: harness, data, mesh (names as in the brief; no rename). Added 2026-11-21 (contract v1 part A; approved
+# 2026-11-21, D-042):
+# conversion (G1.1, integration-engineer's conversion layer), wfield (G1.4, G1.4b, numerics-engineer's W).
 
 P0:
 
@@ -144,6 +155,76 @@ P0:
       JSON and attempts entry (scratch ORCHESTRA_RESULTS inside the test, see G0.1 note; a separate test checks the
       default path resolves to ~/.orchestra-results/ without writing there).
 
+# P1: contract v1 part A, written 2026-11-21 (P1-T1a architect). Reason: D-026; D-027..D-032. Contract v1, approved
+# 2026-11-21 (D-042). Tolerances: tolerances.yaml P1. Conventions: MERGE_SPEC "Contract v1 (Phase 1 rows)".
+P1:
+
+  G1.1:
+    kind: P
+    suite: conversion
+    gpu: false
+    tests:
+      - tests/contract/conversion/test_g11_index_mapping.py
+      - tests/contract/conversion/test_g11_face_fluxes.py
+      - tests/contract/conversion/test_g11_cell_volumes.py
+      - tests/contract/conversion/test_g11_land_decoding.py
+      - tests/contract/conversion/test_g11_layout.py
+    note: >-
+      Face fluxes and cell volumes from the fork's conversion layer (src/parcels/kelp/, MERGE_SPEC v1.8) equal the
+      KELP-reader fixture (~/data/golden/p1/kelp_reader/, MERGE_SPEC v1.9) exactly on the sampled subsets edges
+      (incl. the frame row/column = SGRID LOW padding faces), coast, partial_bottom, interior, rule4 (MERGE_SPEC
+      section 8), records 0 and 10 of W10. "Halo": the Peru crop has none (regional layout); test_g11_layout checks
+      the layout values and that a periodic or folded layout is refused (OPEN-1 (a)). The fork side never imports
+      kelp; the fixture is the only KELP input. Approved 2026-11-21 (D-042).
+
+  G1.2:
+    kind: P
+    suite: data
+    gpu: false
+    tests:
+      - tests/contract/data/test_g05_mesh_kelp.py
+    note: >-
+      D-030 / OPEN-6 (a), approved 2026-11-21 (D-042): already gated in Phase 0 (G0.5 mesh_kelp_load: KELP's own zps checks
+      on the derived mesh, zps_refusal None; G0.5b schema: the NEMO min rule for e3u_0/e3v_0). The fork adds no mesh
+      adapter in Phase 1 (it reads the derived mesh file, D-003; MERGE_SPEC v1.6), so G1.2 is the re-run of the G0.5
+      KELP-load test at the Phase 1 commit (regression), with no new test file.
+
+  G1.3:
+    kind: R
+    report: orchestra/reports/P1-G1.3-w-comparison.md
+    note: >-
+      Continuity W (KELP rule, fork implementation) vs GLORYS file W (vovecrtz, sign flipped to positive down),
+      contents in tolerances.yaml P1.G1.3 report_contents; river mouths by the labelled salinity proxy (coastal
+      surface cells, vosaline < 34.0 PSU, record 0; OPEN-10 (b), D-042). The conductor proposes w_source /
+      w_surface from the report; the human decides (MERGE_SPEC v1.5 options, OPEN-3). Raw numbers next to it:
+      P1-G1.3-w-comparison.json.
+
+  G1.4:
+    kind: P
+    suite: wfield
+    gpu: false
+    tests:
+      - tests/contract/wfield/test_g14_continuity_w.py
+      - tests/contract/wfield/test_g14_surface_floor.py
+      - tests/contract/wfield/test_g14_linear.py
+      - tests/contract/wfield/test_g14_fixw_day.py
+    note: >-
+      Input: the oracle KELP-reader fixture and the Fix_W one-day golden (MERGE_SPEC v1.9), not the conversion
+      layer, so the W task runs in parallel with G1.1 (ORCHESTRA.md Phase 1). test_g14_continuity_w is OPEN-2 (a)
+      (continuity W exactness gated here). OPEN-4 (D-042): test_g14_surface_floor and test_g14_linear gate the
+      fork's surface_fix / w_at_seam, whose W is exactly 0 at the true floor H = zw[nlev-1] + e3b (partial bottom
+      cell included); test_g14_fixw_day gates Fix_W as written at wet points only, its floor values reported, not
+      gated. One day (record 0, 2013-10-01) now; the full month is G1.4b in P4b (D-027). gpu false: Phase 1 runs
+      the CPU reference only; GPU agreement is a Phase 4 matter (tolerances P4.G4.1 w_field, math mode MERGE_SPEC
+      v1.17, OPEN-14 (A)). Approved 2026-11-21 (D-042).
+
+  G1.5:
+    kind: R
+    report: orchestra/reports/P1-G1.5-mercator.md
+    note: >-
+      Mercator regularity of the Peru crop: yes/no and max deviations, metrics in tolerances.yaml P1.G1.5
+      report_contents. Informative: no contract rule depends on it (MERGE_SPEC section 3 does not rely on it).
+
 # P2b: judged after the Phase 2 gate, before Phase 3 (added 2026-11-20, reason D-012).
 P2b:
 
@@ -170,3 +251,20 @@ P2b:
       (P0-T7: deliberate failing writes by each live agent, which identity mode works, whether --agent replaces the
       system prompt) is judged by the conductor and the human. ORCHESTRA.md G0.4 closes when G0.4 in P0 passes and
       this gate is judged. Risk until then: RISKS.md R-004.
+
+# P4b: judged after the Phase 4 gate, before Phase 5 tests are frozen (added 2026-11-21, reason: D-027, plan item 5;
+# contract v1, approved 2026-11-21, D-042).
+P4b:
+
+  G1.4b:
+    kind: P
+    suite: wfield
+    gpu: false
+    tests:
+      - tests/contract/wfield/test_g14b_fixw_month.py
+    note: >-
+      Plan item 5 (ORCHESTRA.md section 6): the surface fix reproduces the Fix_W.ipynb output for the full month
+      (M31, 31 records, W_2013-10fc.nc equivalent) within tolerances.yaml P4b.G1.4b. Written by the test-engineer
+      after the Phase 4 gate; until then no wfield test file matches this prefix (check.py reports it "missing" only
+      when `gates P4b` is run). Fix_W as written, wet points; floor values reported, not gated (OPEN-4). Approved
+      2026-11-21 (D-042).

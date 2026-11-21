@@ -1,4 +1,4 @@
-# tolerances.yaml -- contract v0 (Phase 0)
+# tolerances.yaml -- contract v1, approved 2026-11-21 (D-042) (P0 entries: contract v0, approved 2026-11-20)
 #
 # Change log
 #   2026-11-20  contract v0 (Phase 0), P0-T0 architect. Reason: D-001 (G0.1 limit, G0.5 and G0.5b need numbers).
@@ -18,6 +18,36 @@
 #               bracket are replaced by the exact identity e3t_ps == hdepw - gdepw_1d[48] (abs 0, rel 0); the
 #               gdepw_1d[50] definition (m = 50) is dropped, no longer referenced; both reasons updated. Unchanged:
 #               every rule for mbathy < 49, the lower and hdept brackets, every abs, rel, metric, test list and gate.
+#   2026-11-21  contract v1 part A (Phase 1) DRAFT, P1-T1a architect. Reason: D-026; proposed D-027..D-032 (pending
+#               human). Changes: new keys P1 (G1.1-G1.5) and P4b (G1.4b); G0.5b hdept_hdepw_brackets and schema
+#               reasons: count "1897" -> 1882 (audit I1-3, text only; no abs, rel, metric, test or status changed).
+#   2026-11-21  contract v1 part B (seam rows) DRAFT, P1-T1b architect. Reason: D-026, plan items 1 and 6, GPU math
+#               mode (ORCHESTRA.md section 6); proposed D-033..D-041 (pending human). Changes: new keys P2 (G2.1
+#               per_step, trajectory_main, trajectory_edge; G2.2 status_mapping) and P4 (G4.1 per_step, day10, w_field;
+#               G4.2 rerun_bit_identical, rng_hash_uniforms, rng_normals). No P0, P1 or P4b entry changed.
+#   2026-11-21  contract v1, approved 2026-11-21 (D-042), P1-T1c architect. Reason: the human's approval at
+#               checkpoint 1 (D-042). Changes: every P1, P2, P4, P4b "status: draft, pending human (checkpoint 1)" ->
+#               "status: contract v1, approved 2026-11-21 (D-042)"; section headers and `version` updated; "proposed"
+#               / "recommended" wording -> approved. OPEN-4: P1.G1.4 surface_and_floor_zero states that it gates the
+#               fork's surface_fix with the true floor H = zw[nlev-1] + e3b (adds the exact checks column_depth ==
+#               zw[nlev-1] + e3b and interface_depth[nlev] == H, abs 0) and that fixw_reproduce is checked at k = 0
+#               only; correction_linear states the same d and H; fixw_reproduction_day states "Fix_W as written",
+#               floor values reported, not gated (also P4b.G1.4b by reference). OPEN-14: P4 header and G4.1 / G4.2
+#               exact_expected and reasons state option (A) only. OPEN-10: P1.G1.3 contents (3) use the labelled
+#               salinity proxy. OPEN-15: P2.G2.1 per_step and trajectory_edge reasons state the amendment of
+#               D-020 / D-021. OPEN-16: trajectory_main reference states float64 (resolved). No abs, rel, scale,
+#               threshold, metric, horizon, subset or test path changed.
+#   2026-11-21  contract v1 amendment, P1-T1d architect, reason D-045 (P1-T2 found Fix_W's z of cell 13 is
+#               -depthw_ps, per column, not the W file's depthw). Changes, text only: P1.G1.4 fixw_reproduction_day
+#               quantity and reason (inputs depthw_ps = fixw_depthw_ps and H_bottom = fixw_h_bottom; NaN below the
+#               floor and on land as written; summation order sequential as found, 0 differing points expected);
+#               P1.G1.4 surface_and_floor_zero quantity (3) precondition depthw[0] -> depthw_ps[0] and the reason's
+#               sentence on Fix_W's floor; P4b.G1.4b quantity and reason by reference. No abs, rel, scale, metric,
+#               subset, horizon, exact_expected, test path or status changed.
+#   2026-11-21  contract v1 amendment, P1-T1e architect, reason D-046 (L3 vs H6 at the open north edge). Change, text
+#               only: P1.G1.1 land_decoding reason points to MERGE_SPEC v1.7 L3 (north-edge NaN decoded to 0.0 and
+#               counted; T/S/W wet-point refusal from Phase 2). No abs, rel, scale, metric, subset, horizon,
+#               exact_expected, test path, gate, suite or status changed.
 #
 # Comparison rule (all entries unless stated otherwise):
 #   a = value under test, b = reference. Both widened to float64 (exact for float32 -> float64).
@@ -42,7 +72,7 @@
 # Datasets: peru (the Peru crop) for the gates; piece (G0.1 test piece) for G0.1 runs. Windows W10/M31/F1 and the
 # subsets (edges, coast, partial_bottom, interior, rule4) are defined in MERGE_SPEC "Derived mesh for KELP (Phase 0)".
 
-version: contract v0 (Phase 0)
+version: contract v1, approved 2026-11-21 (D-042)   # was "contract v0 (Phase 0)" (changed 2026-11-21, P1-T1c, D-042)
 
 P0:
 
@@ -308,7 +338,7 @@ P0:
         rounding only. Amended 2026-11-20 (D-016): at m = 49 the upper bracket failed at ~1200 Peru columns (P0-T1),
         because NEMO stretches the deepest wet cell k = 48 to the true bathymetry (e3t_ps up to 2.02 x e3t_1d[48]),
         so hdepw can be deeper than gdepw_1d[49] + s. The conductor measured e3t_ps == hdepw - gdepw_0[48]
-        (= gdepw_1d[48]) exactly, 0 m, at all 1897 m = 49 crop columns, so that identity replaces the upper bracket
+        (= gdepw_1d[48]) exactly, 0 m, at all 1882 m = 49 crop columns, so that identity replaces the upper bracket
         there, bit-exact and without slack (stricter than any bracket). It does not hold exactly at m < 49
         (|e3t_ps - (hdepw - gdepw_0[m-1])| <= 0.082 m measured), where the approved bracket stays. The lower bracket
         and the hdept brackets are kept unchanged at m = 49: with e3t_ps > 0 the identity gives hdepw > gdepw_1d[48],
@@ -336,7 +366,547 @@ P0:
         check (unchanged). Amended 2026-11-20 (D-016): for mbathy = 49 the bound failed at ~1200 Peru columns (P0-T1),
         because NEMO stretches the deepest wet cell k = 48 to the true bathymetry, e3t_ps up to 2.02 x e3t_1d[48]
         (MERGE_SPEC section 4, deepest level). The conductor measured e3t_ps == hdepw - gdepw_0[48] (= gdepw_1d[48])
-        exactly, 0 m, at all 1897 mbathy = 49 crop columns, so the identity is checked bit-exact there. At mbathy < 49
+        exactly, 0 m, at all 1882 mbathy = 49 crop columns, so the identity is checked bit-exact there. At mbathy < 49
         it is not exact (|e3t_ps - (hdepw - gdepw_0[m-1])| <= 0.082 m, ratio e3t_ps / e3t_1d[m-1] <= 1.0 measured)
         and the bound stays. KELP takes e3b = e3t_0[nlev-1] and accepted such stretched cells in the test-engineer's
         synthetic run. Not test-data specific: the real forcing uses the same mesh.
+
+# ---------------------------------------------------------------------------------------------------------------
+# P1 -- contract v1 part A (Phase 1), written 2026-11-21 (P1-T1a architect). Reason: D-026; D-027..D-032.
+# Every entry: status "contract v1, approved 2026-11-21 (D-042)" (was "draft, pending human (checkpoint 1)"; changed
+# 2026-11-21, P1-T1c). Conventions referenced: MERGE_SPEC "Contract v1
+# (Phase 1 rows)" v1.1-v1.9. Fixtures: ~/data/golden/p1/ (MERGE_SPEC v1.9). The comparison rule of the header
+# applies unless an entry states a `scale` (then: |a - b| <= abs + rel * scale).
+# ---------------------------------------------------------------------------------------------------------------
+
+P1:
+
+  G1.1:
+    # a = the fork's conversion layer (src/parcels/kelp, MERGE_SPEC v1.8) on the derived Peru mesh and W10 crop;
+    # b = the oracle KELP-reader fixture ~/data/golden/p1/kelp_reader/ (MERGE_SPEC v1.9). Pure copies plus the same
+    # float64 products in the same order on both sides, so exact equality is expected everywhere.
+    index_mapping:
+      tests: tests/contract/conversion/test_g11_index_mapping.py
+      quantity: >-
+        MERGE_SPEC v1.1 H2-H7 and v1.2: fork lon/lat nodes vs mesh glamf/gphif; the 4 corners of Parcels node-cell
+        (j-1, i-1) vs fixture F0..F3 lon/lat of element (j, i); fork elem_ji vs fixture elem_ji (same order);
+        kelp_elem_to_sgrid_cell round trip; the synthetic coded-field test of v1.2 (west/east/south/north face
+        codes); face_velocities_from_sgrid == face_velocities; dtypes
+      reference: fixture static.npz; synthetic codes u = 1e4*k + 100*j + i + 0.25 (exact in float32 on the piece)
+      dataset: peru (synthetic test on piece)
+      subsets: [all]
+      abs: 0.0
+      rel: 0.0
+      horizon: static (the synthetic test uses one record)
+      metric: max
+      exact_expected: true
+      reason: >-
+        Index arithmetic and float64 copies only; any non-zero difference is a wrong offset, not rounding.
+      status: contract v1, approved 2026-11-21 (D-042)
+    face_fluxes:
+      tests: tests/contract/conversion/test_g11_face_fluxes.py
+      quantity: >-
+        u, v (K, ny, nx) and flux_u = (u*e2u)*e3u, flux_v = (v*e1v)*e3v (m^3/s, float64) from face_velocities +
+        face_fluxes on the W10 crop files
+      reference: fixture rec000.npz, rec010.npz (u, v, flux_u, flux_v)
+      dataset: peru
+      subsets: [all, edges, coast, partial_bottom, interior, rule4]
+      sample: >-
+        Gated on every (k, j, i) of the raster (a full-array comparison costs well under a second). The subsets
+        of MERGE_SPEC section 8 are reported separately (count, max |a-b|, median, p95) so coverage is visible:
+        p0lib.sample_points (RNG 20131001) restricted to records {0, 10}; for each sampled (k, j, i) its four faces
+        U(j, i), V(j, i), U(j, i-1) if i >= 1, V(j-1, i) if j >= 1. "edges" includes the frame row/column, i.e. the
+        SGRID LOW padding faces (x_center = 0, y_center = 0), and the last row/column (open north faces, closed
+        east wall); "halo": none in the regional crop (OPEN-1, layout_refusal).
+      abs: 0.0
+      rel: 0.0
+      horizon: W10 records {0, 10} (the fixture's records)
+      metric: max
+      exact_expected: true
+      nan_rule: no NaN or inf allowed in a or b; land faces are 0.0 on both sides (MERGE_SPEC v1.7 L1)
+      reason: >-
+        Same float32 values widened exactly, same face-level masking, the same two float64 products in the same
+        left-to-right order as KELP (_vertical.py:143-144). numpy elementwise products are correctly rounded, so
+        equal operands and order give equal bits; no reduction is involved.
+      status: contract v1, approved 2026-11-21 (D-042)
+    cell_volumes:
+      tests: tests/contract/conversion/test_g11_cell_volumes.py
+      quantity: >-
+        static: volume = area*e3t (m^3), area = e1t*e2t, e3t, e3u, e3v (K, ny, nx), zw, e3b, nlev, face_levels_u/v,
+        e2u, e1v from convert_mesh on the derived mesh
+      reference: fixture static.npz
+      dataset: peru
+      subsets: [all, edges, coast, partial_bottom, interior, rule4]
+      sample: gated on every point; subsets reported as for face_fluxes (partial_bottom at k = mbathy-1 and mbathy)
+      abs: 0.0
+      rel: 0.0
+      horizon: static
+      metric: max
+      exact_expected: true
+      nan_rule: no NaN or inf in a or b
+      reason: >-
+        Copies from the derived mesh, KELP's compact partial-level rule (1e-4 rel threshold, an exact comparison
+        decision on identical float64 inputs) and single float64 products; the volume is defined as KELP area times
+        KELP e3t (KELP stores no volume array; its kernel uses area*e3c, nemo_cgrid.py:213).
+      status: contract v1, approved 2026-11-21 (D-042)
+    land_decoding:
+      tests: tests/contract/conversion/test_g11_land_decoding.py
+      quantity: >-
+        MERGE_SPEC v1.7 L1-L3: decode_land on synthetic arrays (fill, NaN, finite, 1e31, inf) per kind; on raw
+        T/S/W record 0 of the crop the count of fill values == count of raw-land points (k >= mbathy_raw) and no
+        fill in U/V; fork u, v == 0.0 at E_U / E_V; a planted land marker at a derived wet point raises
+      dataset: peru (planted cases on scratch copies of the piece)
+      abs: null
+      rel: null
+      horizon: W10 record 0
+      metric: boolean (every case must hold) and exact counts
+      exact_expected: n/a
+      reason: >-
+        Audit I1-1: T, S, W carry the float32 fill 9.96921e36, U, V carry NaN; a missed fill would enter fluxes or
+        W as 1e37. Counting against mbathy_raw ties the decoding to the raw mask without using KELP. "A planted land
+        marker at a derived wet point raises" has one exception, the open north-edge faces V[:, ny-1, :], where a
+        raw NaN at k < face level is decoded to 0.0 as KELP and counted (results "extra" north_edge_nan_to_zero,
+        not gated), so the planted cases use interior faces; the T/S/W wet-point refusal is exercised from Phase 2
+        (MERGE_SPEC v1.7 L3; sentence added 2026-11-21, P1-T1e, reason D-046).
+      status: contract v1, approved 2026-11-21 (D-042)
+    layout_refusal:
+      tests: tests/contract/conversion/test_g11_layout.py
+      quantity: >-
+        detect_layout on the Peru mesh == regional (pad_cols False, pad_row False, c0 0, ni 0, shape == raw shape);
+        fixture layout_label == "no fold; unjoined raster edges (open where wet): S, N, E, W"; scratch meshes with
+        Iperio = 1, Jperio = 1 or NFold = 1 are refused with a message naming the attribute
+      abs: null
+      rel: null
+      horizon: static
+      metric: boolean
+      exact_expected: n/a
+      reason: >-
+        OPEN-1 (a), approved 2026-11-21 (D-042). Phase 1 supports the regional layout only; the refusal is the halo test.
+      status: contract v1, approved 2026-11-21 (D-042)
+
+  G1.2:
+    zps_checks:
+      tests: tests/contract/data/test_g05_mesh_kelp.py
+      quantity: as P0.G0.5 mesh_kelp_load and mesh_vertical_kelp (KELP's own zps checks pass on the derived mesh)
+      abs: null
+      rel: null
+      horizon: static
+      metric: boolean (mesh_kelp_load), max (mesh_vertical_kelp, abs 0, rel 0)
+      exact_expected: as P0.G0.5
+      reason: >-
+        OPEN-6 (a) / D-030 (approved 2026-11-21, D-042): ORCHESTRA's G1.2 applies "if not already gated in G0". It is: G0.5 mesh_kelp_load
+        runs KELP's _check_zps_rule and load-time checks on the derived mesh (zps_refusal None), G0.5b schema checks
+        the min rule for e3u_0/e3v_0. The fork adds no adapter (MERGE_SPEC v1.6 P1), so G1.2 is a re-run of the
+        G0.5 KELP-load test at the Phase 1 commit with the P0 tolerances unchanged.
+      status: contract v1, approved 2026-11-21 (D-042)
+
+  G1.3:
+    report_contents:
+      report: orchestra/reports/P1-G1.3-w-comparison.md (+ .json with the raw numbers)
+      quantity: >-
+        a = continuity W (fork w_from_continuity on the conversion fluxes; positive down), b = GLORYS vovecrtz
+        (W10 crop grid_W, decoded per MERGE_SPEC v1.7, negated to positive down), on interfaces 0..49 at derived
+        wet W points (k < nlev, element cells; R excluded), records 0..10 and their mean
+      contents: >-
+        (1) maps of a, b and a - b at interfaces k in {0, 1, 2, 5, 10, 20, 30} (depths zw[k] in the caption), for
+        record 0 and the W10 mean; (2) per interface: median, p95 and max of |a - b|, rms(a), rms(b), the
+        correlation of a and b, and p95 |a - b| / rms(b); (3) the same per region: top layers (k = 0..4), shelf
+        (columns with H < 200 m), slope (200-2000 m), deep (> 2000 m), and the river-mouth proxy (OPEN-10 (b),
+        human 2026-11-21, D-042; amended 2026-11-21, P1-T1c: no list of mouths): the columns whose surface T cell is
+        coastal (MERGE_SPEC section 8 "coast", derived mask) and has vosaline < 34.0 PSU at W10 record 0 (grid_T,
+        decoded per MERGE_SPEC v1.7 L2), all their wet interfaces; labelled "river-mouth proxy (coastal, vosaline <
+        34.0 PSU, record 0)" in every table and map caption, with the number of proxy columns; (4) the surface
+        residual: continuity w[0] vs GLORYS W at depthw = 0 (which Fix_W treats as deta/dt), median / p95 / max
+        and the map; (5) the column-integrated non-divergence of b on the fork's mesh (how far the file W is from
+        continuity); (6) the four MERGE_SPEC v1.5 W7 combinations with one line each on consequences.
+      abs: null
+      rel: null
+      horizon: W10 records 0-10
+      metric: median, p95, max (reported, not gated)
+      exact_expected: n/a
+      reason: >-
+        ORCHESTRA G1.3: the conductor proposes w_source (and w_surface) from this report, the human decides (OPEN-3).
+        Depth classes and the residual are the places where continuity W and the model's W are known to differ
+        (free-surface term, partial cells, river inflow not in the u/v fluxes).
+      status: contract v1, approved 2026-11-21 (D-042)
+
+  G1.4:
+    # Input: the KELP-reader fixture and the Fix_W one-day golden (MERGE_SPEC v1.9); CPU NumPy reference only.
+    continuity_w:
+      tests: tests/contract/wfield/test_g14_continuity_w.py
+      quantity: >-
+        a = w_from_continuity(fixture flux_u, flux_v, area, nlev), (K+1, ny, nx) float64, m/s positive down;
+        also float32(a) vs fixture w_vd
+      reference: fixture w_cont (float64), w_vd (float32), records {0, 10}
+      subsets: [all]
+      abs: 0.0
+      rel: 0.0
+      horizon: W10 records {0, 10}
+      metric: max
+      exact_expected: true
+      nan_rule: no NaN or inf
+      reason: >-
+        OPEN-2 (a), approved 2026-11-21 (D-042). The contract fixes KELP's operation order (MERGE_SPEC v1.5 W2):
+        elementwise sums, then a sequential reverse cumulative sum over k and one division; numpy evaluates
+        np.cumsum sequentially, so the same inputs and order give the same bits on the CPU. GPU agreement is
+        P4.G4.1 w_field under the math mode of MERGE_SPEC v1.17 (OPEN-14 (A): no contraction, no reordering).
+      status: contract v1, approved 2026-11-21 (D-042)
+    surface_and_floor_zero:
+      tests: tests/contract/wfield/test_g14_surface_floor.py
+      # Amended 2026-11-21 (P1-T1c, reason D-042 OPEN-4): this entry gates the FORK's W (surface_fix, w_at_seam) at
+      # the TRUE floor including partial cells; Fix_W as written is gated in fixw_reproduction_day (wet points).
+      quantity: >-
+        The fork's output (MERGE_SPEC v1.5 W1, W5, W6). (1) True floor: H = column_depth(fixture zw, nlev, e3b) ==
+        zw[nlev-1] + e3b and d = interface_depth(zw, nlev, e3b) with d[k] == zw[k] for k < nlev and d[nlev] == H,
+        at every wet column (e3b = the partial bottom cell thickness of the derived mesh, as in the fixture); the
+        partial_bottom columns (MERGE_SPEC section 8) are counted separately in the results JSON. (2) surface_fix
+        output w_fixed (float64) with that d and H, on w_cont and on the flipped file W: w_fixed[0] and w_fixed[k]
+        for all k >= nlev at every wet column == 0.0; w_at_seam(...)[k] == 0.0 for all k >= nlev for each of the
+        four w_source / w_surface combinations. (3) fixw_reproduce output W_fixed (float32, Fix_W as written) at
+        k = 0 only, at every column with mbathy_raw > 0 (its floor values are not part of this entry; they are
+        reported under fixw_reproduction_day). Precondition depthw_ps[0] == 0.0 at every column (fixw_depthw_ps,
+        Fix_W's z at the surface; was "depthw[0]", amended 2026-11-21, P1-T1d, D-045) and zw[0] == 0.0
+      abs: 0.0
+      rel: 0.0
+      horizon: W10 record 0 (and record 10 for w_cont)
+      metric: max
+      exact_expected: true
+      reason: >-
+        At d = 0 the factor (H - 0)/H is exactly 1 in IEEE arithmetic for finite H > 0, so w(0) - 1*w(0) == 0
+        exactly. The intended behaviour, and the fork's, is W = 0 at the true floor including partial cells
+        (OPEN-4, human 2026-11-21, D-042): H is the true column depth zw[nlev-1] + e3b (one float64 addition, the
+        same on both sides, so (1) is exact) and d[nlev] = H, so at the floor the factor (H - H)/H is exactly 0 and
+        w(floor) is 0 by construction (MERGE_SPEC v1.5 W1, W5). A non-zero value is a formula or index error (e.g.
+        d[nlev] = zw[nlev] or depthw at a partial bottom cell), not rounding. Fix_W as written uses z = -depthw_ps
+        (D-045): its W_eta is 0 at the floor by construction and its floor value equals the raw W there (0 on
+        record 0), but per D-042 the floor values of the reproduction are reported under fixw_reproduction_day, not
+        gated (MERGE_SPEC v1.5 floor paragraph); that is why it is checked here at the surface only. If
+        depthw_ps[0] != 0 the test fails as a finding. (Sentence amended 2026-11-21, P1-T1d, D-045: was "Fix_W as
+        written uses depthw, so its floor value is generally not 0".)
+      status: contract v1, approved 2026-11-21 (D-042)
+    correction_linear:
+      tests: tests/contract/wfield/test_g14_linear.py
+      quantity: >-
+        correction c (float64) returned by surface_fix at the interfaces 0..nlev of every wet column, vs the line
+        c[0] * (H - d[k]) / H, with the same d and H as passed to surface_fix: d = interface_depth, H = column_depth
+        (the true floor zw[nlev-1] + e3b, partial bottom cell included; amended 2026-11-21, P1-T1c, D-042 OPEN-4).
+        At k = nlev (d = H) the line is 0; c[nlev] == 0.0 exactly is gated by surface_and_floor_zero
+      scale: abs(c[0]) per column
+      abs: 0.0
+      rel: 8.9e-16          # 4 * float64 eps (2.22e-16), relative to |c[0]|
+      horizon: W10 record 0
+      metric: max
+      exact_expected: false
+      reason: >-
+        c is one subtraction, one division and one product per point; the test's line evaluates the same terms in
+        a different order, so each side carries at most about 1.5 eps of rounding relative to |c[0]| (the factor
+        is in [0, 1]); 4 eps covers both with margin. Any departure from linearity in d (a wrong d or H) is many
+        orders of magnitude larger.
+      status: contract v1, approved 2026-11-21 (D-042)
+    fixw_reproduction_day:
+      tests: tests/contract/wfield/test_g14_fixw_day.py
+      # Fix_W AS WRITTEN (OPEN-4, human 2026-11-21, D-042): an oracle reproduction, not the fork's seam W (which is
+      # gated at the true floor by surface_and_floor_zero). Comment added 2026-11-21 (P1-T1c).
+      # Amended 2026-11-21 (P1-T1d, reason D-045): quantity and reason text only; Fix_W's z is -depthw_ps (P1-T2).
+      quantity: >-
+        a = fixw_reproduce(raw W record 0 decoded per MERGE_SPEC v1.7, depthw_ps, H_bottom, mbathy_raw), float32,
+        positive up, with depthw_ps = fixw_depthw_ps and H_bottom = fixw_h_bottom, both computed by the fork from
+        the derived mesh's e3t_1d, e3t_ps and mbathy_raw (Fix_W cells 4-6 on the raw mbathy). Fix_W reproduced as
+        written: the z of cell 13 is -depthw_ps (cell 7; per column and interface, partial bottom cell included),
+        as found by the oracle-keeper (P1-T2, fixw/PROVENANCE.json), not the W file's 1-D depthw (was "depthw
+        expected", amended 2026-11-21, P1-T1d, D-045). a and b are NaN below the floor (k > mbathy_raw) and on
+        land columns (mbathy_raw = 0), as the notebook computes them; those points are outside the compared
+        subset, and a NaN or inf at a compared point fails. At the floor k = mbathy_raw depthw_ps == H_bottom
+        bitwise, so W_eta = 0 and the floor value is the raw W (0 at all 121,997 floors of b); reported as stated
+        in subsets
+      reference: ~/data/golden/p1/fixw/fixw_20131001_peru.nc W_fixed (float32)
+      subsets: >-
+        every wet W point of the raw mesh: k < mbathy_raw at every crop column with mbathy_raw > 0, including the
+        rule-4 cells R (Fix_W and the reproduction both use the raw mesh); the floor values k = mbathy_raw of a
+        and b are reported (count of non-zero values, median and max |value|, a vs b), not gated (OPEN-4)
+      scale: max(|b|, |W_merc|) per point (W_merc = decoded raw W with land 0)
+      abs: 0.0
+      rel: 1.1920929e-07    # 2**-23: one float32 ulp relative to the scale
+      horizon: W10 record 0 (2013-10-01 12:00), plan item 5 one-day case (D-027)
+      metric: max; the count of points that are not bit-identical is reported (0 expected)
+      exact_expected: false (0 differing points expected if the fork sums H_bottom in the notebook's order)
+      reason: >-
+        "To float32 rounding" as a number: both sides compute in float64 and cast to float32 once (cells 18-19).
+        The summation order of e3t_full is known (P1-T2, D-045): sequential left to right in k, for the cumsum of
+        depthw_ps (cell 5) and the sum of H_bottom (cell 6) alike, and fixw_depthw_ps / fixw_h_bottom are bound to
+        that order, so 0 differing points are expected. The one-ulp allowance is kept unchanged (D-045 changes no
+        number) as the bound for a last float64 bit of H_bottom or depthw_ps differing from the notebook's (cf.
+        tolerances P0.G0.5b column_depth_fixw); that moves W_eta by about 1e-16 relative, which can flip the final
+        float32 rounding by at most one ulp. A larger difference is a formula, order or input error (e.g. the 1-D
+        depthw used for z). The scale uses max(|b|, |W_merc|) because where W_merc and
+        W_eta nearly cancel, |b| is small while the float64 error scales with |W_merc|. Abs 0: an exact zero (the
+        surface) must stay exactly zero.
+      status: contract v1, approved 2026-11-21 (D-042)
+
+  G1.5:
+    report_contents:
+      report: orchestra/reports/P1-G1.5-mercator.md (+ .json)
+      quantity: >-
+        Mercator regularity of the Peru crop mesh (derived mesh, F and T points, float64):
+        (m1) separability: max over (j, i) of |glamf[j, i] - glamf[0, i]| and |gphif[j, i] - gphif[j, 0]| (deg), the
+        same for glamt/gphit; (m2) uniform zonal spacing: max over i of |dlam_i - median dlam| / median dlam, dlam_i
+        = glamf[0, i+1] - glamf[0, i]; (m3) Mercator meridional spacing: with Y_j = ln(tan(pi/4 + phi_j/2)), phi_j =
+        gphif[j, 0] in radians, max over j of |(Y_{j+1} - Y_j) - dlam_rad| / dlam_rad (isotropic Mercator:
+        dY = dlam); (m4) scale factors: max relative |e1t - R cos(phi_t) dlam_rad| / e1t and |e2t - e1t| / e1t, R =
+        6371229 m (NEMO ra)
+      verdict: >-
+        yes iff m1 <= 1e-6 deg and m2, m3, m4 <= 1e-4 (OPEN-9); "max deviation" = the largest of m2, m3, m4
+        (dimensionless) and m1 (deg), each reported with its (j, i) and lat/lon
+      abs: null
+      rel: null
+      horizon: static
+      metric: max (reported, not gated)
+      exact_expected: n/a
+      reason: >-
+        ORCHESTRA G1.5 asks yes/no with max deviation. Informative: no contract rule depends on regularity
+        (MERGE_SPEC section 3). A "yes" would allow a cheaper index search on the GPU later (Phase 3 design input).
+        1e-6 deg is about 0.1 m, above float64 storage noise and below any physical meaning; 1e-4 relative is the
+        threshold KELP uses for partial levels and a typical rounding level of the model's float32 mesh
+        computation.
+      status: contract v1, approved 2026-11-21 (D-042)
+
+# ---------------------------------------------------------------------------------------------------------------
+# P2 -- contract v1 part B (seam rows), written 2026-11-21 (P1-T1b architect). Reason: D-026, plan item 6
+# (ORCHESTRA.md section 6); D-038. Every entry: status "contract v1, approved 2026-11-21 (D-042)" (was "draft,
+# pending human (checkpoint 1)"; changed 2026-11-21, P1-T1c). Conventions referenced: MERGE_SPEC "Contract v1
+# (seam rows)" v1.12-v1.20. Test file names are PROPOSED; the Phase 2 contract step fixes them together with
+# gates.yaml P2 (not written in part B).
+# ---------------------------------------------------------------------------------------------------------------
+
+P2:
+
+  # Separation (all G2.1 entries; also P4): horizontal h = hypot(dx, dy) in m with dx = (lon_a - lon_b) *
+  # METERS_PER_DEG_LAT * cos(lat_b * DEG2RAD), dy = (lat_a - lat_b) * METERS_PER_DEG_LAT (KELP constants from the
+  # fixture, MERGE_SPEC v1.4 K3), all float64; vertical v = |z_a - z_b| in m. a = fork, b = reference. The comparison
+  # rule of the header is applied to h and v against b = 0 (abs is the threshold, rel 0). median/p95/max are taken
+  # over the particles of the named set present in both (all of them: codes must match first).
+  G2.1:
+    per_step:
+      tests: tests/contract/kelpstep/test_g21_per_step.py   # proposed name (Phase 2 contract step)
+      quantity: >-
+        one RK4 step (dt 1200 s, continuity + residual W, MERGE_SPEC v1.5 W8) of the fork CPU KELP kernel from the
+        same float64 states as KELP; h, v and the codes (kelp_status, failure_reason) per particle
+      reference: >-
+        KELP per-step fixture (oracle-keeper, Phase 2): KELP nemo_cgrid3d_step from the golden 10k states at t = 0,
+        24 h, ..., 240 h (11 starting states), same record bracket (MERGE_SPEC v1.16 T2)
+      dataset: peru, W10 (real days, D-002 amended)
+      subsets: [main, edge_surface, edge_bottom]   # D-020 / D-021 sets; edge sets gated here (OPEN-15 (a), D-042)
+      abs: 1.0e-6          # m, for h and for v
+      rel: 0.0
+      horizon: one step (1200 s) from each of the 11 starting states
+      metric: max (gated) on h and v; codes exact; median, p95 and the count of bit-identical particles reported
+      exact_expected: true (same operation order and the same CPU libm as KELP); the threshold is a safety margin
+      reason: >-
+        Plan item 6: "per-step agreement to rounding" as a number. Positions are float64: one ulp of longitude in
+        the box (|lon| in [64, 128)) is 1.4e-14 deg = 1.6e-9 m, of z at 300 m 5.7e-14 m; one step's rounding (a
+        few ulps of a 100 m displacement) is below 1e-12 m. 1e-6 m is about 600 longitude ulps, far above any
+        rounding and at least 3 decades below the smallest seam error (a wrong face, thickness or constant moves a
+        particle by mm to m in one step). Codes must be identical: a code difference is a logic error. Edge sets
+        (added 2026-11-21, P1-T1c, reason D-042): OPEN-15 (a), approved by the human 2026-11-21 (D-042), AMENDS
+        D-020 / D-021 for per-step separation and codes on the edge sets: D-020 / D-021 made edge_surface and
+        edge_bottom report-only; this entry gates them per step (h, v max 1e-6 m and codes exact), and
+        trajectory_edge gates their codes at every matched time. Their trajectory separations (day 1, day 10 and
+        all matched times) stay report-only as D-020 / D-021 say. Reason for the amendment: the surface clamp and
+        the partial bottom cells are where seam errors (s ownership, e3t, true floor) show, and one step from the
+        same state is free of chaotic growth, so fork and KELP must agree there to rounding as well.
+      status: contract v1, approved 2026-11-21 (D-042)
+    trajectory_main:
+      tests: tests/contract/kelpstep/test_g21_trajectory.py   # proposed name
+      quantity: >-
+        h, v and codes of the 9000 main-set particles (300 m, D-020 / D-021), fork CPU vs KELP golden, matched by
+        time value (MERGE_SPEC v1.16 T6, I6-1: KELP has no t = 0 record; fork t = 0 vs KELP release positions)
+      reference: >-
+        ~/data/golden/p0/kelp (W10, 10k, dt 1200 s, RK4, output 4 h), float64 positions (OPEN-16 resolved, conductor
+        check: w10_10k/kelp_traj.nc stores lon, lat, z as float64; no new golden)
+      dataset: peru, W10
+      subsets: [main]
+      thresholds:
+        horizontal_m: {median: 0.01, p95: 0.1, max: 1.0}
+        vertical_m: {median: 0.001, p95: 0.01, max: 0.1}
+      abs: see thresholds (per statistic)
+      rel: 0.0
+      horizon: gated at t = 86400 s (day 1) and t = 864000 s (day 10); all 60 matched times reported
+      metric: median, p95 and max, each gated against its threshold; codes identical at every matched time
+      exact_expected: true if the fork CPU repeats KELP's operation order and libm (then all statistics are 0)
+      reason: >-
+        Plan item 6: chaotic divergence makes bit equality after 10 days unrealistic unless the operation order is
+        identical, so the gate allows rounding growth. A pessimistic e-folding of 1 day over 10 days amplifies a
+        1e-9 m seed to about 2e-5 m, so the median 0.01 m has a margin of more than 100; p95 and max allow the few
+        particles that graze a cell corner, the coast or the floor. The max equals the plan's GPU-vs-CPU number
+        (item 1, about 1 m) and every statistic is one decade tighter than P4.G4.1 day10, so KELP -> fork CPU ->
+        fork GPU stays within it. Context, KELP vs stock Parcels with a different W (PHASE-P0 Numbers): main 52 m /
+        0.54 km median / p95 at day 10, 3-4 decades above these thresholds.
+      status: contract v1, approved 2026-11-21 (D-042)
+    trajectory_edge:
+      tests: tests/contract/kelpstep/test_g21_trajectory.py   # proposed name
+      quantity: as trajectory_main for edge_surface (500 at 10 m) and edge_bottom (500 at 10 m above the floor)
+      reference: as trajectory_main
+      dataset: peru, W10
+      subsets: [edge_surface, edge_bottom]
+      abs: null
+      rel: null
+      horizon: all 60 matched times; day 1 and day 10 highlighted
+      metric: >-
+        codes identical at every matched time (gated, OPEN-15 (a), D-042); median, p95, max of h and v reported per
+        set, not gated
+      exact_expected: as trajectory_main
+      reason: >-
+        D-020 / D-021 (human) made the edge-case set report-only; OPEN-15 (a), approved by the human 2026-11-21
+        (D-042), amends them for per-step separation (P2.G2.1 per_step) and for codes (this entry) only, so the
+        separations here stay report-only (amended 2026-11-21, P1-T1c). The per-step entry and the codes gate the
+        seam at the surface clamp and partial bottom cells, where s ownership and e3t errors show. Context (KELP vs stock
+        Parcels): edge_surface 73 m / 0.20 km, edge_bottom 2.1 km / 12.6 km (stock Parcels' bottom-cell W).
+      status: contract v1, approved 2026-11-21 (D-042)
+
+  G2.2:
+    status_mapping:
+      tests: tests/contract/kelpstep/test_g22_status.py   # proposed name
+      quantity: >-
+        per designed particle and step: (kelp_status, failure_reason, derived Parcels state) and position, for the
+        cases of MERGE_SPEC v1.12 S1-S11 (out of box via each open edge, land and dry ring, bottom, surface, exact
+        grid edge and node incl. x = -79.708336 (R-007), delayed release)
+      reference: KELP edge-case fixture (oracle-keeper, Phase 2) and the v1.12 table for the Parcels state
+      dataset: peru, W10 record bracket of t = 0
+      abs: 1.0e-6          # m, positions as P2.G2.1 per_step
+      rel: 0.0
+      horizon: 3 steps per case
+      metric: codes exact (one to one, every case); positions max as per_step; ErrorGridSearching 52 and
+        ErrorThroughSurface 61 never occur
+      exact_expected: true
+      reason: >-
+        ORCHESTRA G2.2 "map one to one on designed edge cases"; R-007: the fork must not inherit stock Parcels'
+        grid-edge GridSearchingError. Codes are integers, so only exact agreement is meaningful.
+      status: contract v1, approved 2026-11-21 (D-042)
+
+# ---------------------------------------------------------------------------------------------------------------
+# P4 -- contract v1 part B, written 2026-11-21 (P1-T1b architect). Reason: ORCHESTRA row 12 (GPU math mode) and plan
+# item 1 (about 1 m after 10 days, resolved in the plan) as a metric; D-037. Every entry: status "contract v1,
+# approved 2026-11-21 (D-042)". Math mode: OPEN-14 option (A), decided by the human 2026-11-21 (D-042; MERGE_SPEC
+# v1.17): fastmath off; FMA contraction off on the GPU, proven by the probe kernel and a PTX scan for fma/mad; IEEE
+# division and sqrt; standard libdevice transcendentals. Revisit only in tuning (Phase 8). (Header amended
+# 2026-11-21, P1-T1c: was "written for (A), to be confirmed before Phase 4 tests are frozen".) Separation
+# as defined in P2. Test file names are proposals (Phase 4 contract step fixes them with gates.yaml P4).
+# ---------------------------------------------------------------------------------------------------------------
+
+P4:
+
+  G4.1:
+    per_step:
+      tests: tests/contract/gpu/test_g41_per_step.py   # proposed name
+      quantity: one RK4 step, fork GPU vs fork CPU (Phase 2 build), same float64 states as P2.G2.1 per_step
+      reference: fork CPU build at the Phase 2 gate commit, same inputs
+      subsets: [main, edge_surface, edge_bottom]
+      abs: 1.0e-6          # m, h and v
+      rel: 0.0
+      horizon: one step from each of the 11 starting states
+      metric: max (gated); codes exact; count of bit-identical particles reported
+      exact_expected: false (libdevice cos differs from libm in the last bits, MERGE_SPEC v1.17 M4)
+      reason: >-
+        Same argument as P2.G2.1 per_step: an ulp-level cos difference changes a 100 m step by about 1e-14 m, nine
+        decades below the threshold; a float32 operation, a contraction or a wrong index moves particles by far
+        more than 1e-6 m in one step.
+      status: contract v1, approved 2026-11-21 (D-042)
+    day10:
+      tests: tests/contract/gpu/test_g41_trajectory.py   # proposed name
+      quantity: h, v and codes of the main set, fork GPU vs fork CPU, matched by time (MERGE_SPEC v1.16 T6)
+      reference: fork CPU W10 run (10k, dt 1200 s, RK4, continuity + residual)
+      subsets: [main]   # edge sets: codes gated, h and v reported, as P2.G2.1 trajectory_edge
+      thresholds:
+        horizontal_m: {median: 0.1, p95: 1.0, max: 10.0}
+        vertical_m: {median: 0.01, p95: 0.1, max: 1.0}
+      abs: see thresholds (per statistic)
+      rel: 0.0
+      horizon: gated at t = 864000 s (day 10); day 1 and all matched times reported
+      metric: median, p95, max each gated; codes identical at every matched time
+      exact_expected: false (libdevice cos, MERGE_SPEC v1.17 M4, M7)
+      reason: >-
+        Plan item 1: "about 1 m after 10 days" becomes p95 <= 1 m. The median is one decade tighter because
+        rounding-seeded divergence (cos last bits) is expected far below 1 m for most particles; the max allows a
+        few amplified grazing cases up to 10 m. A systematic GPU error (e.g. a float32 product, a different face)
+        gives day-10 separations of tens of metres and more (KELP vs stock Parcels context: 52 m median) and fails
+        the median.
+      status: contract v1, approved 2026-11-21 (D-042)
+    w_field:
+      tests: tests/contract/gpu/test_g41_wfield.py   # proposed name
+      quantity: GPU w_from_continuity and surface_fix vs the CPU reference (P1.G1.4 inputs), float64
+      reference: CPU w_from_continuity / surface_fix on fixture records {0, 10}
+      subsets: [all]
+      abs: 0.0
+      rel: 0.0
+      horizon: W10 records {0, 10}
+      metric: max
+      exact_expected: true
+      reason: >-
+        MERGE_SPEC v1.17 M6: additions, one division and products in the contract's order, with contraction off
+        and IEEE division, are bit-identical on both devices; any difference shows contraction or reordering.
+      status: contract v1, approved 2026-11-21 (D-042)
+
+  G4.2:
+    rerun_bit_identical:
+      tests: tests/contract/gpu/test_g42_rerun.py   # proposed name
+      quantity: >-
+        two GPU runs with the same seed, the second with a seeded permutation of slots and launch order; all
+        stored fields per particle_id after 72 steps (1 day)
+      abs: 0.0
+      rel: 0.0
+      horizon: 72 steps
+      metric: max
+      exact_expected: true
+      reason: ORCHESTRA G4.2; MERGE_SPEC v1.14 I1, v1.17 M5 (no float atomics, keys by id, not by slot).
+      status: contract v1, approved 2026-11-21 (D-042)
+    rng_hash_uniforms:
+      tests: tests/contract/gpu/test_g42_rng.py   # proposed name
+      quantity: uint64 hash and u1, u2 for 10^6 key tuples (MERGE_SPEC v1.15 G1-G3, G5), GPU vs CPU vs KELP fixture
+      abs: 0.0
+      rel: 0.0
+      horizon: n/a
+      metric: max (hash compared as integers)
+      exact_expected: true
+      reason: integer arithmetic and exact float64 conversions only (v1.15 G3).
+      status: contract v1, approved 2026-11-21 (D-042)
+    rng_normals:
+      tests: tests/contract/gpu/test_g42_rng.py   # proposed name
+      quantity: g1, g2 (Box-Muller, MERGE_SPEC v1.15 G4) for the same 10^6 tuples, GPU vs CPU
+      abs: 0.0
+      rel: 1.8e-15          # 8 float64 eps, relative to |b|
+      horizon: n/a
+      metric: max; the count of bit-identical pairs and the max ulp difference reported
+      exact_expected: false (libdevice log, cos, sin vs libm, MERGE_SPEC v1.17 M4)
+      reason: >-
+        log, cos, sin come from libdevice on the GPU (math mode (A), D-042) and from libm on the CPU; both are accurate to a
+        few ulp but not correctly rounded, and r * cos(2 pi u2) combines three such results (sqrt is exact IEEE).
+        8 eps bounds the sum of their documented errors with margin; a wrong formula or a float32 step is many
+        orders larger. The CPU fork vs KELP fixture comparison of the normals is exact (same libm).
+      status: contract v1, approved 2026-11-21 (D-042)
+
+# P4b: judged after the Phase 4 gate, before Phase 5 tests are frozen (D-027; contract v1, approved 2026-11-21, D-042).
+P4b:
+
+  G1.4b:
+    fixw_reproduction_month:
+      tests: tests/contract/wfield/test_g14b_fixw_month.py
+      quantity: >-
+        as P1.G1.4 fixw_reproduction_day (z = -depthw_ps from fixw_depthw_ps, H_bottom from fixw_h_bottom; NaN
+        below the floor and on land as written, not compared), for every record 0..30 of M31 (amended 2026-11-21,
+        P1-T1d, D-045: depthw_ps named)
+      reference: ~/data/golden/p1/fixw/W_2013-10fc_peru.nc (oracle-keeper, due after the Phase 4 gate)
+      subsets: as P1.G1.4 fixw_reproduction_day (Fix_W as written, wet points; floor values reported, not gated)
+      scale: max(|b|, |W_merc|) per point
+      abs: 0.0
+      rel: 1.1920929e-07    # 2**-23
+      horizon: M31 records 0-30
+      metric: max; non-bit-identical count per record reported
+      exact_expected: false (0 expected)
+      reason: >-
+        Plan item 5 (ORCHESTRA.md section 6), D-027: the plan reproduces one month of W_YYYY-MMfc.nc;
+        Phase 1 checks one day, the month is checked before Phase 5 uses the month. Same arithmetic per record,
+        so the one-day tolerance carries over unchanged. depthw_ps and H_bottom are static (mesh only), so the
+        D-045 statements of the one-day entry hold for every record; the floor values may be non-zero on other
+        records only where the raw W is non-zero at the floor (W_eta is 0 there by construction); reported, not
+        gated (sentence added 2026-11-21, P1-T1d, D-045).
+      status: contract v1, approved 2026-11-21 (D-042)
