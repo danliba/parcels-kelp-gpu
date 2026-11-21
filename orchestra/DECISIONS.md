@@ -486,3 +486,17 @@ points, W_fixed[0] == 0 at wet columns, W_fixed == W_merc - W_eta exactly at wet
 Decision: architect amendment P1-T1d: W6, the floor paragraph, v1.9 notes, tolerance reason text and the fixw_reproduce
 signature follow the notebook as written (D-042). No tolerance number, gate, suite or prefix changes.
 Approved by: conductor (implements the human's D-042 "reproduce Fix_W as written"); listed for the human.
+
+## D-046 2026-11-21 Implementation modules; north-edge V NaN decodes to 0 as KELP (conductor, contract consistency)
+Context: P1-T3 (tests frozen, 110/110 fail on stubs). (1) The contract named no implementation module; the tests call
+functions on parcels.{kelp,gpu}.interfaces, which engineers may not edit. Human, 2026-11-21: the architect records the
+module names as a small amendment, no stop if nothing else changes. (2) MERGE_SPEC v1.7 L3 (raise on a land marker at a
+derived wet point) contradicts v1.1 H6 + G1.1 face_fluxes (exact vs KELP) at 42 north-edge faces V[k, ny-1, i] where the
+raw V is NaN at k < face level (GLORYS masks by the outer neighbour outside the crop); KELP decodes them to 0.0.
+Decision: P1-T1e architect amendment: (1) one implementation module per side, bound into interfaces.py by an explicit
+name list; (2) at open-edge faces whose outer neighbour lies outside the crop, NaN at k < face level decodes to 0.0 as
+KELP and is counted, not raised (the only reading under which the approved G1.1 can pass; frozen tests already require
+that the real record does not raise); (3)-(5) docstring and text clarifications (continuity W sum-then-divide; KELP's
+land values of e3b/e3u/e3v; T/W wet-point refusal exercised from Phase 2). No tolerance number, gate or test changes.
+Approved by: conductor (item 1 pre-approved by the human; item 2 resolves an inconsistency in favour of the approved
+gate); listed for the human at the next checkpoint.
