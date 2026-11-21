@@ -1,5 +1,5 @@
 # P1-V Phase 1 VERIFY: full suite on main — test-engineer (sonnet, medium), main checkout
-Goal: run every contract suite on main at the Phase 1 head ({HEAD} or later, clean tree) with no overrides (no -k,
+Goal: run every contract suite on main at the Phase 1 head (the commit after 1f5a2653 or later, clean tree) with no overrides (no -k,
 no PYTEST_ADDOPTS, no ORCHESTRA_DERIVED/RAW/GOLDEN/P0_DATASET), producing the results JSON the P0 and P1 gates use.
 Commands (from /home/danliba/parcels-gpu, in order):
 1. `git status --short` (must print nothing; otherwise stop) and `python3 -I orchestra/bin/verify_manifests.py check`
