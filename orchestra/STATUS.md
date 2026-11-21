@@ -1,5 +1,5 @@
 # STATUS (source of truth; conductor updates after every step)
-Phase: P1 · Step: 6 AUDIT (P1-A); VERIFY PASS at fce05fe0 · Updated: 2026-11-21
+Phase: P1 · Step: 7 GATE (audit PASS-WITH-ISSUES); VERIFY PASS at fce05fe0 · Updated: 2026-11-22
 
 ## Environment (checked 2026-11-20)
 - default env: Python 3.13.18, numba 0.68.1, numba.cuda available; RTX 2060 6 GB, driver 621.24
@@ -174,7 +174,23 @@ Phase 1 conductor checks at session start, from ~/parcels-gpu:
 - BUILD done: P1-T4 merged e3e5b076 (conversion 87/87, data 35/35), P1-T5 merged 6232a473 (wfield 29/29; needed T4s
   decode_land). P1-T6 merged 1f5a2653 (report scripts). P1-T7 done (reports in ~/data/derived/p1/reports, .md copied to
   orchestra/reports). P1-V VERIFY PASS at fce05fe0 (52/35/13/87/29). P-8: conductor wrote a file during VERIFY (gate re-runs).
-  Step 6 AUDIT: P1-A gate-auditor spawned. Earlier: P1-T4 integration (src/parcels/kelp/_conversion.py, G1.1) and P1-T5 numerics (src/parcels/gpu/_wfield.py,
+  Step 6 AUDIT: P1-A gate-auditor spawned.
+- 2026-11-22: sessions died (disk full); WSL disk moved (934 GB free). Restart checks: HEAD 1a228746, git clean except
+  untracked P1-AUDIT.md (P1-A partial: item 1 done, I1-1, I1-2), manifests OK, results JSON + attempts.jsonl intact,
+  p1 reports complete. Interrupted: P1-A only. P1-A2 resume brief written (orchestra/briefs/P1-A2-gate-auditor-resume.md)
+  but NOT spawned: BLOCKER P-9 — this conductor session was started in /home/danliba, so the project agents in
+  .claude/agents (gate-auditor etc.) and their guard hooks are not loaded ("Agent type 'gate-auditor' not found").
+  A general-purpose stand-in would run without the guard, so conductor stopped. Human: restart the conductor session
+  from ~/parcels-gpu, then spawn P1-A2.
+- 2026-11-22 (new session from ~/parcels-gpu): P-9 CLOSED (project agents load). Manifests OK at 1a228746.
+  P1-A2 gate-auditor spawned (brief orchestra/briefs/P1-A2-gate-auditor-resume.md). Human: after P1-A2, finish step 6
+  unattended and stop at checkpoint 3 (GATE) with one summary; on any blocker record here and stop.
+- P1-A2 done: audit PASS-WITH-ISSUES (0 blocker; 2 major: I2-1 w_at_seam(FIXW) interior untested = contract gap,
+  I3-1 D-044/D-045/D-046 item 2 need human ratification; 12 minor). Cost P1-A2: 239,258 tokens, 82 tool uses, 1207 s
+  (opus, high). P1-A (died on full disk): cost not returned. I8-3 guard finding (sed -i on relative src/ path in a
+  scratch copy not blocked) for the human. Next: commit, check.py gates P1 on the clean commit, make_report P1,
+  PHASE-P1.md, STOP at checkpoint 3.
+  Stale worktrees (T4/T5/T6, all merged) still there; removal is the human's. Earlier: P1-T4 integration (src/parcels/kelp/_conversion.py, G1.1) and P1-T5 numerics (src/parcels/gpu/_wfield.py,
   G1.4) spawned in parallel worktrees. Merge each after branch check + manifests + task suite. Then VERIFY,
   G1.3/G1.5 reports, AUDIT, GATE (checkpoint 3). Earlier plan text: commit
   the step-3 bundle and BUILD P1-T4 / P1-T5. (Previous session's text below, for reference.)
