@@ -1,5 +1,5 @@
 # STATUS (source of truth; conductor updates after every step)
-Phase: P2 · Step: 3 REFERENCES (P2-T2 running) — QUESTION OPEN-29 + empty-string rule to the human · Updated: 2026-11-22
+Phase: P2 · Step: 3 REFERENCES — BLOCKED, WAITING FOR HUMAN (OPEN-29, empty-string rule, R-007 point, idx_vel) · Updated: 2026-11-22
 
 ## Environment (checked 2026-11-20)
 - default env: Python 3.13.18, numba 0.68.1, numba.cuda available; RTX 2060 6 GB, driver 621.24
@@ -247,3 +247,8 @@ NEW STANDING RULE (D-048): stop for EVERY contract change, however small.
 - WAITING FOR HUMAN on OPEN-29 + empty-string rule. Meanwhile P2-T2 oracle-keeper (p2 fixtures; independent of the run
   config) spawned, brief orchestra/briefs/P2-T2-oracle-keeper-p2-fixtures.md. P2-T3 test-engineer (brief written) waits
   for the OPEN-29 answer (test_g23_run_config case i) and P2-T2.
+- P2-T2 BLOCKED (119,313 tokens, 30 tool uses, 168 s): MERGE_SPEC v1.28 F-S / F-E S9 need the R-007 point's P0-T6
+  latitude and depth, recorded nowhere. Conductor check: x = -79.708336 is glamf[:, 256] = -79.70833587646484 (exact
+  node column). Minor: idx_vel meaning for an interpolated bracket (idx_a) unstated. Nothing written.
+- STOPPED: four contract questions to the human (OPEN-29 mesh path; empty-string rule; R-007 point; idx_vel). After the
+  answers: one architect amendment (P2-T1d), then rerun P2-T2, then P2-T3.
