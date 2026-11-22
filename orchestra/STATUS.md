@@ -386,3 +386,10 @@ orchestra/reports/PHASE-P2b.md (issues carried forward there).
 - Step 1 PLAN: Explore survey of the Phase 3 contract leftovers and carried items; then P3-T1 architect drafts the
   Phase 3 contract rows (G3.1, G3.2a, G3.2b, G3.3 + OPEN-30 / OPEN-31 rules + the check.py evidence task statement).
   STOP at the Phase 3 contract approval checkpoint (checkpoint 1) with one summary incl. the P2b numbers.
+- Explore survey done: stock Parcels 4.0.4.dev7 and the fork write PARQUET (long form), not zarr (contract v1.14 I4 and
+  ORCHESTRA G3.2a/G5.3 say zarr -> OPEN item); restart not implemented in stock or fork (contract defines a checkpoint);
+  KELP path lacks kelp_status/failure_reason columns, parcels_fork_commit, RETIRED->FREE. No P3 entries in gates/
+  tolerances. Schema reference: ~/data/golden/p0/parcels/*/parcels_traj.parquet.
+- Step 2 CONTRACT: brief orchestra/briefs/P3-T1a-architect-phase3-rows.md; P3-T1a (part A: slots/releases, checkpoint,
+  OPEN-30/31 rules, memory/check.py statement) then P3-T1b (part B: output, status counts, carried test rows, P3
+  gates/tolerances, fixtures, BUILD split). Then CHECKPOINT 1 (human).
