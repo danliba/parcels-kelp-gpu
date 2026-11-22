@@ -1,5 +1,5 @@
 # STATUS (source of truth; conductor updates after every step)
-Phase: P2 · Step: 4 BUILD (P2-A1, P2-A2 merged; P2-B1 + P2-B2 in parallel worktrees) · Updated: 2026-11-22
+Phase: P2 · Step: 8 REPORT — CHECKPOINT 3 OPEN (waiting for the human) · Updated: 2026-11-22
 
 ## Environment (checked 2026-11-20)
 - default env: Python 3.13.18, numba 0.68.1, numba.cuda available; RTX 2060 6 GB, driver 621.24
@@ -331,3 +331,11 @@ NEW STANDING RULE (D-048): stop for EVERY contract change, however small.
 - P2-AUD2 done: audit PASS-WITH-ISSUES (0 blocker, 1 major A6-1 check.py gates uses self-started runs without the
   fingerprint check and re-runs per gate, 20 minor, 3 notes). OPEN-31 description corrected by A8-2 (NaN start ->
   cKDTree raises for the whole call). Step 7 GATE: commit, then gates P2 + P2a at the clean commit, nothing else running.
+- P2-AUD2 cost: 196,969 tokens, 60 tool uses, 815 s (opus, high). Audit committed f78d7f78.
+- GATE at clean f78d7f78 (nothing else running): G2.1, G2.2, G2.3, P2a G1.1a, G1.4a PASS
+  (~/.orchestra-results/gates-P2-f78d7f785b.json, gates-P2a-f78d7f785b.json; evidence kelpstep run exit 0, 139, stable fp).
+  make_report -> PHASE-P2.generated.md; PHASE-P2.md written: proposed PASS-WITH-ISSUES. D-065 (P2-B3 not spawned).
+- CHECKPOINT 3 OPEN. Human to decide (PHASE-P2.md last section): (1) gate approval -> conductor tags gate-P2;
+  (2) ratify D-055, D-058..D-065; (3) OPEN-30; (4) OPEN-31 (corrected A8-2); (5) infra: memory/lock policy,
+  Co-Authored-By policy, remove oracle/_search_copy.tmp; (6) Phase 3 in a fresh session, first task check.py A6-1/A6-3/A9-1.
+  No tag yet. No engineer worktrees in use (stale merged ones: removal is the human's).

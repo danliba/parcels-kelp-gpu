@@ -704,3 +704,9 @@ A user kernel writing NaN to x/y (v1.30 U2) sends NaN into KELP's grid-hash sear
 index); v1.30 U4 expects S2 (OUTSIDE). No test covers it. Options: (a) contract states the step treats non-finite starts
 as in no element (OUTSIDE / INTERPOLATION_FAILED, as find_elements now does), plus a test, in Phase 3; (b) leave as is.
 Conductor recommends (a), scheduled with Phase 3 (no Phase 2 gate affected).
+
+## D-065 2026-11-22 P2-B3 not spawned (conductor)
+Context: after P2-B1 and P2-B2 merged, every P2-B3 target (test_g21_soa (5), test_g21_trajectory, test_g22_status,
+test_g23_user_script, test_g23_run_config execute part, test_g23_user_writes) already passed (kelpstep 137/139, the 2
+failures test defects, D-063). Decision: P2-B3 (brief orchestra/briefs/P2-B3-integration-end-to-end.md) not spawned;
+the brief is kept for the record. Recorded late, on audit finding A9-2. Approved by: conductor.
