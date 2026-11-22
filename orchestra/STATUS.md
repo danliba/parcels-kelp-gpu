@@ -350,3 +350,6 @@ and oracle/_search_copy.tmp. Carried-forward issues: orchestra/reports/PHASE-P2.
 - Plan: P2b-T4 integration-engineer bench/ harness (worktree) || P2b-T7 guard probes (8 agent types, light) -> merge T4
   -> P2b-T8 perf-runner baselines (machine lock exclusive; nothing else running) -> conductor judges G0.3, G0.4p ->
   P2b report -> checkpoint (P2b report gates + Phase 3 start in a fresh session).
+- Briefs: orchestra/briefs/P2b-T4-integration-bench-harness.md, P2b-T7-guard-probes.md; D-067 (bench release points,
+  output dir). Guard over-blocked a conductor heredoc naming canary paths (v0.4 item 8; nothing ran); used Write.
+  Spawned P2b-T4 (worktree) and the 8 probes (P2b-T7).

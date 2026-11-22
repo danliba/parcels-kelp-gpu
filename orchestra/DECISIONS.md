@@ -722,3 +722,10 @@ the merged worktrees and oracle/_search_copy.tmp. (6) Next: gate group P2b now (
 G0.4p guard probes), then Phase 3 in a fresh conductor session, first task the check.py evidence fixes + memory lock.
 Work unattended until the next checkpoint.
 Approved by: human, 2026-11-22.
+
+## D-067 2026-11-22 Benchmark case 1 release points and output location (test-data decision, conductor)
+Context: gates.yaml P2b G0.3 names "30 release points, 1k to 2M particles"; the golden release set was replaced (D-020,
+D-021). Decision: 30 points drawn by the D-021 rule (open ocean deeper than 350 m, >= 24 cells from every edge, not in
+R) at 300 m, seed 20131001, N particles round-robin over the 30 points. Benchmark trajectory outputs under
+/home/danliba/bench-runs/ (outside the repo; the derived data folder is data-clerk only), bench JSONs in
+orchestra/perf/P2b/. No code behaviour, tolerance or gate changed. Approved by: conductor (TEST-DATA RULE, D-010).
