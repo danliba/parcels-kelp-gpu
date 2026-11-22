@@ -358,3 +358,6 @@ and oracle/_search_copy.tmp. Carried-forward issues: orchestra/reports/PHASE-P2.
   reproduced by conductor replay: guard misses git -C; human fix in guard.py) and perf-runner A7 chmod (F2, not
   reproducible by replay; re-probe refused by the classifier). Nothing changed: ORCHESTRA.md sha256 baa3cc58.., no
   canary exists, manifests OK. Identity: agent_type in every hook input (both modes work). P2b-T4 still running.
+- P2b-T4 merged 7690be0e (58,271 tokens): bench/ harness, smoke 1k/1d OK for stock, KELP, fork CPU.
+  P2b-T8 perf-runner spawned (brief orchestra/briefs/P2b-T8-perf-runner-baselines.md): sweeps take hours; QUIET MACHINE:
+  conductor runs nothing heavy until it returns. Then judge G0.3 + G0.4p, P2b report, checkpoint.
