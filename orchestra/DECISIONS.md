@@ -593,3 +593,12 @@ test outcome, and following KELP or an existing contract convention — may be r
 conductor's approval, without stopping. Each is logged here as "clarification (D-054)" and listed in the next
 checkpoint summary for the human's ratification. Anything else still stops (D-048).
 Approved by: human, 2026-11-22.
+
+## D-055 2026-11-22 Clarifications (D-054) in P2-T1d (architect; conductor approved)
+Clarification (D-054) 1: p2 step-fixture mesh setup set_exact_nearest(mesh, True) + apply_grid_hash_cell_rule(mesh,
+"occupancy") as the p0 golden run. Clarification (D-054) 2: F-P start states from the p0 golden by value (pointer only).
+Clarification (D-054) 3: for an interpolated bracket the step velocity is KELP's LazyLerpField blend (1-alpha) a +
+alpha b (KELP's 1e-12 snaps), passed as a RecordVelocity with record = idx_a; a step needs both bracket records (also
+backward). Follows KELP; no number, tolerance, gate or expected outcome changed (the earlier K5 wording could not meet
+the approved G2.1/G2.2). Report: orchestra/reports/P2-T1d-architect.md.
+Approved by: conductor under D-054; for the human's ratification at the next checkpoint.

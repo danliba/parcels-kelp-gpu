@@ -1,4 +1,12 @@
 # P2-T2 Phase 2 fixtures — oracle-keeper (sonnet, medium, maxTurns 120), main checkout
+RERUN (2026-11-22): the first run stopped on the unrecorded R-007 latitude/depth (orchestra/reports/P2-T2-oracle-keeper.md).
+Resolved by the human (DECISIONS D-053) and written by P2-T1d (orchestra/reports/P2-T1d-architect.md, read it first):
+R-007 point = glamf[:, 256] with the latitude rule in MERGE_SPEC v1.28, 300 m; idx_vel = idx_a, idx_vel_next = idx_b
+forward / idx_a backward (KELP); step-fixture mesh setup with set_exact_nearest(mesh, True) and
+apply_grid_hash_cell_rule(mesh, "occupancy") as the golden run; F-P start states 24..240 h may come from the p0 golden by
+value. Your planned approach from run 1 (tagging cache for idx_vel_next, recorded in `info`) is fine. Standing rule
+D-054: a further gap that is a pure clarification following KELP or an existing convention — record it in your report
+and in PROVENANCE `info`, and continue (the conductor approves it and has the architect write it into the contract); anything that changes a number, tolerance, gate or expected outcome: stop.
 Goal: produce the Phase 2 fixtures of MERGE_SPEC v1.28 (table F-S, F-P, F-E, F-B) under /home/danliba/data/golden/p2/
 from UNMODIFIED KELP (orchestra/bin/run-oracle), then freeze the golden manifest. Approval: D-052 (conductor's sanity
 check as D-043; no chattr). F-G (golden-content check, audit I2-6) is a test-engineer entry, not a fixture.

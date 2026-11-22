@@ -1,5 +1,5 @@
 # STATUS (source of truth; conductor updates after every step)
-Phase: P2 · Step: 2-3 (P2-T1d amendment running; then P2-T2 rerun, P2-T3) · Updated: 2026-11-22
+Phase: P2 · Step: 3 REFERENCES (P2-T2 rerun running; then P2-T3) · Updated: 2026-11-22
 
 ## Environment (checked 2026-11-20)
 - default env: Python 3.13.18, numba 0.68.1, numba.cuda available; RTX 2060 6 GB, driver 621.24
@@ -258,3 +258,6 @@ NEW STANDING RULE (D-048): stop for EVERY contract change, however small.
   answers: one architect amendment (P2-T1d), then rerun P2-T2, then P2-T3.
 - 2026-11-22 HUMAN answered (D-053): OPEN-29 infer-then-PARCELS_KELP_MESH-then-error; "" -> ValueError; R-007 point =
   glamf[:,256], latitude by rule, 300 m; idx_vel = idx_a. New standing rule D-054. P2-T1d architect spawned.
+- P2-T1d done (253,886 tokens, 140 tool uses, 916 s): D-053 written; 3 clarifications approved under D-054 (D-055,
+  for ratification). YAML/stubs OK; OPEN-29 probe OK (fieldset grid lon/lat encoding source = derived mesh).
+  P2-T2 oracle-keeper RERUN spawned.
