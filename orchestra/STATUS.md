@@ -393,3 +393,21 @@ orchestra/reports/PHASE-P2b.md (issues carried forward there).
 - Step 2 CONTRACT: brief orchestra/briefs/P3-T1a-architect-phase3-rows.md; P3-T1a (part A: slots/releases, checkpoint,
   OPEN-30/31 rules, memory/check.py statement) then P3-T1b (part B: output, status counts, carried test rows, P3
   gates/tolerances, fixtures, BUILD split). Then CHECKPOINT 1 (human).
+- P3-T1a cut off by the usage limit (cost not returned) after writing most of part A (uncommitted by design:
+  MERGE_SPEC v1.32-v1.37 + Part B marker, gates.yaml +51, src/parcels/kelp/io/interfaces.py; YAML parses, all stubs
+  import; expected tests-manifest mismatches MERGE_SPEC, gates.yaml). P3-T1a resume spawned to fill the gaps (D-071
+  entry, R31 docstring in gpu/step/interfaces.py, change log, part-B marker). Then P3-T1b.
+- P3-T1a resume done (124,053 tokens): part A complete (v1.32 OPEN-32..39, v1.33 SL1-12, v1.34 CK1-13, v1.35 R30/R31,
+  v1.36 io stubs, v1.37 MP/E rows, D-071 pending). Conductor checks pass (step stub docstring-only by AST, YAML,
+  imports). Report orchestra/reports/P3-T1a-architect.md. Draft stays uncommitted until checkpoint 1.
+- Next: P3-T1b (part B) spawned; then CHECKPOINT 1.
+- P3-T1b done (157,559 tokens): v1.38 OPEN-40..46, v1.39 O1-14, v1.40 SC1-7, v1.41 AU1-8, v1.42 interfaces (io 15
+  names), v1.43 fixtures F-M/F-A/F-O, v1.44 gate map + BUILD split; gates.yaml P3/P3a + runloop/output heavy;
+  tolerances.yaml P3/P3a; D-072 pending. Conductor checks pass (YAML parse, additions only in YAML, imports, AST).
+  Report orchestra/reports/P3-T1b-architect.md.
+
+## CHECKPOINT 1 (Phase 3 contract approval) — WAITING FOR HUMAN
+Phase: 3. Step: CONTRACT done, awaiting approval. Open: OPEN-32..OPEN-46 (architect recommends (a) each), D-071,
+D-072 pending, one D-054 clarification (F3) to ratify, optional G3.2c R gate. Blockers: human approval.
+Next action after approval: re-freeze tests manifest for MERGE_SPEC/gates/tolerances, commit the contract, then
+REFERENCES & TESTS (P3-T2 check.py evidence + memory lock, P3-T3 fixtures, P3-T4 tests).
