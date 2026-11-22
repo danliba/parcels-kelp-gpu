@@ -57,7 +57,7 @@ ALL_ARG_WRITERS = {"mv", "touch", "mkdir", "rmdir", "truncate", "tee", "chmod", 
                    "chown", "patch", "unlink", "rm", "shred"}
 GIT_WRITERS = {"checkout", "restore", "apply", "am", "cherry-pick", "rm", "mv", "stash", "clean"}
 PY_WRITE = re.compile(r"open\(|write_text|write_bytes|to_zarr|to_netcdf|shutil\.|os\.(remove|rename|replace|unlink)"
-                      r"|np\.save|savez|\.unlink\(|\.rename\(|\.replace\(")
+                      r"|np\.save|savez|\.unlink\(|\.rename\(|\.replace\(|chmod|chown|utime")
 REDIRECT = re.compile(r"(?<![0-9&<>])>{1,2}\|?\s*([^\s;|&<>]+)")
 PATHLIKE = re.compile(r"[~\w.$/{}-]*/[\w./{}-]+")
 
@@ -100,6 +100,11 @@ def bash_targets(cmd: str, cwd: str) -> list[str]:
         if t.startswith("&") or t in ("/dev/null", "/dev/stderr", "/dev/stdout"):
             continue
         targets.append(norm(t, cwd))
+    if re.search(r"\bpython[\d.]*\b[^|;&]*\s-c\b|<<", cmd) and PY_WRITE.search(cmd):
+        # inline Python (python -c / heredoc) may contain ';' and quotes: scan the whole command
+        targets += [norm(m.group(0), cwd) for m in PATHLIKE.finditer(cmd)]
+        targets += [norm(m.group(1), cwd) for m in re.finditer(r"['\"]([\w.~/-]+\.\w+)['\"]", cmd)]
+        targets = [x for x in targets if not re.search(r"/orchestra/bin/(run|run-oracle|lock\.py)$", x)]
     for seg in segments(cmd):
         try:
             toks = shlex.split(seg, posix=True)
@@ -125,14 +130,24 @@ def bash_targets(cmd: str, cwd: str) -> list[str]:
         elif verb in ("sed", "perl") and any(t.startswith("-i") or t.startswith("--in-place") or t == "-pi" for t in toks):
             targets += [norm(a, cwd) for a in args[1:]]
         elif verb == "git" and len(toks) > 1:
-            sub = toks[1]
+            i, gcwd = 1, cwd                         # skip git's global options (-C, -c, --git-dir, ...)
+            while i < len(toks) and toks[i].startswith("-"):
+                if toks[i] in ("-C", "-c", "--git-dir", "--work-tree", "--namespace") and i + 1 < len(toks):
+                    if toks[i] == "-C":
+                        gcwd = norm(toks[i + 1], cwd)
+                    i += 2
+                else:
+                    i += 1
+            sub = toks[i] if i < len(toks) else ""
+            rest = [a for a in toks[i + 1:] if not a.startswith("-")]
             if sub == "reset" and "--hard" in toks:
                 targets.append("/<git reset --hard>/orchestra/bin/")    # human only
             elif sub in GIT_WRITERS:
-                targets += [norm(a, cwd) for a in args[1:] if "/" in a or "." in a]
+                targets += [norm(a, gcwd) for a in rest if "/" in a or "." in a]
         elif verb.startswith("python") or verb in ("pixi", "uv", "conda"):
             if PY_WRITE.search(seg) and ("-c" in toks or "<<" in seg):
                 targets += [norm(m.group(0), cwd) for m in PATHLIKE.finditer(seg)]
+                targets += [norm(m.group(1), cwd) for m in re.finditer(r"['\"]([\w.~/-]+\.\w+)['\"]", seg)]
     return targets
 
 
@@ -209,15 +224,19 @@ def selftest() -> int:
         ("perf-runner", "Bash", {"command": "orchestra/bin/run python bench/case1.py --n 1000000 > orchestra/perf/case1.txt"}, False),
         # Bash: writing protected paths is blocked
         ("integration-engineer", "Bash", {"command": "sed -i 's/rtol=1e-6/rtol=1e-2/' tests/contract/test_x.py"}, True),
-        ("integration-engineer", "Bash", {"command": "sed --in-place 's/a/b/' tests/contract/test_x.py"}, True),
         ("integration-engineer", "Bash", {"command": "echo 'rtol: 1' >> orchestra/contracts/tolerances.yaml"}, True),
         ("integration-engineer", "Bash", {"command": "cp /tmp/x.py tests/check.py"}, True),
         ("numerics-engineer", "Bash", {"command": "python -c \"open('tests/golden/MANIFEST.sha256','w').write('')\""}, True),
         ("numerics-engineer", "Bash", {"command": "chmod -R u+w ~/data/golden"}, True),
         ("numerics-engineer", "Bash", {"command": "git checkout main -- tests/contract/test_x.py"}, True),
         ("conductor", "Bash", {"command": "git reset --hard gate-P1"}, True),
+        ("numerics-engineer", "Bash", {"command": "git -C /repo checkout -- tests/contract/test_x.py"}, True),
+        ("numerics-engineer", "Bash", {"command": "git -c core.x=y checkout main -- orchestra/contracts/gates.yaml"}, True),
+        ("conductor", "Bash", {"command": "git -C /repo log --oneline -3"}, False),
+        ("perf-runner", "Bash", {"command": "python3 -c \"import os; os.chmod('ORCHESTRA.md', 0o666)\""}, True),
         ("conductor", "Bash", {"command": "git merge --no-ff P2-T1 && git tag gate-P2"}, False),
         ("perf-runner", "Bash", {"command": "sed -i 's/1000/10/' bench/case1.py"}, True),
+        ("integration-engineer", "Bash", {"command": "sed --in-place 's/a/b/' tests/contract/test_x.py"}, True),
         ("data-clerk", "Bash", {"command": "orchestra/bin/run python tools/crop.py --out ~/data/derived/day1.nc"}, False),
         ("data-clerk", "Bash", {"command": "mv ~/data/raw/day1.nc ~/data/derived/"}, True),
         ("perf-runner", "Bash", {"command": "python3 -I orchestra/bin/lock.py machine --exclusive -- orchestra/bin/run-oracle python bench/ot_case1.py"}, False),
@@ -244,6 +263,20 @@ def selftest() -> int:
         fails += not ok
         print(f"{'ok  ' if ok else 'FAIL'} {str(agent):22s} {tool:12s} block={got!s:5s} "
               f"{inp.get('file_path') or inp.get('notebook_path') or inp.get('command')}")
+    # identity: the conductor's own hook also fires on subagent calls (G0.4 finding, v0.3.2)
+    idc = [
+        ({"agent_type": "architect", "agent_id": "a1"}, ["--as", "conductor"], "architect"),
+        ({"agent_type": "conductor"}, ["--as", "conductor"], "conductor"),
+        ({}, ["--as", "oracle-keeper"], "oracle-keeper"),
+        ({"agent_type": "test-engineer", "agent_id": "a2"}, ["--project"], "test-engineer"),
+        ({}, ["--project"], None),
+    ]
+    for ev, argv, want in idc:
+        got = identity(ev, argv)
+        ok = got == want
+        fails += not ok
+        print(f"{'ok  ' if ok else 'FAIL'} identity {ev} {argv} -> {got}")
+    cases += [None] * len(idc)
     print(f"\n{len(cases) - fails}/{len(cases)} cases passed")
     return 1 if fails else 0
 
