@@ -1,5 +1,5 @@
 # STATUS (source of truth; conductor updates after every step)
-Phase: P1 · Step: 8 REPORT — WAITING AT CHECKPOINT 3 (human gate decision); gates P1 at 6d0324d8 · Updated: 2026-11-22
+Phase: P2 · Step: 1 PLAN · Updated: 2026-11-22
 
 ## Environment (checked 2026-11-20)
 - default env: Python 3.13.18, numba 0.68.1, numba.cuda available; RTX 2060 6 GB, driver 621.24
@@ -206,3 +206,13 @@ the start checks above. First task (approved, D-025): P1-T0 test-engineer fixes 
 (ORCHESTRA_DERIVED/RAW/GOLDEN/P0_DATASET) as gate evidence (record them in the results JSON), gates check each gate's
 expected test-id list, re-freeze the tests manifest; consider I4-3, I4-4, I3-1 in the same brief. Then the Phase 1 loop
 (section 5) from PLAN, starting with contract v1 (picks up I1-1, I1-3, I6-1, edge_bottom tolerance for G2.1).
+
+## Phase 1 closed
+Human approved the Phase 1 gate 2026-11-22 (PASS-WITH-ISSUES, D-048); tag gate-P1 at af559d92. Production W default
+continuity + fixw; tests keep continuity + residual. Carried-forward issues: orchestra/reports/PHASE-P1.md.
+NEW STANDING RULE (D-048): stop for EVERY contract change, however small.
+
+## Phase 2 session log (2026-11-22; same conductor session as the P1 gate, on the human's instruction)
+- Human handles guard review (I8-3) and stale worktree removal in parallel; re-check manifests and `git worktree list`
+  before each spawn and merge.
+- Step 1 PLAN: Phase 2 contract amendment brief (architect): D-048 items 2, 3, 5 + carried text items.

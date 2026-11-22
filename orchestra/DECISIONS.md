@@ -508,4 +508,18 @@ Decision: propose PASS-WITH-ISSUES to the human (PHASE-P1.md). Report gates: G1.
 proposal continuity + residual as production default (human decides, OPEN-3). Audit I7-1: the two report JSON files
 copied unchanged from ~/data/derived/p1/reports to orchestra/reports (sha256 equal to the P1-T7 record); PNGs stay in
 ~/data/derived. No tag until the human approves.
-Approved by: pending human (checkpoint 3).
+Approved by: human, 2026-11-22 (D-048).
+
+## D-048 2026-11-22 Phase 1 gate approved; production W default; ratifications; first Phase 2 task (human, checkpoint 3)
+Decision (human): (1) Phase 1 gate PASS-WITH-ISSUES approved; tag gate-P1 at the report commit af559d92.
+(2) Production W default (OPEN-3, MERGE_SPEC v1.5 W8): w_source = continuity, w_surface = fixw (W = 0 at the surface,
+as in the human's Fix_W practice). Tests and every KELP comparison keep continuity + residual. (3) G1.5: the Peru box
+is a regular Mercator mesh; any analytic-index cell search keeps a general-search fallback. (4) D-043, D-044, D-045 and
+D-046 item 2 ratified. From Phase 2 on, the conductor stops for every contract change, however small (closes audit
+I3-1, I8-1). (5) First Phase 2 task approved: contract row + test for w_at_seam(FIXW) == surface_fix at every point
+(I2-1), refuse packed int16 forcing (I6-1), refuse or widen float32 W input (I6-2), north-edge NaN exception for V
+only (I2-2). (6) The human handles the guard review (I8-3) and the stale worktrees.
+Consequences: the architect writes (2), (3) and (5) into the contract in the Phase 2 contract step; that draft goes to
+the human at checkpoint 1 before tests are written. With (2), fixw is used in production on continuity W, so I2-1
+(the seam function's FIXW path) is now on the production path.
+Approved by: human, 2026-11-22.
