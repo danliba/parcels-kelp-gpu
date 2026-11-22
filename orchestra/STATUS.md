@@ -294,3 +294,8 @@ NEW STANDING RULE (D-048): stop for EVERY contract change, however small.
 - P2-A1 merged f4e27469 (24,795 tokens): conversion 113/161, the 48 failures all tsw_refusal (P2-B2). P2-A2 merged
   aba27c8f (41,389 tokens): wfield 84/84. Branch checks + manifests OK. P2-B1 (numerics, step) and P2-B2 (integration,
   run path) spawned from the commit below. Then P2-B3 brief (end-to-end) after both merge.
+- P2-B3 brief written (orchestra/briefs/P2-B3-integration-end-to-end.md); spawn after P2-B1 and P2-B2 are merged. Then
+  VERIFY (test-engineer, full suite), AUDIT, GATE -> checkpoint 3 (also: ratify D-055, D-058..D-061).
+- P2-B1 returned (241,378 tokens): 42/43, per_step 110,000/110,000 bit-identical; branch check OK; NOT merged yet. The
+  failure is a test defect (D-062) -> P2-T3c test-engineer fix + re-freeze, then merge P2-B1. Pending architect
+  clarification pass (D-054) after BUILD: P2-B1 judgment calls 1-4 (failure_reason sticky wording etc.). P2-B2 running.

@@ -659,3 +659,11 @@ largest outward normal velocity at the design depth (first maximum in KELP eleme
 of the level with the largest eastward u. 5: S7 inland points keep row S7 whatever their outcome. No number, tolerance,
 gate or expected outcome changed; all v1.28 counts met. Report: orchestra/reports/P2-T2d-oracle-keeper.md.
 Approved by: conductor under D-054; for the human's ratification at the next checkpoint.
+
+## D-062 2026-11-22 Test defect in test_g21_step_mesh layout refusal: fix the test construction (conductor, ORCHESTRA s5)
+Context: P2-B1 (42/43): test_build_step_mesh_is_deterministic_and_refuses_other_layouts builds a periodic KelpLayout with
+dataclasses.replace; the merged Phase 1 KelpLayout.__post_init__ refuses periodic/fold at construction (OPEN-1; a valid
+reading of the stub), so the test errors before build_step_mesh. build_step_mesh does raise ValueError (P2-B1 checked).
+Decision: test change during BUILD (P2-T3c): build the non-regional layout without __post_init__; asserted outcome
+unchanged (ValueError from build_step_mesh). Not changing the Phase 1 refusal (code behaviour change, would need the human).
+Re-freeze. Approved by: conductor (ORCHESTRA section 5 test-change rule); listed at the next checkpoint.

@@ -58,9 +58,14 @@ def test_build_step_mesh_is_deterministic_and_refuses_other_layouts():
     assert np.array_equal(a.elem_ji, b.elem_ji) and a.n_wet == b.n_wet
     assert np.array_equal(p2lib.bits(a.corner_lon), p2lib.bits(b.corner_lon))
     assert np.array_equal(p2lib.bits(a.corner_lat), p2lib.bits(b.corner_lat))
-    other = dataclasses.replace(mesh, layout=dataclasses.replace(mesh.layout, periodic=True))
-    with pytest.raises(ValueError):
-        si.build_step_mesh(other)
+    # D-062: KelpLayout.__post_init__ refuses these at construction, so build them bypassing it.
+    for override in ({"periodic": True}, {"fold": "T"}):
+        bad = object.__new__(type(mesh.layout))
+        for f in dataclasses.fields(mesh.layout):
+            object.__setattr__(bad, f.name, override.get(f.name, getattr(mesh.layout, f.name)))
+        other = dataclasses.replace(mesh, layout=bad)
+        with pytest.raises(ValueError):
+            si.build_step_mesh(other)
 
 
 @pytest.mark.parametrize("hour", p2lib.HOURS, ids=[f"h{h:03d}" for h in p2lib.HOURS])
