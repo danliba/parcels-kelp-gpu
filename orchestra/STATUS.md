@@ -1,5 +1,5 @@
 # STATUS (source of truth; conductor updates after every step)
-Phase: P2 · Step: 3 REFERENCES (P2-T2 rerun running; then P2-T3) · Updated: 2026-11-22
+Phase: P2 · Step: 3 — WAITING FOR HUMAN (F-E S5 + N-edge rules); P2-T2c S3 search + P2-T3 tests (no freeze) running · Updated: 2026-11-22
 
 ## Environment (checked 2026-11-20)
 - default env: Python 3.13.18, numba 0.68.1, numba.cuda available; RTX 2060 6 GB, driver 621.24
@@ -261,3 +261,8 @@ NEW STANDING RULE (D-048): stop for EVERY contract change, however small.
 - P2-T1d done (253,886 tokens, 140 tool uses, 916 s): D-053 written; 3 clarifications approved under D-054 (D-055,
   for ratification). YAML/stubs OK; OPEN-29 probe OK (fieldset grid lon/lat encoding source = derived mesh).
   P2-T2 oracle-keeper RERUN spawned.
+- P2-T2 rerun PARTIAL (145,678 tokens, 43 tool uses, 614 s): F-S, F-P, F-B built, all self-checks pass (12 steps
+  reproduce golden bitwise); NOT frozen. F-E blocked: S5 infeasible (|w0|·dt <= 0.57 m; only artefact column (111,371)),
+  N edge has no outflow at 10 m, no natural S3 in 10,200 candidates. Report orchestra/reports/P2-T2b-oracle-keeper.md.
+- Human asked: S5 rule, N-edge 10 m rule. Conductor (D-056): P2-T2c wider S3 search (scratch) spawned. P2-T3
+  test-engineer spawned to write all tests + stub-failure record WITHOUT freezing (freeze after F-E exists).

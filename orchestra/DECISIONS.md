@@ -602,3 +602,12 @@ alpha b (KELP's 1e-12 snaps), passed as a RecordVelocity with record = idx_a; a 
 backward). Follows KELP; no number, tolerance, gate or expected outcome changed (the earlier K5 wording could not meet
 the approved G2.1/G2.2). Report: orchestra/reports/P2-T1d-architect.md.
 Approved by: conductor under D-054; for the human's ratification at the next checkpoint.
+
+## D-056 2026-11-22 No natural S3 in the first F-E candidates: widen the search first (conductor, per MERGE_SPEC v1.28 F-E)
+Context: P2-T2 rerun scanned 10,200 open-edge candidates (10 and 300 m): (3, 1) 6,765, ALIVE 3,435, (3, 2) never.
+v1.28 F-E leaves this to the conductor ("no case is faked").
+Decision: one wider scratch search (P2-T2c: all wet levels, fine start grids, distances 0.8-1.2 x dt·|v_n|, corners).
+If it finds natural (3, 2) cases, the F-E rule is extended to include that candidate family (clarification under D-054
+only if no count/outcome changes; otherwise the human). If none, dropping or replacing the ">= 1 S3" requirement changes
+an expected outcome of G2.2/G2.3 and goes to the human.
+Approved by: conductor (v1.28 assigns it).

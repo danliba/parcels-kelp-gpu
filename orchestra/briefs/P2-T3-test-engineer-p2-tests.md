@@ -18,6 +18,23 @@ Files (names fixed by gates.yaml P2 / P2a; one file per prefix, every prefix mus
   Details: orchestra/reports/P2-T1a-architect.md "Test-engineer inputs" and the tolerances entries.
 - I1-1: fix the stale "CONTRACT ISSUE" docstring in tests/contract/conversion/test_g11_land_decoding.py:125-127 (text
   only; no test logic change).
+Amendments after this brief was drafted (read them; they override the lines above where they differ):
+orchestra/reports/P2-T1c-architect.md and P2-T1d-architect.md, both "Inputs changed for the test-engineer"
+(DECISIONS D-053, D-055): run_config_resolver cases (i)(a) fieldset inference, (b) PARCELS_KELP_MESH, (b') rejected
+inference with INFO reason, (c) ValueError naming both variables, "" -> "set but empty" for both variables, file
+mesh_path wins, mesh_source= in the INFO line; user_script_runs runs with both variables removed (mesh_source=fieldset);
+status_mapping uses the blended step velocity at t = 1200, 2400 s; time_bracket payload semantics (idx_vel = idx_a).
+Standing rule D-054: a gap that is a pure clarification (no number/tolerance/gate/expected outcome change, following
+KELP or an existing convention) — implement the obvious reading, list it in your report under "Clarifications (D-054)",
+continue; anything else: STOP and report.
+FIXTURE STATE (2026-11-22, orchestra/reports/P2-T2b-oracle-keeper.md): ~/data/golden/p2/kelp_step (F-S, F-P) and
+kelp_bracket (F-B) exist and pass their self-checks but are NOT frozen; kelp_edge/cases.npz (F-E) does NOT exist yet (its
+case rules wait for the human). So: write ALL test files now, including test_g22_status.py and test_g23_user_writes.py
+against the F-E format of MERGE_SPEC v1.28 (cases are labelled by KELP's outcome; read cases from the file, do not
+hard-code counts beyond the contract's ">= 1 per row"); run the stub-failure record for everything; tests that need F-E
+must FAIL on the stubs (missing fixture must be a FAIL, not a SKIP, per the binding/evidence rules; if your design makes
+it fail for the missing file before reaching the stub, say so). DO NOT run freeze-ids or `verify_manifests freeze tests`
+in this session: stop after the stub-failure record and report; a short follow-up test-engineer session runs the freeze when F-E exists.
 Imports: plain `import parcels.kelp.run.interfaces`, `parcels.gpu.step.interfaces` etc. — never importorskip (MERGE_SPEC
 v1.27 binding rules: a binding ImportError must FAIL). Never import kelp (KELP values come from fixtures only). Shared
 helpers in a tests/contract/p2lib.py. Keep each suite's runtime reported; G2.1 trajectory (10k x 10 days) may be the
