@@ -306,3 +306,8 @@ NEW STANDING RULE (D-048): stop for EVERY contract change, however small.
 - P2-T3d done (14,226 tokens): D-063 fixes; kelpstep 139/139 on main; re-frozen; committed. BUILD COMPLETE without P2-B3
   (not needed). Next: P2-T1f architect D-054 clarification pass (P2-B1/P2-B2 judgment calls; docstring text only),
   then VERIFY (test-engineer re-freeze + full suite at the clean head), AUDIT, GATE.
+- P2-T1f architect done (176,845 tokens): 6 clarifications D-064 (approved; interfaces docstring-only by AST check,
+  imports OK). OPEN-30, OPEN-31 for the human at checkpoint 3 (no Phase 2 gate affected). Tests manifest: expected
+  mismatch on MERGE_SPEC.md until re-freeze. Next: P2-V0 test-engineer re-freeze, commit, then P2-V VERIFY.
+- P2-V0 re-freeze done (tests manifest, MERGE_SPEC only); committed with P2-T1f. Step 5 VERIFY: P2-V spawned
+  (brief orchestra/briefs/P2-V-test-engineer-verify.md) at the commit below.

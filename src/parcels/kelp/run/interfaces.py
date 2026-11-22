@@ -35,6 +35,12 @@ Change log
   idx_b forward / idx_a backward, and the step's vel between snapshots is KELP's blend of the two bracket records
   (clarification (D-054), MERGE_SPEC v1.16 "Payload indices and the step velocity"). No signature, field, default,
   ``_CONTRACT_NAMES`` entry or stub changed.
+- 2026-11-22 P2-T1f, reason D-054 (clarifications after BUILD, from the P2-B1 / P2-B2 reports; DECISIONS D-064).
+  Docstrings only: ``FailureReason``: meaning of "sticky" and the ALIVE invariant (every ALIVE slot has reason
+  NONE); ``KelpParticleSoA.failure_reason`` points to it; ``AdvectionRK4_3D_KELP``: the user kernels see exactly
+  the ACTIVE slots (OUTSIDE included, PENDING and RETIRED not), and a RETIRED slot stays bit for bit unchanged
+  through every later step call (MERGE_SPEC v1.12 rules, v1.24 K5 (3), K6, v1.30 U6). No signature, field,
+  default, ``_CONTRACT_NAMES`` entry, binding or stub body changed.
 
 Never imports the ``kelp`` package (MERGE_SPEC v1.18 PK3). Names from the other interfaces files are imported for
 type checking only (the stubs import no implementation module).
@@ -85,7 +91,9 @@ class KelpStatus(enum.IntEnum):
 
 class FailureReason(enum.IntEnum):
     """KELP FailureReason values (MERGE_SPEC v1.12; particles.py:34-73), sticky. SURFACE_HIT / BOTTOM_HIT reserved,
-    never written on the KELP path. Stored int8 (v1.13 ST5)."""
+    never written on the KELP path. Stored int8 (v1.13 ST5). Sticky = written once, in the step of the ALIVE ->
+    OUTSIDE transition, never changed afterwards; every ALIVE slot has reason NONE on the KELP path (clarified
+    2026-11-22, P2-T1f, D-054; MERGE_SPEC v1.12 rule "Sticky failure_reason and the ALIVE invariant")."""
 
     NONE = 0
     INTERPOLATION_FAILED = 1
@@ -194,7 +202,8 @@ class KelpParticleSoA:
     z : float64              m, positive down, 0 = rest surface (not s).
     t_release : float64      s since the clock origin (v1.16 T1).
     kelp_status : int8       KelpStatus value; 0 in a FREE slot.
-    failure_reason : int8    FailureReason value, sticky.
+    failure_reason : int8    FailureReason value, sticky (NONE in every ALIVE slot; ``FailureReason``, clarified
+                             2026-11-22, P2-T1f, D-054).
     slot_state : uint8       SlotState value.
     elem : int32             containing-element hint, -1 unknown (results must not depend on it).
     state : int32            Parcels StatusCode derived after each KELP step (v1.12; ``derive_parcels_state``).
@@ -350,7 +359,13 @@ def AdvectionRK4_3D_KELP(particles, fieldset) -> None:   # noqa: N802 (Parcels k
     once) runs the KELP path: KELP's exact 3-D C-grid RK4 step on the float64 SoA, then any further user kernels
     with Parcels semantics (v1.24 K6, v1.30). ``Kernel`` recognises it by identity (as AdvectionAnalytical,
     kernel.py:134); its body is never the step. Called directly (outside execute's KELP path) it raises
-    RuntimeError naming ParticleSet.execute."""
+    RuntimeError naming ParticleSet.execute.
+    Clarified 2026-11-22, P2-T1f, D-054 (MERGE_SPEC v1.24 K5 (3), K6, v1.30 U6): the user kernels of a step see
+    exactly the particles whose slot is ACTIVE (kelp_status ALIVE or OUTSIDE in v1; OUTSIDE ones on every later step
+    with state Success), never PENDING (not yet released) or RETIRED (deleted) ones. A RETIRED slot is never
+    evaluated by a later step: every SoA column of it keeps bit for bit its value from the end of the step in which
+    it was retired (``kelp_rk4_step`` selects by kelp_status == ALIVE only, so the run path keeps a RETIRED ALIVE
+    slot out of the call; how is implementation-defined)."""
     raise NotImplementedError
 
 

@@ -673,3 +673,34 @@ Context: main 16d4c3ff kelpstep 137/139. (1) test_g22_derivation AST scan calls 
 assignment without value (filter placed after the walk). (2) test_g22_status skipped-edges test json-decodes info twice
 (p2lib already returns a dict). Both masked on the stubs. Decision: P2-T3d fixes the two defects only, asserted outcomes
 unchanged, re-freeze. Approved by: conductor (ORCHESTRA section 5 test-change rule); listed at the next checkpoint.
+
+## D-064 2026-11-22 Clarifications (D-054) in P2-T1f (architect; conductor approved)
+Context: judgment calls in the P2-B1 / P2-B2 reports, checked against main d409b283 (read-only: _cpu.py, _run.py) and
+KELP (nemo_cgrid.py:401-491, integrators.py:143-167, 965-1052, 1187-1237; tracking.py:2842-2904).
+Clarification (D-054) 1: "sticky" failure_reason = written once, in the step of ALIVE -> OUTSIDE, never changed
+afterwards; inside the step the reason of a failing particle is written unconditionally, as KELP. Equivalent to "set
+only where NONE" because every ALIVE slot has reason NONE on the KELP path (release writes NONE; activation changes
+the status only; only the step writes a reason, together with OUTSIDE; nothing revives OUTSIDE; user kernels do not
+see the codes; the 51/60 reset touches Parcels' state only; RETIRED keeps its codes). MERGE_SPEC v1.12 rules.
+2: time_dir other than +1.0 / -1.0 (as float) -> ValueError before any slot changes; the run path passes sign(dt).
+v1.24 K5 (3). 3: dt_to_next ignored when vel_next is None (0.0 = KELP's None; steady). v1.16 collapsed bullet.
+4: find_elements returns -1 for a non-finite lon or lat, without a search (follows "-1 = in no element"; KELP's search
+is undefined there). v1.24 K4. 5: user kernels see exactly the ACTIVE slots (ALIVE and OUTSIDE), not PENDING or
+RETIRED. v1.24 K6. 6: a RETIRED slot is never evaluated by a later step and every SoA column keeps its value bit for
+bit from the step of its retirement; the mechanism that keeps it out of kelp_rk4_step is implementation-defined.
+v1.24 K5 (3), v1.30 U6. Stub docstrings amended to match (src/parcels/gpu/step/interfaces.py,
+src/parcels/kelp/run/interfaces.py); no signature, binding, number, tolerance, gate or expected test outcome changed;
+the merged code already meets every statement. Report: orchestra/reports/P2-T1f-architect.md.
+Approved by: conductor under D-054 (2026-11-22; interfaces checked docstring-only by AST, imports OK); for the human's ratification at the next checkpoint.
+
+## OPEN-30 2026-11-22 Step crossing a snapshot with dt_to_next < dt (architect P2-T1f, out of scope; FOR THE HUMAN)
+KELP's run loop falls back to a steady step with a warning (tracking.py:2343-2358); the fork's run path does not, and
+its step raises ValueError "step endpoint past next snapshot" (KELP's integrator check). Not reached by any gate run
+(dt 1200 s divides 86400; runs start on snapshots). Behaviour change either way -> human. Options: (a) refuse such runs
+at setup (K3 (6), like OPEN-20 (a)); (b) follow KELP's fallback. Architect and conductor recommend (a).
+
+## OPEN-31 2026-11-22 Non-finite start positions inside kelp_rk4_step (architect P2-T1f, out of scope; FOR THE HUMAN)
+A user kernel writing NaN to x/y (v1.30 U2) sends NaN into KELP's grid-hash search inside the step (undefined cell
+index); v1.30 U4 expects S2 (OUTSIDE). No test covers it. Options: (a) contract states the step treats non-finite starts
+as in no element (OUTSIDE / INTERPOLATION_FAILED, as find_elements now does), plus a test, in Phase 3; (b) leave as is.
+Conductor recommends (a), scheduled with Phase 3 (no Phase 2 gate affected).

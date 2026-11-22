@@ -25,6 +25,12 @@ Change log
   blend of records idx_a and idx_b, record = idx_a = KELP's file_idx); ``kelp_rk4_step``'s ``vel`` is that blend
   between snapshots, ``vel_next`` the raw record idx_b forward / idx_a backward (MERGE_SPEC v1.16 "Payload indices
   and the step velocity"). No signature, field, ``_CONTRACT_NAMES`` entry or stub changed.
+- 2026-11-22 P2-T1f, reason D-054 (clarifications after BUILD, from the P2-B1 / P2-B2 reports; DECISIONS D-064).
+  Docstrings only: ``kelp_rk4_step``: meaning of "sticky" failure_reason (written unconditionally for a particle
+  failing in the step, as KELP; equal to "only where NONE" because every ALIVE slot has reason NONE on the KELP
+  path), time_dir other than +1.0 / -1.0 -> ValueError, dt_to_next ignored when vel_next is None, RETIRED slots are
+  the caller's duty; ``find_elements``: -1 for a non-finite point. No signature, field, ``_CONTRACT_NAMES`` entry,
+  binding or stub body changed.
 
 Path choice: ``parcels.gpu.step`` holds the KELP step (Numba ``@njit`` CPU port of KELP's ``nemo_cgrid3d_step``
 RK4 path in Phase 2; the CUDA port in Phase 4 implements the same signatures in another module). It never imports
@@ -131,7 +137,9 @@ def find_elements(mesh: StepMesh, lon: F64, lat: F64) -> I64:
     element (KELP ``find_nearest_nodes`` then ``find_containing_elements``). Must return KELP's element for every
     point, including points exactly on an element edge or node (KELP's tie-break, v1.12 S9 / R-007, pinned by the
     edge-case fixture's ``elem0``) and points in dry-ring elements (found, index >= n_wet). lon, lat float64 (P,)
-    degrees; never modified."""
+    degrees; never modified. A point whose lon or lat is not finite (NaN, +-inf) lies in no element: -1, without a
+    search (clarified 2026-11-22, P2-T1f, D-054; MERGE_SPEC v1.24 K4: KELP's grid-hash search has no defined result
+    for such a point)."""
     raise NotImplementedError
 
 
@@ -152,7 +160,12 @@ def kelp_rk4_step(lon: F64, lat: F64, z: F64, kelp_status: I8, failure_reason: I
     ``vel_next`` the raw record idx_b forward / idx_a backward; on a snapshot ``vel`` is record idx_a itself (MERGE_SPEC
     v1.16 "Payload indices and the step velocity"; sentence added 2026-11-22, P2-T1d, reason D-053 item (4),
     clarification (D-054)). The step does not blend ``vel`` itself; it only applies the stage blends.
-    dt: step length, s, positive, an integer value (v1.16 T3); time_dir: +1.0 forward, -1.0 backward.
+    dt_to_next is ignored whenever vel_next is None (any value, not checked; the payload's 0.0 of a collapsed bracket
+    stands for KELP's None, and every stage uses ``vel``) (clarified 2026-11-22, P2-T1f, D-054; MERGE_SPEC v1.16
+    "Payload indices and the step velocity").
+    dt: step length, s, positive, an integer value (v1.16 T3); time_dir: +1.0 forward, -1.0 backward, compared as
+    float(time_dir) (the ints 1 / -1 pass); any other value (incl. 0.0, NaN) -> ValueError before any slot is changed
+    (clarified 2026-11-22, P2-T1f, D-054; MERGE_SPEC v1.24 K5 (3); the run path passes sign(dt)).
 
     Operation order (KELP, v1.17 M5): z -> s0 in the start cell; stage n = 0..3 at (wrap_lon(lon + a_n k_lon),
     clamp_lat(lat + a_n k_lat), s0 + a_n k_s) with a = (0, 0.5, 0.5, 1); k = (dt U / (METERS_PER_DEG_LAT
@@ -160,13 +173,21 @@ def kelp_rk4_step(lon: F64, lat: F64, z: F64, kelp_status: I8, failure_reason: I
     left to right, b = (1/6, 1/3, 1/3, 1/6); s = max(s0 + d_s, 0) (surface clamp only, v1.3 V5); end-cell search;
     s -> z in the end cell; z unchanged bit for bit when s == s0.
     Outcomes (v1.12): a stage point in no element -> OUTSIDE 3 / INTERPOLATION_FAILED 1, position reverted bit for
-    bit; all stages inside but end point in no element -> OUTSIDE 3 / OUT_OF_BOUNDS 2, reverted; failure_reason is
-    sticky (set only where it is NONE). Never writes BEACHED 2, SURFACE_HIT 3, BOTTOM_HIT 4.
+    bit; all stages inside but end point in no element -> OUTSIDE 3 / OUT_OF_BOUNDS 2, reverted. failure_reason is
+    sticky: written once, in the step of the ALIVE -> OUTSIDE transition, never changed afterwards (the step does
+    not evaluate non-ALIVE slots). As KELP (``_update_failure_reason``) the reason of a particle that fails in this
+    step is written unconditionally; on the KELP path every ALIVE slot has reason NONE, so this equals "set only
+    where it is NONE"; an ALIVE slot passed with a non-zero reason (no KELP-path state) is overwritten if it fails,
+    unchanged otherwise (clarified 2026-11-22, P2-T1f, D-054; was "failure_reason is sticky (set only where it is
+    NONE)"; MERGE_SPEC v1.12 rule "Sticky failure_reason and the ALIVE invariant"). Never writes BEACHED 2,
+    SURFACE_HIT 3, BOTTOM_HIT 4. The step has no slot_state argument: keeping RETIRED slots unchanged is the
+    caller's duty (MERGE_SPEC v1.24 K5 (3)).
 
     Returns (u, v, w) (P,) float64: KELP's diagnostics (first-stage u, v in m/s; w = dz/dt in m/s in the start cell),
     0.0 at slots not evaluated. Not stored in the SoA by default (v1.13). Raises ValueError on a dtype or shape
-    mismatch (float64 positions, int8 codes, int32 elem, float64 velocities; no cast) and if dt is not a positive
-    integer value. Numba ``@njit`` allowed (fastmath off); the bound object may be a Python wrapper.
+    mismatch (float64 positions, int8 codes, int32 elem, float64 velocities; no cast), if dt is not a positive
+    integer value and if time_dir is neither +1.0 nor -1.0. Numba ``@njit`` allowed (fastmath off); the bound object
+    may be a Python wrapper.
 
     Tracer room (D-052 addition (2), MERGE_SPEC v1.31 TR1, TR4; added 2026-11-22, P2-T1c): T is sampled by a
     separate pass after this step (Phase 6), from the end position: the end element and local coordinates (xi, eta,
