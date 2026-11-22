@@ -650,3 +650,12 @@ its id and live ids unique (re-release Phase 3); FREE slots by resetting slot_st
 status test; F-E cases read from file with only the contract's >= 1 counts asserted; golden_content checks p0/kelp
 manifest entries. No number, tolerance, gate or expected outcome changed.
 Approved by: conductor under D-054; for the human's ratification.
+
+## D-061 2026-11-22 Clarifications (D-054) in P2-T2d F-E (oracle-keeper; conductor approved)
+Clarification (D-054) 1: S3 margins (information, not gated) computed in the translated local plane
+x = (lon - lon_SW)·M·cos(lat); the literal v1.28 formula on absolute longitudes errs by ~0.7 m; literal values stored
+too. 2: S4 cases stored as twin cases of every S2/S3 case (own row, same start). 3: designed S2/S3/S8 edge element =
+largest outward normal velocity at the design depth (first maximum in KELP element order). 4: S8 wall depth = mid-depth
+of the level with the largest eastward u. 5: S7 inland points keep row S7 whatever their outcome. No number, tolerance,
+gate or expected outcome changed; all v1.28 counts met. Report: orchestra/reports/P2-T2d-oracle-keeper.md.
+Approved by: conductor under D-054; for the human's ratification at the next checkpoint.

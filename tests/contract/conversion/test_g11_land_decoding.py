@@ -122,9 +122,11 @@ def test_fork_velocities_zero_at_raw_nan_and_rule4_faces(record_property):
 def test_planted_land_marker_at_wet_face_raises(var, plant, tmp_path, record_property):
     """L3: a land marker (NaN, the fill, 1e31, inf) planted at a derived wet INTERIOR face of a scratch copy of the crop file
     raises ValueError naming the variable and (k, j, i); the unedited scratch copy passes and equals the fixture (control).
-    CONTRACT ISSUE (reported in P1-T3): the real W10 V files hold raw NaN at 42 north-edge faces V[k, ny-1, i] that H6 gives the
-    cell's own face level (k < face level), and KELP / the fixture turn them into 0.0; read literally L3 would raise on the real
-    data. The planted cases therefore use interior faces, and the control requires that the real record does NOT raise."""
+    Resolved (D-046; MERGE_SPEC v1.7 L3 amended; I1-1): the real W10 V files hold raw NaN at 42 north-edge faces V[k, ny-1, i] that
+    H6 gives the cell's own face level (k < face level), and KELP / the fixture turn them into 0.0; L3 therefore has ONE exception,
+    the open north edge of V (raw NaN only, count north_edge_nan_to_zero, see test_north_edge_nan_to_zero_count_recorded below).
+    The planted cases here use interior faces, and the control requires that the real record does NOT raise. The other face
+    classes (U last row, V first row, U frame column) keep the refusal: tests/contract/conversion/test_g11a_north_edge_v_only.py."""
     converted_mesh = p1lib.get_mesh()
     p1lib.need_fixtures()
     grid = "U" if var == "vozocrtx" else "V"

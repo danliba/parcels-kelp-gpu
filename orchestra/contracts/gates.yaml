@@ -1,4 +1,6 @@
-# gates.yaml -- contract v1, approved 2026-11-21 (D-042) (P0, P2b gates: contract v0, approved 2026-11-20)
+# gates.yaml -- contract v1, approved 2026-11-21 (D-042) (P0, P2b gates: contract v0, approved 2026-11-20; P2, P2a:
+# contract v1, approved 2026-11-22 (D-052), marks changed by P2-T1c; P2 notes amended by P2-T1d, reason D-053;
+# G2.2 note amended by P2-T1e, reason D-057 / D-058)
 #
 # Read by tests/check.py `gates <phase>`. Per gate:
 #   kind:   P (pass/fail, decided by check.py from the latest results JSON of `suite` at the current commit)
@@ -35,16 +37,51 @@
 #               note states which entry gates the fork's true-floor W and which gates Fix_W as written (OPEN-4) and
 #               points to the approved math mode (OPEN-14 (A)). No gate, kind, suite, test prefix, gpu flag or
 #               report path changed.
+#   2026-11-22  contract v1 amendment (approved 2026-11-22, D-052), P2-T1a architect, reason D-048 /
+#               audit I2-1, I2-2, I6-1, I6-2, I8-2. Changes: new gates group P2a (G1.1a conversion, G1.4a wfield;
+#               OPEN-22); gate-group and test-file-naming comments (suffix "a" allowed); notes of G1.3 (D-048
+#               decision), G1.4 (audit I8-2: depends on G1.1's decode_land) and G1.5 (D-048 item 3: MERGE_SPEC v1.1
+#               H8 now refers to its metrics). No P0, P1, P2b or P4b gate, kind, suite, test prefix, gpu flag or
+#               report path changed.
+#   2026-11-22  contract v1 Phase 2 rows (approved 2026-11-22, D-052), P2-T1b architect, reason
+#               D-049. Changes: new top-level key P2 (G2.1, G2.2, G2.3; kind P; new suite kelpstep; gpu false;
+#               MERGE_SPEC v1.23-v1.31); P2a G1.1a gains tests/contract/conversion/test_g11a_tsw_refusal.py (MERGE_SPEC
+#               v1.7 L3 / L5 "from Phase 2", v1.26 R6; P2a is itself a draft of P2-T1a); OPEN-22 settled (a) in the
+#               draft (gate groups comment). No P0, P1, P2b or P4b gate, kind, suite, test prefix, gpu flag or report
+#               path changed.
+#   2026-11-22  contract v1, approved 2026-11-22 (D-052), P2-T1c architect, reason D-052 (the human approved P2-T1a
+#               and P2-T1b at checkpoint 1, OPEN-21..OPEN-28 all (a), with two additions). Changes: header, gate-group
+#               and suite comments, the P2a / P2 comments and the notes of G1.3, G1.4, G1.5, G1.1a, G1.4a, G2.1, G2.2
+#               and G2.3: draft / pending marks -> approved; G2.2 note: OPEN-27 (a); G2.3 note: the run without a
+#               config file (D-052 addition (1), MERGE_SPEC v1.25 C1; its mesh path is OPEN-29, pending human). No
+#               gate, kind, suite, test prefix, gpu flag or report path changed.
+#   2026-11-22  contract v1 amendment, P2-T1d architect, reason D-053 (OPEN-29 resolved; R-007 point) and D-054.
+#               Changes, notes only: G2.2 (the R-007 edge point by the MERGE_SPEC v1.12 rule instead of "R-007's x =
+#               -79.708336"); G2.3 (the mesh source of the unset case: fieldset, else PARCELS_KELP_MESH, else
+#               ValueError; the user-script run uses the unset case). No gate, kind, suite, test prefix, gpu flag or
+#               report path changed.
+#   2026-11-22  contract v1 amendment, P2-T1e architect, reason D-057 / D-058 (F-E design rules: S5 within one step
+#               of the surface, open-edge skip recorded in info["skipped_edges"], S3 distance sweep of P2-T2c).
+#               Change, note only: G2.2. No gate, kind, suite, test prefix, gpu flag or report path changed.
 #
 # Gate groups: P0 = Phase 0 gate. P2b = judged after the Phase 2 gate, before Phase 3 (D-012); it holds Phase 0
 # items deferred by D-012 and keeps their G0.* ids. `check.py gates P2b` lists them (all kind R).
+# P2a (added 2026-11-22, P2-T1a, D-048; contract v1, approved 2026-11-22, D-052) = Phase 1 follow-ups decided at the
+# Phase 1 gate, judged with the Phase 2 gate (`check.py gates P2a` next to `gates P2`) and runnable as soon as their
+# tests are frozen; ids G1.1a / G1.4a (Phase 1 topics, new gates, so P1's closed G1.1 / G1.4 keep their membership).
+# P2 (added 2026-11-22, P2-T1b, D-049; contract v1, approved 2026-11-22, D-052) = the Phase 2 gate G2.1-G2.3
+# (ORCHESTRA.md section 7). OPEN-22 (a), approved by the human 2026-11-22 (D-052): the Phase 2 gate passes iff
+# `check.py gates P2` and `check.py gates P2a` both PASS.
 #
 # Test-file naming (binding for the test-engineer, so the prefixes below match):
-#   tests/contract/<suite>/test_g<gate digits>[b]_<topic>.py   e.g. test_g01_timing.py, test_g05b_fixw.py
+#   tests/contract/<suite>/test_g<gate digits>[a|b]_<topic>.py   e.g. test_g01_timing.py, test_g05b_fixw.py,
+#   test_g14a_seam_fixw.py ("a" added 2026-11-22, P2-T1a, for the P2a gates G1.1a / G1.4a)
 # A prefix that matches no collected test makes the gate FAIL ("missing") in check.py; that is intended.
 # Suites: harness, data, mesh (names as in the brief; no rename). Added 2026-11-21 (contract v1 part A; approved
 # 2026-11-21, D-042):
 # conversion (G1.1, integration-engineer's conversion layer), wfield (G1.4, G1.4b, numerics-engineer's W).
+# Added 2026-11-22 (P2-T1b, D-049; contract v1, approved 2026-11-22, D-052): kelpstep (G2.1-G2.3: the KELP step inside Parcels, CPU;
+# integration-engineer's run path parcels.kelp.run and numerics-engineer's step parcels.gpu.step, MERGE_SPEC v1.27).
 
 P0:
 
@@ -197,7 +234,9 @@ P1:
       contents in tolerances.yaml P1.G1.3 report_contents; river mouths by the labelled salinity proxy (coastal
       surface cells, vosaline < 34.0 PSU, record 0; OPEN-10 (b), D-042). The conductor proposes w_source /
       w_surface from the report; the human decides (MERGE_SPEC v1.5 options, OPEN-3). Raw numbers next to it:
-      P1-G1.3-w-comparison.json.
+      P1-G1.3-w-comparison.json. Decided 2026-11-22 (D-048 item 2): production default continuity + fixw; tests
+      and every KELP comparison keep continuity + residual, set explicitly (MERGE_SPEC v1.5 W8; sentence added
+      2026-11-22, P2-T1a; contract v1, approved 2026-11-22, D-052).
 
   G1.4:
     kind: P
@@ -216,7 +255,10 @@ P1:
       cell included); test_g14_fixw_day gates Fix_W as written at wet points only, its floor values reported, not
       gated. One day (record 0, 2013-10-01) now; the full month is G1.4b in P4b (D-027). gpu false: Phase 1 runs
       the CPU reference only; GPU agreement is a Phase 4 matter (tolerances P4.G4.1 w_field, math mode MERGE_SPEC
-      v1.17, OPEN-14 (A)). Approved 2026-11-21 (D-042).
+      v1.17, OPEN-14 (A)). Approved 2026-11-21 (D-042). Correction 2026-11-22 (P2-T1a, reason audit I8-2; contract
+      v1, approved 2026-11-22, D-052): the wfield tests also call parcels.kelp.interfaces.decode_land (G1.1's conversion layer) to
+      decode the raw W, so the W task depends on decode_land and does not run fully in parallel with the
+      conversion task (P1-T5 had 22/29 before P1-T4 was merged); the same holds for P2a G1.4a.
 
   G1.5:
     kind: R
@@ -224,6 +266,126 @@ P1:
     note: >-
       Mercator regularity of the Peru crop: yes/no and max deviations, metrics in tolerances.yaml P1.G1.5
       report_contents. Informative: no contract rule depends on it (MERGE_SPEC section 3 does not rely on it).
+      Amended 2026-11-22 (P2-T1a, reason D-048 item 3; contract v1, approved 2026-11-22, D-052): "yes" accepted for the Peru box
+      (m2 = 9.2e-5 against 1e-4); MERGE_SPEC v1.1 H8 now uses these metrics, computed at load on the mesh in use,
+      as the precondition of any analytic-index cell search, which keeps the general search as fallback / check.
+
+# P2a: Phase 1 follow-ups decided at the Phase 1 gate (D-048) and audit items I2-1, I2-2, I6-1, I6-2 (P1-AUDIT.md).
+# Added 2026-11-22 (P2-T1a architect); contract v1, approved 2026-11-22 (D-052); OPEN-22 (a). Tolerances:
+# tolerances.yaml P2a. Judged with the Phase 2 gate; the conductor may run `check.py gates P2a` as soon as the tests
+# are frozen and the fixes are merged (before Phase 2 BUILD wires w_at_seam into the kernel, audit I2-1).
+P2a:
+
+  G1.1a:
+    kind: P
+    suite: conversion
+    gpu: false
+    tests:
+      - tests/contract/conversion/test_g11a_packed_refusal.py
+      - tests/contract/conversion/test_g11a_north_edge_v_only.py
+      - tests/contract/conversion/test_g11a_tsw_refusal.py
+    note: >-
+      Packed or non-float forcing refused by decode_land, face_velocities and face_velocities_from_sgrid
+      (MERGE_SPEC v1.7 L5, audit I6-1); the open north-edge NaN exception holds for V[:, ny-1, :] only and every
+      other face class keeps the refusal (v1.7 L3, audit I2-2). Planted cases on scratch copies of W10 record 0,
+      as P1 G1.1's land-decoding cases. Contract v1, approved 2026-11-22 (D-052). test_g11a_tsw_refusal (added
+      2026-11-22, P2-T1b, reason D-049 / v1.7 L3 "from Phase 2"; approved 2026-11-22, D-052): the T/S/W reader
+      parcels.kelp.run.interfaces.read_tsw refuses a land marker at a derived wet T / W point and packed or
+      non-float T/S/W (MERGE_SPEC v1.26 R6, tolerances P2a.G1.1a tsw_wet_point_refusal).
+
+  G1.4a:
+    kind: P
+    suite: wfield
+    gpu: false
+    tests:
+      - tests/contract/wfield/test_g14a_seam_fixw.py
+      - tests/contract/wfield/test_g14a_dtypes.py
+    note: >-
+      w_at_seam equals surface_fix (FIXW) and its input (RESIDUAL) bit for bit at every point, both w_sources
+      (MERGE_SPEC v1.5 W11, audit I2-1; the FIXW branch is the production path by D-048 item 2); the seam-W
+      functions refuse non-float64 derived inputs (v1.5 W9, audit I6-2, OPEN-21 (a)). Input: the KELP-reader
+      fixture records 0 and 10 and the raw W of the same records decoded by decode_land (depends on G1.1's
+      decode_land, audit I8-2). gpu false: CPU reference; GPU agreement is P4.G4.1 w_field (MERGE_SPEC v1.17 M6).
+      Contract v1, approved 2026-11-22 (D-052).
+
+# P2: the Phase 2 gate (ORCHESTRA.md section 7, "KELP step inside Parcels (CPU)"). Added 2026-11-22 (P2-T1b
+# architect, reason D-049); contract v1, approved 2026-11-22 (D-052). Tolerances: tolerances.yaml P2.
+# Conventions: MERGE_SPEC "Contract v1 (seam rows)" v1.12-v1.16, v1.20 item 6 and "Contract v1 (Phase 2 rows)"
+# v1.23-v1.31. All gpu false (Phase 2 is the CPU build; GPU is Phase 4). Every KELP comparison sets
+# w_source = continuity, w_surface = residual explicitly (MERGE_SPEC v1.5 W8); only G2.3's user script runs with the
+# production default (continuity + fixw) and compares with no KELP output. Expected ids:
+# tests/contract/expected_ids/kelpstep.json (test-engineer, at the freeze).
+P2:
+
+  G2.1:
+    kind: P
+    suite: kelpstep
+    gpu: false
+    tests:
+      - tests/contract/kelpstep/test_g21_golden_content.py
+      - tests/contract/kelpstep/test_g21_bracket.py
+      - tests/contract/kelpstep/test_g21_step_mesh.py
+      - tests/contract/kelpstep/test_g21_forcing.py
+      - tests/contract/kelpstep/test_g21_soa.py
+      - tests/contract/kelpstep/test_g21_per_step.py
+      - tests/contract/kelpstep/test_g21_trajectory.py
+    note: >-
+      10k particles over the 10 real W10 days (D-002 amended; ORCHESTRA's "looped" superseded, MERGE_SPEC v1.20 item
+      6) match pure KELP within tolerances.yaml P2.G2.1: per step from the 11 KELP starting states (per_step) and
+      along the trajectory matched by time (trajectory_main gated at day 1 and day 10, trajectory_edge codes).
+      Supporting entries, each P: golden_content (audit I2-6: the p0 KELP golden is what G2.1 assumes, checked
+      before any comparison), time_bracket (MERGE_SPEC v1.16 T2 vs the KELP bracket fixture), step_mesh (element
+      set incl. the dry ring and the containing element vs KELP), record_forcing (u, v, w handed to the step ==
+      KELP reader fixture bitwise), soa_layout (v1.13 ST1-ST8, v1.14 I3, float64 release positions). Inputs: the
+      KELP fixtures under ~/data/golden/p2/ (MERGE_SPEC v1.28) and ~/data/golden/p0/kelp, p1/kelp_reader. The
+      fork side never imports kelp. Contract v1, approved 2026-11-22 (D-052).
+
+  G2.2:
+    kind: P
+    suite: kelpstep
+    gpu: false
+    tests:
+      - tests/contract/kelpstep/test_g22_status.py
+      - tests/contract/kelpstep/test_g22_derivation.py
+    note: >-
+      Status codes map one to one on the designed edge cases (MERGE_SPEC v1.12 S1-S11; out of box via each open
+      edge, land and dry ring, bottom, surface, exact grid edge and node incl. the R-007 edge point (x =
+      glamf[:, 256] = -79.70833587646484, latitude by the rule of MERGE_SPEC v1.12 "R-007 edge point", 300 m; the
+      P0-T6 latitude was never recorded; amended 2026-11-22, P2-T1d, reason D-053, was "R-007's x = -79.708336"),
+      delayed release) against the KELP edge-case fixture, 3 steps per case (tolerances.yaml P2.G2.2 status_mapping), and
+      the derivation table of v1.12 on every stored pair, including refusal of pairs the KELP path never writes and
+      the static check that no code path writes BEACHED, ErrorGridSearching 52 or ErrorThroughSurface 61
+      (P2.G2.2 state_derivation). The S10 case uses release_step 2 (OPEN-27 (a), approved 2026-11-22, D-052).
+      Edge-case design rules (sentence added 2026-11-22, P2-T1e, reason D-057 / D-058): MERGE_SPEC v1.28 F-E; the
+      surface case starts within one step of the surface (0.25, 0.5, 0.9 x abs(w[0]) * dt in the 5 strongest-upwelling
+      columns, the columns next to the rule-4 land excluded); an open edge without outflow at a design depth is
+      skipped there and recorded in info["skipped_edges"] (>= 1 S2 per open edge still required); S3 comes from the
+      open-edge distance sweep of P2-T2c (knife-edge on W10, RISKS R-009 for Phase 4). Case-count rules unchanged.
+      Contract v1, approved 2026-11-22 (D-052).
+
+  G2.3:
+    kind: P
+    suite: kelpstep
+    gpu: false
+    tests:
+      - tests/contract/kelpstep/test_g23_user_script.py
+      - tests/contract/kelpstep/test_g23_run_config.py
+      - tests/contract/kelpstep/test_g23_user_writes.py
+    note: >-
+      A user script differs from a stock Parcels script only in the kernel name (MERGE_SPEC v1.29): the stock
+      script is oracle/golden_parcels.py (OPEN-25 (a)), the fork's copy is
+      tests/contract/kelpstep/scripts/golden_parcels_kelp.py (written by the test-engineer at the freeze); the token
+      diff is exactly one NAME token, AdvectionRK4_3D -> AdvectionRK4_3D_KELP (OPEN-23 (a)); the copy runs in the
+      fork env with the production default W (continuity + fixw, no config file, nothing set) and writes
+      trajectories (P2.G2.3 user_script_diff, user_script_runs). The run config reaches the KELP path outside the
+      script (OPEN-24 (a), MERGE_SPEC v1.25; P2.G2.3 run_config_resolver); with PARCELS_KELP_CONFIG unset the
+      documented defaults apply and no config file is needed (D-052 addition (1), v1.25 C1; sentence added
+      2026-11-22, P2-T1c); the mesh path of that case (OPEN-29, resolved by the human, D-053) is inferred from the
+      fieldset's recorded coordinate source if the bitwise node check passes, else taken from PARCELS_KELP_MESH,
+      else ValueError naming both variables (run_config_resolver checks each; user_script_runs uses the inference;
+      amended 2026-11-22, P2-T1d, reason D-053; was "the mesh path of that case is OPEN-29, MERGE_SPEC v1.23, pending
+      human" and "no W key in the run config"). User kernels after the KELP kernel and their writes to x, y, z follow MERGE_SPEC v1.30
+      (OPEN-28 (a); P2.G2.3 user_writes). Contract v1, approved 2026-11-22 (D-052).
 
 # P2b: judged after the Phase 2 gate, before Phase 3 (added 2026-11-20, reason D-012).
 P2b:

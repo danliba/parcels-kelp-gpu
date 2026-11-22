@@ -1,5 +1,5 @@
 # STATUS (source of truth; conductor updates after every step)
-Phase: P2 · Step: 3 (P2-T2c S3 search + P2-T3 tests running; then P2-T1e, F-E, freeze) · Updated: 2026-11-22
+Phase: P2 · Step: 4 BUILD (step-3 bundle committed; P2-A1 + P2-A2 in parallel worktrees) · Updated: 2026-11-22
 
 ## Environment (checked 2026-11-20)
 - default env: Python 3.13.18, numba 0.68.1, numba.cuda available; RTX 2060 6 GB, driver 621.24
@@ -277,3 +277,15 @@ NEW STANDING RULE (D-048): stop for EVERY contract change, however small.
 - P2-T3 done (396,796 tokens, 121 tool uses, 1820 s): kelpstep 136 / conversion 161 / wfield 84 tests; stub record
   10/126, 93/68, 45/39 (passes explained; 22 P2a tests pass on Phase 1 code, mutants killed); NOT frozen. D-060
   clarifications. Next: P2-T3b (align with F-E, freeze) after P2-T2d.
+- 2026-11-22 NEW SESSION (account switch after usage limit). P2-T2d had finished but its final message was lost.
+  Conductor verified: kelp_edge/{cases.npz, PROVENANCE.json} present, 108 cases, all self-checks pass (rows S1-S10,
+  S2 per edge 10/6/11, S3 re-found, S5 15/15 z == 0, no NaN, no 52/61), script sha256s match, golden manifest frozen
+  (+17 p2 entries), verify_manifests: no golden mismatch (23 tests-scope = unfrozen P2-T3 work, expected).
+  Report written by conductor (orchestra/reports/P2-T2d-oracle-keeper.md; cost not returned). D-061 clarifications.
+  Stray oracle/_search_copy.tmp (untracked, not committed; removal: human). Human: freeze, commit, BUILD unattended
+  until the next checkpoint. Next: P2-T3b test-engineer (brief orchestra/briefs/P2-T3b-test-engineer-freeze.md).
+- P2-T3b done (74,829 tokens, 28 tool uses, 436 s): F-E alignment; stub record kelpstep 10/129, conversion 93/68,
+  wfield 45/39 (passes = P1 + P2a met by Phase 1 code + fixture checks); expected ids 139/161/84; mutant 3 killed;
+  tests frozen 63 files; manifests OK. STEP 3 COMMITTED (contract v1.31 Phase 2, stubs, tests, golden + tests manifests,
+  oracle p2 scripts). BUILD order: P2-A1 (conversion packed refusal) || P2-A2 (W dtypes) -> merge -> P2-B1 (step, numerics)
+  || P2-B2 (run path) -> merge -> P2-B3 brief (end-to-end trajectory/status/user script) -> VERIFY.

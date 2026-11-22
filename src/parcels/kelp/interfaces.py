@@ -19,6 +19,14 @@ Change log
   land, frame and below-floor points (MERGE_SPEC v1.6 P6); ``decode_land``, ``face_velocities``,
   ``face_velocities_from_sgrid``: where the wet-point refusal happens and the open north-edge rule (v1.7 L3);
   ``cell_volumes``: every point is area * e3t (P6). No signature, shape, dtype or unit changed.
+- 2026-11-22 P2-T1a, reason D-048 / audit I6-1, I2-2; contract v1, approved 2026-11-22 (D-052). Docstrings
+  only: ``decode_land``, ``face_velocities``, ``face_velocities_from_sgrid`` refuse packed or non-float forcing
+  (MERGE_SPEC v1.7 L5, ValueError containing "packed"); ``face_velocities`` states the north-edge NaN exception per
+  face class, V[:, ny-1, :] only (v1.7 L3). No signature, no ``_CONTRACT_NAMES`` entry and no stub added or changed.
+  Gate: P2a G1.1a, tolerances.yaml P2a.G1.1a.
+- 2026-11-22 P2-T1c, reason D-052 (the human approved P2-T1a / P2-T1b at checkpoint 1). Status marks only: every
+  "DRAFT, pending human" of the P2-T1a amendments -> "contract v1, approved 2026-11-22 (D-052)". No signature,
+  docstring rule, shape, dtype, unit, ``_CONTRACT_NAMES`` entry or stub changed.
 
 Path choice: ``parcels.kelp`` holds everything that maps Parcels/SGRID data to KELP's raster layout (the seam on
 the data side). ``parcels.gpu`` holds the numerics (continuity W, surface fix, later the kernels). Neither imports
@@ -186,6 +194,12 @@ def decode_land(values: np.ndarray, kind: Literal["T", "S", "U", "V", "W"],
     No mesh is given, so the refusal of a land marker at a derived WET point is not done here: for U/V it is done
     by ``face_velocities`` / ``face_velocities_from_sgrid``; for T/S/W it is exercised from Phase 2 by the reader
     that has the mesh (MERGE_SPEC v1.7 L3; sentence added 2026-11-21, P1-T1e, D-046).
+
+    Packed / non-float values (MERGE_SPEC v1.7 L5; added 2026-11-22, P2-T1a, reason audit I6-1; contract v1,
+    approved 2026-11-22 (D-052)): ``values`` must be float32 or float64; any other dtype (int8/16/32/64, uint*, float16), for every kind,
+    raises ValueError before any other check, with a message containing "packed", the kind and the dtype name.
+    Integer values are never decoded or unpacked here (this function sees no scale_factor / add_offset; the
+    attribute check is the callers' that open the files).
     """
     raise NotImplementedError
 
@@ -202,7 +216,18 @@ def face_velocities(grid_u_path: str | PathLike, grid_v_path: str | PathLike, re
     k < face_levels_v[ny-1, i] a raw NaN (only NaN) becomes 0.0, as KELP, and is not raised (GLORYS masks these faces
     by the outer neighbour outside the crop); their number per record is a property of the raw record and the
     face levels, reported by the tests (results "extra", key ``north_edge_nan_to_zero``), not returned here.
-    Finite raw values at derived land faces (E_U, E_V) are allowed and become 0.0."""
+    Finite raw values at derived land faces (E_U, E_V) are allowed and become 0.0.
+
+    Scope of the north-edge exception (MERGE_SPEC v1.7 L3; added 2026-11-22, P2-T1a, reason audit I2-2; contract
+    v1, approved 2026-11-22 (D-052)): the array V at row ny-1 ONLY. A raw NaN at a wet face (k < face level) of U[:, ny-1, :] (last
+    row of U), V[:, 0, :] (first row), U[:, :, 0] (frame column) or any interior face raises as above. The last
+    column U[:, :, nx-1] / V[:, :, nx-1] has face level 0 (rule 4), so it has no wet face.
+
+    Packed / non-float forcing (MERGE_SPEC v1.7 L5; added 2026-11-22, P2-T1a, reason audit I6-1; contract v1,
+    approved 2026-11-22 (D-052)): before any value is used, vozocrtx and vomecrty of both files are checked: a stored dtype other than
+    float32 / float64, an attribute scale_factor != 1.0 or an attribute add_offset != 0.0 raises ValueError with a
+    message containing "packed", the variable name and the dtype or the attribute name with its value. Identity
+    attributes (scale_factor == 1.0, add_offset == 0.0) are accepted. Values are never read unscaled or unpacked."""
     raise NotImplementedError
 
 
@@ -210,7 +235,11 @@ def face_velocities_from_sgrid(ds, record: int, mesh: ConvertedMesh) -> tuple[F6
     """Same as ``face_velocities`` from the SGRID dataset of ``parcels.convert.nemo_to_sgrid`` (U on
     (y_center, x), V on (y, x_center)): U[y_center=j, x=i] -> u[j, i], V[y=j, x_center=i] -> v[j, i]
     (MERGE_SPEC v1.2 table). Must equal ``face_velocities`` bit for bit, including the refusal and the open
-    north-edge rule of MERGE_SPEC v1.7 L3 (sentence amended 2026-11-21, P1-T1e, D-046)."""
+    north-edge rule of MERGE_SPEC v1.7 L3 (sentence amended 2026-11-21, P1-T1e, D-046).
+    Packed / non-float forcing (MERGE_SPEC v1.7 L5; added 2026-11-22, P2-T1a, reason audit I6-1; contract v1,
+    approved 2026-11-22 (D-052)): refused as in ``face_velocities``, checked on the dataset's U and V in both ``.attrs`` and ``.encoding``
+    (a dataset opened with decoding on has moved scale_factor / add_offset to ``.encoding`` and unpacked the
+    values; it is refused too, so this function refuses exactly the inputs ``face_velocities`` refuses)."""
     raise NotImplementedError
 
 

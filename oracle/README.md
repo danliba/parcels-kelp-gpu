@@ -21,3 +21,15 @@ Phase 1 KELP fixtures (`~/data/golden/p1/kelp_reader/`, MERGE_SPEC v1.9): reprod
 
 ## fixture_fixw.py
 Phase 1 Fix_W fixture (`~/data/golden/p1/fixw/fixw_20131001_peru.nc`): notebook cells 10-14, 18-19 on raw W record 0, decoded per v1.7 L2, H_bottom via fixw_mesh.py. `orchestra/bin/run-oracle python /home/danliba/parcels-gpu/oracle/fixture_fixw.py`
+
+## p2_common.py
+Shared helpers of the Phase 2 KELP fixtures (mesh/dataset setup as `run_tracking` for the p0 golden config, payload and step calls, R-007 edge-point rule v1.12, PROVENANCE writer); its sha256 is recorded next to each script's.
+
+## fixture_kelp_step.py
+Phase 2 step fixtures F-S, F-P (`~/data/golden/p2/kelp_step/`, MERGE_SPEC v1.28): static.npz + start_h000..h240.npz from unmodified KELP; self-check 12 steps == p0 golden at 14400 s bit for bit. `orchestra/bin/run-oracle python /home/danliba/parcels-gpu/oracle/fixture_kelp_step.py`
+
+## fixture_kelp_bracket.py
+Phase 2 time-bracket fixture F-B (`~/data/golden/p2/kelp_bracket/bracket.npz`): KELP `_resolve_time_bracket` + `_build_vel_payload` for 2168 queries. `orchestra/bin/run-oracle python /home/danliba/parcels-gpu/oracle/fixture_kelp_bracket.py`
+
+## fixture_kelp_edge.py
+Phase 2 edge-case fixture F-E (`~/data/golden/p2/kelp_edge/cases.npz`, MERGE_SPEC v1.28 as amended by P2-T1e, D-057 / D-058): S1-S10 cases, three steps each from unmodified KELP; S5 by the w[0] rule (rule-4 columns excluded), open-edge skip recorded in `info["skipped_edges"]`, S3 sweep re-run (not hard-coded) with a replica check against `rk4_step`, S4 twins of every S2/S3 case, S10 via `build_release_state` / `activate_released`. Deterministic (re-run gives a byte-identical cases.npz). `orchestra/bin/run-oracle python /home/danliba/parcels-gpu/oracle/fixture_kelp_edge.py`

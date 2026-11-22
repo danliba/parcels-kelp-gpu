@@ -1,4 +1,7 @@
-# tolerances.yaml -- contract v1, approved 2026-11-21 (D-042) (P0 entries: contract v0, approved 2026-11-20)
+# tolerances.yaml -- contract v1, approved 2026-11-21 (D-042) (P0 entries: contract v0, approved 2026-11-20; P2-T1a /
+# P2-T1b entries and amendments (P2, P2a): contract v1, approved 2026-11-22 (D-052), marks changed by P2-T1c;
+# P2 text amended by P2-T1d, reason D-053 / D-054, no number changed; P2.G2.2 status_mapping text amended by
+# P2-T1e, reason D-057 / D-058, no number changed)
 #
 # Change log
 #   2026-11-20  contract v0 (Phase 0), P0-T0 architect. Reason: D-001 (G0.1 limit, G0.5 and G0.5b need numbers).
@@ -48,6 +51,53 @@
 #               only: P1.G1.1 land_decoding reason points to MERGE_SPEC v1.7 L3 (north-edge NaN decoded to 0.0 and
 #               counted; T/S/W wet-point refusal from Phase 2). No abs, rel, scale, metric, subset, horizon,
 #               exact_expected, test path, gate, suite or status changed.
+#   2026-11-22  contract v1 amendment (approved 2026-11-22, D-052), P2-T1a architect, reason D-048 /
+#               audit I2-1, I2-2, I6-1, I6-2 (orchestra/reports/P1-AUDIT.md). Changes: new top-level key P2a (gates
+#               G1.1a: packed_forcing_refusal, north_edge_exception_v_only; G1.4a: seam_fixw_equals_surface_fix,
+#               seam_w_input_dtypes; MERGE_SPEC v1.5 W9, W11, v1.7 L3, L5, v1.22); P1.G1.3 report_contents reason:
+#               one sentence on the D-048 decision (text only). No existing abs, rel, scale, metric, subset, horizon,
+#               exact_expected, test path, gate, suite or status of P0, P1, P2, P4 or P4b changed.
+#   2026-11-22  contract v1 Phase 2 rows (approved 2026-11-22, D-052), P2-T1b architect, reason
+#               D-049. Changes: P2 header: the test file names are fixed (suite kelpstep, gates.yaml P2); the
+#               "# proposed name" comments of P2.G2.1 per_step, trajectory_main, trajectory_edge and P2.G2.2
+#               status_mapping removed (paths unchanged); new P2 entries G2.1 golden_content (audit I2-6),
+#               time_bracket, step_mesh, record_forcing, soa_layout; G2.2 state_derivation; G2.3 user_script_diff,
+#               user_script_runs, run_config_resolver, user_writes (MERGE_SPEC v1.23-v1.30); `note` keys on
+#               P2.G2.1 per_step (the 240 h starting state uses KELP's collapsed bracket) and P2.G2.2 status_mapping
+#               (OPEN-27); new P2a.G1.1a entry tsw_wet_point_refusal (MERGE_SPEC v1.7 L3 / L5 "from Phase 2").
+#               No existing abs, rel, scale, threshold, metric, subset, horizon, exact_expected, test path or
+#               status of P0, P1, P2, P4 or P4b changed.
+#   2026-11-22  contract v1, approved 2026-11-22 (D-052), P2-T1c architect, reason D-052 (the human approved P2-T1a
+#               and P2-T1b at checkpoint 1, OPEN-21..OPEN-28 all (a), with two additions). Changes: every P2 / P2a
+#               "status: draft, pending human (checkpoint 1, Phase 2)" -> "status: contract v1, approved 2026-11-22
+#               (D-052)"; the P2-T1a mark in P1.G1.3 report_contents reason (text only); P2 / P2a header
+#               comments, the G2.3 comment and the `note` marks of P2.G2.1 per_step,
+#               trajectory_edge and P2.G2.2 status_mapping updated; status_mapping note: OPEN-27 resolved (a);
+#               P2a.G1.4a seam_w_input_dtypes quantity / reason: OPEN-21 (a) approved. D-052 addition (1):
+#               P2.G2.3 run_config_resolver quantity states the unset-PARCELS_KELP_CONFIG case (unset -> no error,
+#               (CONTINUITY, FIXW, w_file None, "stop"); a set variable naming a missing / unreadable / invalid file
+#               or set to "" -> ValueError naming the variable and the case; the mesh path of the unset case is
+#               OPEN-29, MERGE_SPEC v1.23, pending human), user_script_runs states that its run is case (ii) with
+#               the same W defaults. No abs, rel, scale, threshold, metric, subset, horizon, exact_expected, test
+#               path, gate or suite changed.
+#   2026-11-22  contract v1 amendment, P2-T1d architect, reason D-053 (the human's answers to OPEN-29, the empty
+#               variable, the R-007 point and idx_vel) and D-054 (pure clarifications, marked "clarification
+#               (D-054)"). Changes, text only: P2.G2.3 run_config_resolver quantity and reason (the unset case: (a)
+#               mesh inferred from the fieldset's recorded source if K3's node check passes, (b) PARCELS_KELP_MESH,
+#               (c) ValueError naming both; PARCELS_KELP_MESH = "" refused; the empty PARCELS_KELP_CONFIG rule
+#               approved; mesh_source in the C6 line), user_script_runs quantity (the run is case (a), both
+#               variables unset) and the G2.3 comment; P2.G2.1 step_mesh and P2.G2.2 status_mapping quantity (the
+#               R-007 edge point by the MERGE_SPEC v1.12 rule instead of "x = -79.708336 with its P0-T6 latitude");
+#               P2.G2.1 time_bracket quantity, per_step note and P2.G2.2 status_mapping note (payload indices
+#               idx_vel = idx_a, idx_vel_next = idx_b forward / idx_a backward; the blended step velocity between
+#               snapshots, clarification (D-054)). No abs, rel, scale, threshold, metric, subset, horizon,
+#               exact_expected, test path, gate, suite or status changed.
+#   2026-11-22  contract v1 amendment, P2-T1e architect, reason D-057 / D-058 (the human's F-E rules; the natural S3
+#               case of P2-T2c). Changes, text only: P2.G2.2 status_mapping quantity (the surface case is "within one
+#               step of the surface", MERGE_SPEC v1.28 F-E S5) and note (new paragraph: the F-E design rules S5,
+#               open-edge skip with info["skipped_edges"], S3 sweep with its kept subset and margins, R-009, D-057 (3)
+#               fallback). No abs, rel, scale, threshold, metric, subset, horizon, exact_expected, test path, gate,
+#               suite, status or case-count rule changed.
 #
 # Comparison rule (all entries unless stated otherwise):
 #   a = value under test, b = reference. Both widened to float64 (exact for float32 -> float64).
@@ -526,6 +576,9 @@ P1:
       exact_expected: n/a
       reason: >-
         ORCHESTRA G1.3: the conductor proposes w_source (and w_surface) from this report, the human decides (OPEN-3).
+        Decided 2026-11-22 (D-048 item 2): production default continuity + fixw; tests and every KELP comparison
+        keep continuity + residual (MERGE_SPEC v1.5 W8; sentence added 2026-11-22, P2-T1a; contract v1, approved
+        2026-11-22, D-052).
         Depth classes and the residual are the places where continuity W and the model's W are known to differ
         (free-surface term, partial cells, river inflow not in the u/v fluxes).
       status: contract v1, approved 2026-11-21 (D-042)
@@ -676,6 +729,12 @@ P1:
 # pending human (checkpoint 1)"; changed 2026-11-21, P1-T1c). Conventions referenced: MERGE_SPEC "Contract v1
 # (seam rows)" v1.12-v1.20. Test file names are PROPOSED; the Phase 2 contract step fixes them together with
 # gates.yaml P2 (not written in part B).
+# Fixed 2026-11-22 (P2-T1b, reason D-049; contract v1, approved 2026-11-22, D-052): the test file names below are
+# final (suite kelpstep, gates.yaml P2, naming rule gates.yaml "Test-file naming"); the three proposed names of part B
+# were already conformant and are unchanged. Entries added by P2-T1b carry "status: contract v1, approved 2026-11-22
+# (D-052)" (was "draft, pending human (checkpoint 1, Phase 2)"; changed 2026-11-22, P2-T1c, reason D-052);
+# conventions: MERGE_SPEC "Contract v1 (Phase 2 rows)" v1.23-v1.31. Every entry that compares with
+# KELP sets w_source = continuity, w_surface = residual explicitly (MERGE_SPEC v1.5 W8).
 # ---------------------------------------------------------------------------------------------------------------
 
 P2:
@@ -687,7 +746,7 @@ P2:
   # over the particles of the named set present in both (all of them: codes must match first).
   G2.1:
     per_step:
-      tests: tests/contract/kelpstep/test_g21_per_step.py   # proposed name (Phase 2 contract step)
+      tests: tests/contract/kelpstep/test_g21_per_step.py
       quantity: >-
         one RK4 step (dt 1200 s, continuity + residual W, MERGE_SPEC v1.5 W8) of the fork CPU KELP kernel from the
         same float64 states as KELP; h, v and the codes (kelp_status, failure_reason) per particle
@@ -715,8 +774,21 @@ P2:
         the partial bottom cells are where seam errors (s ownership, e3t, true floor) show, and one step from the
         same state is free of chaotic growth, so fork and KELP must agree there to rounding as well.
       status: contract v1, approved 2026-11-21 (D-042)
+      note: >-
+        Added 2026-11-22 (P2-T1b, reason D-049; contract v1, approved 2026-11-22, D-052; no number changed).
+        Mechanics (MERGE_SPEC v1.28 F-P): the test calls parcels.gpu.step.interfaces.kelp_rk4_step directly on copies of the fixture
+        state, with RecordVelocity built from the Phase 1 interfaces (convert_mesh, face_velocities, face_fluxes,
+        w_from_continuity, w_at_seam(CONTINUITY, RESIDUAL)) for the fixture's idx_vel / idx_vel_next and the
+        fixture's dt_to_next, so the numerics task does not wait for the run path. Every starting state lies on a
+        snapshot (t = 24 n h), so KELP's alpha is 0 and vel is the record idx_vel (= idx_a) itself, vel_next the
+        record idx_vel_next (= idx_b) (MERGE_SPEC v1.16 "Payload indices and the step velocity"; sentence added
+        2026-11-22, P2-T1d, reason D-053 item (4)). The 240 h starting state lies on
+        the last W10 record: KELP's stop-mode bracket collapses (idx_a == idx_b == 10, steady payload); the step is
+        computed as KELP computes it (the run-level refusal of v1.12 S13 applies to runs, not to the step). Also
+        checked here: the same step with every elem hint reset to -1 is bit-identical (v1.13 ST7), and every slot
+        that KELP does not evaluate is unchanged bit for bit (v1.12 S4).
     trajectory_main:
-      tests: tests/contract/kelpstep/test_g21_trajectory.py   # proposed name
+      tests: tests/contract/kelpstep/test_g21_trajectory.py
       quantity: >-
         h, v and codes of the 9000 main-set particles (300 m, D-020 / D-021), fork CPU vs KELP golden, matched by
         time value (MERGE_SPEC v1.16 T6, I6-1: KELP has no t = 0 record; fork t = 0 vs KELP release positions)
@@ -743,7 +815,7 @@ P2:
         0.54 km median / p95 at day 10, 3-4 decades above these thresholds.
       status: contract v1, approved 2026-11-21 (D-042)
     trajectory_edge:
-      tests: tests/contract/kelpstep/test_g21_trajectory.py   # proposed name
+      tests: tests/contract/kelpstep/test_g21_trajectory.py
       quantity: as trajectory_main for edge_surface (500 at 10 m) and edge_bottom (500 at 10 m above the floor)
       reference: as trajectory_main
       dataset: peru, W10
@@ -762,14 +834,160 @@ P2:
         seam at the surface clamp and partial bottom cells, where s ownership and e3t errors show. Context (KELP vs stock
         Parcels): edge_surface 73 m / 0.20 km, edge_bottom 2.1 km / 12.6 km (stock Parcels' bottom-cell W).
       status: contract v1, approved 2026-11-21 (D-042)
+      note: >-
+        Mechanics (added 2026-11-22, P2-T1b, reason D-049; contract v1, approved 2026-11-22, D-052; applies to
+        trajectory_main too):
+        the run goes through the Parcels front end, ParticleSet(fieldset, x, y, z from the release set, default
+        Particle class) and ParticleSet.execute(AdvectionRK4_3D_KELP, dt = 1200 s) in 60 segments of 14400 s, with
+        the run config {mesh_path, w_source = "continuity", w_surface = "residual"} (MERGE_SPEC v1.25); after each
+        segment the float64 state is read with parcels.kelp.run.interfaces.kelp_state (v1.24 K7) and matched by
+        time value with the golden (v1.16 T6). The fieldset is built as oracle/golden_parcels.py builds it
+        (nemo_to_sgrid of the W10 crop with fillna(0.0)); W from the file is ignored (continuity).
+
+    golden_content:
+      # Added 2026-11-22 (P2-T1b, reason D-049 / audit I2-6). Judged before any G2.1 comparison.
+      tests: tests/contract/kelpstep/test_g21_golden_content.py
+      quantity: >-
+        The p0 KELP golden ~/data/golden/p0/kelp/w10_10k is the run G2.1 assumes (MERGE_SPEC v1.28 F-G): (1)
+        kelp_traj.nc holds 10000 particles; lon, lat, z are float64; exactly 60 output times, equal to 14400 * n s
+        (n = 1..60) after 2013-10-01T12:00:00 by value; release_lon / release_lat / release_z equal the float64
+        parse (numpy.loadtxt, comments "#") of the release-set file named in its PROVENANCE.json, bit for bit, in
+        file order; (2) kelp_config.yaml next to it equals, key by key, the config written by oracle/golden_kelp.py:
+        mode Fdrift2D false, Fdrift3D true, time_dir 1.0, track_failure_reason true; numerics dt 1200.0,
+        integrator rk4, uv_interp nemo_cgrid, temporal_interp true, output_freq 12, and no diffusion and no
+        velocity_float32 key (default float64 reader); mesh type nemo, nemo_grid cgrid, meshpath = the derived mesh;
+        data ncinput = the W10 crop grid_T file, time_averaging instant; time start_time_idx 0, n_steps 720,
+        on_exhausted stop; (3) PROVENANCE.json names oracle/golden_kelp.py and KELP commit e72e3b76, and its input
+        sha256 values equal ~/data/derived/p0/MANIFEST.sha256 for the mesh and the W10 forcing files; (4) the
+        golden manifest lists every file of the directory and verifies (orchestra/bin/verify_manifests.py check).
+        The membership of the D-020 / D-021 sets (main 9000 at 300 m, edge_surface 500 at 10 m, edge_bottom 500 at
+        10 m above the floor) is read from PROVENANCE and must cover the 10000 ids exactly once.
+      reference: the files themselves, oracle/golden_kelp.py, ~/data/derived/p0/MANIFEST.sha256
+      dataset: peru, W10
+      abs: null
+      rel: null
+      horizon: static
+      metric: boolean (every item must hold)
+      exact_expected: n/a
+      nan_rule: no NaN in lon, lat, z of an ALIVE particle; codes as stored
+      reason: >-
+        Audit I2-6: every G2.1 number assumes that the golden is KELP's RK4 3-D C-grid run of this config on these
+        inputs with float64 positions (OPEN-16 resolved on one conductor check). Checking it first turns a golden
+        mismatch (other dt, float32 reader W, other mesh) into a named failure instead of an unexplained trajectory
+        difference. Boolean: file facts, no arithmetic.
+      status: contract v1, approved 2026-11-22 (D-052)
+
+    time_bracket:
+      tests: tests/contract/kelpstep/test_g21_bracket.py
+      quantity: >-
+        parcels.kelp.run.interfaces.resolve_time_bracket (None or idx_a, idx_b, t_a, t_b, t_wrapped) and
+        velocity_payload (idx_vel, idx_vel_next, dt_to_next) for every query of the KELP bracket fixture
+        (MERGE_SPEC v1.28 F-B: >= 1000 times incl. every snapshot, both directions, the last record in stop mode,
+        wraps in cycle mode, a single-record cycle), MERGE_SPEC v1.16 T2. Payload semantics (MERGE_SPEC v1.16
+        "Payload indices and the step velocity", KELP _build_vel_payload; added 2026-11-22, P2-T1d, reason D-053
+        item (4)): idx_vel = idx_a (KELP's file_idx) in every case; idx_vel_next = idx_b forward, idx_a
+        backward, -1 on a collapsed bracket (steady); dt_to_next = t_b - t_wrapped forward, t_wrapped - t_a backward, 0.0
+        when steady
+      reference: ~/data/golden/p2/kelp_bracket/bracket.npz (KELP _resolve_time_bracket and the payload KELP's run
+        loop passes to nemo_cgrid3d_step)
+      dataset: W10 record times (0, 86400, ..., 864000 s) and the fixture's synthetic file_times
+      abs: 0.0
+      rel: 0.0
+      horizon: every fixture query
+      metric: max (integers equal; floats bit-identical; None exactly where KELP returns None)
+      exact_expected: true
+      reason: >-
+        Index arithmetic and float64 subtractions on integer-valued seconds (v1.16 T3): any difference is a logic
+        error (a wrong snapshot rule, a wrong wrap period), never rounding. A wrong bracket shifts the stage
+        velocities by a record and would pass a loose trajectory check for slowly varying fields, so it is gated
+        directly.
+      status: contract v1, approved 2026-11-22 (D-052)
+
+    step_mesh:
+      tests: tests/contract/kelpstep/test_g21_step_mesh.py
+      quantity: >-
+        (1) build_step_mesh(convert_mesh(derived mesh)): elem_ji, n_wet, corner_lon, corner_lat vs the KELP
+        step-static fixture; the rows n_wet.. are the dry ring (nlev == 0 at their (j, i)) and the first n_wet rows
+        equal ConvertedMesh.elem_ji. (2) find_elements vs KELP's containing element for: the 10000 starting
+        positions of each of the 11 per-step states, the edge-case fixture's start points (elem0), and the
+        fixture's probe points (nodes, edge midpoints, the R-007 edge point, points just outside the ring)
+        (MERGE_SPEC v1.12 S9, v1.24 K4). The R-007 edge point (amended 2026-11-22, P2-T1d, reason D-053; was
+        "R-007's x = -79.708336"): x = glamf[:, 256] = -79.70833587646484 of the derived mesh (exact F-node column),
+        y = the midpoint of the edge segment of row j* chosen by the rule of MERGE_SPEC v1.12 "R-007 edge point"
+        (the P0-T6 latitude was never recorded); its lower node is among the node probes
+      reference: ~/data/golden/p2/kelp_step/static.npz and the start / probe element columns of the p2 fixtures
+      dataset: peru (derived mesh)
+      abs: 0.0
+      rel: 0.0
+      horizon: static
+      metric: max (integer arrays equal; float64 corners bit-identical)
+      exact_expected: true
+      reason: >-
+        The element set and the containment decision are discrete: one different element (another tie-break on a
+        node or edge, a missing ring element) changes a particle's velocity by a whole cell or its status (S2 vs
+        S7), far beyond any rounding. Gating them separately localises a per-step failure to the search.
+      status: contract v1, approved 2026-11-22 (D-052)
+
+    record_forcing:
+      tests: tests/contract/kelpstep/test_g21_forcing.py
+      quantity: >-
+        parcels.kelp.run.interfaces.build_record_velocity(ds, r, convert_mesh(derived mesh), config with w_source
+        continuity, w_surface residual) for r in {0, 10}: u, v vs fixture u, v and w vs fixture w_cont, at every
+        point; ds built twice: (a) nemo_to_sgrid of the raw W10 crop opened with decoding off and NaN kept, (b) as
+        oracle/golden_parcels.py builds it (fillna(0.0), the G2.3 path). Also: w with (continuity, fixw) equals
+        surface_fix(w_cont, d, H, nlev)[0] bitwise (MERGE_SPEC v1.5 W11 through the run path).
+      reference: ~/data/golden/p1/kelp_reader/rec000.npz, rec010.npz (MERGE_SPEC v1.9)
+      dataset: peru, W10 records {0, 10}
+      subsets: [all]
+      abs: 0.0
+      rel: 0.0
+      horizon: W10 records {0, 10}
+      metric: max
+      exact_expected: true
+      nan_rule: no NaN or inf in u, v, w
+      reason: >-
+        The run path only composes Phase 1 functions that are bit-exact against the same fixture (P1.G1.1, P1.G1.4),
+        so their composition must be bit-exact too; a difference means the run path passes other inputs (wrong
+        record, filled values at wet faces, a float32 cast, another W pair). (b) shows that the stock script's
+        fillna(0.0) changes no value the KELP path uses (KELP decodes NaN to 0.0 at the same faces).
+      status: contract v1, approved 2026-11-22 (D-052)
+
+    soa_layout:
+      tests: tests/contract/kelpstep/test_g21_soa.py
+      quantity: >-
+        MERGE_SPEC v1.13 ST1-ST8, v1.14 I2-I3, v1.16 T5, v1.24 K8: (1) allocate_soa dtypes (int64, float64 x4, int8
+        x2, uint8, int32 x2), length, C-contiguity and FREE initial values; (2) release_into_soa with slots 3, 7 and 9
+        left FREE gives ids n, n+1, n+2 in array order in slots 3, 7, 9, values copied bit for bit, a float32 input
+        refused, an over-capacity release raises naming the counts; (3) activate_pending: release at 3 * dt is ACTIVE
+        and ALIVE from step 3, a release at 3.5 * dt raises; (4) the arrays are the same objects (id and data
+        pointer) before and after 72 steps of a run; (5) a ParticleSet built from the G2.1 release set with the
+        default (float32) Particle class and executed for one step on the KELP path: kelp_state particle_id ==
+        arange(10000) and lon, lat, z equal the per-step fixture's t = 0 outputs within P2.G2.1 per_step abs (so the
+        SoA started from the float64 release values, not from float32-rounded ones).
+      reference: the v1.13 table; for (5) the per-step fixture at t = 0
+      dataset: synthetic for (1)-(4); peru W10 for (5)
+      abs: 0.0 for (1)-(4); 1.0e-6 m for (5) (as P2.G2.1 per_step)
+      rel: 0.0
+      horizon: (4) 72 steps; (5) one step
+      metric: boolean for (1)-(4); max for (5)
+      exact_expected: true
+      reason: >-
+        Layout and identity are exact by construction (D-034, D-035). (5) guards OPEN-13 (a): float32 rounding of a
+        release longitude is up to 0.85 m (MERGE_SPEC v1.13 precision note), 6 decades above the per-step threshold,
+        so a SoA filled from the pclass arrays fails it at once.
+      status: contract v1, approved 2026-11-22 (D-052)
 
   G2.2:
     status_mapping:
-      tests: tests/contract/kelpstep/test_g22_status.py   # proposed name
+      tests: tests/contract/kelpstep/test_g22_status.py
       quantity: >-
         per designed particle and step: (kelp_status, failure_reason, derived Parcels state) and position, for the
-        cases of MERGE_SPEC v1.12 S1-S11 (out of box via each open edge, land and dry ring, bottom, surface, exact
-        grid edge and node incl. x = -79.708336 (R-007), delayed release)
+        cases of MERGE_SPEC v1.12 S1-S11 (out of box via each open edge, land and dry ring, bottom, surface (a
+        particle within one step of the surface with upward w, MERGE_SPEC v1.28 F-E S5; amended 2026-11-22,
+        P2-T1e, reason D-057 (1)), exact
+        grid edge and node incl. the R-007 edge point (x = glamf[:, 256] = -79.70833587646484, latitude by the rule
+        of MERGE_SPEC v1.12 "R-007 edge point", z = 300 m; amended 2026-11-22, P2-T1d, reason D-053, was "x =
+        -79.708336 (R-007)"), delayed release)
       reference: KELP edge-case fixture (oracle-keeper, Phase 2) and the v1.12 table for the Parcels state
       dataset: peru, W10 record bracket of t = 0
       abs: 1.0e-6          # m, positions as P2.G2.1 per_step
@@ -782,6 +1000,206 @@ P2:
         ORCHESTRA G2.2 "map one to one on designed edge cases"; R-007: the fork must not inherit stock Parcels'
         grid-edge GridSearchingError. Codes are integers, so only exact agreement is meaningful.
       status: contract v1, approved 2026-11-21 (D-042)
+      note: >-
+        Added 2026-11-22 (P2-T1b, reason D-049; contract v1, approved 2026-11-22, D-052; no number changed).
+        Fixture and case list:
+        MERGE_SPEC v1.28 F-E (one case per row S1-S10, several for S8 and S9; S11 is the static check of
+        state_derivation). Mechanics: per case, kelp_rk4_step three times from the fixture start state with the
+        fixture payload (bracket of t = 0: records 0 and 1), then derive_parcels_state per step; the Parcels state is
+        compared with the v1.12 column, the KELP pair and the position with the fixture after every step. Step
+        velocity (added 2026-11-22, P2-T1d, reason D-053 item (4); clarification (D-054), following KELP): the
+        payload is idx_vel = 0, idx_vel_next = 1 at each step; at t = 0 vel is record 0, at t = 1200 and 2400 s vel
+        is KELP's blend of records 0 and 1 at alpha = t / 86400 ((1.0 - alpha) * a + alpha * b per element, MERGE_SPEC
+        v1.16 "Payload indices and the step velocity"), built by the test from the two RecordVelocity records and
+        passed as a RecordVelocity with record = 0; vel_next is record 1.
+        Inconsistency OPEN-27 (the horizon "3 steps per case" (steps 0, 1, 2) cannot show the v1.12 S10 test idea
+        "release at step 3: unchanged for steps 0-2, ALIVE from step 3") resolved (a) by the human, 2026-11-22
+        (D-052): the S10 case uses release_step 2 within the 3 steps (unchanged for steps 0-1, ALIVE and moving in
+        step 2); the horizon is unchanged (wording updated 2026-11-22, P2-T1c, reason D-052).
+        F-E design rules (added 2026-11-22, P2-T1e, reason D-057 / D-058; MERGE_SPEC v1.28 F-E states them in
+        full; no abs, rel, horizon, metric or case-count rule changed, ">= 1 case per row S1-S10", ">= 1 S2 per
+        open edge" and ">= 1 S3 overall" stay): (1) S5 (D-057 (1)): start depths 0.25, 0.5, 0.9 x abs(w[0]) * dt
+        (KELP's W of record 0, interface 0, positive down, w[0] < 0 upward; dt 1200 s) at the T point of the N = 5
+        wet columns with the most negative w[0], excluding every column (j, i) with i >= nx - 2 and abs(j - j_R) <=
+        1 for a rule-4 column (j_R, nx - 1) of R (header), which contains the test-crop artefact column (111, 371);
+        labelled by KELP's outcome: S5 iff z == 0.0 after step 3 with (ALIVE, NONE), else by its codes (S1 if ALIVE
+        throughout); >= 1 S5 case. (2) S2 / S3 / S8 (D-057 (2)): an open edge with no outflow at a design depth is
+        skipped at that depth and recorded in the fixture's info["skipped_edges"] (on W10: N edge at 10 m); >= 1 S2
+        case per open edge still required. (3) S3 (D-058): the open-edge distance sweep of P2-T2c (where the
+        first-stage velocity is outward, 0.80..1.20 x dt * abs(normal velocity) in 0.01 steps, 5 along-edge
+        positions per edge element, every wet level at mid-depth), labelled by KELP's step-1 codes ((3, 2) S3,
+        (3, 1) S2, ALIVE S8); kept: every (3, 2) case, its f +- 0.01 neighbours, and per open edge the first 2
+        (3, 1) and first 2 ALIVE candidates in sweep order; margins of the 4th stage point and the end point to the
+        edge recorded in info["s3_sweep"] (not gated). On W10 one natural case (W edge, element (127, 1), k = 4;
+        margins ~3e-5 m / ~7e-5 m, 30-70 x abs above): knife-edge for a GPU build, RISKS R-009 (Phase 4); a data set
+        without a natural case falls back to D-057 (3) (synthetic forcing S3). The test compares every case's codes
+        and positions with the fixture as before, whatever its row.
+
+    state_derivation:
+      tests: tests/contract/kelpstep/test_g22_derivation.py
+      quantity: >-
+        parcels.kelp.run.interfaces.derive_parcels_state on every combination of status_before, status_after in
+        {1, 2, 3, 4} and reason_after in {0, 1, 2, 3, 4}: the five pairs of MERGE_SPEC v1.12 "Rules" (with their
+        transitions) map to Success 0, 51, 60, Success 0 (sticky OUTSIDE), Success 0 (NOT_RELEASED -> ALIVE at
+        release, BEACHED) as stated in the stub; every other combination raises ValueError naming the slot and the
+        codes; 52 and 61 are never returned. Static part (v1.12 S11): an AST scan of parcels/kelp/run/_run.py and
+        parcels/gpu/step/_cpu.py (and any module they import from parcels.kelp.run / parcels.gpu.step) finds no
+        assignment of BEACHED (2) to a status array, of SURFACE_HIT / BOTTOM_HIT to a reason array, and no reference
+        to StatusCode.ErrorGridSearching or ErrorThroughSurface; the status_mapping runs produce none of them.
+      reference: MERGE_SPEC v1.12 table and rules
+      dataset: synthetic code arrays
+      abs: null
+      rel: null
+      horizon: n/a
+      metric: exact (every combination); boolean for the static part
+      exact_expected: true
+      reason: >-
+        ORCHESTRA G2.2 "one to one": the derivation is a pure table on integers, so it is checked on the whole
+        input space, not only on the cases the edge fixture happens to produce. The refusal of unwritten pairs makes
+        a step bug (e.g. OUTSIDE with reason NONE) fail loudly instead of mapping to Success.
+      status: contract v1, approved 2026-11-22 (D-052)
+
+  G2.3:
+    # Added 2026-11-22 (P2-T1b, reason D-049; contract v1, approved 2026-11-22, D-052). MERGE_SPEC v1.25, v1.29,
+    # v1.30. user_script_runs and run_config_resolver amended 2026-11-22 (P2-T1c, reason D-052 addition (1): run
+    # without a config file); no abs, rel or metric changed. Amended again 2026-11-22 (P2-T1d, reason D-053: OPEN-29
+    # resolved, the mesh source of the unset case; the empty-variable rule approved); no abs, rel or metric changed.
+    user_script_diff:
+      tests: tests/contract/kelpstep/test_g23_user_script.py
+      quantity: >-
+        Token diff (MERGE_SPEC v1.29 D1-D3) of the stock script oracle/golden_parcels.py (OPEN-25 (a)) and the
+        fork's copy tests/contract/kelpstep/scripts/golden_parcels_kelp.py: both read as bytes and tokenized with
+        Python's tokenize.tokenize; the ENCODING token dropped; the sequences of (token type, token string)
+        compared position by position, comments, docstrings, blank lines and import lines included. Pass iff the
+        two sequences have the same length and differ at exactly one position, where the stock token is NAME
+        "AdvectionRK4_3D" and the fork token is NAME "AdvectionRK4_3D_KELP" (OPEN-23 (a)). Also: the stock file's
+        sha256 equals the value the test-engineer records in the test at the freeze (the stock side cannot drift).
+      reference: oracle/golden_parcels.py at the freeze commit
+      dataset: n/a
+      abs: null
+      rel: null
+      horizon: static
+      metric: boolean
+      exact_expected: n/a
+      reason: >-
+        ORCHESTRA G2.3 "a user script differs from a stock Parcels script only in the kernel name" made mechanical:
+        a token comparison ignores nothing a reviewer would call a change (it keeps comments and imports), and
+        exactly one NAME token is the kernel name. No import line may change: the KELP kernel is reached as
+        parcels.kernels.AdvectionRK4_3D_KELP, like the stock kernel.
+      status: contract v1, approved 2026-11-22 (D-052)
+    user_script_runs:
+      tests: tests/contract/kelpstep/test_g23_user_script.py
+      quantity: >-
+        The fork copy runs in the fork env (orchestra/bin/run python
+        tests/contract/kelpstep/scripts/golden_parcels_kelp.py --days 1 --out-dir <scratch> --release <the G2.1
+        release-set file>) with PARCELS_KELP_CONFIG and PARCELS_KELP_MESH both removed from the subprocess
+        environment: case (i) (a) of MERGE_SPEC v1.25 C1, no config file and nothing set, the mesh path inferred
+        from the source of the script's glamf / gphif (the derived mesh file) and accepted by the K3 node check, the
+        production default continuity + fixw (amended 2026-11-22, P2-T1d, reason D-053, OPEN-29 resolved; was "with
+        PARCELS_KELP_CONFIG naming a scratch TOML that holds only mesh_path"). Pass iff: exit code 0; parcels_traj.parquet
+        opens and holds exactly the output times 0, 14400, ..., 86400 s; 10000 distinct particle ids at t = 0; every
+        written lon / lat lies within [min, max] of the mesh glamf / gphif and every z within [0, max column depth
+        H]; the median horizontal displacement between t = 0 and t = 86400 s of particles never deleted is > 1 m
+        (the kernel moved them); parcels_deletions.csv exists and every status_code in it is 51 or 60 (never 52 or
+        61: v1.12 on the KELP path, seen through the stock DeleteOnError kernel); stdout/stderr contain the run
+        path's INFO line naming w_source=continuity, w_surface=fixw and mesh_source=fieldset (MERGE_SPEC v1.25 C6;
+        mesh_source added 2026-11-22, P2-T1d, reason D-053). Unset case (D-052 addition (1), D-053; rewritten
+        2026-11-22, P2-T1d; was "this run is case (ii) ... part of OPEN-29's resolution (pending human)"): this run
+        is case (i) (a), the user's view of an unmodified script with nothing set; cases (i) (b), (i) (c), (ii) and
+        (iii) are checked by run_config_resolver.
+      reference: MERGE_SPEC v1.12, v1.25; the mesh file
+      dataset: peru, W10 (first day)
+      abs: null
+      rel: null
+      horizon: 1 day (72 steps of 1200 s)
+      metric: boolean (every item must hold)
+      exact_expected: n/a
+      reason: >-
+        G2.3 is only meaningful if the one-token copy runs the KELP path end to end through the stock front end
+        (ParticleSet, execute, a user recovery kernel, ParticleFile). One day keeps the suite short; the 10-day
+        agreement with KELP is trajectory_main. The bounds are coarse on purpose: this entry checks that the path
+        runs and is wired (codes, config), not numbers.
+      status: contract v1, approved 2026-11-22 (D-052)
+    run_config_resolver:
+      tests: tests/contract/kelpstep/test_g23_run_config.py
+      quantity: >-
+        MERGE_SPEC v1.5 W8, v1.25 C1-C6: resolve_run_config({mesh_path}) -> (CONTINUITY, FIXW, w_file None,
+        "stop"); each W key alone -> the other key's default; enum members and value strings accepted; an
+        out-of-enum value, a missing mesh_path, w_file missing for FILE or given for CONTINUITY, an unknown key ->
+        ValueError whose message names the key; load_run_config and the K3 config step (MERGE_SPEC v1.25 C1, v1.24
+        K3 (1); amended 2026-11-22, P2-T1c, reason D-052 addition (1), was "PARCELS_KELP_CONFIG unset or naming a
+        missing file -> ValueError"; case (i) rewritten 2026-11-22, P2-T1d, reason D-053, OPEN-29 resolved, was
+        "environ without PARCELS_KELP_CONFIG (unset) -> no error, ... mesh_path of this case per OPEN-29"): (i)
+        PARCELS_KELP_CONFIG unset: the W keys and on_exhausted get the documented defaults (w_source CONTINUITY,
+        w_surface FIXW, w_file None, on_exhausted "stop") and mesh_path comes from (a), else (b), else (c), each
+        checked through ParticleSet.execute on the KELP path (1 step, the 10k release set; (c) raises before any
+        step) with the fieldset built as oracle/golden_parcels.py builds it and both variables removed from the
+        environment unless stated: (a) the stock script's fieldset as is -> no error, kelp_run_config(pset) ==
+        (mesh_path naming the derived mesh file (os.path.samefile), CONTINUITY, FIXW, None, "stop") and the C6
+        INFO line ends with mesh_source=fieldset; (b) the same fieldset with the recorded source removed from its
+        node lon / lat (encoding "source" deleted) and PARCELS_KELP_MESH = the derived mesh path -> the same config
+        with mesh_path == that string, mesh_source=env; also (b) when the recorded source names an existing file
+        that is not the derived mesh (the test sets it to the W10 grid_U file) and PARCELS_KELP_MESH is set: (a) is
+        not accepted, an INFO line gives the reason, mesh_source=env; (c) source removed and PARCELS_KELP_MESH
+        absent -> ValueError whose message names both PARCELS_KELP_CONFIG and PARCELS_KELP_MESH; source removed
+        and PARCELS_KELP_MESH = "" -> ValueError naming PARCELS_KELP_MESH ("set but empty"); at function level
+        load_run_config(environ={"PARCELS_KELP_MESH": <path>}) -> the defaults with mesh_path <path>, and
+        load_run_config(environ={}) -> ValueError naming both variables; (ii) PARCELS_KELP_CONFIG naming a path that
+        does not exist, a directory (unreadable), or a file that is not valid TOML -> ValueError whose message names
+        PARCELS_KELP_CONFIG, the path and the case ("does not exist", "cannot be read", "not valid TOML"); a file
+        with mesh_path wins over a set PARCELS_KELP_MESH (load_run_config with both in environ returns the file's
+        mesh_path), and the keyless-config execute run below logs mesh_source=file; (iii) PARCELS_KELP_CONFIG = "" -> ValueError naming
+        PARCELS_KELP_CONFIG ("set but empty"; approved by the human, D-053); a TOML file round-trips. Through
+        ParticleSet.execute on the
+        KELP path (1 step, the 10k release set): a keyless config gives kelp_run_config(pset) == (CONTINUITY, FIXW);
+        an explicit continuity + residual config gives the per-step fixture's t = 0 outputs within P2.G2.1 per_step
+        abs, and the keyless (fixw) run differs from them by more than 1e-6 m in v for at least one main-set
+        particle (the default is not silently residual).
+      reference: MERGE_SPEC v1.5 W8, v1.25; the per-step fixture at t = 0
+      dataset: synthetic mappings; peru W10 for the execute part
+      abs: 1.0e-6          # m, execute part only (as P2.G2.1 per_step)
+      rel: 0.0
+      horizon: one step for the execute part
+      metric: boolean for the resolver; max for the execute part
+      exact_expected: true
+      reason: >-
+        D-048 item 2 makes continuity + fixw the production default while every KELP comparison must be continuity +
+        residual; a resolver that defaults wrongly, or a run path that ignores the config, would either break G2.1
+        or silently run production with KELP's surface residual. 1e-6 m is the per-step threshold of P2.G2.1; fixw
+        changes w at every interior interface of a wet column, so the vertical step differs by far more. The unset
+        case (D-052 addition (1)) is boolean like the rest of the resolver: an unset variable must give the
+        production defaults without error, and a set variable must never fall back to them silently. Its mesh
+        source (D-053; sentences added 2026-11-22, P2-T1d) is boolean too: (a) must work for the stock script so an
+        unmodified script runs with nothing set, (a) must refuse a file that fails the node check rather than run on
+        a wrong mesh (the bitwise check makes a wrong inference a fall-through, never a wrong run), and (b) / (c)
+        must be reachable and named, so a fieldset without a recorded source never runs on a guessed mesh.
+      status: contract v1, approved 2026-11-22 (D-052)
+    user_writes:
+      tests: tests/contract/kelpstep/test_g23_user_writes.py
+      quantity: >-
+        MERGE_SPEC v1.30 U1-U6 (OPEN-28 (a)), default float32 Particle class, KELP path with continuity + residual,
+        3 steps from t = 0, 10 main-set particles plus the S3 case of the edge fixture, kernels [AdvectionRK4_3D_KELP,
+        user kernel]: (1) a user kernel that writes nothing: the SoA equals the run with the KELP kernel alone bit
+        for bit; (2) particles.x of one id set to a float32 value X at step 1: SoA lon of that id == float64(X)
+        after step 1, and every other id unchanged vs (1); (3) particles.dz += 2.0 for one id at step 1: SoA z ==
+        z_kelp + 2.0 (one float64 addition) after step 1; (4) the S3 particle shows particles.state == 60 in the
+        user kernel in the step of its transition and Success in the next step; (5) particles.state = Delete for
+        one id: its slot is RETIRED, its SoA values stay unchanged from then on, it is not passed to later kernels,
+        and its particle_id is not reused by a later release; (6) a user kernel writing particles.t or particles.dt
+        raises ValueError at the end of that step.
+      reference: the run with the KELP kernel alone (same inputs); MERGE_SPEC v1.30
+      dataset: peru, W10 bracket of t = 0
+      abs: 0.0
+      rel: 0.0
+      horizon: 3 steps
+      metric: max (bit-identical) and boolean for (4)-(6)
+      exact_expected: true
+      reason: >-
+        OPEN-13 (a) keeps the float64 state authoritative while Parcels kernels see the pclass dtype; the write
+        rule must neither lose precision for particles nobody touched (1: re-widening float32 x every step would
+        move them by up to 0.85 m) nor drop a deliberate user write (2, 3). All cases are single float64
+        operations or copies, so exact.
+      status: contract v1, approved 2026-11-22 (D-052)
 
 # ---------------------------------------------------------------------------------------------------------------
 # P4 -- contract v1 part B, written 2026-11-21 (P1-T1b architect). Reason: ORCHESTRA row 12 (GPU math mode) and plan
@@ -910,3 +1328,157 @@ P4b:
         records only where the raw W is non-zero at the floor (W_eta is 0 there by construction); reported, not
         gated (sentence added 2026-11-21, P1-T1d, D-045).
       status: contract v1, approved 2026-11-21 (D-042)
+
+# ---------------------------------------------------------------------------------------------------------------
+# P2a: Phase 1 follow-ups decided at the Phase 1 gate (D-048) and Phase 1 audit items I2-1, I2-2, I6-1, I6-2.
+# Added 2026-11-22 (P2-T1a architect); contract v1, approved 2026-11-22 (D-052; OPEN-21 (a), OPEN-22 (a); mark changed
+# 2026-11-22, P2-T1c, reason D-052). P1 stays as gated (closed,
+# tag gate-P1); these are new entries in a new key, judged with the Phase 2 gate (gates.yaml P2a; OPEN-22) and
+# runnable as soon as their tests are frozen. CPU only (gpu false); GPU agreement stays with P4.
+# ---------------------------------------------------------------------------------------------------------------
+P2a:
+
+  G1.1a:
+    # Conversion layer (src/parcels/kelp, MERGE_SPEC v1.7 L3, L5). Refusal / decoding cases, no numeric tolerance.
+    packed_forcing_refusal:
+      tests: tests/contract/conversion/test_g11a_packed_refusal.py
+      quantity: >-
+        MERGE_SPEC v1.7 L5 (audit I6-1). (1) decode_land(values, kind, fill_value) with values of dtype int16,
+        uint16, int32 and float16, for each kind T, S, U, V, W, raises ValueError whose message contains "packed"
+        and the dtype name; float32 and float64 values are accepted and keep their dtype (P1 behaviour). (2)
+        face_velocities on scratch copies of one W10 grid_U / grid_V record of the crop, edited per case: (a)
+        vozocrtx (or vomecrty) CF-packed to int16 with scale_factor and add_offset; (b) float32 with scale_factor
+        = 2.0; (c) float32 with add_offset = 1.0; (d) int16 without scale attributes. Each raises ValueError whose
+        message contains "packed", the variable name and the dtype or attribute name. (e) float32 with
+        scale_factor = 1.0 and add_offset = 0.0 is accepted and u, v equal the unedited copy's bitwise. (3)
+        face_velocities_from_sgrid on nemo_to_sgrid of the copy (a), opened once with decoding on (attributes in
+        .encoding) and once with mask_and_scale=False (attributes in .attrs): both raise ValueError as in (2).
+      dataset: peru (scratch copies, as the planted cases of P1.G1.1 land_decoding)
+      abs: null
+      rel: null
+      horizon: W10 record 0 (static refusal cases)
+      metric: boolean (every case must hold)
+      exact_expected: n/a
+      nan_rule: n/a (refusal before any value is used)
+      reason: >-
+        The fork reads with masking and scaling off (MERGE_SPEC v1.7 L2), so a packed product would enter fluxes
+        and W as raw integers (audit I6-1 probe: decode_land returned int16 values unchanged). Refusing is the
+        only behaviour that cannot silently corrupt; unpacking in the fork would add a decoding path that no
+        oracle checks. Identity attributes are accepted because they change no value. The SGRID path must refuse
+        the same inputs as the file path (face_velocities_from_sgrid equals face_velocities including refusals,
+        MERGE_SPEC v1.2 / v1.7 L3), hence the .encoding check. No exactness needed: a refusal test.
+      status: contract v1, approved 2026-11-22 (D-052)
+    north_edge_exception_v_only:
+      tests: tests/contract/conversion/test_g11a_north_edge_v_only.py
+      quantity: >-
+        MERGE_SPEC v1.7 L3 per face class (audit I2-2). On scratch copies of W10 record 0 of the crop, one planted
+        raw NaN per case at a face with k < face level (the test picks a face with face level >= 1 in each class;
+        a class without such a face on the Peru crop fails the test as a finding): U[k, ny-1, i] (last row of U),
+        V[k, 0, i] (first row of V, frame faces), U[k, j, 0] (frame column) each raise ValueError naming the
+        variable, the record and (k, j, i), in face_velocities and face_velocities_from_sgrid; a planted NaN at
+        V[k, ny-1, i] with k < face_levels_v[ny-1, i] at a point that is finite in the unedited record gives v ==
+        0.0 there and raises north_edge_nan_to_zero by exactly one (both functions). Precondition, exact:
+        face_levels_u[:, nx-1] == 0 and face_levels_v[:, nx-1] == 0 (last column, rule 4), so no wet face exists
+        there.
+      dataset: peru (scratch copies, as the planted cases of P1.G1.1 land_decoding)
+      abs: null
+      rel: null
+      horizon: W10 record 0
+      metric: boolean (every case must hold) and exact counts
+      exact_expected: n/a
+      nan_rule: the planted NaN only; the unedited record behaves as in P1.G1.1
+      reason: >-
+        The P1 suite planted NaN cases at interior faces only, so mutants that exempt U[:, ny-1, :], the first row
+        or the last column from the refusal passed all 87 conversion tests (audit M6, M6b). The exception exists
+        because GLORYS masks V(ny-1, i) by an outer neighbour outside the crop (D-046); no other face class has a
+        neighbour outside the crop with a non-zero face level, so the refusal must hold there.
+      status: contract v1, approved 2026-11-22 (D-052)
+    tsw_wet_point_refusal:
+      # Added 2026-11-22 (P2-T1b, reason D-049 / MERGE_SPEC v1.7 L3 "exercised from Phase 2", D-046 item 3).
+      tests: tests/contract/conversion/test_g11a_tsw_refusal.py
+      quantity: >-
+        MERGE_SPEC v1.7 L2 / L3 / L5 through parcels.kelp.run.interfaces.read_tsw (v1.26 R6), on W10 record 0 of the
+        crop's grid_T (votemper, vosaline) and grid_W (vovecrtz) and scratch copies: (1) the unedited records are
+        accepted; dtype as stored; NaN exactly at the decoded land points (count of NaN == count of fill values of
+        the raw record), finite at every derived wet point; the rule-4 points E_T return their finite raw values;
+        (2) one planted marker per case, fill value and NaN separately: votemper and vosaline at a wet T point
+        (k < nlev at an element cell, one interior, one coast, one partial-bottom k = nlev - 1), vovecrtz at a wet
+        interface (k = 0 and k = nlev - 1) -> ValueError naming the variable, the record and (k, j, i); the same
+        marker at k = nlev (land / floor) is accepted; (3) planted 1e31 (non-fill) and +inf at a land point ->
+        ValueError (decode_land); (4) packing (L5): votemper CF-packed to int16, float32 with scale_factor 2.0,
+        float32 with add_offset 1.0 -> ValueError containing "packed", the variable and the dtype or attribute;
+        scale_factor 1.0 with add_offset 0.0 accepted and bit-identical to the unedited result.
+      dataset: peru (scratch copies, as P1.G1.1 land_decoding)
+      abs: null
+      rel: null
+      horizon: W10 record 0
+      metric: boolean (every case must hold)
+      exact_expected: n/a (the identity case is bit-identical, abs 0)
+      nan_rule: the planted values only; land NaN as decoded by v1.7 L2
+      reason: >-
+        Phase 1 had no interface holding both T/S/W values and the mesh, so v1.7 L3's T/S/W refusal was deferred to
+        Phase 2 (D-046 item 3). read_tsw is the Phase 2 reader with the mesh (production w_source = file, later
+        tracer sampling); without these cases a fill value at a wet W point would enter the seam W as -9.97e36 m/s
+        after the sign flip. Refusal tests need no tolerance.
+      status: contract v1, approved 2026-11-22 (D-052)
+
+  G1.4a:
+    # W field (src/parcels/gpu, MERGE_SPEC v1.5 W9, W11). Input: the KELP-reader fixture, the raw W of the same
+    # records decoded by parcels.kelp.interfaces.decode_land (so G1.4a depends on G1.1's decode_land, audit I8-2).
+    seam_fixw_equals_surface_fix:
+      tests: tests/contract/wfield/test_g14a_seam_fixw.py
+      quantity: >-
+        MERGE_SPEC v1.5 W11 (audit I2-1; production path by D-048 item 2). d = interface_depth(zw, nlev, e3b),
+        H = column_depth(zw, nlev, e3b) from the fixture. For CONTINUITY: w_src = fixture w_cont. For FILE: w_src =
+        -float64(w_file_up) on interfaces 0..49 with NaN -> 0.0, w_src[50] = 0, then 0.0 at k >= nlev (built by the
+        test per W3), with w_file_up = raw vovecrtz of the same record decoded by decode_land (float32). (A)
+        a = w_at_seam(..., source, WSurface.FIXW, d, H, nlev) vs b = surface_fix(w_src, d, H, nlev)[0]; (B) a =
+        w_at_seam(..., source, WSurface.RESIDUAL, d, H, nlev) vs b = w_src. Both sources, so all four
+        combinations; every point of the (K+1, ny, nx) float64 array (k = 0..K, wet and dry columns, land, frame
+        and R). Also: w_cont and w_file_up are unchanged after the w_at_seam calls (array_equal with copies taken
+        before), and b is computed from copies.
+      reference: >-
+        the fork's own surface_fix (gated by P1.G1.4 surface_and_floor_zero and correction_linear) and the
+        test-built w_src
+      subsets: [all]
+      abs: 0.0
+      rel: 0.0
+      horizon: W10 records {0, 10}
+      metric: max
+      exact_expected: true
+      nan_rule: no NaN or inf in a or b
+      reason: >-
+        w_at_seam with FIXW is specified as surface_fix(w, d, H, nlev)[0] (MERGE_SPEC v1.5 W5, W11; interfaces
+        docstring): the same function on the same inputs in the same order gives the same bits on the CPU, so any
+        difference is a different formula or different inputs, never rounding (signed zeros compare equal under
+        the comparison rule). P1 gated the seam function only at k >= nlev (P1.G1.4 surface_and_floor_zero), so a
+        w_at_seam that only zeroes w[0] (audit M1) or adds 1e-9*w[0] at interior interfaces (M21) passed every
+        wfield test. With continuity + fixw as production default (D-048) this branch feeds every production
+        run. (B) closes the same gap for RESIDUAL at every point (W4 test idea, previously gated only at
+        k >= nlev). GPU agreement of w_at_seam is a Phase 4 matter (MERGE_SPEC v1.17 M6; P4.G4.1 w_field).
+      status: contract v1, approved 2026-11-22 (D-052)
+    seam_w_input_dtypes:
+      tests: tests/contract/wfield/test_g14a_dtypes.py
+      quantity: >-
+        MERGE_SPEC v1.5 W9 (audit I6-2; OPEN-21 (a) refuse, approved 2026-11-22, D-052). For each call
+        w_from_continuity(flux_u, flux_v, area, nlev), surface_fix(w, d, H, nlev), column_depth(zw, nlev, e3b),
+        interface_depth(zw, nlev, e3b), w_at_seam(w_cont, None, CONTINUITY, FIXW and RESIDUAL, d, H, nlev) on
+        fixture record 0, and for each floating argument listed in W9: the call with that one argument cast to
+        float32 raises ValueError whose message contains the argument name and "float64"; the same with the
+        argument cast to int64; nlev cast to float64 raises ValueError naming nlev. w_at_seam(None, w_file_up as
+        float32 and as float64, FILE, FIXW, d, H, nlev) is accepted and the two results are bit-identical.
+      dataset: peru (fixture record 0; raw W record 0 for FILE)
+      abs: null
+      rel: null
+      horizon: W10 record 0
+      metric: boolean (every case must hold)
+      exact_expected: n/a (the FILE float32 vs float64 case is bit-identical, abs 0)
+      nan_rule: n/a
+      reason: >-
+        The audit probe found that w_from_continuity with float32 fluxes returns a float64 array computed partly in
+        float32 (sums and cumsum before the float64 division), and that surface_fix accepts a float32 w, so a
+        Phase 2 caller could break MERGE_SPEC v1.17 M3 without an error. The listed inputs are derived quantities,
+        float64 by contract; only the forcing value w_file_up may be float32, and it is widened exactly (W3). If
+        the human had picked OPEN-21 (b) (widen), the float32 cases would have been "equal to the float64 call
+        bitwise"; the human chose (a), refuse (D-052; sentence updated 2026-11-22, P2-T1c).
+      status: contract v1, approved 2026-11-22 (D-052)

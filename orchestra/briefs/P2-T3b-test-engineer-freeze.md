@@ -2,7 +2,9 @@
 Context: P2-T3 wrote all tests (orchestra/reports/P2-T3-test-engineer.md) without freezing; F-E now exists and the p2
 golden is frozen (orchestra/reports/P2-T2d-oracle-keeper.md). Contract amendments since P2-T3 started: P2-T1e
 (orchestra/reports/P2-T1e-architect.md "Inputs changed ... Test-engineer": rows S1/S8 may hold S5/sweep candidates, S5
-rows end at z == 0.0, info["skipped_edges"], backward on-snapshot idx_vel == idx_vel_next == idx_a).
+rows end at z == 0.0, info["skipped_edges"], backward on-snapshot idx_vel == idx_vel_next == idx_a). F-E as built: orchestra/reports/P2-T2d-oracle-keeper.md and
+DECISIONS D-061 (S4 stored as twin cases with row "S4", same start as their S2/S3 originals; 108 cases; arrays
+(108, 4) per step incl. t = 0; row S7 also holds 2 inland points whatever their outcome).
 Do: (1) align test_g22_status.py, test_g23_user_writes.py, test_g21_step_mesh.py (F-E elem0) and test_g21_bracket.py
 with F-E as built and with P2-T1e; (2) re-run kelpstep, conversion, wfield on the stubs: every test that needs F-E must
 now FAIL for NotImplementedError / missing implementation (not for a missing file); record the results JSON paths and
