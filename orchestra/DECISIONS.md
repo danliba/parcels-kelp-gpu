@@ -523,3 +523,11 @@ Consequences: the architect writes (2), (3) and (5) into the contract in the Pha
 the human at checkpoint 1 before tests are written. With (2), fixw is used in production on continuity W, so I2-1
 (the seam function's FIXW path) is now on the production path.
 Approved by: human, 2026-11-22.
+
+## D-049 2026-11-22 Phase 2 contract step in two architect sessions (conductor, process)
+Context: the Phase 2 contract step has two parts: the D-048 amendments (W default, G1.5 rule, I2-1, I6-1, I6-2, I2-2,
+text) and the Phase 2 rows MERGE_SPEC v1.21 leaves open (gates.yaml P2 incl. G2.3, fixture formats, kernel / SoA /
+status / bracket stubs, kernel name). P1-T1 hit maxTurns on a step of this size (D-026).
+Decision: P2-T1a (amendments) then P2-T1b (Phase 2 rows), sequential, same files; one human approval for both
+(checkpoint 1). Per D-048 nothing is committed or tested before that approval.
+Approved by: conductor (process only; no contract content).

@@ -216,3 +216,7 @@ NEW STANDING RULE (D-048): stop for EVERY contract change, however small.
 - Human handles guard review (I8-3) and stale worktree removal in parallel; re-check manifests and `git worktree list`
   before each spawn and merge.
 - Step 1 PLAN: Phase 2 contract amendment brief (architect): D-048 items 2, 3, 5 + carried text items.
+- 2026-11-22: human committed df1c2562 (guard: sed --in-place; worktree clean-up). Manifests OK; worktrees: main only.
+  Explore survey: no gates P2, no G2.3 entry, no Phase 2 stubs/fixtures; v1.21 lists the Phase 2 contract leftovers.
+- Step 2 CONTRACT (D-049): P2-T1a architect (D-048 amendments) spawned, brief
+  orchestra/briefs/P2-T1a-architect-d048-amendments.md. Then P2-T1b (Phase 2 rows). Then STOP at checkpoint 1.
