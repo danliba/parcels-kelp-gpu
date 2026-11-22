@@ -374,3 +374,15 @@ and oracle/_search_copy.tmp. Carried-forward issues: orchestra/reports/PHASE-P2.
 - P2b-T8 (25,376 tokens, 5232 s): stock Parcels 1k-1M OK (1M: execute 4473 s, 6212 ns/particle-step, 3.57 GB).
   D-070 (human): cap at 1M; conductor stopped the stock 2M worker (JSON = that stop). P2b-T8 stopped before KELP.
   P2b-T8c perf-runner (KELP + fork CPU to 1M, then G0.3 report for all three) spawned; P2b-T8b superseded.
+- P2b-T8c done (36,260 tokens): KELP and fork CPU 1k-1M all ok, exclusive lock. At 1M execute: stock 4473 s
+  (6212 ns/ps, 1 core), KELP 1566 s (2175 ns/ps, 6 cores), fork CPU 1758 s (2442 ns/ps, 6 cores); marginal fork step
+  1.11x KELP. G0.3 judged by the conductor (D-069): PASS-WITH-ISSUES. PHASE-P2b.md written. Tag gate-P2b.
+
+## P2b closed
+G0.3 PASS-WITH-ISSUES (conductor, D-069), G0.4p PASS-WITH-ISSUES (human, D-068); tag gate-P2b. Report
+orchestra/reports/PHASE-P2b.md (issues carried forward there).
+
+## Phase 3 session log (same conductor session, D-069 exception to the fresh-session rule)
+- Step 1 PLAN: Explore survey of the Phase 3 contract leftovers and carried items; then P3-T1 architect drafts the
+  Phase 3 contract rows (G3.1, G3.2a, G3.2b, G3.3 + OPEN-30 / OPEN-31 rules + the check.py evidence task statement).
+  STOP at the Phase 3 contract approval checkpoint (checkpoint 1) with one summary incl. the P2b numbers.

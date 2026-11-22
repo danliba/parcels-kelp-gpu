@@ -1,0 +1,65 @@
+{
+ "contender": "fork_cpu",
+ "N": 100000,
+ "days": 10,
+ "n_steps": 720,
+ "dt_s": 1200.0,
+ "case": "bench case 1: W10, RK4 3-D, dt 1200 s, output every 4 h, 30 release points round-robin at 300 m, seed 20131001",
+ "wall_total_s": 311.5519812107086,
+ "setup_s": 1.95286226272583,
+ "execute_s": 308.63692903518677,
+ "output_s": null,
+ "import_s": 0.2303307056427002,
+ "worker_wall_s": 311.18389773368835,
+ "ns_per_particle_step": 4286.624014377594,
+ "peak_rss_kb": 3632652,
+ "peak_rss_gb": 3.464366912841797,
+ "n_alive": 100000,
+ "n_deleted": 0,
+ "exit_code": 0,
+ "status": "ok",
+ "wall_limit_s": 7200.0,
+ "release_file": "/home/danliba/bench-runs/fork_cpu/100000/release_100000.txt",
+ "run_dir": "/home/danliba/bench-runs/fork_cpu/100000",
+ "log": "/home/danliba/bench-runs/fork_cpu/100000/run.log",
+ "worker": {
+  "worker_start": 1795369456.4040027,
+  "import_s": 0.2303307056427002,
+  "setup_s": 1.95286226272583,
+  "execute_s": 308.63692903518677,
+  "output_s": null,
+  "n_deleted": 0,
+  "n_alive": 100000,
+  "versions": {
+   "parcels": null,
+   "numba": "0.68.1",
+   "numpy": "2.5.4",
+   "xarray": "2026.9.0",
+   "parcels_module": "unknown"
+  },
+  "parcels_file": "/home/danliba/parcels-gpu/src/parcels/__init__.py",
+  "kernel": "AdvectionRK4_3D_KELP",
+  "worker_wall_s": 311.18389773368835
+ },
+ "environment": {
+  "cpu_model": "Intel(R) Core(TM) i5-9400F CPU @ 2.90GHz",
+  "governor": "not readable (WSL2)",
+  "nproc": 6,
+  "memory_limit": {
+   "wslconfig": "not readable",
+   "MemTotal": "8089700 kB",
+   "SwapTotal": "2097152 kB"
+  },
+  "kernel": "6.18.58.1-microsoft-standard-WSL2",
+  "fork_commit": "fc3b3bb478755730d2afd6a5c9532bd421653378",
+  "fork_dirty": false,
+  "machine_lock": "held exclusive via orchestra/bin/lock.py machine --exclusive for the worker command",
+  "package_versions": "in worker.json fields 'versions' (merged below as worker.versions), per env"
+ },
+ "thread_env": {
+  "NUMBA_NUM_THREADS": null,
+  "OMP_NUM_THREADS": null,
+  "MKL_NUM_THREADS": null,
+  "OPENBLAS_NUM_THREADS": null
+ }
+}

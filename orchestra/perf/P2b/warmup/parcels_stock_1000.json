@@ -1,0 +1,65 @@
+{
+ "contender": "parcels_stock",
+ "N": 1000,
+ "days": 1,
+ "n_steps": 72,
+ "dt_s": 1200.0,
+ "case": "bench case 1: W10, RK4 3-D, dt 1200 s, output every 4 h, 30 release points round-robin at 300 m, seed 20131001",
+ "wall_total_s": 8.951077699661255,
+ "setup_s": 5.497381687164307,
+ "execute_s": 2.6589083671569824,
+ "output_s": null,
+ "import_s": 0.19170188903808594,
+ "worker_wall_s": 8.685950517654419,
+ "ns_per_particle_step": 36929.28287718031,
+ "peak_rss_kb": 2477712,
+ "peak_rss_gb": 2.3629302978515625,
+ "n_alive": 1000,
+ "n_deleted": 0,
+ "exit_code": 0,
+ "status": "ok",
+ "wall_limit_s": 7200.0,
+ "release_file": "/home/danliba/bench-runs/parcels_stock/1000/release_1000.txt",
+ "run_dir": "/home/danliba/bench-runs/parcels_stock/1000",
+ "log": "/home/danliba/bench-runs/parcels_stock/1000/run.log",
+ "worker": {
+  "worker_start": 1795361677.2981558,
+  "import_s": 0.19170188903808594,
+  "setup_s": 5.497381687164307,
+  "execute_s": 2.6589083671569824,
+  "output_s": null,
+  "n_deleted": 0,
+  "n_alive": 1000,
+  "versions": {
+   "parcels": "4.0.4.dev7",
+   "numba": "0.68.1",
+   "numpy": "2.5.4",
+   "xarray": "2026.9.0",
+   "parcels_module": "4.0.4.dev7"
+  },
+  "parcels_file": "/home/danliba/parcels-gpu/.pixi/envs/oracle/lib/python3.13/site-packages/parcels/__init__.py",
+  "kernel": "AdvectionRK4_3D",
+  "worker_wall_s": 8.685950517654419
+ },
+ "environment": {
+  "cpu_model": "Intel(R) Core(TM) i5-9400F CPU @ 2.90GHz",
+  "governor": "not readable (WSL2)",
+  "nproc": 6,
+  "memory_limit": {
+   "wslconfig": "not readable",
+   "MemTotal": "8089700 kB",
+   "SwapTotal": "2097152 kB"
+  },
+  "kernel": "6.18.58.1-microsoft-standard-WSL2",
+  "fork_commit": "a804b70f7a90b9911ee2822eee71bbcdb567fb39",
+  "fork_dirty": true,
+  "machine_lock": "held exclusive via orchestra/bin/lock.py machine --exclusive for the worker command",
+  "package_versions": "in worker.json fields 'versions' (merged below as worker.versions), per env"
+ },
+ "thread_env": {
+  "NUMBA_NUM_THREADS": "1",
+  "OMP_NUM_THREADS": "1",
+  "MKL_NUM_THREADS": "1",
+  "OPENBLAS_NUM_THREADS": "1"
+ }
+}

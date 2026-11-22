@@ -1,0 +1,47 @@
+{
+ "contender": "parcels_stock",
+ "N": 2000000,
+ "days": 10,
+ "n_steps": 720,
+ "dt_s": 1200.0,
+ "case": "bench case 1: W10, RK4 3-D, dt 1200 s, output every 4 h, 30 release points round-robin at 300 m, seed 20131001",
+ "wall_total_s": 246.27874946594238,
+ "setup_s": null,
+ "execute_s": null,
+ "output_s": null,
+ "import_s": null,
+ "worker_wall_s": null,
+ "ns_per_particle_step": null,
+ "peak_rss_kb": 5160984,
+ "peak_rss_gb": 4.921897888183594,
+ "n_alive": null,
+ "n_deleted": null,
+ "exit_code": 241,
+ "status": "error",
+ "wall_limit_s": 7200.0,
+ "release_file": "/home/danliba/bench-runs/parcels_stock/2000000/release_2000000.txt",
+ "run_dir": "/home/danliba/bench-runs/parcels_stock/2000000",
+ "log": "/home/danliba/bench-runs/parcels_stock/2000000/run.log",
+ "worker": {},
+ "environment": {
+  "cpu_model": "Intel(R) Core(TM) i5-9400F CPU @ 2.90GHz",
+  "governor": "not readable (WSL2)",
+  "nproc": 6,
+  "memory_limit": {
+   "wslconfig": "not readable",
+   "MemTotal": "8089700 kB",
+   "SwapTotal": "2097152 kB"
+  },
+  "kernel": "6.18.58.1-microsoft-standard-WSL2",
+  "fork_commit": "3fa7feebf636e160c725335dea697aca7a67f32e",
+  "fork_dirty": false,
+  "machine_lock": "held exclusive via orchestra/bin/lock.py machine --exclusive for the worker command",
+  "package_versions": "in worker.json fields 'versions' (merged below as worker.versions), per env"
+ },
+ "thread_env": {
+  "NUMBA_NUM_THREADS": "1",
+  "OMP_NUM_THREADS": "1",
+  "MKL_NUM_THREADS": "1",
+  "OPENBLAS_NUM_THREADS": "1"
+ }
+}
