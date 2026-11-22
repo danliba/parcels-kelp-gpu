@@ -1,0 +1,70 @@
+# bench/: benchmark case 1 harness (P2b-T4, gate G0.3)
+
+Case: W10 (10 real days, 2013-10-01..10-11, derived p0 forcing/w10 + Peru mesh), dt 1200 s (720 steps), RK4 3-D, output
+every 4 h, particle counts 1k, 10k, 100k, 1M, 2M. Release: 30 points drawn by the D-021 rule (seed 20131001, 300 m),
+N particles round-robin on the 30 points (`release.py`, logic copied from `oracle/golden_release_set.py`).
+One release file per N is written to `/home/danliba/bench-runs/<contender>/<N>/release_<N>.txt`.
+
+Files: `bench.py` (driver: `run`, `sweep`), `worker.py` (one run inside the contender's env), `release.py`.
+
+## Contenders
+
+| name | env / launcher | threads | setup |
+|---|---|---|---|
+| `parcels_stock` | oracle, `orchestra/bin/run-oracle` | NUMBA/OMP/MKL/OPENBLAS = 1 | as `oracle/golden_parcels.py` (`AdvectionRK4_3D` + delete-on-error kernel) |
+| `kelp` | oracle, `orchestra/bin/run-oracle` | NUMBA_NUM_THREADS = nproc (6) | as `oracle/golden_kelp.py` (`run_tracking`, output_freq 12) |
+| `fork_cpu` | default env, `orchestra/bin/run` | defaults (not forced) | as `tests/contract/kelpstep/scripts/golden_parcels_kelp.py` (`AdvectionRK4_3D_KELP` + delete-on-error); wired, smoke-tested, NOT swept by G0.3 |
+| `fork_gpu` | none | | not available until Phase 4; the driver refuses it |
+
+## Commands for the perf-runner (P2b-T8)
+
+Run from the repo checkout root. The driver itself is plain Python (default env); the worker command is wrapped in
+`orchestra/bin/lock.py machine --exclusive --` plus `timeout -s KILL <wall limit>`.
+
+    JD=/home/danliba/parcels-gpu/orchestra/perf/P2b
+    # one pair
+    orchestra/bin/run python bench/bench.py run --contender parcels_stock --n 100000 --json-dir $JD
+    # the sweep of one contender (1k,10k,100k,1M,2M; stops at the first N that exceeds --wall-limit-s (default 7200),
+    # is killed / OOM, or fails; then run the next contender)
+    orchestra/bin/run python bench/bench.py sweep --contender parcels_stock --json-dir $JD
+    orchestra/bin/run python bench/bench.py sweep --contender kelp --json-dir $JD
+    # smoke (what T4 ran): --days 1, 1k
+    orchestra/bin/run python bench/bench.py run --contender kelp --n 1000 --days 1 --json-dir <dir>
+
+Options: `--days` (default 10), `--wall-limit-s`, `--counts` (sweep). Do a throw-away 1k / 1-day run of each contender first
+so the numba cache is warm (the persistent caches are `.numba_cache_oracle` in the main checkout and `.numba_cache` in this
+worktree; a worktree-local cache means fork_cpu recompiles in a new worktree).
+
+Outputs: `<json-dir>/<contender>_<N>.json`; trajectories, `run.log`, `worker.json`, `deletions.csv` (Parcels contenders),
+`kelp_config.yaml` under `/home/danliba/bench-runs/<contender>/<N>/`. Re-running a pair overwrites it.
+
+JSON fields: `wall_total_s` (driver, from launch incl. imports, excl. nothing; includes any lock wait), `import_s`, `setup_s`,
+`execute_s`, `output_s`, `ns_per_particle_step` = `execute_s` x 1e9 / (N x n_steps), `peak_rss_kb`/`peak_rss_gb`, `n_alive`,
+`n_deleted`, `exit_code`, `status` (`ok`, `timeout_or_killed`, `error`), `thread_env`, `environment` (CPU model, governor
+or "not readable", nproc, memory limit, kernel, fork commit + dirty flag, lock statement), `worker.versions` (package
+versions of the env the contender ran in).
+
+### Measurement caveats (read before interpreting)
+
+- Stock Parcels / fork_cpu: `setup_s` = fieldset + particle set + file object; `execute_s` = `pset.execute` including the
+  parquet writes (not separable without patching), so `output_s` is null. Deleted = particles caught by the delete-on-error
+  kernel; alive = N - deleted.
+- KELP: `run_tracking` does mesh/forcing load, stepping and NetCDF streaming in one call; `execute_s` is the whole call
+  (setup_s, output_s null). It has a fixed cost of several seconds (at 1k / 1 day it is most of the time), so ns per
+  particle-step at small N is NOT comparable with the stock figure; use the large N. Alive = status flag 1 at the last output time.
+- `peak_rss` is `getrusage(RUSAGE_CHILDREN).ru_maxrss`, the largest single descendant. The runs are single-process
+  (numba threads), so this is the process-tree peak. `timeout_or_killed` covers the wall limit (exit 137) and an OOM kill
+  (also 137 / -9): read `run.log` and `dmesg` to tell them apart.
+- Package versions of the fork run are the default env's; the fork `parcels` has no dist metadata (version `unknown`), the
+  fork commit in `environment.fork_commit` identifies it. The governor and `.wslconfig` are not readable here (WSL2); the
+  JSON then records MemTotal / SwapTotal (8.09 GB / 2.1 GB).
+
+## Memory note (machine ~7.9 GB RAM, 2 GB swap)
+
+Measured at 1k particles, 1 day (peak RSS): parcels_stock 2.36 GB, kelp 1.49 GB, fork_cpu 3.44 GB. These are almost entirely
+the fixed cost (forcing and mesh held in memory; stock fills NaN and converts 11 days of U, V, W; the fork also loads the
+mesh), so the per-particle slope is NOT measured by the smoke runs. Only 1k runs were allowed. Estimates (assumptions, to be
+replaced by the first sweep points): stock Parcels keeps per-particle arrays plus parquet buffers, roughly 1-2 KB per
+particle, so 1M gives about 3.5-4.5 GB (ok) and 2M about 5-7 GB (likely to exceed or thrash the ~7 GB limit);
+KELP streams output, roughly 0.2-0.5 KB per particle, so even 2M should fit (about 2-2.5 GB); fork_cpu starts at 3.4 GB, so
+about 1M or more is at risk. The sweep records an OOM / kill and moves on. Run the sweep with nothing else on the machine.
