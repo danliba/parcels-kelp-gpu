@@ -1,5 +1,5 @@
 # STATUS (source of truth; conductor updates after every step)
-Phase: P2 · Step: 4 BUILD (step-3 bundle committed; P2-A1 + P2-A2 in parallel worktrees) · Updated: 2026-11-22
+Phase: P2 · Step: 4 BUILD (P2-A1, P2-A2 merged; P2-B1 + P2-B2 in parallel worktrees) · Updated: 2026-11-22
 
 ## Environment (checked 2026-11-20)
 - default env: Python 3.13.18, numba 0.68.1, numba.cuda available; RTX 2060 6 GB, driver 621.24
@@ -289,3 +289,8 @@ NEW STANDING RULE (D-048): stop for EVERY contract change, however small.
   tests frozen 63 files; manifests OK. STEP 3 COMMITTED (contract v1.31 Phase 2, stubs, tests, golden + tests manifests,
   oracle p2 scripts). BUILD order: P2-A1 (conversion packed refusal) || P2-A2 (W dtypes) -> merge -> P2-B1 (step, numerics)
   || P2-B2 (run path) -> merge -> P2-B3 brief (end-to-end trajectory/status/user script) -> VERIFY.
+- BUILD: P2-A1 (integration, worktree) and P2-A2 (numerics, worktree) spawned from 1c2137e4. Next: on return, save
+  reports + Cost, branch check + manifests check + task suite, merge; then spawn P2-B1 || P2-B2.
+- P2-A1 merged f4e27469 (24,795 tokens): conversion 113/161, the 48 failures all tsw_refusal (P2-B2). P2-A2 merged
+  aba27c8f (41,389 tokens): wfield 84/84. Branch checks + manifests OK. P2-B1 (numerics, step) and P2-B2 (integration,
+  run path) spawned from the commit below. Then P2-B3 brief (end-to-end) after both merge.
