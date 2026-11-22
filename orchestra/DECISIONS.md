@@ -741,3 +741,11 @@ third table (report gate; gates.yaml contenders unchanged, the extra row is repo
 timed on its own; upper bound from test durations (test_matched_times_are_the_golden_output_times 180.6 s at 9ad009fe,
 177.9 s at f78d7f78, incl. setup, 60 state reads and golden comparison, shared lock).
 Approved by: human, 2026-11-22.
+
+## D-069 2026-11-22 G0.3 judged by the conductor; Phase 3 starts in this session (human)
+Decision (human): if the P2b baselines ran cleanly (machine lock held, nothing else running, all three contenders
+measured), the conductor judges G0.3, records numbers and judgement in the P2b report without waiting, tags the P2b
+result, updates STATUS and starts Phase 3 in the same session (exception to ORCHESTRA section 5 "one conductor session
+per phase"): PLAN, then the architect drafts the Phase 3 contract rows; stop at the Phase 3 contract approval checkpoint
+with one summary incl. the P2b benchmark numbers.
+Approved by: human, 2026-11-22.

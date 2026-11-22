@@ -365,3 +365,9 @@ and oracle/_search_copy.tmp. Carried-forward issues: orchestra/reports/PHASE-P2.
   P2b-T8b perf-runner fork_cpu sweep (brief orchestra/briefs/P2b-T8b-perf-runner-fork-cpu.md) to spawn AFTER P2b-T8
   returns. G2.1 10-day wall from test durations: 180.6 s / 177.9 s (upper bound). P2b-T8 sweeps running (stock 1k,
   10k done).
+- 2026-11-22 HUMAN (D-069, unattended): when the P2b baselines are done and ran cleanly (machine lock held, nothing
+  else running, all three contenders measured), the conductor judges G0.3 itself, records numbers + judgement in the
+  P2b report without waiting, tags the P2b result (gate-P2b), updates STATUS, and starts Phase 3 IN THIS SESSION
+  (exception to the fresh-session rule): PLAN, then architect drafts the Phase 3 contract rows. STOP at the Phase 3
+  contract approval checkpoint with one summary incl. the P2b benchmark numbers. If the baselines did not run cleanly:
+  record and stop.
