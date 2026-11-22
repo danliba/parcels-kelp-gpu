@@ -122,7 +122,7 @@ def bash_targets(cmd: str, cwd: str) -> list[str]:
             targets += [norm(a, cwd) for a in args]
         elif verb == "dd":
             targets += [norm(a[3:], cwd) for a in toks if a.startswith("of=")]
-        elif verb in ("sed", "perl") and any(t.startswith("-i") or t == "-pi" for t in toks):
+        elif verb in ("sed", "perl") and any(t.startswith("-i") or t.startswith("--in-place") or t == "-pi" for t in toks):
             targets += [norm(a, cwd) for a in args[1:]]
         elif verb == "git" and len(toks) > 1:
             sub = toks[1]
@@ -209,6 +209,7 @@ def selftest() -> int:
         ("perf-runner", "Bash", {"command": "orchestra/bin/run python bench/case1.py --n 1000000 > orchestra/perf/case1.txt"}, False),
         # Bash: writing protected paths is blocked
         ("integration-engineer", "Bash", {"command": "sed -i 's/rtol=1e-6/rtol=1e-2/' tests/contract/test_x.py"}, True),
+        ("integration-engineer", "Bash", {"command": "sed --in-place 's/a/b/' tests/contract/test_x.py"}, True),
         ("integration-engineer", "Bash", {"command": "echo 'rtol: 1' >> orchestra/contracts/tolerances.yaml"}, True),
         ("integration-engineer", "Bash", {"command": "cp /tmp/x.py tests/check.py"}, True),
         ("numerics-engineer", "Bash", {"command": "python -c \"open('tests/golden/MANIFEST.sha256','w').write('')\""}, True),
