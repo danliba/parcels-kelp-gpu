@@ -1,5 +1,5 @@
 # STATUS (source of truth; conductor updates after every step)
-Phase: P2 · Step: 1 PLAN · Updated: 2026-11-22
+Phase: P2 · Step: 2 CONTRACT — WAITING AT CHECKPOINT 1 (D-050, D-051, OPEN-21..28) · Updated: 2026-11-22
 
 ## Environment (checked 2026-11-20)
 - default env: Python 3.13.18, numba 0.68.1, numba.cuda available; RTX 2060 6 GB, driver 621.24
@@ -231,3 +231,9 @@ NEW STANDING RULE (D-048): stop for EVERY contract change, however small.
   D-050 pending. Conductor checks: P1 tests pass float64 to W9 functions (no closed test breaks); check.py accepts P2a.
   Contract draft UNCOMMITTED by design (orchestra/contracts/*, src/parcels/{kelp,gpu}/interfaces.py). P2-T1b spawned
   (brief orchestra/briefs/P2-T1b-architect-phase2-rows.md).
+- P2-T1b done (260,922 tokens, 72 tool uses, 1152 s): Phase 2 rows draft (v1.23-v1.31), gates P2 (kelpstep) + P2a,
+  stubs parcels.kelp.run / parcels.gpu.step; OPEN-23..28; D-051 pending. Conductor checks: YAML parses, stubs import
+  from this checkout, raise NotImplementedError. Draft UNCOMMITTED by design (5 modified + 2 new stub dirs).
+- CHECKPOINT 1 (Phase 2 contract) OPEN — waiting for the human: approve D-050 + D-051 drafts, answer OPEN-21..OPEN-28.
+  Next after approval: architect folds in answers (P2-T1c) -> step 3: oracle-keeper p2 fixtures (F-S, F-P, F-E, F-B),
+  test-engineer P2/P2a tests (fail on stubs, freeze) -> commit -> BUILD P2-A (P2a fixes), P2-B1 / P2-B2 / P2-B3.

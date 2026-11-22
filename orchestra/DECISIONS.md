@@ -546,3 +546,19 @@ conversion, G1.4a wfield; OPEN-22 (a)); tests test_g11a_packed_refusal.py, test_
 test_g14a_seam_fixw.py, test_g14a_dtypes.py. No P0/P1 number, gate or test path changed; no signature changed.
 Report: orchestra/reports/P2-T1a-architect.md.
 Approved by: pending human (checkpoint 1, Phase 2).
+
+## D-051 2026-11-22 Contract v1 Phase 2 rows (architect, P2-T1b)
+Context: D-049 part B; MERGE_SPEC v1.21 "left for the Phase 2 contract step"; ORCHESTRA G2.1-G2.3.
+Decision (proposed): (1) KELP kernel parcels.kernels.AdvectionRK4_3D_KELP; ParticleSet.execute routes to the KELP path
+when it is first in the kernel list (v1.24, OPEN-23 (a)). (2) Run config: TOML file named by PARCELS_KELP_CONFIG, W8
+defaults per key, parity runs set continuity + residual explicitly (v1.25, OPEN-24 (a)). (3) Forcing per record from
+Phase 1 functions only; T/S/W reader read_tsw with the v1.7 L3/L5 refusals (v1.26). (4) Stubs in new packages
+parcels.kelp.run (integration) and parcels.gpu.step (numerics), bound as D-046 (v1.27). (5) Three oracle fixtures under
+~/data/golden/p2 (step, edge cases, bracket), script sha256 in PROVENANCE (v1.28). (6) G2.3: token diff of
+oracle/golden_parcels.py vs tests/contract/kelpstep/scripts/golden_parcels_kelp.py, exactly one changed NAME token, plus
+a 1-day run (v1.29, OPEN-25 (a)). (7) User writes: change-detection rule (v1.30, OPEN-28 (a)). (8) Tracer sampling
+deferred to Phase 6 (OPEN-26 (a)); R-006 stays Phase 3. (9) CPU step per v1.17, KELP's own cos implementation per call
+site (K10). (10) Gates group P2 (suite kelpstep), new tolerance entries; P2a G1.1a gains test_g11a_tsw_refusal;
+OPEN-22 (a) in the draft; OPEN-27 raised. No P0/P1 number, gate or test path changed; no existing P2/P4 number changed.
+Report: orchestra/reports/P2-T1b-architect.md.
+Approved by: pending human (checkpoint 1, Phase 2).
