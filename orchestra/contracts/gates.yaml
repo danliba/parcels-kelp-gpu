@@ -1,6 +1,7 @@
 # gates.yaml -- contract v1, approved 2026-11-21 (D-042) (P0, P2b gates: contract v0, approved 2026-11-20; P2, P2a:
 # contract v1, approved 2026-11-22 (D-052), marks changed by P2-T1c; P2 notes amended by P2-T1d, reason D-053;
-# G2.2 note amended by P2-T1e, reason D-057 / D-058)
+# G2.2 note amended by P2-T1e, reason D-057 / D-058; P3, P3a and the `suites` key: contract v1, approved 2026-11-22
+# (D-073), marks changed by P3-T1c)
 #
 # Read by tests/check.py `gates <phase>`. Per gate:
 #   kind:   P (pass/fail, decided by check.py from the latest results JSON of `suite` at the current commit)
@@ -63,6 +64,41 @@
 #   2026-11-22  contract v1 amendment, P2-T1e architect, reason D-057 / D-058 (F-E design rules: S5 within one step
 #               of the surface, open-edge skip recorded in info["skipped_edges"], S3 distance sweep of P2-T2c).
 #               Change, note only: G2.2. No gate, kind, suite, test prefix, gpu flag or report path changed.
+#   2026-11-22  contract v1 Phase 3 rows, part A, approved 2026-11-22 (D-073), P3-T1a architect,
+#               reason D-066 (5) (memory policy: heavy suites take the exclusive machine lock) and PHASE-P2.md carried
+#               item 1 (check.py evidence fixes A6-1, A6-3, A9-1); D-071 (approved, D-073). Changes: the note "Memory policy
+#               and check.py evidence task" below; new top-level key `suites` (per-suite `heavy` flag; not a gate
+#               group, never passed to `check.py gates`). No gate, kind, suite, test prefix, gpu flag or report path
+#               changed. The P3 gates (G3.1, G3.2a, G3.2b, G3.3) are written by part B (P3-T1b).
+#   2026-11-22  contract v1 Phase 3 rows, part B, approved 2026-11-22 (D-073), P3-T1b architect,
+#               reason ORCHESTRA G3.1-G3.3, the part-A marker, PHASE-P2.md carried items 2 and 4 (Phase 2 audit test
+#               rows); D-072 (approved, D-073). Changes: new groups P3 (G3.1, G3.2a, G3.2b, G3.2c (R), G3.3) and P3a
+#               (G0.1a, G0.6a, G1.1b, G2.1a, G2.2a, G2.3a; OPEN-45 (a)); new suites runloop and output under
+#               `suites` (heavy true); gate-group and naming comments extended. No existing gate, kind, suite, suite
+#               flag, test prefix, gpu flag or report path changed.
+#   2026-11-22  contract v1 Phase 3 rows, approved 2026-11-22 (D-073), P3-T1c architect, reason D-073: every Phase 3
+#               "DRAFT ... pending human" mark in comments and notes -> "approved 2026-11-22 (D-073)". No gate, kind,
+#               suite, suite flag, test prefix, gpu flag or report path changed.
+#
+# Memory policy and check.py evidence task (added 2026-11-22, P3-T1a, approved 2026-11-22 (D-073); MERGE_SPEC v1.37; the
+# test-engineer implements it in tests/check.py and tests/contract/conftest.py as the first Phase 3 task):
+#   MP1 A suite is heavy iff `suites.<name>.heavy` is true. A suite not listed is NOT heavy (G0.6's scratch suite
+#       must keep sharing the machine lock); every contract suite must be listed (check.py warns otherwise).
+#   MP2 A heavy suite run (`check.py suite`, and every run `gates` starts) holds the machine lock EXCLUSIVE for its
+#       whole pytest subprocess; other suites hold it shared, as before. Lock order: machine, then gpu.
+#   MP3 A heavy suite never starts check.py from inside a test (it would wait for its own lock); harness stays
+#       not heavy because G0.1 / G0.6 nest check.py runs.
+#   MP4 Every results JSON records peak_rss_mb and heavy; a non-heavy suite above 1500 MB gets a WARNING; a flag
+#       change is a contract change.
+#   MP5 Agents' heavy scratch runs (Peru mesh + execute, fixture builds) run under
+#       `orchestra/bin/lock.py machine --exclusive -- <cmd>` (brief rule).
+#   E1  gates applies reject_reason to the run it starts itself; a rejected fresh run FAILs the suite's gates with
+#       the reason (A6-1).
+#   E2  each suite runs at most once per `gates` invocation; all its gates are judged on that one record (A6-1).
+#   E3  reject_reason rejects exitstatus not in (0, 1) and an empty `tests` list as "incomplete run" (A6-3).
+#   E4  every gate row prints and stores the evidence file and its exitstatus (A6-3).
+#   E5  `check.py stub-failures <suite>` classifies each failure on the stubs as stub / assert / code / other from
+#       the innermost repository traceback frame; any "other" refuses the freeze (A9-1).
 #
 # Gate groups: P0 = Phase 0 gate. P2b = judged after the Phase 2 gate, before Phase 3 (D-012); it holds Phase 0
 # items deferred by D-012 and keeps their G0.* ids. `check.py gates P2b` lists them (all kind R).
@@ -72,6 +108,13 @@
 # P2 (added 2026-11-22, P2-T1b, D-049; contract v1, approved 2026-11-22, D-052) = the Phase 2 gate G2.1-G2.3
 # (ORCHESTRA.md section 7). OPEN-22 (a), approved by the human 2026-11-22 (D-052): the Phase 2 gate passes iff
 # `check.py gates P2` and `check.py gates P2a` both PASS.
+# P3 (added 2026-11-22, P3-T1b, approved 2026-11-22 (D-073); D-072) = the Phase 3 gate
+# G3.1-G3.3 (ORCHESTRA.md section 7), plus G3.2c (kind R: the reported, not gated quantities of G3.2b). P3a (same
+# date and status; OPEN-45 (a)) = follow-ups judged with the Phase 3 gate: the check.py evidence / memory-lock tests
+# (G0.1a, G0.6a, MERGE_SPEC v1.37) and the Phase 2 audit test rows (G1.1b, G2.1a, G2.2a, G2.3a, MERGE_SPEC v1.41),
+# new gate ids so the closed P0 / P1 / P2 / P2a gates keep their membership. Approved 2026-11-22 (D-073): the Phase 3 gate passes iff
+# `check.py gates P3a` and `check.py gates P3` both PASS (P3a first: G3.x evidence relies on E1-E5 and MP2) and
+# G3.2c's report is judged by the conductor and the human.
 #
 # Test-file naming (binding for the test-engineer, so the prefixes below match):
 #   tests/contract/<suite>/test_g<gate digits>[a|b]_<topic>.py   e.g. test_g01_timing.py, test_g05b_fixw.py,
@@ -82,6 +125,47 @@
 # conversion (G1.1, integration-engineer's conversion layer), wfield (G1.4, G1.4b, numerics-engineer's W).
 # Added 2026-11-22 (P2-T1b, D-049; contract v1, approved 2026-11-22, D-052): kelpstep (G2.1-G2.3: the KELP step inside Parcels, CPU;
 # integration-engineer's run path parcels.kelp.run and numerics-engineer's step parcels.gpu.step, MERGE_SPEC v1.27).
+# Added 2026-11-22 (P3-T1b, approved 2026-11-22 (D-073); MERGE_SPEC v1.44): runloop (G3.1, G3.3: slots, releases, step grid,
+# checkpoint / restart) and output (G3.2a, G3.2b: the Parquet file, status counts, R31). Naming of the P3a files:
+# test_g01a_*, test_g06a_* (harness), test_g11b_* (conversion), test_g21a_*, test_g22a_*, test_g23a_* (kelpstep);
+# "b" in g11b because conversion already has test_g11a_* (P2a G1.1a). Unchanged rule: the prefix is the gate.
+
+# suites: per-suite flags read by tests/check.py (MERGE_SPEC v1.37 MP1-MP4). Added 2026-11-22 (P3-T1a architect,
+# reason D-066 (5)); approved 2026-11-22 (D-073). Not a gate group. peak_rss_gb is the observed
+# peak (information; MP4 measures it per run).
+suites:
+  harness:
+    heavy: false
+    note: >-
+      Must stay not heavy: G0.1 and G0.6 start nested check.py suite runs, which would wait forever for an
+      exclusive lock held by their parent (MERGE_SPEC v1.37 MP3).
+  data:
+    heavy: false
+  mesh:
+    heavy: false
+  conversion:
+    heavy: false
+  wfield:
+    heavy: false
+  kelpstep:
+    heavy: true
+    peak_rss_gb: 3.3
+    note: >-
+      About 3.3 GB peak on the 7.9 GB WSL VM; two concurrent runs, or a run next to a 10-day scratch run, were
+      OOM-killed in Phase 2 (P2-AUDIT A6-2).
+  # Phase 3 suites (added 2026-11-22, P3-T1b architect, reason MERGE_SPEC v1.37 MP1 / v1.44; approved
+  # 2026-11-22 (D-073)). Every contract suite is listed above or here (MP1).
+  runloop:
+    heavy: true
+    note: >-
+      G3.1, G3.3. Loads the Peru mesh and runs ParticleSet.execute on W10 (the SL8 scenario over 6 days, the 10k
+      set over 10 days for CK13, subprocess resumes); expected peak at least kelpstep's (about 3.3 GB). No test
+      starts check.py (MP3). peak_rss_gb is recorded after the first run (MP4).
+  output:
+    heavy: true
+    note: >-
+      G3.2a, G3.2b. Runs execute with a ParticleFile on W10 and on the F-A synthetic mesh (F-M: 2000 particles over
+      10 days), and starts run-oracle subprocesses for the stock reader check (v1.39 O10), never check.py (MP3).
 
 P0:
 
@@ -430,3 +514,174 @@ P4b:
       after the Phase 4 gate; until then no wfield test file matches this prefix (check.py reports it "missing" only
       when `gates P4b` is run). Fix_W as written, wet points; floor values reported, not gated (OPEN-4). Approved
       2026-11-21 (D-042).
+
+# P3: the Phase 3 gate (ORCHESTRA.md section 7, "Phase 3 — Run loop and storage"). Added 2026-11-22 (P3-T1b architect,
+# reason ORCHESTRA G3.1-G3.3 and the part-A marker); approved 2026-11-22 (D-073); D-071 /
+# D-072. Tolerances: tolerances.yaml P3. Conventions: MERGE_SPEC "Contract v1 (Phase 3 rows)" v1.32-v1.44 (test map
+# v1.44). All gpu false (Phase 3 is the CPU build; the math mode is v1.17, unchanged; GPU restart and GPU counts are
+# Phase 4 items, v1.34 CK12, RISKS R-009). Every KELP comparison sets w_source = continuity, w_surface = residual
+# explicitly (v1.5 W8). Expected ids: tests/contract/expected_ids/runloop.json, output.json (test-engineer, at the
+# freeze). Both suites heavy (gates.yaml `suites`).
+P3:
+
+  G3.1:
+    kind: P
+    suite: runloop
+    gpu: false
+    tests:
+      - tests/contract/runloop/test_g31_slot_states.py
+      - tests/contract/runloop/test_g31_releases.py
+      - tests/contract/runloop/test_g31_add_ids.py
+      - tests/contract/runloop/test_g31_no_move.py
+      - tests/contract/runloop/test_g31_slot_independence.py
+      - tests/contract/runloop/test_g31_user_codes.py
+      - tests/contract/runloop/test_g31_step_grid.py
+    note: >-
+      Slot pool (MERGE_SPEC v1.33 SL1-SL12): slot states and transitions, the release queue and release write
+      (OPEN-32 (a), one-day lookahead), lowest-free-slot choice, the lazy RETIRED -> FREE sweep, capacity
+      (OPEN-33 (a), PARCELS_KELP_CAPACITY) and its refusal, ParticleSet.add ids by the high-water mark, the user
+      lifetime idiom (OPEN-34 (a)), "no particle moves in memory" as SL8 (1)-(5) on the SL8 scenario (OPEN-35 (a)),
+      results independent of the slot layout (capacity 350 vs 700, SL10), Repeat / StopExecution /
+      StopAllExecution (OPEN-39 (a)); the step-grid refusal at setup (v1.35 R30, OPEN-30 decided, D-066 (3)).
+      tolerances.yaml P3.G3.1 (all exact). Approved 2026-11-22 (D-073).
+
+  G3.2a:
+    kind: P
+    suite: output
+    gpu: false
+    tests:
+      - tests/contract/output/test_g32a_schema.py
+      - tests/contract/output/test_g32a_stock_reader.py
+      - tests/contract/output/test_g32a_rows.py
+    note: >-
+      Output (MERGE_SPEC v1.39 O1-O14): the stock Parquet ParticleFile (OPEN-40 (a); ORCHESTRA's "zarr" and "dims,
+      variables" read "Parquet" and "columns, Arrow dtypes, field and schema metadata, row order"), the KELP-path
+      extras kelp_status / failure_reason int8 and the fork schema-metadata keys incl. parcels_fork_commit and the
+      resolved W pair (OPEN-41 (a)), rows per write by stock's selection on Parcels' t (OPEN-42 (a)), row order,
+      setup before the initial write, opens with stock read_particlefile and pyarrow in the oracle env (O10),
+      schema equal to stock's reference except the extras (O11; ~/data/golden/p0/parcels/short_1k_1d and
+      ~/data/golden/p3/parcels_schema). tolerances.yaml P3.G3.2a (all exact). Approved 2026-11-22 (D-073).
+
+  G3.2b:
+    kind: P
+    suite: output
+    gpu: false
+    tests:
+      - tests/contract/output/test_g32b_edge_counts.py
+      - tests/contract/output/test_g32b_multistep_counts.py
+      - tests/contract/output/test_g32b_analytic.py
+      - tests/contract/output/test_g32b_nonfinite.py
+    note: >-
+      Status counts (MERGE_SPEC v1.40 SC1-SC7): per id and per (status, reason) count equal KELP's on the F-E edge
+      cases through execute (incl. code 51 seen by a user kernel, audit A4-3) and on the multi-step fixture F-M
+      (OPEN-43 (a), audit A4-1; queued particles counted NOT_RELEASED, v1.33 SL2); the interior analytic case F-A
+      (OPEN-44 (a), RISKS R-006, audit A7-1): counts equal stock Parcels' (all alive, no deletion) and positions
+      within the scheme's rounding of the closed form; non-finite values fail every comparison except R31's kept
+      user NaN (SC6, audit A4-2); the R31 rule at function and execute level (v1.35 R31, OPEN-31 decided, D-066
+      (4)). tolerances.yaml P3.G3.2b. Approved 2026-11-22 (D-073).
+
+  G3.2c:
+    kind: R
+    report: orchestra/reports/P3-G3.2c-reported.md
+    note: >-
+      Reported, not gated, quantities of G3.2b (MERGE_SPEC v1.40 SC3 (4)-(5), SC4 "reported"): F-M separations of
+      the fork's written positions from KELP's per group (median, p95, max, count equal to KELP's float32 value),
+      the ALIVE -> OUTSIDE transitions per day and group, the (3, 2) count (RISKS R-009); F-A stock positions vs the
+      closed form and vs the fork; the peak_rss_mb of runloop and output (MP4). Written by the conductor from the
+      evidence of `check.py gates P3` (the tests store the numbers in their results records); judged by the
+      conductor and the human. Approved 2026-11-22 (D-073).
+
+  G3.3:
+    kind: P
+    suite: runloop
+    gpu: false
+    tests:
+      - tests/contract/runloop/test_g33_checkpoint_file.py
+      - tests/contract/runloop/test_g33_resume.py
+      - tests/contract/runloop/test_g33_continuation.py
+      - tests/contract/runloop/test_g33_restart_keys.py
+    note: >-
+      Checkpoint and restart (MERGE_SPEC v1.34 CK1-CK13, OPEN-36..OPEN-38 (a)): write_checkpoint /
+      resume_from_checkpoint between execute calls, one uncompressed .npz written atomically, every SoA slot, the
+      release queue, clock, ids and Parcels' data stored; the resume refusals; bit-identical continuation in a new
+      process (CK13 cases (i)-(iv); output files compared as v1.39 O13) on the same build and host (CPU -> CPU,
+      CK12). The resumed run's record builds are counted (OPEN-46 (a)). tolerances.yaml P3.G3.3. Approved 2026-11-22 (D-073).
+
+# P3a: follow-ups judged with the Phase 3 gate (OPEN-45 (a)). Added 2026-11-22 (P3-T1b architect, reason MERGE_SPEC
+# v1.37 (D-066 (5), PHASE-P2.md carried item 1) and v1.41 (PHASE-P2.md carried items 2 and 4)); approved
+# 2026-11-22 (D-073); D-072. Tolerances: tolerances.yaml P3a. G0.1a and G0.6a are runnable as soon as
+# the first Phase 3 task (test-engineer: check.py E1-E6, MP1-MP6) is merged and are judged before every other P3 /
+# P3a gate. All gpu false.
+P3a:
+
+  G0.1a:
+    kind: P
+    suite: harness
+    gpu: false
+    tests:
+      - tests/contract/harness/test_g01a_evidence.py
+    note: >-
+      check.py evidence rules (MERGE_SPEC v1.37 E1-E5; P2-AUDIT A6-1, A6-3, A9-1): a rejected fresh run is not
+      evidence; one run per suite per gates invocation; incomplete runs (exitstatus not 0 / 1, empty tests list)
+      rejected, planted records included; every gate row stores evidence_file and exitstatus; check.py
+      stub-failures classes stub / assert / code / other on four planted tests. Scratch suites only. Approved
+      2026-11-22 (D-073).
+
+  G0.6a:
+    kind: P
+    suite: harness
+    gpu: false
+    tests:
+      - tests/contract/harness/test_g06a_heavy_lock.py
+    note: >-
+      Memory policy (MERGE_SPEC v1.37 MP1-MP4, MP6; D-066 (5)): heavy suites (gates.yaml `suites`) hold the machine
+      lock exclusive and never overlap; plain suites still share (G0.6 unchanged); results JSON records peak_rss_mb
+      and heavy; the MP3 static check (no test file of a heavy suite contains check.py in a subprocess call) over
+      every suite listed heavy; an unlisted suite directory gives a WARNING. Scratch suites and a scratch `suites`
+      table. Approved 2026-11-22 (D-073).
+
+  G1.1b:
+    kind: P
+    suite: conversion
+    gpu: false
+    tests:
+      - tests/contract/conversion/test_g11b_tsw_frame.py
+    note: >-
+      Phase 2 audit A2-2 and A3-1 (MERGE_SPEC v1.41 AU7, AU8): read_tsw refuses T / S land markers only at element
+      cells (v1.7 L3, v1.26 R6; the merged code is stricter and must change), W at every interface below nlev;
+      inf and non-fill values > 1e30 raise naming variable, record and (k, j, i). Scratch copies of W10 record 0.
+      Approved 2026-11-22 (D-073).
+
+  G2.1a:
+    kind: P
+    suite: kelpstep
+    gpu: false
+    tests:
+      - tests/contract/kelpstep/test_g21a_math_mode.py
+      - tests/contract/kelpstep/test_g21a_forcing_setup.py
+    note: >-
+      Phase 2 audit A1-1 (v1.41 AU1: the CPU side of the math mode, v1.17 M1, M2, M5, v1.24 K10: AST scan for
+      fastmath / parallel / fma with a planted self-test, and the M2 contraction probe returning 0.0), A4-3 (2)
+      (AU4: kelp_record_builds, each W10 record built exactly once over 10 days, OPEN-46 (a)) and A2-1 (AU6: the W
+      file's decoded time axis equals the fieldset's, v1.26 F3 clarification (D-054), ratified, D-073). Approved 2026-11-22 (D-073).
+
+  G2.2a:
+    kind: P
+    suite: kelpstep
+    gpu: false
+    tests:
+      - tests/contract/kelpstep/test_g22a_step_pins.py
+    note: >-
+      Phase 2 audit A5-1 (v1.41 AU5): D-064 (2) time_dir +-1.0 only (others raise, arrays untouched) and (4)
+      find_elements returns -1 for non-finite points without raising. Approved 2026-11-22 (D-073).
+
+  G2.3a:
+    kind: P
+    suite: kelpstep
+    gpu: false
+    tests:
+      - tests/contract/kelpstep/test_g23a_kernel_plugin.py
+    note: >-
+      Phase 2 audit A2-4 (v1.41 AU2): v1.24 K1 (one kernel object, direct call refused), K2 (kernel-list rules,
+      both names in the message), K9 (fieldset.UVW / UV interpolators never called on the KELP path) and the PK3
+      static scan (no kelp import in src/parcels). Approved 2026-11-22 (D-073).

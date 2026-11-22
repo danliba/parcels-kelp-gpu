@@ -1,7 +1,8 @@
 # tolerances.yaml -- contract v1, approved 2026-11-21 (D-042) (P0 entries: contract v0, approved 2026-11-20; P2-T1a /
 # P2-T1b entries and amendments (P2, P2a): contract v1, approved 2026-11-22 (D-052), marks changed by P2-T1c;
 # P2 text amended by P2-T1d, reason D-053 / D-054, no number changed; P2.G2.2 status_mapping text amended by
-# P2-T1e, reason D-057 / D-058, no number changed)
+# P2-T1e, reason D-057 / D-058, no number changed; P3, P3a entries: contract v1, approved 2026-11-22 (D-073),
+# marks changed by P3-T1c)
 #
 # Change log
 #   2026-11-20  contract v0 (Phase 0), P0-T0 architect. Reason: D-001 (G0.1 limit, G0.5 and G0.5b need numbers).
@@ -98,6 +99,17 @@
 #               open-edge skip with info["skipped_edges"], S3 sweep with its kept subset and margins, R-009, D-057 (3)
 #               fallback). No abs, rel, scale, threshold, metric, subset, horizon, exact_expected, test path, gate,
 #               suite, status or case-count rule changed.
+#   2026-11-22  contract v1 Phase 3 rows (approved 2026-11-22, D-073), P3-T1b architect, reason
+#               ORCHESTRA G3.1-G3.3, MERGE_SPEC v1.33 / v1.34 tolerance proposals (P3-T1a, transcribed unchanged),
+#               v1.35 R30 / R31, v1.39-v1.41, PHASE-P2.md carried items 1, 2 and 4; D-071 / D-072. Changes:
+#               new groups P3 (G3.1, G3.2a, G3.2b, G3.2c, G3.3) and P3a (G0.1a, G0.6a, G1.1b, G2.1a, G2.2a, G2.3a)
+#               at the end of this file; every entry status "DRAFT, pending human (checkpoint 1, Phase 3)". No
+#               existing abs, rel, scale, threshold, metric, subset, horizon, exact_expected, test path, gate,
+#               suite or status changed.
+#   2026-11-22  contract v1, approved 2026-11-22 (D-073), P3-T1c architect, reason D-073: every P3 / P3a
+#               "status: DRAFT, pending human (checkpoint 1, Phase 3)" -> "status: contract v1, approved 2026-11-22
+#               (D-073)"; P3 / P3a header comments and remaining marks updated. No abs, rel, scale, threshold, metric,
+#               subset, horizon, exact_expected, test path, gate or suite changed.
 #
 # Comparison rule (all entries unless stated otherwise):
 #   a = value under test, b = reference. Both widened to float64 (exact for float32 -> float64).
@@ -1482,3 +1494,576 @@ P2a:
         the human had picked OPEN-21 (b) (widen), the float32 cases would have been "equal to the float64 call
         bitwise"; the human chose (a), refuse (D-052; sentence updated 2026-11-22, P2-T1c).
       status: contract v1, approved 2026-11-22 (D-052)
+
+# P3: the Phase 3 gate (gates.yaml P3; MERGE_SPEC "Contract v1 (Phase 3 rows)" v1.32-v1.44). Added 2026-11-22
+# (P3-T1b architect, reason ORCHESTRA G3.1-G3.3; the G3.1 / G3.3 entries transcribe the P3-T1a proposals of
+# MERGE_SPEC v1.33 / v1.34 unchanged). Contract v1, approved 2026-11-22 (D-073); D-071 / D-072. All CPU
+# (math mode MERGE_SPEC v1.17, unchanged: no fastmath, no FMA contraction, IEEE division and sqrt, KELP's libm per
+# call site; that is what makes the abs = rel = 0 entries below attainable). NaN rule of every P3 / P3a entry
+# (MERGE_SPEC v1.40 SC6, audit A4-2): a compared position must be finite on both sides except R31's kept user NaN /
+# inf; nothing is dropped from median / p95 / max; the number of compared points is recorded and must equal the
+# expected number; bitwise comparisons compare floats by bit pattern. Every KELP comparison: continuity + residual.
+P3:
+
+  G3.1:
+    # Slots and releases (MERGE_SPEC v1.33 SL1-SL12) and the step grid (v1.35 R30). Structural and bookkeeping
+    # properties with no rounding: one differing pointer, slot, id or count is a logic error (v1.33).
+    slot_stability:
+      tests: tests/contract/runloop/test_g31_no_move.py
+      quantity: >-
+        MERGE_SPEC v1.33 SL8 (1)-(3) (SL9 scope, OPEN-35 (a)): per KelpParticleSoA field the array object and its
+        data pointer (arr.__array_interface__["data"][0]) and its length (= capacity), the (particle_id -> slot)
+        map, and "a freed slot's next id is larger than every id assigned before", observed after every step,
+        release write, free sweep, add and execute call of the SL8 scenario (100 particles per day at days 0..5,
+        one add of 50 at day 3 released at day 4, capacity 350, user lifetime 2 days, dt 1200 s, daily execute
+        segments), read through kelp_state.
+      dataset: peru, W10
+      subsets: [all]
+      abs: 0
+      rel: 0
+      horizon: every step of the SL8 scenario (6 days, 432 steps at dt 1200 s)
+      metric: max (every step, every id; exact equality)
+      exact_expected: true
+      nan_rule: n/a (integers and pointers)
+      reason: >-
+        Structural rule of MERGE_SPEC v1.13 ("no particle moves in memory", ORCHESTRA G3.1); no arithmetic is
+        involved, so a single difference is a moved array or particle.
+      status: contract v1, approved 2026-11-22 (D-073)
+    release_write:
+      tests: >-
+        tests/contract/runloop/test_g31_slot_states.py, tests/contract/runloop/test_g31_releases.py
+      quantity: >-
+        MERGE_SPEC v1.33 SL1 (transitions), SL2 (release queue, lookahead L = floor(86400 / abs(dt))), SL3
+        (lowest FREE slots in queue order), SL4 (lazy sweep, free_retired values), SL5 (capacity from
+        PARCELS_KELP_CAPACITY or N0; the refusal before any slot changes, naming the counts), SL7 (no rows after
+        the deletion step), SL11 (release write before activate_pending): the write steps, the slots taken, the
+        slot states and values, the queue contents through kelp_release_queue, the ValueError cases.
+      dataset: synthetic SoA; peru W10 short executes
+      subsets: [all]
+      abs: 0
+      rel: 0
+      horizon: the SL1-SL5, SL7, SL11 cases of MERGE_SPEC v1.33 (SoA functions and executes up to 6 days)
+      metric: max (exact equality; ValueError where stated)
+      exact_expected: true
+      nan_rule: n/a
+      reason: >-
+        Bookkeeping with integers only (step indices, slots, ids, counts); release values are copied float64
+        bytes (v1.24 K8), so equality is bitwise.
+      status: contract v1, approved 2026-11-22 (D-073)
+    slot_independence:
+      tests: tests/contract/runloop/test_g31_slot_independence.py
+      quantity: >-
+        MERGE_SPEC v1.33 SL10: per particle_id every SoA column (lon, lat, z, t_release, kelp_status,
+        failure_reason, slot_state, state; elem excluded as a hint, v1.13 ST7) at every step, the Parcels-visible
+        values, and the output files row set by row set (v1.39 O4, O5), the SL8 scenario at capacity 350 vs 700
+        (650 particles: no slot reuse at 700), compared by id, never by slot.
+      dataset: peru, W10
+      subsets: [all]
+      abs: 0
+      rel: 0
+      horizon: every step and every output time of the SL8 scenario (6 days)
+      metric: max on every value; floats by bit pattern
+      exact_expected: true
+      nan_rule: compared by bit pattern (MERGE_SPEC v1.40 SC6 (3)); no NaN expected
+      reason: >-
+        The step evaluates each particle independently (KELP nemo_cgrid3d_step has no inter-particle term) and
+        every key is particle_id (v1.14 I5), so any difference is a slot-dependent bug.
+      status: contract v1, approved 2026-11-22 (D-073)
+    add_ids:
+      tests: tests/contract/runloop/test_g31_add_ids.py
+      quantity: >-
+        MERGE_SPEC v1.33 SL6 (v1.14 I1, I2): ids of particles added after the first KELP-path execute (offset by
+        the high-water mark next_id, also for an empty set), the refusal of release times off the step grid or
+        before the run clock (ValueError naming the ids), the queueing of added particles; stock add before the
+        first KELP-path execute.
+      dataset: synthetic; peru W10
+      subsets: [all]
+      abs: 0
+      rel: 0
+      horizon: synthetic cases of SL6
+      metric: exact
+      exact_expected: true
+      nan_rule: n/a
+      reason: integer rule (ids are never reused, v1.14 I1).
+      status: contract v1, approved 2026-11-22 (D-073)
+    user_codes:
+      tests: tests/contract/runloop/test_g31_user_codes.py
+      quantity: >-
+        MERGE_SPEC v1.33 SL12 (OPEN-39 (a)): Repeat 20 re-runs the setting user kernel only, StopExecution 40
+        raises ValueError at the end of the step naming the ids, StopAllExecution 41 returns after the current
+        step with the run clock at the end of that step.
+      dataset: peru, W10
+      subsets: [all]
+      abs: 0
+      rel: 0
+      horizon: 10-step runs
+      metric: exact (call counts, clock, raised errors)
+      exact_expected: true
+      nan_rule: n/a
+      reason: control flow only.
+      status: contract v1, approved 2026-11-22 (D-073)
+    step_grid:
+      tests: tests/contract/runloop/test_g31_step_grid.py
+      quantity: >-
+        MERGE_SPEC v1.35 R30 (OPEN-30, D-066 (3)): check_step_grid(file_times, t_run_start, dt) and the KELP-path
+        setup refuse a record spacing that is not a whole multiple of abs(dt) or a run start off the dt grid of
+        record 0, with ValueError naming dt, the offending k and spacing or t_run_start, before any step and any
+        output (no output file exists afterwards, v1.39 O6 (1)); accepted cases run; n = 1 has no condition. The
+        R30 test-idea cases (dt 6400 s on daily records, t_run_start 600 s, 7200 s from 3600 s, 1200 s forward
+        and -1200 s from 864000 s, record times (0, 86400, 172801), one record in cycle mode).
+      dataset: synthetic file_times; peru W10
+      subsets: [all]
+      abs: 0
+      rel: 0
+      horizon: setup only (no step runs in a refused case)
+      metric: exact (accepted / refused per case, message items present)
+      exact_expected: true
+      nan_rule: n/a
+      reason: >-
+        A divisibility rule on integer seconds evaluated with Python float % (exact below 2^53, v1.16 T3); a
+        refusal test needs no tolerance. Its purpose (P2-AUDIT A8-1): an accepted run never reaches the step's
+        "endpoint past next snapshot" error.
+      status: contract v1, approved 2026-11-22 (D-073)
+
+  G3.2a:
+    # Output (MERGE_SPEC v1.39 O1-O14; OPEN-40 (a) Parquet, OPEN-41 (a) writer-side extras, OPEN-42 (a) stock row rule).
+    output_schema:
+      tests: tests/contract/output/test_g32a_schema.py
+      quantity: >-
+        MERGE_SPEC v1.39 O1, O2, O7, O8, O9, O11, O12: Parquet file per execute, row groups per write, field names
+        / order / Arrow types / field metadata, schema-metadata keys and values (stock keys, then
+        OUTPUT_METADATA_KEYS), parcels_fork_commit format, the two extra fields' metadata, the refusals; the fork's
+        KELP-path file vs the stock reference with the same pclass (O11 (1)-(3)), the fork's stock-path file vs
+        the stock reference.
+      reference: >-
+        ~/data/golden/p0/parcels/short_1k_1d/parcels_traj.parquet (default Particle) and
+        ~/data/golden/p3/parcels_schema/parcels_traj.parquet (F-O: float64 Particle and a float32 user Variable)
+      dataset: peru, W10 (1-day runs)
+      subsets: [all]
+      abs: 0
+      rel: 0
+      horizon: static (schema), every row group for the counts
+      metric: exact (strings and bytes equal; parcels_version any string; parcels_kernels differs by the one token)
+      exact_expected: true
+      nan_rule: n/a (metadata)
+      reason: >-
+        A schema is names, types and strings; "matches stock Parcels" (ORCHESTRA G3.2a) admits no tolerance. The
+        only allowed differences are named: parcels_version, the one-token kernel name (G2.3) and the appended
+        KELP-path extras.
+      status: contract v1, approved 2026-11-22 (D-073)
+    stock_reader:
+      tests: tests/contract/output/test_g32a_stock_reader.py
+      quantity: >-
+        MERGE_SPEC v1.39 O10: in the oracle env (orchestra/bin/run-oracle, stock Parcels 4.0.4.dev7)
+        parcels.read_particlefile(path) with decode_times True and False and pyarrow.parquet.read_table open a
+        fork KELP-path file without error; column names, dtypes, row count and the sha256 of each column's values
+        equal the fork-env pyarrow read; decoded t at t = 0 is 2013-10-01T12:00:00 and the decoded last t equals
+        the stock reference's decoding of the same value.
+      dataset: peru, W10 (a fork file written by the test)
+      subsets: [all]
+      abs: 0
+      rel: 0
+      horizon: one file (1 day, outputdt 14400 s)
+      metric: exact
+      exact_expected: true
+      nan_rule: no NaN expected; NaN would be compared by bit pattern via the column hash
+      reason: >-
+        "Opens with stock Parcels tooling" (G3.2a) is boolean; reading bytes in two environments must give the
+        same bytes.
+      status: contract v1, approved 2026-11-22 (D-073)
+    output_rows:
+      tests: tests/contract/output/test_g32a_rows.py
+      quantity: >-
+        MERGE_SPEC v1.39 O3 (row values vs the SoA and kelp_output_codes), O4 (rows per write for ACTIVE ALIVE,
+        ACTIVE OUTSIDE, PENDING, queued and RETIRED particles), O5 (row order), O6 (write times, setup before
+        the initial write, the outputdt multiple rule), O13 (each call its own file), v1.14 I4 / O14 (ids in the
+        files == ids ever released); the O4 test-idea set (deletion in step 5, an F-E S2 start, release at 3 dt,
+        a queued release 2 days later).
+      dataset: peru, W10; ~/data/golden/p2/kelp_edge (an S2 start state)
+      subsets: [all]
+      abs: 0
+      rel: 0
+      horizon: the O4 / O6 runs (up to 3 days, outputdt = dt and 14400 s)
+      metric: >-
+        exact: row sets, order, codes; x, y, z of a row == the pclass-dtype cast of the SoA float64 value bit for
+        bit; t == the run clock / release time bit for bit
+      exact_expected: true
+      nan_rule: MERGE_SPEC v1.40 SC6; no NaN expected
+      reason: >-
+        The writer copies values (one cast to the pclass dtype, round to nearest, v1.24 K5 (5)) and selects rows
+        by an exact rule (stock _to_write_particles), so any difference is a wrong row, a wrong slot or a wrong
+        cast.
+      status: contract v1, approved 2026-11-22 (D-073)
+
+  G3.2b:
+    # Status counts (MERGE_SPEC v1.40 SC1-SC7; OPEN-43 (a), OPEN-44 (a)).
+    edge_counts_execute:
+      tests: tests/contract/output/test_g32b_edge_counts.py
+      quantity: >-
+        MERGE_SPEC v1.40 SC1, SC2: all F-E cases in one ParticleSet through execute (dt 1200 s, 3 steps,
+        outputdt 1200 s, the S10 cases released at 2400 s): per case and write time T in {0, 1200, 2400, 3600} s
+        the (kelp_status, failure_reason) pair from the file vs F-E at index T / 1200, the counts per pair and T,
+        kelp_state lon, lat, z after the call vs F-E index 3, and the Parcels state seen by a user recorder kernel
+        (51 / 60 in the failing step only, audit A4-3 (1)).
+      reference: ~/data/golden/p2/kelp_edge/cases.npz (F-E, MERGE_SPEC v1.28)
+      dataset: peru, W10 record bracket of t = 0
+      subsets: [all]
+      abs: 1.0e-6          # m, positions, as P2.G2.2 status_mapping and P2.G2.1 per_step
+      rel: 0.0
+      horizon: 3 steps
+      metric: codes and counts exact (every case, every T); positions max (h and v separately, P2 definitions)
+      exact_expected: true
+      nan_rule: MERGE_SPEC v1.40 SC6 (positions finite on both sides, OUTSIDE included)
+      reason: >-
+        ORCHESTRA G3.2b "status counts match KELP on the edge cases"; codes are integers, so only exact
+        agreement is meaningful. The position tolerance is P2.G2.2's for the same cases and steps: execute must
+        add nothing to the step (the cases are independent, v1.33 SL10, so one set equals per-case runs).
+      status: contract v1, approved 2026-11-22 (D-073)
+    multistep_counts:
+      tests: tests/contract/output/test_g32b_multistep_counts.py
+      quantity: >-
+        MERGE_SPEC v1.40 SC1, SC3 (audit A4-1): the F-M release set (2000 particles, releases at days 0..4,
+        groups edge_S / edge_N / edge_W / coast / bottom / surface / interior) in one ParticleSet, execute 10 days,
+        dt 1200 s, outputdt 14400 s, default capacity: per id and write time the pair (queued / pending particles
+        without a row before their release count as NOT_RELEASED), the counts per pair and time, the O4 row
+        pattern per id. Positions are reported (gates.yaml P3 G3.2c), not gated.
+      reference: ~/data/golden/p3/kelp_multistep/codes.npz (F-M, MERGE_SPEC v1.43)
+      dataset: peru, W10
+      subsets: [edge_S, edge_N, edge_W, coast, bottom, surface, interior]
+      abs: 0
+      rel: 0
+      horizon: 61 write times (0 to 864000 s every 14400 s; KELP's 60 records matched by time value, T = 0 by SC1)
+      metric: exact on every pair and count; positions reported (median, p95, max per group)
+      exact_expected: true
+      nan_rule: MERGE_SPEC v1.40 SC6
+      reason: >-
+        Codes are integers. Exact codes over 720 steps are attainable because P2.G2.1 trajectory_edge already
+        gates the codes along the 10k trajectories exactly and the step, its math mode (v1.17) and the record
+        blend are those of G2.1; a code flip from a knife-edge case (a position within rounding of an element
+        edge, RISKS R-009) is the only legitimate cause of a difference and is a finding for the human, not a
+        tolerance. Positions are not gated here: P2.G2.1 gates them; the file holds float32 values.
+      status: contract v1, approved 2026-11-22 (D-073)
+    analytic_interior:
+      tests: tests/contract/output/test_g32b_analytic.py
+      quantity: >-
+        MERGE_SPEC v1.40 SC4, SC5 (OPEN-44 (a), RISKS R-006, audit A7-1): on the F-A synthetic spherical case,
+        (1) status counts: the fork's count of (ALIVE, NONE) == the stock run's row count == 60 at every write,
+        both deletion logs empty, every id at every write in both files; (2) the fork's float64 positions
+        (kelp_state after each of 60 execute segments of 14400 s) vs the closed form, h (horizontal, m) and v
+        (vertical, m) separately; stock vs closed form and KELP vs closed form reported.
+      reference: ~/data/golden/p3/analytic_sphere/closed_form.npz, stock_traj.parquet, stock_deletions.csv
+      dataset: F-A (synthetic, ~/data/golden/p3/analytic_sphere)
+      subsets: [all]
+      thresholds:
+        counts: {max: 0}
+        horizontal_m: {max: 1.0e-5}
+        vertical_m: {max: 1.0e-6}
+      abs: see thresholds (per quantity)
+      rel: 0.0
+      horizon: 10 days, 720 steps at dt 1200 s, compared at the 61 write times
+      metric: counts exact; positions max (every id, every time)
+      exact_expected: false
+      nan_rule: MERGE_SPEC v1.40 SC6
+      reason: >-
+        Counts: "match stock Parcels only on an interior analytic case" (ORCHESTRA G3.2b); in a uniform flow far
+        from every boundary both codes keep every particle alive, so the counts must be equal, exactly. h: with
+        uniform u0 at every face, v = w = 0, every blend returns u0 up to one rounding, so the scheme is exact and
+        only rounding of the longitude update remains: per step at most about 0.5 ulp(lon) = 7.1e-15 degree
+        (64 <= abs(lon) < 128), over 720 steps 5.1e-12 degree = 5.5e-7 m at cos(13.7 degree), plus the closed
+        form's own rounding (about 1e-9 m); 1e-5 m leaves a factor of 18 for further roundings inside the stages
+        and still detects any metric error (a wrong cos(lat) or a degree / radian mix-up moves a particle by
+        kilometres, an interpolation error of one cell weight by metres). v: w = 0.0 exactly, z must not move;
+        1e-6 m is P2's position tolerance. Stock is reported only: its interpolation of the C-grid differs
+        (D-019) and is not the fork's to match.
+      status: contract v1, approved 2026-11-22 (D-073)
+    nonfinite_start:
+      tests: tests/contract/output/test_g32b_nonfinite.py
+      quantity: >-
+        MERGE_SPEC v1.35 R31 (OPEN-31, D-066 (4)) and v1.40 SC7: (1) kelp_rk4_step with non-finite lon, lat or z
+        (NaN, +inf, -inf, each alone, one slot all NaN, the 5-slot case): no exception; those slots (3, 1),
+        positions bitwise unchanged, elem -1, u, v, w 0.0; the finite slots bitwise equal to the call with the
+        non-finite slots set to NOT_RELEASED; (2) through execute with an output file: a user NaN write into x of
+        one id in step k gives (3, 1) after step k + 1, state 51 seen by a following user kernel in step k + 1
+        and Success later, its row's x bit pattern == the pclass cast of the SoA lon, every other id bitwise equal
+        (SoA and rows) to the same run without the write.
+      dataset: synthetic slots on the peru step mesh (start states from ~/data/golden/p2/kelp_step start_h000); peru W10
+      subsets: [all]
+      abs: 0
+      rel: 0
+      horizon: one step (function level); 10 steps (execute level)
+      metric: exact (codes, elem, raised or not); floats bit for bit
+      exact_expected: true
+      nan_rule: >-
+        the planted NaN / inf are compared by bit pattern and left out of statistics (MERGE_SPEC v1.40 SC6 (1));
+        every other value must be finite
+      reason: >-
+        R31 says "unchanged bit for bit" and "as if they were not evaluated"; both are exact statements, and the
+        per-particle independence of the step makes them attainable.
+      status: contract v1, approved 2026-11-22 (D-073)
+
+  G3.2c:
+    # Kind R (gates.yaml P3 G3.2c). Reported only; no pass / fail threshold.
+    reported:
+      tests: none (report orchestra/reports/P3-G3.2c-reported.md from the G3.2b results records)
+      quantity: >-
+        MERGE_SPEC v1.40 SC3 (4)-(5) (F-M separations of the fork's file positions from KELP's per group, median /
+        p95 / max / count equal to KELP's float32 value; ALIVE -> OUTSIDE transitions per day and group; the (3, 2)
+        count), SC4 reported items (stock vs closed form, stock vs fork, KELP vs closed form on F-A), peak_rss_mb of
+        runloop and output (v1.37 MP4).
+      dataset: F-M, F-A
+      subsets: [all]
+      abs: null
+      rel: null
+      horizon: as the G3.2b entries
+      metric: reported (median, p95, max; counts)
+      exact_expected: n/a
+      nan_rule: MERGE_SPEC v1.40 SC6 (2) (nothing dropped; counts of compared points recorded)
+      reason: >-
+        These numbers inform the human (R-006, R-009, the memory policy) but have no contract value to meet:
+        file positions are float32 (O3), stock's interpolation differs by design (D-019).
+      status: contract v1, approved 2026-11-22 (D-073)
+
+  G3.3:
+    # Checkpoint and restart (MERGE_SPEC v1.34 CK1-CK13; OPEN-36..OPEN-38 (a)). Transcribed from v1.34 unchanged.
+    restart_continuation:
+      tests: tests/contract/runloop/test_g33_continuation.py
+      quantity: >-
+        MERGE_SPEC v1.34 CK13 (1)-(4) with v1.39 O13: the whole SoA (every column, every slot), Parcels' particle
+        data and _pos64, kelp_run_clock and the release queue at t_end, and the output rows, of the unbroken run U
+        vs the checkpointed run C (resume in a new process), and the in-process split U' vs U as a control; cases
+        (i) the G2.1 10k set, tc = 5 days; (ii) tc = step 361 (B compared with U'2 by O13); (iii) the SL8
+        scenario with a chain of two restarts (days 2 and 4), one R31 case and one OUTSIDE particle. Also
+        kelp_record_builds of the resumed run == the records its brackets need (CK8, OPEN-46 (a)).
+      dataset: peru, W10
+      subsets: [all]
+      abs: 0
+      rel: 0
+      horizon: >-
+        cases (i)-(iii): W10 from t = 0 to 10 days (720 steps at 1200 s), tc as stated
+      metric: max over every value of every compared array and row; NaN equal iff the bit patterns are equal
+      exact_expected: true
+      nan_rule: bit pattern (MERGE_SPEC v1.40 SC6 (3)); the R31 case's kept NaN included
+      reason: >-
+        Both runs execute the same code on the same build and host with the v1.17 math mode (no fastmath, no
+        contraction, no parallel float reduction, M5) from bitwise the same state; any difference means state
+        was lost or rebuilt differently, which is exactly what G3.3 must catch; a tolerance would hide it
+        (MERGE_SPEC v1.34, transcribed unchanged).
+      status: contract v1, approved 2026-11-22 (D-073)
+    checkpoint_roundtrip:
+      tests: tests/contract/runloop/test_g33_checkpoint_file.py
+      quantity: >-
+        MERGE_SPEC v1.34 CK2-CK10: write then read; every member (SoA for every slot, queue, clock_f8, clock_i8,
+        file_times, pdata__*, pos64__*, meta) bitwise equal to the state written; the member list exact;
+        format / version / provenance fields present.
+      dataset: peru, W10 short runs
+      subsets: [all]
+      abs: 0
+      rel: 0
+      horizon: static (one checkpoint per case)
+      metric: exact per member
+      exact_expected: true
+      nan_rule: bit pattern (NaN payloads included, CK2)
+      reason: a file format stores bytes (MERGE_SPEC v1.34, transcribed unchanged).
+      status: contract v1, approved 2026-11-22 (D-073)
+    checkpoint_refusals:
+      tests: >-
+        tests/contract/runloop/test_g33_checkpoint_file.py, tests/contract/runloop/test_g33_resume.py
+      quantity: >-
+        MERGE_SPEC v1.34 CK1, CK10, CK11 refusals and the atomic write: write on a fresh set; suffix not ".npz";
+        existing path without overwrite; os.replace failing (no file under the final name, an existing checkpoint
+        unchanged); missing members, other format string or version 2; other pclass; mesh with one changed byte
+        or other size; other fieldset times; R30 failing for the saved clock; changed dt at the next execute;
+        each ValueError naming its item; the resumed set's INFO line and C6 line with the saved config.
+      dataset: peru, W10; scratch copies
+      subsets: [all]
+      abs: null
+      rel: null
+      horizon: synthetic
+      metric: boolean (each case raises ValueError naming its item / leaves no partial file)
+      exact_expected: n/a
+      nan_rule: n/a
+      reason: control flow (MERGE_SPEC v1.34, transcribed unchanged).
+      status: contract v1, approved 2026-11-22 (D-073)
+    restart_keys:
+      tests: tests/contract/runloop/test_g33_restart_keys.py
+      quantity: >-
+        MERGE_SPEC v1.34 CK4, CK5, CK13 case (iv) (v1.14 I2, v1.15 G2, v1.16 T4): step_next, t, next_id and
+        lookahead continue across a resume (kelp_run_clock), ids added after a resume start at next_id.
+      dataset: synthetic; peru W10
+      subsets: [all]
+      abs: 0
+      rel: 0
+      horizon: case (iv)
+      metric: exact
+      exact_expected: true
+      nan_rule: n/a
+      reason: integer rule (MERGE_SPEC v1.34, transcribed unchanged).
+      status: contract v1, approved 2026-11-22 (D-073)
+
+# P3a: follow-ups judged with the Phase 3 gate (gates.yaml P3a; OPEN-45 (a)). Added 2026-11-22 (P3-T1b architect,
+# reason MERGE_SPEC v1.37 and v1.41, PHASE-P2.md carried items 1, 2 and 4). Contract v1, approved 2026-11-22
+# (D-073); D-072.
+P3a:
+
+  G0.1a:
+    evidence_rules:
+      tests: tests/contract/harness/test_g01a_evidence.py
+      quantity: >-
+        MERGE_SPEC v1.37 E1-E5 (P2-AUDIT A6-1, A6-3, A9-1) on scratch suites and planted result records: E1 a
+        rejected fresh run FAILs its suite's gates with the reason; E2 exactly one new results file per suite per
+        gates invocation; E3 records with exitstatus -9, 2, 3, 4, 5 or an empty tests list rejected as
+        "incomplete run"; E4 evidence_file and exitstatus in every gates row (tests all and prefix gates); E5
+        check.py stub-failures classes stub / assert / code / other on four planted tests, exit status non-zero
+        iff an "other" exists.
+      dataset: scratch suites (no data)
+      subsets: [all]
+      abs: null
+      rel: null
+      horizon: static
+      metric: boolean (every case must hold)
+      exact_expected: n/a
+      nan_rule: n/a
+      reason: harness behaviour is control flow; the cases are the audit's failure scenarios.
+      status: contract v1, approved 2026-11-22 (D-073)
+
+  G0.6a:
+    heavy_lock:
+      tests: tests/contract/harness/test_g06a_heavy_lock.py
+      quantity: >-
+        MERGE_SPEC v1.37 MP1-MP4, MP6 (D-066 (5)): two scratch suites listed heavy never overlap (start / end
+        timestamps); a heavy run and a plain run never overlap; two plain runs still overlap (G0.6 unchanged); an
+        unlisted suite directory gives a WARNING; results JSON has peak_rss_mb > 0 and heavy; the MP3 static
+        check over every suite listed heavy in gates.yaml (no test file contains check.py in a subprocess call),
+        with a planted scratch file reported.
+      dataset: scratch suites and a scratch suites table
+      subsets: [all]
+      abs: null
+      rel: null
+      horizon: static
+      metric: boolean (every case must hold); overlap judged on recorded wall-clock intervals
+      exact_expected: n/a
+      nan_rule: n/a
+      reason: >-
+        Lock behaviour is control flow; the case is the Phase 2 OOM scenario (P2-AUDIT item 6: two kelpstep runs
+        at about 3.3 GB each on a 7.9 GB VM).
+      status: contract v1, approved 2026-11-22 (D-073)
+
+  G1.1b:
+    tsw_frame_and_messages:
+      tests: tests/contract/conversion/test_g11b_tsw_frame.py
+      quantity: >-
+        MERGE_SPEC v1.41 AU7 (audit A2-2; v1.7 L3, v1.26 R6): a T / S land marker at k < nlev of a frame cell (0,
+        i) or (j, 0) is accepted (NaN there), at an element cell refused; a W marker at an interface k < nlev of a
+        frame cell refused. AU8 (audit A3-1; v1.7 L3): planted +inf and 1e31 (non-fill) at a land T point, a wet
+        T point and a W interface raise ValueError whose message contains the variable, the record and (k, j, i).
+      dataset: peru W10 record 0 (scratch copies); a test-built ConvertedMesh with nlev >= 1 at a frame cell
+      subsets: [all]
+      abs: null
+      rel: null
+      horizon: W10 record 0
+      metric: boolean (every case must hold; message items present)
+      exact_expected: n/a
+      nan_rule: the planted values only
+      reason: >-
+        Refusal and message tests; the rule is unchanged, the merged code is stricter (AU7) or less informative
+        (AU8) than the rule and must change.
+      status: contract v1, approved 2026-11-22 (D-073)
+
+  G2.1a:
+    cpu_math_mode:
+      tests: tests/contract/kelpstep/test_g21a_math_mode.py
+      quantity: >-
+        MERGE_SPEC v1.41 AU1 (audit A1-1; v1.17 M1, M2, M5, v1.24 K10): (1) AST scan of src/parcels/gpu/step,
+        src/parcels/kelp/run, src/parcels/kelp/io (and the src/parcels modules they import from those packages):
+        no numba njit / jit / vectorize / guvectorize / cfunc with fastmath other than absent or literal False,
+        no parallel=True, no math.fma / np.fma; a planted fastmath=True in a scratch copy is reported; (2) the M2
+        probe a * b + c (a = 1 + 2^-30, b = 1 - 2^-30, c = -1.0) compiled with the scanned decorator keywords
+        and evaluated by NumPy returns 0.0 in both.
+      dataset: source files (no data)
+      subsets: [all]
+      abs: 0
+      rel: 0
+      horizon: static
+      metric: exact (the probe value is 0.0 bit for bit; the contracted result would be -2^-60)
+      exact_expected: true
+      nan_rule: n/a
+      reason: >-
+        The math mode (v1.17, OPEN-14 (A)) is what makes every bitwise CPU entry (P2 per_step bitwise parts, P3
+        G3.3) attainable; the probe distinguishes contracted from uncontracted evaluation exactly, so no
+        tolerance applies.
+      status: contract v1, approved 2026-11-22 (D-073)
+    record_builds:
+      tests: tests/contract/kelpstep/test_g21a_forcing_setup.py
+      quantity: >-
+        MERGE_SPEC v1.41 AU4 (audit A4-3 (2); v1.26 F5, OPEN-46 (a)): kelp_record_builds(pset) after ten daily
+        execute calls from t = 0 (10 particles of the G2.1 release set, continuity + residual, no output) ==
+        {r: 1 for r in 0..10}; after a 1-day run from 0 == {0: 1, 1: 1}; after a backward 1-day run from 864000 s
+        == {9: 1, 10: 1}.
+      dataset: peru, W10
+      subsets: [all]
+      abs: 0
+      rel: 0
+      horizon: 10 days (ten execute calls) and 1-day runs
+      metric: exact (dict equality)
+      exact_expected: true
+      nan_rule: n/a
+      reason: integer counts; a rebuilt or never-evicted record changes no value, only a count can show it.
+      status: contract v1, approved 2026-11-22 (D-073)
+    w_file_time_axis:
+      tests: tests/contract/kelpstep/test_g21a_forcing_setup.py
+      quantity: >-
+        MERGE_SPEC v1.41 AU6 (audit A2-1; v1.26 F3 clarification (D-054)): config FILE + residual with a scratch
+        grid_W copy whose time_counter is shifted by +86400 s (still 11 records) raises ValueError at K3 naming
+        w_file and the first differing record, before any step and any output; the unedited W10 grid_W runs one
+        step.
+      dataset: peru, W10 (scratch grid_W copy)
+      subsets: [all]
+      abs: 0
+      rel: 0
+      horizon: setup and one step
+      metric: boolean (refusal / acceptance; message items present)
+      exact_expected: n/a
+      nan_rule: n/a
+      reason: >-
+        Decoded record times are compared exactly (they are the same CF values decoded the same way); a
+        record-count check alone accepts a W file of another period.
+      status: contract v1, approved 2026-11-22 (D-073)
+
+  G2.2a:
+    step_pins:
+      tests: tests/contract/kelpstep/test_g22a_step_pins.py
+      quantity: >-
+        MERGE_SPEC v1.41 AU5 (audit A5-1; D-064 (2), (4); v1.24 K5 (3), K4): kelp_rk4_step with time_dir 0.0,
+        NaN, 2.0, -0.5 raises ValueError with every array bitwise equal to its copy taken before; 1, -1, 1.0,
+        -1.0 accepted; find_elements returns -1 without raising for lon or lat NaN, +inf, -inf and leaves the
+        finite points of the same call unchanged.
+      dataset: ~/data/golden/p2/kelp_step start_h000 (start states), the peru step mesh
+      subsets: [all]
+      abs: 0
+      rel: 0
+      horizon: one call
+      metric: exact (raised or not; arrays bitwise)
+      exact_expected: true
+      nan_rule: planted non-finite inputs only
+      reason: pins of decided behaviour (D-064); control flow and copied bytes.
+      status: contract v1, approved 2026-11-22 (D-073)
+
+  G2.3a:
+    kernel_plugin:
+      tests: tests/contract/kelpstep/test_g23a_kernel_plugin.py
+      quantity: >-
+        MERGE_SPEC v1.41 AU2 (audit A2-4; v1.24 K1, K2, K9, v1.18 PK3): one kernel object exported in
+        parcels.kernels, a direct call raises RuntimeError naming ParticleSet.execute; the kernel-list rules
+        (accepted [KELP], [KELP, user]; refused [user, KELP], [KELP, KELP], [KELP, AdvectionRK4_3D], [KELP,
+        DiffusionUniformKh], both names in the message); a raising fieldset.UVW / UV interpolator is never called
+        on the KELP path; no kelp import in src/parcels (static).
+      dataset: peru, W10 (10 particles, one step)
+      subsets: [all]
+      abs: null
+      rel: null
+      horizon: one step
+      metric: boolean (every case must hold)
+      exact_expected: n/a
+      nan_rule: n/a
+      reason: front-end rules are control flow; the audit probe showed they hold, the test pins them.
+      status: contract v1, approved 2026-11-22 (D-073)

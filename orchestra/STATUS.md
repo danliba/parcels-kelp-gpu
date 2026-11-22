@@ -411,3 +411,12 @@ Phase: 3. Step: CONTRACT done, awaiting approval. Open: OPEN-32..OPEN-46 (archit
 D-072 pending, one D-054 clarification (F3) to ratify, optional G3.2c R gate. Blockers: human approval.
 Next action after approval: re-freeze tests manifest for MERGE_SPEC/gates/tolerances, commit the contract, then
 REFERENCES & TESTS (P3-T2 check.py evidence + memory lock, P3-T3 fixtures, P3-T4 tests).
+- D-073 recorded (contract approved). P3-T1c architect marking DRAFT -> approved (running). Then P3-T1d test-engineer
+  re-freeze, commit, then P3-T2 (brief written) and P3-T3 (brief written) in parallel.
+- G0.3 plot: orchestra/perf/P0-G0.3-cpu-baselines.png (script orchestra/perf/plot_g03.py), to commit next.
+- D-074 (human): fork CPU startup breakdown. Queued: P3-P1 perf-runner profile of a fork_cpu 1k run (no code change),
+  after the P3-T3 fixture runs free the machine; fixes as BUILD tasks; startup number into G4.6 at the Phase 4 contract.
+- P3-T1c done (161,676 tokens): DRAFT marks -> approved (D-073); conductor checks pass. P3-T1d re-freeze: first attempt
+  blocked by the guard (chained command with inline python; 8,880 tokens), retry as single commands: froze 63 files,
+  manifests OK. Contract committed. Next: P3-T2 (check.py evidence + heavy lock) and P3-T3 (fixtures) in parallel;
+  P3-P1 startup profile (D-074) after the fixture runs.

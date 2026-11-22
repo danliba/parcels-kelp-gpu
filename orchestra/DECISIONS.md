@@ -758,3 +758,86 @@ Consequences: the stock 2M run (started 17:57) was stopped by the conductor (kil
 the stop as a failed command); P2b-T8c runs KELP and fork CPU with --counts 1000 10000 100000 1000000 and writes the
 G0.3 report for all three. P2b-T8b superseded.
 Approved by: human, 2026-11-22.
+
+## D-071 2026-11-22 Contract v1 Phase 3 rows, part A (architect, P3-T1a)
+Context: ORCHESTRA G3.1 / G3.3; D-066 (3)-(5) (OPEN-30, OPEN-31, memory policy decided by the human); D-069; PHASE-P2.md
+carried items 1 and 3; brief orchestra/briefs/P3-T1a-architect-phase3-rows.md part A. Stock and fork Parcels have no
+checkpoint (`ParticleSet.from_particlefile` raises NotImplementedError) and no repeatdt; v1.13 / v1.19 defer lifetime,
+RETIRED -> FREE and sizing to Phase 3.
+Decision (proposed): MERGE_SPEC part "Contract v1 (Phase 3 rows)", written for option (a) of each new OPEN item:
+(1) v1.32 OPEN-32..OPEN-39 (release queue with a one-day lookahead; capacity from PARCELS_KELP_CAPACITY else the Phase 2
+number; no built-in lifetime, a user Delete kernel; G3.1 scope = the KELP SoA, Parcels' data keeps stock semantics;
+write_checkpoint / resume_from_checkpoint between execute calls; one atomic uncompressed .npz; the checkpoint's config
+on resume, mesh checked by sha256; Repeat stock per user kernel, StopExecution refused, StopAllExecution ends the call).
+(2) v1.33 SL1-SL12 slots and releases (lazy RETIRED -> FREE sweep; add offsets ids by the high-water mark; "no particle
+moves in memory" as array-pointer and id -> slot checks). (3) v1.34 CK1-CK13 checkpoint content, format, resume and the
+bit-identical continuation (new process, abs 0 / rel 0, same build and host). (4) v1.35 R30 (OPEN-30: dt divides every
+record spacing and the run start lies on the dt grid of record 0, else ValueError at setup) and R31 (OPEN-31: a
+non-finite start marks only that particle OUTSIDE / INTERPOLATION_FAILED, position kept, the step does not raise).
+(5) v1.36 new stub file src/parcels/kelp/io/interfaces.py (11 bound names, implementation parcels.kelp.io._io); R31
+docstring of kelp_rk4_step (docstring only). (6) v1.37 memory policy MP1-MP6 (heavy suites exclusive machine lock,
+gates.yaml top-level `suites` with `heavy` flags; kelpstep heavy) and the check.py evidence task E1-E6 (A6-1, A6-3,
+A9-1) for the test-engineer's first Phase 3 task. Dated pointers in v1.12 S2, S12, v1.13, v1.14, v1.16 T4, v1.24 K3,
+K5, v1.30 U4. Tolerance proposals in v1.33 / v1.34 (all abs 0, rel 0); tolerances.yaml and the P3 gates by part B
+(D-072). No existing number, tolerance, gate, suite, test path, signature, `_CONTRACT_NAMES` list or expected test
+outcome changed. Clarifications (D-054): none in part A. Note: MERGE_SPEC.md and gates.yaml are in
+tests/MANIFEST.sha256 (re-frozen after approval, as usual).
+Report: orchestra/reports/P3-T1a-architect.md.
+Approved by: human, 2026-11-22 (checkpoint 1, Phase 3; D-073).
+
+## D-072 2026-11-22 Contract v1 Phase 3 rows, part B (architect, P3-T1b)
+Context: ORCHESTRA G3.2a / G3.2b; D-071 (part A) and its marker "Part B: to do" (deferred: output row set, test names
+and gates, tolerances.yaml P3, suite flags, K7 accessor pointer); PHASE-P2.md carried items 2 and 4 (P2-AUDIT A1-1,
+A2-1, A2-2, A2-4, A3-1, A4-1..A4-3, A5-1, A7-1); RISKS R-006. Facts found: stock Parcels 4.0.4.dev7 and the fork write
+Parquet (pyarrow), not zarr, and stock `read_particlefile` refuses any other suffix; stock `execute` writes the initial
+output before the KELP setup runs; the p0 analytic goldens are planar and cannot run on the KELP path.
+Decision (proposed): MERGE_SPEC part "Contract v1 (Phase 3 rows)" part B (v1.38-v1.44), written for option (a) of each
+new OPEN item: (1) v1.38 OPEN-40..OPEN-46: output in stock's Parquet layout (v1.14 I4 amended; ORCHESTRA's "zarr" /
+"dims, variables" wording read as Parquet columns and metadata); the KELP codes as two int8 columns and the fork
+metadata keys added by the fork's ParticleFile on the KELP path only (stock path unchanged); rows by stock's selection
+on Parcels' t (an unreleased particle's first row at its release time, NOT_RELEASED); G3.2b against both the F-E cases
+through execute and a new multi-step KELP fixture F-M; the interior analytic case as a new spherical synthetic NEMO case
+F-A (closed form, stock and KELP runs); the audit test rows in a new gate group P3a with new gate ids; the record-build
+counter as a bound accessor, gated exact. (2) v1.39 O1-O14 (columns, dtypes, values, rows, order, setup before the
+initial write, metadata incl. parcels_fork_commit and the resolved W pair, stock reader, schema equality with stock,
+restart files). (3) v1.40 SC1-SC7 (count rule, F-E through execute incl. code 51 seen by a user kernel, F-M, F-A, the
+closed form, the NaN rule of A4-2, the R31 tests). (4) v1.41 AU1-AU8 (A1-1, A2-4, A4-3, A5-1 tests only; A2-1, A2-2,
+A3-1 code fixes toward unchanged rules). (5) v1.42 four bound names in src/parcels/kelp/io/interfaces.py
+(`kelp_output_codes`, `kelp_output_metadata`, `parcels_fork_commit`, `kelp_record_builds`; `_CONTRACT_NAMES` 11 -> 15)
+and unbound OUTPUT_* constants. (6) v1.43 fixtures F-M, F-A, F-O (oracle-keeper, run-oracle, exclusive machine lock).
+(7) v1.44 test map, gate map, suites runloop and output (both heavy) and the BUILD split (first task: test-engineer,
+check.py E1-E6 and MP1-MP6). gates.yaml: groups P3 (G3.1, G3.2a, G3.2b, G3.2c kind R, G3.3) and P3a (G0.1a, G0.6a,
+G1.1b, G2.1a, G2.2a, G2.3a); the Phase 3 gate passes iff `gates P3a` and `gates P3` PASS and G3.2c is judged.
+tolerances.yaml: groups P3 and P3a (part A's proposals unchanged; step_grid and nonfinite_start exact; F-A positions h
+1e-5 m, v 1e-6 m; F-E positions 1e-6 m as P2.G2.2). GPU math mode: v1.17 unchanged; every P3 / P3a gate gpu false.
+Dated pointers: v1.12 dtypes bullet, v1.14 I4, v1.18 PK4, v1.24 K7, v1.25 C6, v1.26 F3, F5. Clarification (D-054): one,
+v1.26 F3 "a W file whose time axis equals the fieldset's" means the decoded record times are equal element by element
+(not only the record count; audit A2-1; the code must follow). No existing number, tolerance, metric, subset, horizon,
+gate, suite flag, test path, signature or expected test outcome changed; no part-A rule changed. Note: MERGE_SPEC.md,
+gates.yaml and tolerances.yaml are in tests/MANIFEST.sha256 (re-frozen after approval, as usual).
+Report: returned to the conductor (P3-T1b final message).
+Approved by: human, 2026-11-22 (checkpoint 1, Phase 3; D-073).
+
+## D-073 2026-11-22 Phase 3 contract approved (human, checkpoint 1)
+OPEN-32..OPEN-46 all decided as option (a), as the rows of v1.32-v1.44 are written. The D-054 clarification of v1.26 F3
+(P3-T1b) is ratified: a W file's decoded record times must equal the fieldset's one by one; the count-only check is
+fixed in BUILD (AU6). G3.2c (R gate, reported numbers) is kept. D-071 and D-072 approved. Next: the architect turns the
+DRAFT marks into "approved" (no other change), the test-engineer re-freezes tests/MANIFEST.sha256, commit, then
+REFERENCES & TESTS and BUILD unattended until the next checkpoint. The next summary shows the full G0.3 CPU table
+(three contenders, 1k-1M) and the path of the benchmark plot.
+Approved by: human, 2026-11-22.
+
+## D-074 2026-11-22 Fork CPU fixed startup (~173 s vs 17 s stock): breakdown, caching, G4.6 number (human)
+Human note: break down the fork CPU's fixed startup per run (mesh / forcing load, Numba compile, cache misses),
+enable Numba caching, and add a startup-time number to the G4.6 benchmark report; Phase 4, earlier if cheap.
+Facts (conductor, 2026-11-22): parcels.gpu.step already uses @njit(cache=True) (_cgrid.py, _search.py); the P2b sweep
+ran after a warm-up run (bench/README.md), so a cold compile is not expected in the 173 s; the fixed part was derived
+from execute_s (1k execute minus the marginal cost), so it includes K3 setup (mesh conversion, step mesh, forcing
+records) and output inside execute. Plan: (1) now, cheap: perf-runner task P3-P1 profiles one fork_cpu 1k run
+(exclusive lock, after the P3 fixture runs) with per-phase timers / cProfile only, no code change: imports, fieldset,
+K3 steps (config, mesh conversion, node check, step mesh, file_times, W check, record builds), first-call Numba
+dispatch (cache hit or miss: NUMBA_DEBUG_CACHE), per-step loop, output writes; cold vs warm cache. (2) Any fix
+(caching of compiled code not yet cached, a cached step mesh / converted mesh) is a BUILD task after the breakdown,
+inside a Phase 3 or Phase 4 brief, owner by module. (3) Phase 4 contract step: the architect adds a startup-time
+number (cold and warm cache) to the G4.6 report requirements and bench JSON. No tolerance or gate changes now.
+Approved by: human, 2026-11-22.
