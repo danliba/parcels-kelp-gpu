@@ -420,3 +420,18 @@ REFERENCES & TESTS (P3-T2 check.py evidence + memory lock, P3-T3 fixtures, P3-T4
   blocked by the guard (chained command with inline python; 8,880 tokens), retry as single commands: froze 63 files,
   manifests OK. Contract committed. Next: P3-T2 (check.py evidence + heavy lock) and P3-T3 (fixtures) in parallel;
   P3-P1 startup profile (D-074) after the fixture runs.
+- D-075 (human): unattended through the Phase 3 gate; stop only for a real contract change or an unresolvable blocker.
+  Gate summary must include gate results, audit verdict, decisions to ratify, fork CPU startup profile (P3-P1).
+- Running: P3-T2 (test-engineer, check.py evidence + heavy lock), P3-T3 (oracle-keeper, fixtures F-O, F-A, F-M).
+- P3-T3 (126,921 tokens): F-O done/approved (D-076); F-A FAILED self-check (1) by 61 m: KELP's metric constant M =
+  111120 vs NEMO ra in e2u (factor 1.00071) -> OPEN-47 FOR THE HUMAN (contract number / expected outcome). F-A held.
+  P3-T3b spawned: F-M + stock F-A probe in scratch (evidence for OPEN-47). P3-T2 still running.
+- P3-T3b (106,784 tokens, interim): F-M failed self-check (3)/(4) on KELP's NaN for unreleased rows -> D-077 (restated,
+  conductor); rebuild pending. Stock F-A probe (scratch): stock follows NEITHER closed form (latitude-dependent ratio
+  0.997-1.002, h max 267-328 m), metric 111120 m/deg (same as KELP M); stock deletes the 12 z0 = 43 m particles (W
+  axis depthw 0..40) -> SC4 (1) as written fails for stock. OPEN-47 widened; architect proposal P3-T1e requested;
+  then STOP for the human (contract change).
+- P3-T1e done (124,032 tokens): OPEN-47 options in DECISIONS; recommendation option (2). RISKS R-010, R-011 added.
+- STOP (D-075: real contract change): OPEN-47 to the human. Running meanwhile: P3-T2 (check.py); P3-T3b oracle-keeper
+  interim (F-M rebuild under D-077 to follow when it has finished). Blocked by OPEN-47: F-A, then P3-T4 freeze of
+  test_g32b_analytic, BUILD of G3.2b analytic.

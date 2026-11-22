@@ -841,3 +841,172 @@ dispatch (cache hit or miss: NUMBA_DEBUG_CACHE), per-step loop, output writes; c
 inside a Phase 3 or Phase 4 brief, owner by module. (3) Phase 4 contract step: the architect adds a startup-time
 number (cold and warm cache) to the G4.6 report requirements and bench JSON. No tolerance or gate changes now.
 Approved by: human, 2026-11-22.
+
+## D-075 2026-11-22 Unattended through the Phase 3 gate (human)
+Continue unattended until the Phase 3 gate. The conductor approves fixtures (TEST-DATA RULE, D-010) and pure
+clarifications (D-054) under the standing rules, logged for ratification. Stop earlier only for a real contract change
+(a number, tolerance, gate or expected test outcome) or a blocker the conductor cannot resolve. At the gate: one summary
+with gate results, the audit verdict, decisions to ratify, and the fork CPU startup profile (D-074, P3-P1).
+Approved by: human, 2026-11-22.
+
+## D-076 2026-11-22 P3-T3 fixture details (conductor, TEST-DATA RULE D-010; D-054)
+(1) F-O parcels_schema approved: all three v1.43 self-checks pass (fields t, z, y, x double, particle_id int64, age
+float with its metadata; 7 row groups; stock commit 6befcc70); built with run-oracle under the exclusive lock.
+(2) Clarification (D-054, for the architect's next text pass): v1.43 F-O's `parcels.get_default_particle` is not a
+top-level name in stock 6befcc70; it is `parcels._core.particle.get_default_particle`. The fork copy imports it the
+same way (P3-T4 brief). No outcome changes.
+(3) F-M interpretations approved (test data): an (edge, depth) without a candidate element is skipped by drawing the
+depth only among depths that have candidates, so P stays 2000 per the row (skips still recorded in info["skipped"]);
+"interior" = wet element with H > 350 m whose 24-cell neighbourhood is wet and inside the domain.
+(4) F-A failed self-check (1) (KELP vs SC5 closed form, h max 61.37 m vs 1e-5 m): OPEN-47 (human). F-A held; F-M
+proceeds.
+Approved by: conductor (D-010 / D-054, under D-075); for the human's ratification.
+
+## OPEN-47 2026-11-22 F-A closed form vs KELP's metric (contract change: human)
+Facts (P3-T3, oracle-keeper): KELP reconstructs velocity from face flux u·e2u divided by its own plane edge lengths with
+M = 111120 m/deg (nemo_cgrid.py:100-107, 184-193); the F-A mesh's e2u uses NEMO's ra = 6371229 m (ra·DEG2RAD =
+111198.9 m/deg). KELP's u is therefore u0·fac, fac = ra·DEG2RAD/M = 1.000710254 (vel_u 0.10007103 in kelp_traj.nc), so
+KELP drifts 61.37 m (max) from the v1.40 SC5 closed form λ0 + t·u0/(M·cos φ0) over 10 days; with fac included, max
+h = 5.4e-7 m (inside 1e-5 m). lat and z exact; every particle stays (1, 0). The fork reproduces KELP bit for bit
+(G2.1), so SC4 (2) fork vs closed form fails the same way.
+Options: (a) amend SC5: the closed form carries fac (λ(t) = λ0 + t·u0·fac/(M·cos φ0)), ra stays NEMO's; tolerances
+unchanged; stock vs closed form reported in G3.2c; (b) change F-A's mesh radius to M/DEG2RAD so fac = 1, SC5 unchanged;
+loses NEMO's ra realism and hides KELP's metric constant; (c) keep both and gate against KELP's run instead of a
+closed form.
+Conductor recommendation: (a): the closed form then describes the scheme KELP and the fork implement (R-006: tolerance
+from the scheme), keeps the realistic metric, and the 0.07 % KELP-vs-NEMO metric difference becomes a reported number
+vs stock Parcels. Evidence pending: the stock Parcels F-A run (scratch, P3-T3b) shows which closed form stock follows.
+Decision: pending human.
+
+### P3-T1e analysis
+Written 2026-11-22 (P3-T1e architect). Reason: OPEN-47 needs the human; the P3-T3b stock probe
+(oracle/p3_analytic_stock.py, scratch /home/danliba/oracle-scratch/p3_analytic_stock_probe/) adds facts. This is a
+proposal only: MERGE_SPEC.md, gates.yaml, tolerances.yaml and the stubs are unchanged. Read: SC4-SC6 (v1.40), F-A (v1.43),
+OPEN-44 (v1.38), R-006, P3.G3.2b analytic_interior, P3.G3.2c. Stock code is cited from the oracle env
+(.pixi/envs/oracle/lib/python3.13/site-packages/parcels/, stock 4.0.4.dev7, read only).
+
+Facts
+(F1) What fails today: SC4 (2) (fork vs SC5, h ≤ 1e-5 m) fails by 61.37 m, because the fork reproduces KELP bit for bit
+(G2.1). SC4 (1) fails because stock has 12 deletions, every one a z0 = 43 m id, with code 60 at t = 0, which leaves 48
+survivors. F-A self-checks (1) and (2) fail.
+(F2) Stock's scheme on F-A is the plain SC5 closed form λ0 + t·u0/(M·cos φ0). The NEMO U and V on staggered dims select
+CGrid_Velocity (_core/model.py:225-228). It weights the face values by the edge lengths c2 = c4 = Δφ·deg2m
+(interpolators/_xinterpolators.py:235-246, _core/utils/interpolation.py:178-185) and divides by jac = det·deg2m
+(_xinterpolators.py:291-292, interpolation.py:188-198). For a rectangular cell both reduce to the same Δφ·deg2m, so
+u = u0 up to rounding, and then u /= deg2m·cos(y) (_xinterpolators.py:312-315). deg2m = EARTH_RADIUS·π/180, with
+EARTH_RADIUS = 6366707.019493707 m (_core/mesh.py:11, :41-45; _core/xgrid.py:252-255). That gives 111120.0 m = M, the
+same value as the 1852·60 defaults of interpolation.py:65, :96. Stock never reads e1, e2 or ra.
+(F3) The latitude-dependent stock ratio comes from float32 position storage. It does not come from interpolation. The
+default Particle stores x, y, z, dx, dy, dz as float32 (_core/particle.py:138-163, :178). AdvectionRK4_3D adds u·dt into
+dx (kernels/_advection.py:51-56). The position update `x += dx` stores float32 every step (_core/kernel.py:113-121). For
+64 ≤ |x| < 128 the float32 spacing is 2^-17 degree = 7.6294e-6 degree. One step of u0·1200 s/(M·cos φ0) is 145.70,
+145.45 and 145.20 spacings for j0 = 10, 15, 20. Every step rounds this to 146, 145 and 145 spacings, because lat is
+constant and lon stays in one binade (-91.24 .. -90.4). This gives the ratios 1.00204, 0.99691 and 0.99860, which are
+the measured ones. It also gives per-step errors of 0.245, 0.370 and 0.169 m, which grow to 176, 267 and 121 m after 720
+steps. 267 m is the measured max; 328 m against SC5·fac is 267 + 61. So the reason in tolerances.yaml analytic_interior
+("stock's interpolation of the C-grid differs (D-019)") does not explain this number. With
+`get_default_particle(np.float64)`, the rounding argument of SC4 (2)'s reason predicts stock vs plain SC5 ≲ 1e-6 m.
+This is predicted, not measured.
+(F4) The 12 deletions are an artefact of the fixture layout. Stock's vertical node axis is depthw (convert.py:54-58,
+:87-92, :406 FaceNodePadding("depth_center", "depth", HIGH)). F-A's grid_W depthw is 0..40 m
+(oracle/p3_analytic_sphere.py:120) because mbathy = K = 5 in every column. So stock's z range ends at 40 m, and z = 43 m
+gets ErrorOutOfBounds 60 (_core/statuscodes.py:32) in the first kernel call. NEMO never has mbathy = K: level jpk is
+always land (MERGE_SPEC section 4 "Deepest wet level"). Side finding for RISKS, not part of OPEN-47: on Peru, stock's
+depthw covers every column with mbathy < 49 (e3t_ps ≤ e3t_1d there). Only the lower part of the stretched deepest cells
+(mbathy = 49, up to 2.02·e3t_1d[48]) lies below stock's last depthw.
+(F5) KELP and the fork move fac − 1 = 0.0710 % faster than stock's scheme on any mesh with NEMO's radius, and
+fac² − 1 = 0.142 % faster than a consistent sphere of radius ra (λ' = u0/(ra·DEG2RAD·cos φ); 123 m in F-A). The fork
+must keep this (G2.1 is bitwise with KELP), and no option below changes it. It is a KELP property to record (RISKS,
+conductor).
+
+Options (each one covers the closed form / fork gate and the stock part)
+(1) Describe what exists. Closed form: SC5 amended to λ(t) = λ0 + ((t·u0)·fac)/(M·cos(φ0·DEG2RAD)), with
+    fac = (ra·DEG2RAD)/M, ra = 6371229.0 m (the F-A mesh's), float64, evaluated in this order. One added sentence gives
+    the source: KELP divides the flux u·e2u·e3u (e2u from ra) by its own edge length M·Δφ (nemo_cgrid.py:100-107,
+    184-193). The fixture data stays as built. Stock: SC4 (1) restated as follows. At every write T ≥ 14400 s, the fork's
+    count of (1, 0) over the 48 ids with z0 ≤ 35 m == the number of stock rows == 48. The stock deletion log lists
+    exactly the 12 z0 = 43 m ids, with code 60 at t = 0. The fork keeps all 60 at (1, 0) at every write, with an empty
+    log. Those 48 ids have a row at every write in both files. At T = 0 the stock initial write is expected to hold 60
+    rows; the rebuild confirms the number and the text states it. v1.43 F-A: self-check (1) "SC5 with fac", self-check
+    (2) "exactly the SC4 (1) deletions"; closed_form.npz gains fac () f8. tolerances.yaml analytic_interior: quantity
+    (1) as above, plus one fac sentence in the h reason. G3.2c: stock vs plain SC5, with the explanation from F3.
+    Gated numbers: thresholds unchanged (counts max 0, h 1e-5 m, v 1e-6 m). SC4 (1)'s expected outcome changes (60 → 48
+    compared ids; an empty stock log → 12 named deletions).
+    What it still tests: cos φ at three latitudes and the partial bottom cell as a location, on the fork only (12 ids
+    at 43 m vs the closed form). Counts vs stock cover levels 0-3 only, and the gate pins a stock artefact (F4).
+    Stock vs closed form: reported in G3.2c (85 / 227 / 267 m, float32 storage, so of little use).
+    Rebuild: smallest. Recompute closed_form.npz, rerun KELP and stock under the lock as in attempt 1 and the probe
+    (stock 15.6 s), update PROVENANCE. The builder does not change.
+(2) Use fac in SC5, the NEMO bottom layout and a float64 stock run. Closed form: SC5 with fac as in (1). SC5 also states
+    λ_M(t) = λ0 + (t·u0)/(M·cos(φ0·DEG2RAD)) (fac = 1) as stock's scheme (F2). v1.43 F-A design changes:
+    - K = 6, e3t_1d = 10 m per level, mbathy = 5 in every column. Level 5 is land everywhere (tmask, umask, vmask 0 at
+      k = 5, as NEMO's jpk), e3t_0 = (10, 10, 10, 10, 6, 10). H 46, hdept 43, hdepw 46 and every z0 are unchanged.
+    - vozocrtx = u0 at every face of levels 0-4 and the fill value at level 5 (the real files' land encoding).
+      vovecrtz = 0 at interfaces 0-4 and fill at 5 (depthw 0..50 m), deptht 5..55 m.
+    - The stock run uses pclass `get_default_particle(np.float64)` with [AdvectionRK4_3D, DeleteOnError], so
+      stock_traj.parquet holds double x, y, z.
+    - closed_form.npz: lon (with fac; gated), lon_m (fac = 1), both (60, 61) f8; fac () f8.
+    - Self-checks: (1) KELP vs SC5 with fac. (2) unchanged. (3) adds "level 5 is land". New (6): stock vs lon_m with
+      h max ≤ 1e-5 m and v max ≤ 1e-6 m. This is test data under D-010 and the non-KELP check of SC5's M·cos φ part
+      (A7-1); on failure the oracle-keeper stops and reports.
+    SC4 (1) and SC4 (2) are unchanged as text. SC4's reported items are stock vs lon_m, fork vs stock (expected: the fac
+    drift, about 61 m max) and KELP vs SC5. tolerances.yaml: one fac sentence in the h reason of analytic_interior; the
+    stock sentence is replaced by F3; the G3.2c quantity adds "stock (float64) vs λ_M; fork vs stock (KELP's metric
+    factor)". OPEN-44 resolution gets a dated note.
+    Gated numbers: no number, tolerance, metric or SC4 expected outcome changes. Only the SC5 formula (the reference
+    values, by fac) and the F-A design change.
+    What it still tests: everything OPEN-44 promised. That means cos φ at three latitudes in both codes and every level,
+    including the partial bottom cell as a location. The fork is exact there. Stock sees 43 m inside its own [40, 50] m
+    cell, because stock does not model partial cells. Counts vs stock cover all 60 ids. In addition, a code that is not
+    KELP confirms the closed form's metric to rounding.
+    Stock vs closed form: fixture self-check (6) plus a G3.2c report; it is not a fork gate.
+    Rebuild: the full F-A rebuild. Builder changes (K, land level, fills, depth axes), a one-line pclass change in the
+    stock script, and the closed form. KELP and stock reruns under the exclusive lock take seconds. This uses
+    oracle-keeper attempt 2 of 2. Risk: the K = 6 mesh through KELP's zps and node checks has not been run yet. It is
+    expected to pass, because Peru has the same last-level-land layout.
+(3) Use stock's Earth radius in the F-A mesh. v1.43 F-A: the scale factors use ra = 6366707.019493707 m (stock's
+    EARTH_RADIUS, mesh.py:11) instead of 6371229 m, so ra·DEG2RAD = M to one rounding and fac = 1. SC5 stays as written
+    (one sentence says why). Stock part: either (3a) the SC4 (1) restatement of (1), or (3b) the K = 6 layout and
+    float64 stock run of (2). In (3b) all four tracks (KELP, fork, stock, closed form) follow one formula, so fork vs
+    stock positions could even be gated (a new threshold, h ≤ 1e-5 m, in analytic_interior).
+    Gated numbers: (3b) none, unless the new stock threshold is added. (3a) SC4 (1)'s outcome changes as in (1).
+    What it still tests: the same coverage as (2), but KELP's mixed-radius metric (F5) is invisible in F-A, and the
+    contract measures the 0.0710 % nowhere (G2.1 keeps it bitwise without showing it). The mesh stays spherical but not
+    at NEMO's radius.
+    Stock vs closed form: reported, or gated in (3b) with the new threshold.
+    Rebuild: one builder constant (plus (2)'s changes in (3b)), KELP and stock reruns, closed form unchanged.
+(4) Gate against KELP's run (the conductor's (c)). SC4 (2) becomes fork vs KELP's F-A kelp_traj.nc (lon, lat, z f8,
+    60 records matched by time value), either bitwise or at P2.G2.1's 1e-6 m. SC5 becomes a reported number, and
+    self-check (1) a report. Stock as in (1).
+    Gated numbers: the reference, thresholds and reason of analytic_interior change, and SC4 (1) changes as in (1).
+    What it still tests: no check independent of KELP; it repeats G2.1 on a synthetic mesh. A7-1 stays open, and R-006's
+    "tolerances from the scheme" is not met.
+    Rebuild: no data change (kelp_traj.nc exists), stock as in (1). Not recommended.
+
+Recommendation: (2).
+- No gated number, tolerance or SC4 expected outcome changes; the human approves only SC5's formula and the F-A design.
+- The closed form describes the scheme that the fork implements (R-006), and fac is stated with its source instead of
+  being removed from the case (unlike (3)).
+- Stock becomes an independent witness. Float64 stock vs λ_M confirms the M·cos φ part without KELP (A7-1). Fork vs
+  stock is then exactly KELP's fac, a measured and explained number for the human, where today it is 267 m of float32
+  noise.
+- The 12 deletions are fixed at their cause (mbathy = K, a layout NEMO never produces) instead of being written into a
+  gate, and counts vs stock cover all 60 ids and every level.
+- Cost: one rebuild of a small synthetic fixture.
+Fallback, if the human does not want to spend the last attempt on a redesign: (1). It is the cheapest, but it gates a
+stock artefact and leaves the stock number without information. (3b) only if SC5 must stay literally unchanged.
+Independent of the option: RISKS entries for F5 (KELP metric, 0.0710 %) and for F4's side finding (stock vs the
+stretched deepest cells), conductor.
+Decision: pending human.
+
+## D-077 2026-11-22 F-M self-checks (3) and (4) restated (conductor, TEST-DATA RULE D-010; D-054)
+P3-T3b: KELP writes NaN lon, lat, z for NOT_RELEASED rows (status 4) in kelp_traj.nc (exactly the 24,000 status-4
+rows at records 1..60; none elsewhere); v1.43 F-M self-check (3) "no non-finite lon, lat, z" and check (4) coded with
+np.array_equal therefore fail on correct KELP output. Restated: (3) lon, lat, z finite at every (particle, record) with
+status != 4; (4) the rerun is bit-identical by bit pattern (SC6 (3)), NaN included. codes.npz lon, lat, z at index >= 1
+are NaN where the status is 4 (index 0 = release values, as written). No gated comparison reads these points: the
+fork writes no row before t_release (O4, OPEN-42 (a)), SC3 (1)-(3) compare codes and counts, SC3 (4) positions only
+where the fork has a row, and SC6 (1) applies to compared positions. No number, tolerance, gate or expected outcome
+changes. Other F-M checks on the failed build: (1) 470 ALIVE -> OUTSIDE transitions on all 5 days (edge_S 157,
+edge_N 141, edge_W 155, coast 3, surface 14), (2), (5), (6) pass; skipped (N, 10 m) on days 0 and 1. Rebuild approved.
+Approved by: conductor (D-010 / D-054, under D-075); for the human's ratification.
