@@ -311,3 +311,7 @@ NEW STANDING RULE (D-048): stop for EVERY contract change, however small.
   mismatch on MERGE_SPEC.md until re-freeze. Next: P2-V0 test-engineer re-freeze, commit, then P2-V VERIFY.
 - P2-V0 re-freeze done (tests manifest, MERGE_SPEC only); committed with P2-T1f. Step 5 VERIFY: P2-V spawned
   (brief orchestra/briefs/P2-V-test-engineer-verify.md) at the commit below.
+- P2-V VERIFY PASS at clean 9ad009fe (46,485 tokens): harness 52, data 35, mesh 13, conversion 161, wfield 84, kelpstep
+  139, all first run; per_step and 10-day trajectory 0.0 m (bit-identical to KELP). P-8 repeat: conductor wrote the audit
+  brief during VERIFY (untracked; JSONs dirty=false). Step 6 AUDIT: P2-AUD1 (items 1-4) then P2-AUD2 (items 5-9),
+  brief orchestra/briefs/P2-A-gate-auditor.md.
