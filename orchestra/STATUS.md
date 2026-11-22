@@ -1,5 +1,5 @@
 # STATUS (source of truth; conductor updates after every step)
-Phase: P2 · Step: 3 — WAITING FOR HUMAN (F-E S5 + N-edge rules); P2-T2c S3 search + P2-T3 tests (no freeze) running · Updated: 2026-11-22
+Phase: P2 · Step: 3 (P2-T2c S3 search + P2-T3 tests running; then P2-T1e, F-E, freeze) · Updated: 2026-11-22
 
 ## Environment (checked 2026-11-20)
 - default env: Python 3.13.18, numba 0.68.1, numba.cuda available; RTX 2060 6 GB, driver 621.24
@@ -266,3 +266,6 @@ NEW STANDING RULE (D-048): stop for EVERY contract change, however small.
   N edge has no outflow at 10 m, no natural S3 in 10,200 candidates. Report orchestra/reports/P2-T2b-oracle-keeper.md.
 - Human asked: S5 rule, N-edge 10 m rule. Conductor (D-056): P2-T2c wider S3 search (scratch) spawned. P2-T3
   test-engineer spawned to write all tests + stub-failure record WITHOUT freezing (freeze after F-E exists).
+- 2026-11-22 HUMAN (D-057): S5 relative depths; N edge skip-and-record; S3 synthetic if the search finds none (never
+  drop). Next: wait for P2-T2c (S3 search) and P2-T3 (tests), then P2-T1e architect amendment -> F-E build + golden
+  freeze -> test freeze -> commit -> BUILD.

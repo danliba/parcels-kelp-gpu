@@ -611,3 +611,17 @@ If it finds natural (3, 2) cases, the F-E rule is extended to include that candi
 only if no count/outcome changes; otherwise the human). If none, dropping or replacing the ">= 1 S3" requirement changes
 an expected outcome of G2.2/G2.3 and goes to the human.
 Approved by: conductor (v1.28 assigns it).
+
+## D-057 2026-11-22 F-E rules: S5, N edge, S3 (human)
+Decision (human): (1) S5: start depths 0.25, 0.5, 0.9 x each column's |w[0]|·dt, in the columns with the strongest
+upward w[0], excluding the test-crop artefact column (111, 371) (and its rule-4 neighbours); cases labelled by KELP's
+outcome; >= 1 case ends at z == 0.0. (2) S2/S3/S8: an open edge with no outflow at a design depth is skipped at that
+depth and the skip recorded in the fixture (>= 1 S2 per open edge still required). (3) S3: if the wider search (D-056)
+finds no natural case, do not drop the requirement: build S3 on a synthetic forcing case (e.g. from the analytic
+golden), velocity, start and dt chosen so all four RK4 stage points stay inside and the end point leaves, labelled by
+KELP's outcome. Conductor note to the architect: in steady uniform flow the RK4 end point equals the 4th stage point
+exactly, so the synthetic field must vary in space or time (e.g. a convex time profile across a record within the step,
+or a non-straight boundary) for S3 to be reachable.
+Consequences: architect amendment P2-T1e (v1.28 F-E rules, tolerances status_mapping text), then F-E built and the
+golden frozen, then tests frozen, commit, BUILD unattended.
+Approved by: human, 2026-11-22.
