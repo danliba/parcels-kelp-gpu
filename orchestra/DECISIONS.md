@@ -545,7 +545,7 @@ NaN exception for V[:, ny-1, :] only. (7) Text fixes I1-1, I8-2. New tolerances 
 conversion, G1.4a wfield; OPEN-22 (a)); tests test_g11a_packed_refusal.py, test_g11a_north_edge_v_only.py,
 test_g14a_seam_fixw.py, test_g14a_dtypes.py. No P0/P1 number, gate or test path changed; no signature changed.
 Report: orchestra/reports/P2-T1a-architect.md.
-Approved by: pending human (checkpoint 1, Phase 2).
+Approved by: human, 2026-11-22 (D-052).
 
 ## D-051 2026-11-22 Contract v1 Phase 2 rows (architect, P2-T1b)
 Context: D-049 part B; MERGE_SPEC v1.21 "left for the Phase 2 contract step"; ORCHESTRA G2.1-G2.3.
@@ -561,4 +561,18 @@ deferred to Phase 6 (OPEN-26 (a)); R-006 stays Phase 3. (9) CPU step per v1.17, 
 site (K10). (10) Gates group P2 (suite kelpstep), new tolerance entries; P2a G1.1a gains test_g11a_tsw_refusal;
 OPEN-22 (a) in the draft; OPEN-27 raised. No P0/P1 number, gate or test path changed; no existing P2/P4 number changed.
 Report: orchestra/reports/P2-T1b-architect.md.
-Approved by: pending human (checkpoint 1, Phase 2).
+Approved by: human, 2026-11-22, with two additions (D-052).
+
+## D-052 2026-11-22 Phase 2 contract approved with two additions (human, checkpoint 1)
+Decision (human): D-050 and D-051 approved with the recommended answers to OPEN-21..OPEN-28 (OPEN-21 (a) refuse;
+OPEN-22 (a) group P2a; OPEN-23 (a) AdvectionRK4_3D_KELP; OPEN-24 (a) TOML via PARCELS_KELP_CONFIG; OPEN-25 (a)
+oracle/golden_parcels.py; OPEN-26 (a) tracers to Phase 6; OPEN-27 (a) S10 release_step 2; OPEN-28 (a) change detection),
+plus: (1) OPEN-24: if PARCELS_KELP_CONFIG is unset, documented defaults apply (production W = continuity + fixw), so an
+unmodified Parcels script runs without any config file. (2) OPEN-26: the deferral holds on condition that the step and
+kernel interfaces, and the Phase 4 GPU kernel design, leave room for sampling T at the particle without redesign;
+recorded as a contract note.
+Consequences: P2-T1c architect folds in the answers and the two additions (draft marks removed). Then step 3 unattended
+(human, 2026-11-22: fixtures, tests, stub failures, freeze, BUILD until the next checkpoint). p2 fixture approval: the
+human's instruction covers step 3 unattended, so D-043's conductor sanity check applies to ~/data/golden/p2 (test data,
+D-010); listed for the human at the next checkpoint. Any further contract change stops the pipeline (D-048).
+Approved by: human, 2026-11-22.

@@ -1,5 +1,5 @@
 # STATUS (source of truth; conductor updates after every step)
-Phase: P2 · Step: 2 CONTRACT — WAITING AT CHECKPOINT 1 (D-050, D-051, OPEN-21..28) · Updated: 2026-11-22
+Phase: P2 · Step: 2 CONTRACT (approved D-052; P2-T1c fold-in running) · Updated: 2026-11-22
 
 ## Environment (checked 2026-11-20)
 - default env: Python 3.13.18, numba 0.68.1, numba.cuda available; RTX 2060 6 GB, driver 621.24
@@ -237,3 +237,7 @@ NEW STANDING RULE (D-048): stop for EVERY contract change, however small.
 - CHECKPOINT 1 (Phase 2 contract) OPEN — waiting for the human: approve D-050 + D-051 drafts, answer OPEN-21..OPEN-28.
   Next after approval: architect folds in answers (P2-T1c) -> step 3: oracle-keeper p2 fixtures (F-S, F-P, F-E, F-B),
   test-engineer P2/P2a tests (fail on stubs, freeze) -> commit -> BUILD P2-A (P2a fixes), P2-B1 / P2-B2 / P2-B3.
+- 2026-11-22 HUMAN APPROVED Phase 2 contract (D-052): D-050, D-051, OPEN-21..28 all (a), plus OPEN-24 unset-env
+  defaults and OPEN-26 tracer-room contract note. Human: continue unattended through step 3 and BUILD until the next
+  checkpoint. p2 fixtures approved by conductor sanity check (D-052, as D-043). P2-T1c architect spawned (brief
+  orchestra/briefs/P2-T1c-architect-phase2-approved.md).
