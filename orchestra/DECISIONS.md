@@ -667,3 +667,9 @@ reading of the stub), so the test errors before build_step_mesh. build_step_mesh
 Decision: test change during BUILD (P2-T3c): build the non-regional layout without __post_init__; asserted outcome
 unchanged (ValueError from build_step_mesh). Not changing the Phase 1 refusal (code behaviour change, would need the human).
 Re-freeze. Approved by: conductor (ORCHESTRA section 5 test-change rule); listed at the next checkpoint.
+
+## D-063 2026-11-22 Two kelpstep test defects found after P2-B1/B2 merge: fix the tests (conductor, ORCHESTRA s5)
+Context: main 16d4c3ff kelpstep 137/139. (1) test_g22_derivation AST scan calls ast.walk(None) for an annotated
+assignment without value (filter placed after the walk). (2) test_g22_status skipped-edges test json-decodes info twice
+(p2lib already returns a dict). Both masked on the stubs. Decision: P2-T3d fixes the two defects only, asserted outcomes
+unchanged, re-freeze. Approved by: conductor (ORCHESTRA section 5 test-change rule); listed at the next checkpoint.

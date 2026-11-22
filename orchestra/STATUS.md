@@ -299,3 +299,7 @@ NEW STANDING RULE (D-048): stop for EVERY contract change, however small.
 - P2-B1 returned (241,378 tokens): 42/43, per_step 110,000/110,000 bit-identical; branch check OK; NOT merged yet. The
   failure is a test defect (D-062) -> P2-T3c test-engineer fix + re-freeze, then merge P2-B1. Pending architect
   clarification pass (D-054) after BUILD: P2-B1 judgment calls 1-4 (failure_reason sticky wording etc.). P2-B2 running.
+- P2-T3c (15,534 tokens) committed 3c5ce019; P2-B1 merged 85b8441a; P2-B2 merged 16d4c3ff (217,534 tokens).
+  main 16d4c3ff: kelpstep 137/139, conversion 161/161, wfield 84/84. The 2 failures are test defects (D-063) -> P2-T3d.
+  P2-B2 already covers most P2-B3 targets (trajectory, status, user_script, run_config execute, user_writes pass), so
+  P2-B3 is NOT spawned unless something remains after P2-T3d. Then VERIFY, AUDIT, GATE (checkpoint 3).
