@@ -710,3 +710,15 @@ Context: after P2-B1 and P2-B2 merged, every P2-B3 target (test_g21_soa (5), tes
 test_g23_user_script, test_g23_run_config execute part, test_g23_user_writes) already passed (kelpstep 137/139, the 2
 failures test defects, D-063). Decision: P2-B3 (brief orchestra/briefs/P2-B3-integration-end-to-end.md) not spawned;
 the brief is kept for the record. Recorded late, on audit finding A9-2. Approved by: conductor.
+
+## D-066 2026-11-22 Phase 2 gate approved; checkpoint 3 answers (human)
+Decision (human): (1) Phase 2 gate PASS-WITH-ISSUES approved; tag gate-P2. (2) Ratified: D-055, D-058, D-059, D-060,
+D-061, D-062, D-063, D-064, D-065. (3) OPEN-30: refuse such runs at setup with a clear error (dt must divide the record
+spacing and the start lie on the dt grid of a snapshot; exact rule written by the architect in the Phase 3 contract
+step). (4) OPEN-31: a NaN / non-finite position marks only that particle as out of domain; contract text and test in
+Phase 3. (5) Memory policy: heavy suites take the exclusive machine lock, implemented in the first Phase 3 check.py task
+(with A6-1, A6-3, A9-1). Commit trailers: follow CLAUDE.md, no Co-Authored-By (agents and conductor). The human removes
+the merged worktrees and oracle/_search_copy.tmp. (6) Next: gate group P2b now (G0.3 CPU baselines stock Parcels + KELP,
+G0.4p guard probes), then Phase 3 in a fresh conductor session, first task the check.py evidence fixes + memory lock.
+Work unattended until the next checkpoint.
+Approved by: human, 2026-11-22.

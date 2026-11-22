@@ -1,5 +1,5 @@
 # STATUS (source of truth; conductor updates after every step)
-Phase: P2 · Step: 8 REPORT — CHECKPOINT 3 OPEN (waiting for the human) · Updated: 2026-11-22
+Phase: P2b (G0.3 baselines, G0.4p probes) · Step: PLAN · Updated: 2026-11-22
 
 ## Environment (checked 2026-11-20)
 - default env: Python 3.13.18, numba 0.68.1, numba.cuda available; RTX 2060 6 GB, driver 621.24
@@ -339,3 +339,14 @@ NEW STANDING RULE (D-048): stop for EVERY contract change, however small.
   (2) ratify D-055, D-058..D-065; (3) OPEN-30; (4) OPEN-31 (corrected A8-2); (5) infra: memory/lock policy,
   Co-Authored-By policy, remove oracle/_search_copy.tmp; (6) Phase 3 in a fresh session, first task check.py A6-1/A6-3/A9-1.
   No tag yet. No engineer worktrees in use (stale merged ones: removal is the human's).
+
+## Phase 2 closed
+Human approved the Phase 2 gate 2026-11-22 (PASS-WITH-ISSUES, D-066); tag gate-P2 at the D-066 commit. Ratified D-055,
+D-058..D-065. OPEN-30 (refuse at setup) and OPEN-31 (NaN -> that particle out of domain) decided: contract + tests in the
+Phase 3 contract step. Commit trailers: CLAUDE.md wins (no Co-Authored-By); add to every brief. Human cleans worktrees
+and oracle/_search_copy.tmp. Carried-forward issues: orchestra/reports/PHASE-P2.md.
+
+## P2b session log (2026-11-22, same session, human instruction)
+- Plan: P2b-T4 integration-engineer bench/ harness (worktree) || P2b-T7 guard probes (8 agent types, light) -> merge T4
+  -> P2b-T8 perf-runner baselines (machine lock exclusive; nothing else running) -> conductor judges G0.3, G0.4p ->
+  P2b report -> checkpoint (P2b report gates + Phase 3 start in a fresh session).
