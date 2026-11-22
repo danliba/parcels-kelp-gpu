@@ -18,8 +18,10 @@ from parcels._core.statuscodes import (
 )
 from parcels._core.utils.kernel_linting import validate_kernel
 from parcels._core.warnings import FieldEvalWarning, KernelWarning
+from parcels import kernels as _parcels_kernels
 from parcels.kernels import (
     AdvectionAnalytical,
+    AdvectionRK4_3D_KELP,
     AdvectionRK45,
 )
 
@@ -35,6 +37,41 @@ ErrorsToThrow = {
     StatusCode.ErrorGridSearching: _raise_grid_searching_error,
     StatusCode.Error: _raise_general_error,
 }
+
+
+_STOCK_MOTION_KERNELS = (
+    "AdvectionRK4_3D",
+    "AdvectionRK4",
+    "AdvectionRK2",
+    "AdvectionRK2_3D",
+    "AdvectionEE",
+    "AdvectionRK45",
+    "AdvectionAnalytical",
+    "AdvectionDiffusionEM",
+    "AdvectionDiffusionM1",
+    "DiffusionUniformKh",
+)
+
+
+def _is_kelp_path(kernels) -> bool:
+    """True iff the KELP kernel is in the list; the list is then checked (MERGE_SPEC v1.24 K2).
+
+    The KELP path runs iff ``AdvectionRK4_3D_KELP`` is the first kernel (identity, as AdvectionAnalytical below);
+    it must appear exactly once, first, and with no stock advection or diffusion kernel of ``parcels.kernels``.
+    """
+    n = sum(1 for f in kernels if f is AdvectionRK4_3D_KELP)
+    if n == 0:
+        return False
+    if n > 1:
+        raise ValueError("AdvectionRK4_3D_KELP appears more than once in the kernel list; it must appear exactly once, first")
+    if kernels[0] is not AdvectionRK4_3D_KELP:
+        raise ValueError("AdvectionRK4_3D_KELP must be the first kernel of the list (the KELP path runs the KELP step first)")
+    stock = [f for f in kernels if any(f is getattr(_parcels_kernels, name, None) for name in _STOCK_MOTION_KERNELS)]
+    if stock:
+        raise ValueError(
+            f"AdvectionRK4_3D_KELP cannot be combined with the stock kernel {stock[0].__name__} in one kernel list"
+        )
+    return True
 
 
 def _clip_dt_to_endtime(dt, time_to_endtime, compute_time_direction):
@@ -101,6 +138,7 @@ class Kernel:
             self.assert_is_compatible(f)
 
         self._kernels: list[Callable] = kernels
+        self._kelp_path = _is_kelp_path(kernels)
 
     @property
     def pclass(self):
@@ -188,6 +226,11 @@ class Kernel:
         """
         if len(pset) == 0:
             return StatusCode.StopAllExecution
+
+        if self._kelp_path:
+            from parcels.kelp.run._run import execute_kelp
+
+            return execute_kelp(self, pset, endtime)
 
         sign_dt = np.sign(pset.dt[0])
         if np.any(np.sign(pset.dt) != sign_dt):

@@ -140,6 +140,13 @@ class ParticleSet:
         )
         self._pclass = pclass
         self._kernel = None
+        # Float64 copies of the release positions, for the KELP path (MERGE_SPEC v1.24 K8): the pclass arrays hold
+        # the pclass-dtype cast (float32 by default), the KELP SoA starts from the exact float64 values.
+        self._pos64 = {
+            "x": np.asarray(x, dtype=np.float64).copy(),
+            "y": np.asarray(y, dtype=np.float64).copy(),
+            "z": np.asarray(z, dtype=np.float64).copy(),
+        }
 
     def __del__(self):
         if self._data is not None and isinstance(self._data, xr.Dataset):
@@ -216,6 +223,7 @@ class ParticleSet:
 
         if len(self) == 0:
             self._data = particles._data
+            self._pos64 = _copy_pos64(particles)
             return
 
         if isinstance(particles, type(self)):
@@ -227,6 +235,11 @@ class ParticleSet:
 
         for d in self._data:
             self._data[d] = np.concatenate((self._data[d], particles._data[d]))
+        pos_self, pos_other = _copy_pos64(self), _copy_pos64(particles)
+        if pos_self is not None and pos_other is not None:
+            self._pos64 = {k: np.concatenate((pos_self[k], pos_other[k])) for k in pos_self}
+        else:
+            self._pos64 = None
 
         return self
 
@@ -253,6 +266,9 @@ class ParticleSet:
         """Method to remove particles from the ParticleSet, based on their `indices`."""
         for d in self._data:
             self._data[d] = np.delete(self._data[d], indices, axis=0)
+        pos64 = _copy_pos64(self)
+        if pos64 is not None:
+            self._pos64 = {k: np.delete(v, indices, axis=0) for k, v in pos64.items()}
 
     def populate_indices(self):
         """Pre-populate guesses of particle ei (element id) indices"""
@@ -458,6 +474,12 @@ class ParticleSet:
 
         if verbose_progress:
             pbar.close()
+
+
+def _copy_pos64(pset):
+    """The float64 release positions of a ParticleSet (MERGE_SPEC v1.24 K8), or None if it has none."""
+    pos = vars(pset).get("_pos64")
+    return None if pos is None else dict(pos)
 
 
 def _warn_outputdt_release_desync(outputdt: float, starttime: float, release_times: Iterable[float]):
