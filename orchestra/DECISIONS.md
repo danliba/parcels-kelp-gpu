@@ -576,3 +576,20 @@ Consequences: P2-T1c architect folds in the answers and the two additions (draft
 human's instruction covers step 3 unattended, so D-043's conductor sanity check applies to ~/data/golden/p2 (test data,
 D-010); listed for the human at the next checkpoint. Any further contract change stops the pipeline (D-048).
 Approved by: human, 2026-11-22.
+
+## D-053 2026-11-22 OPEN-29, empty config, R-007 point, idx_vel (human)
+Decision (human): (1) OPEN-29: with PARCELS_KELP_CONFIG unset the mesh is inferred from the fieldset's source file,
+accepted only if the bitwise node check (glamf/gphif == fieldset nodes) passes; otherwise PARCELS_KELP_MESH; otherwise
+ValueError naming both. (2) PARCELS_KELP_CONFIG set to "" -> ValueError (P2-T1c case iii) confirmed. (3) R-007 grid-edge
+point in F-S probes and F-E S9: x = glamf[:, 256] of the Peru crop mesh (-79.70833587646484, exact node column), latitude
+by a stated rule, depth 300 m (the P0-T6 latitude/depth were never recorded). (4) idx_vel = idx_a (KELP file_idx) for an
+interpolated bracket; idx_vel_next = idx_b forward, idx_a backward, as KELP.
+Consequences: architect amendment P2-T1d, then P2-T2 rerun, P2-T3, freeze, commit, BUILD unattended.
+Approved by: human, 2026-11-22.
+
+## D-054 2026-11-22 Standing rule: pure clarifications without a stop (human)
+Decision (human): a contract gap that is a pure clarification — no change to any number, tolerance, gate or expected
+test outcome, and following KELP or an existing contract convention — may be resolved by the architect with the
+conductor's approval, without stopping. Each is logged here as "clarification (D-054)" and listed in the next
+checkpoint summary for the human's ratification. Anything else still stops (D-048).
+Approved by: human, 2026-11-22.

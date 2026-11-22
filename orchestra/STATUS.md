@@ -1,5 +1,5 @@
 # STATUS (source of truth; conductor updates after every step)
-Phase: P2 · Step: 3 REFERENCES — BLOCKED, WAITING FOR HUMAN (OPEN-29, empty-string rule, R-007 point, idx_vel) · Updated: 2026-11-22
+Phase: P2 · Step: 2-3 (P2-T1d amendment running; then P2-T2 rerun, P2-T3) · Updated: 2026-11-22
 
 ## Environment (checked 2026-11-20)
 - default env: Python 3.13.18, numba 0.68.1, numba.cuda available; RTX 2060 6 GB, driver 621.24
@@ -21,6 +21,10 @@ Phase: P2 · Step: 3 REFERENCES — BLOCKED, WAITING FOR HUMAN (OPEN-29, empty-s
   safe choice, logs it in DECISIONS.md as "test-data decision", one line in the phase report. Still ASK for anything that
   changes code behaviour, a tolerance or a gate. Where such a choice must be written into orchestra/contracts/, the
   architect writes it (conductor never edits contracts). To log in DECISIONS.md as D-010 once the architect is done.
+
+- 2026-11-22 D-054: pure contract clarifications (no number/tolerance/gate/expected-outcome change; follows KELP or an
+  existing convention) -> architect resolves with conductor approval, no stop; log each in DECISIONS as
+  'clarification (D-054)' and list in the next checkpoint summary. Everything else stops (D-048).
 
 - 2026-11-20 D-015 LIFTED (D-024): test-engineer briefs may cover several suites again (maxTurns 120, 34d68a06);
   split only if a task is unusually large.
@@ -252,3 +256,5 @@ NEW STANDING RULE (D-048): stop for EVERY contract change, however small.
   node column). Minor: idx_vel meaning for an interpolated bracket (idx_a) unstated. Nothing written.
 - STOPPED: four contract questions to the human (OPEN-29 mesh path; empty-string rule; R-007 point; idx_vel). After the
   answers: one architect amendment (P2-T1d), then rerun P2-T2, then P2-T3.
+- 2026-11-22 HUMAN answered (D-053): OPEN-29 infer-then-PARCELS_KELP_MESH-then-error; "" -> ValueError; R-007 point =
+  glamf[:,256], latitude by rule, 300 m; idx_vel = idx_a. New standing rule D-054. P2-T1d architect spawned.
