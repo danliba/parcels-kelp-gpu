@@ -55,15 +55,33 @@ I32 = npt.NDArray[np.int32]
 _K = 50
 
 
+def _need_f64(**named) -> None:
+    """MERGE_SPEC v1.5 W9 (OPEN-21 (a), D-052): refuse a derived input that is not float64, before any arithmetic.
+    Inputs are never cast (a float32 array means float32 arithmetic already happened upstream, v1.17 M3)."""
+    for name, a in named.items():
+        if a.dtype != np.float64:
+            raise ValueError(f"{name} must be float64 (MERGE_SPEC v1.5 W9), got {a.dtype}")
+
+
+def _need_int(**named) -> None:
+    """W9: nlev must have an integer dtype (any width); a floating nlev is refused the same way."""
+    for name, a in named.items():
+        if not np.issubdtype(a.dtype, np.integer):
+            raise ValueError(f"{name} must have an integer dtype (the other seam-W inputs are float64, MERGE_SPEC v1.5 W9), "
+                             f"got {a.dtype}")
+
+
 class WSource(enum.Enum):
-    """``w_source`` (MERGE_SPEC v1.5). Default: none until the human decides after G1.3 (OPEN-3)."""
+    """``w_source`` (MERGE_SPEC v1.5). Production default: CONTINUITY (with FIXW, D-048 / D-052, applied by the run
+    config, v1.5 W8); this enum has no default of its own, every call passes it explicitly."""
 
     CONTINUITY = "continuity"   # KELP rule, from the face fluxes
     FILE = "file"               # GLORYS vovecrtz, sign flipped to positive down at the seam
 
 
 class WSurface(enum.Enum):
-    """``w_surface`` (MERGE_SPEC v1.5). Default: none until the human decides after G1.3 (OPEN-3)."""
+    """``w_surface`` (MERGE_SPEC v1.5). Production default: FIXW (with CONTINUITY, D-048 / D-052, applied by the run
+    config, v1.5 W8); RESIDUAL is the KELP/oracle comparison setting, always passed explicitly."""
 
     RESIDUAL = "residual"       # leave w[0] as it is (KELP; s clamped at the surface)
     FIXW = "fixw"               # subtract the linear profile w[0] * (H - d) / H (Fix_W.ipynb cells 10-14)
@@ -187,6 +205,8 @@ def w_from_continuity(flux_u: F64, flux_v: F64, area: F64, nlev: I32) -> F64:
     Bit-identical to the fixture's ``w_cont`` on the CPU (tolerances P1.G1.4 continuity_w)."""
     flux_u, flux_v = np.asarray(flux_u), np.asarray(flux_v)
     area, nlev = np.asarray(area), np.asarray(nlev)
+    _need_f64(flux_u=flux_u, flux_v=flux_v, area=area)           # W9, before any arithmetic
+    _need_int(nlev=nlev)
     if flux_u.ndim != 3 or flux_u.shape != flux_v.shape:
         raise ValueError(f"flux_u {flux_u.shape} and flux_v {flux_v.shape} must be equal (K, ny, nx)")
     if area.shape != flux_u.shape[1:] or nlev.shape != flux_u.shape[1:]:
@@ -207,6 +227,8 @@ def column_depth(zw: F64, nlev: I32, e3b: F64) -> F64:
     partial bottom cell thickness from the derived mesh, so partial cells are included), one float64 addition;
     0.0 on land. This is the H of ``surface_fix`` / ``w_at_seam`` (MERGE_SPEC v1.5 W6)."""
     zw, nlev, e3b = np.asarray(zw), np.asarray(nlev), np.asarray(e3b)
+    _need_f64(zw=zw, e3b=e3b)                                    # W9
+    _need_int(nlev=nlev)
     if zw.ndim != 1 or nlev.ndim != 2 or nlev.shape != e3b.shape:
         raise ValueError(f"zw {zw.shape}, nlev {nlev.shape}, e3b {e3b.shape}: need (K+1,), (ny, nx), (ny, nx)")
     if (nlev > zw.shape[0] - 1).any() or (nlev < 0).any():
@@ -234,6 +256,8 @@ def surface_fix(w: F64, d: F64, H: F64, nlev: I32) -> tuple[F64, F64]:
     k >= nlev (W = 0 at the true floor, OPEN-4, D-042). Raises ValueError if, at any wet column, d[nlev] != H or
     d[0] != 0.0 (the floor would not be the true floor). Land columns (nlev == 0) are returned as 0."""
     w, d, H, nlev = np.asarray(w), np.asarray(d), np.asarray(H), np.asarray(nlev)
+    _need_f64(w=w, d=d, H=H)                                     # W9, before any arithmetic
+    _need_int(nlev=nlev)
     if w.ndim != 3 or d.shape != w.shape or H.shape != w.shape[1:] or nlev.shape != w.shape[1:]:
         raise ValueError(f"shapes: w {w.shape}, d {d.shape}, H {H.shape}, nlev {nlev.shape}; need (K+1, ny, nx) x2 and "
                          "(ny, nx) x2")
@@ -392,6 +416,8 @@ def w_at_seam(w_cont: F64 | None, w_file_up: F32 | None, source: WSource, surfac
     if not isinstance(source, WSource) or not isinstance(surface, WSurface):
         raise ValueError(f"source {source!r} / surface {surface!r} must be WSource / WSurface members")
     d, H, nlev = np.asarray(d), np.asarray(H), np.asarray(nlev)
+    _need_f64(d=d, H=H)                                          # W9
+    _need_int(nlev=nlev)
     K1 = d.shape[0]
     shape = (K1,) + nlev.shape
     if d.shape != shape or H.shape != nlev.shape:
@@ -401,6 +427,7 @@ def w_at_seam(w_cont: F64 | None, w_file_up: F32 | None, source: WSource, surfac
         if w_cont is None or w_file_up is not None:
             raise ValueError("source CONTINUITY needs w_cont and no w_file_up")
         w_cont = np.asarray(w_cont)
+        _need_f64(w_cont=w_cont)                                 # W9
         if w_cont.shape != shape:
             raise ValueError(f"w_cont {w_cont.shape}, expected {shape}")
         w = np.where(below, 0.0, w_cont.astype(np.float64, copy=False))
@@ -408,10 +435,12 @@ def w_at_seam(w_cont: F64 | None, w_file_up: F32 | None, source: WSource, surfac
         if w_file_up is None or w_cont is not None:
             raise ValueError("source FILE needs w_file_up and no w_cont")
         w_file_up = np.asarray(w_file_up)
-        if w_file_up.shape != (K1 - 1,) + nlev.shape or w_file_up.dtype != np.float32:
-            raise ValueError(f"w_file_up must be float32 {(K1 - 1,) + nlev.shape}, got {w_file_up.dtype} {w_file_up.shape}")
+        if w_file_up.dtype not in (np.float32, np.float64):      # W9: a forcing value, float32 (file) or float64
+            raise ValueError(f"w_file_up must be float32 or float64, got {w_file_up.dtype}")
+        if w_file_up.shape != (K1 - 1,) + nlev.shape:
+            raise ValueError(f"w_file_up must be {(K1 - 1,) + nlev.shape}, got {w_file_up.shape}")
         w = np.zeros(shape, np.float64)
-        w[:-1] = -np.where(np.isnan(w_file_up), np.float32(0.0), w_file_up).astype(np.float64)
+        w[:-1] = -np.where(np.isnan(w_file_up), 0.0, w_file_up.astype(np.float64))   # widened once (exact)
         w = np.where(below, 0.0, w)
     if surface is WSurface.FIXW:
         w = surface_fix(w, d, H, nlev)[0]
