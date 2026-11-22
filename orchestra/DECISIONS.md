@@ -531,3 +531,18 @@ status / bracket stubs, kernel name). P1-T1 hit maxTurns on a step of this size 
 Decision: P2-T1a (amendments) then P2-T1b (Phase 2 rows), sequential, same files; one human approval for both
 (checkpoint 1). Per D-048 nothing is committed or tested before that approval.
 Approved by: conductor (process only; no contract content).
+
+## D-050 2026-11-22 Contract v1 amendments from D-048 and the Phase 1 audit (architect, P2-T1a)
+Context: D-048 items 2, 3, 5; P1-AUDIT I2-1, I2-2, I6-1, I6-2, I1-1, I8-2. Phase 1 gate closed.
+Decision (proposed): (1) MERGE_SPEC v1.5 W8: production default w_source = continuity, w_surface = fixw; a keyless run
+config gets the default per key; every KELP/oracle comparison sets continuity + residual explicitly. (2) v1.1 H8: an
+analytic-index cell search only behind the general search (G1.5 metrics computed at load; hint or checked candidate;
+bit-identical result). (3) v1.5 W11: w_at_seam == surface_fix (FIXW) / its input (RESIDUAL) bitwise everywhere, both
+sources. (4) v1.7 L5: packed or non-float forcing refused (ValueError) in decode_land (dtype), face_velocities and
+face_velocities_from_sgrid (dtype, scale_factor, add_offset in attrs and encoding), and from Phase 2 in the T/S/W
+reader. (5) v1.5 W9: non-float64 derived inputs to the seam-W functions refused (OPEN-21 (a)). (6) v1.7 L3: north-edge
+NaN exception for V[:, ny-1, :] only. (7) Text fixes I1-1, I8-2. New tolerances key and gates group P2a (G1.1a
+conversion, G1.4a wfield; OPEN-22 (a)); tests test_g11a_packed_refusal.py, test_g11a_north_edge_v_only.py,
+test_g14a_seam_fixw.py, test_g14a_dtypes.py. No P0/P1 number, gate or test path changed; no signature changed.
+Report: orchestra/reports/P2-T1a-architect.md.
+Approved by: pending human (checkpoint 1, Phase 2).

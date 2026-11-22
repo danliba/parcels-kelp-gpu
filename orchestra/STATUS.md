@@ -227,3 +227,7 @@ NEW STANDING RULE (D-048): stop for EVERY contract change, however small.
   Explore survey: no gates P2, no G2.3 entry, no Phase 2 stubs/fixtures; v1.21 lists the Phase 2 contract leftovers.
 - Step 2 CONTRACT (D-049): P2-T1a architect (D-048 amendments) spawned, brief
   orchestra/briefs/P2-T1a-architect-d048-amendments.md. Then P2-T1b (Phase 2 rows). Then STOP at checkpoint 1.
+- P2-T1a done (148,453 tokens, 96 tool uses, 628 s): draft amendments, OPEN-21 (refuse float32), OPEN-22 (group P2a);
+  D-050 pending. Conductor checks: P1 tests pass float64 to W9 functions (no closed test breaks); check.py accepts P2a.
+  Contract draft UNCOMMITTED by design (orchestra/contracts/*, src/parcels/{kelp,gpu}/interfaces.py). P2-T1b spawned
+  (brief orchestra/briefs/P2-T1b-architect-phase2-rows.md).
