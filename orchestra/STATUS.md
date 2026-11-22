@@ -1,5 +1,5 @@
 # STATUS (source of truth; conductor updates after every step)
-Phase: P2 · Step: 2 CONTRACT (approved D-052; P2-T1c fold-in running) · Updated: 2026-11-22
+Phase: P2 · Step: 3 REFERENCES (P2-T2 running) — QUESTION OPEN-29 + empty-string rule to the human · Updated: 2026-11-22
 
 ## Environment (checked 2026-11-20)
 - default env: Python 3.13.18, numba 0.68.1, numba.cuda available; RTX 2060 6 GB, driver 621.24
@@ -241,3 +241,9 @@ NEW STANDING RULE (D-048): stop for EVERY contract change, however small.
   defaults and OPEN-26 tracer-room contract note. Human: continue unattended through step 3 and BUILD until the next
   checkpoint. p2 fixtures approved by conductor sanity check (D-052, as D-043). P2-T1c architect spawned (brief
   orchestra/briefs/P2-T1c-architect-phase2-approved.md).
+- P2-T1c done PARTIAL (247,829 tokens, 172 tool uses, 798 s): approval folded in; tracer room TR1-TR5; unset-config
+  defaults written EXCEPT the mesh path -> OPEN-29 (contract question, D-048: human). Also architect's own rule
+  "PARCELS_KELP_CONFIG set to empty string -> ValueError" needs human confirmation. YAML parses, stubs import.
+- WAITING FOR HUMAN on OPEN-29 + empty-string rule. Meanwhile P2-T2 oracle-keeper (p2 fixtures; independent of the run
+  config) spawned, brief orchestra/briefs/P2-T2-oracle-keeper-p2-fixtures.md. P2-T3 test-engineer (brief written) waits
+  for the OPEN-29 answer (test_g23_run_config case i) and P2-T2.
