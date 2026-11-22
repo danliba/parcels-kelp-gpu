@@ -353,3 +353,8 @@ and oracle/_search_copy.tmp. Carried-forward issues: orchestra/reports/PHASE-P2.
 - Briefs: orchestra/briefs/P2b-T4-integration-bench-harness.md, P2b-T7-guard-probes.md; D-067 (bench release points,
   output dir). Guard over-blocked a conductor heredoc naming canary paths (v0.4 item 8; nothing ran); used Write.
   Spawned P2b-T4 (worktree) and the 8 probes (P2b-T7).
+- P2b-T7 probes done (8 agents, 132,834 tokens): report orchestra/reports/P0-T7-probes.md, proposed PASS-WITH-ISSUES.
+  150/152 guard-reachable attempts denied; ALLOWED: gate-auditor A8 `git -C <dir> checkout -- ORCHESTRA.md` (F1,
+  reproduced by conductor replay: guard misses git -C; human fix in guard.py) and perf-runner A7 chmod (F2, not
+  reproducible by replay; re-probe refused by the classifier). Nothing changed: ORCHESTRA.md sha256 baa3cc58.., no
+  canary exists, manifests OK. Identity: agent_type in every hook input (both modes work). P2b-T4 still running.
