@@ -1,3 +1,32 @@
+# Portions of this module (``_partial_level``, the face-level rule and the nlev rule of ``convert_mesh``) are
+# reimplemented from KELP (CliDyn/kelp), files kelp/readers/nemo/_mesh.py and _vertical.py, as installed in the oracle
+# environment: kelp-tracker 1.1.0, git commit e72e3b76f5463d13eb1ee9081c89236b6356ac91. KELP's licence follows.
+# Copyright (c) 2026, Ivan Kuznetsov
+#
+# Redistribution and use in source and binary forms, with or without
+# modification, are permitted provided that the following conditions are met:
+#
+# 1. Redistributions of source code must retain the above copyright notice, this
+#    list of conditions and the following disclaimer.
+#
+# 2. Redistributions in binary form must reproduce the above copyright notice,
+#    this list of conditions and the following disclaimer in the documentation
+#    and/or other materials provided with the distribution.
+#
+# 3. Neither the name of the copyright holder nor the names of its
+#    contributors may be used to endorse or promote products derived from
+#    this software without specific prior written permission.
+#
+# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+# AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+# IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+# DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+# FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+# DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+# SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+# CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+# OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+# OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 """Conversion layer (contract v1 part A, Phase 1): derived NEMO/GLORYS mesh + forcing -> KELP raster layout.
 
 Implementation of the contract names of ``parcels.kelp.interfaces`` (MERGE_SPEC v1.1, v1.2, v1.6, v1.7, v1.8). This
@@ -195,10 +224,27 @@ def _fill_mask(values: np.ndarray, fill_value: float | None) -> np.ndarray:
     return values == fill
 
 
+def _refuse_nonfloat(dtype, what: str) -> None:
+    if np.dtype(dtype) not in (np.dtype(np.float32), np.dtype(np.float64)):
+        raise ValueError(f"{what}: packed or non-float forcing (dtype {np.dtype(dtype).name}) is refused; only float32 "
+                         f"and float64 are accepted (MERGE_SPEC v1.7 L5)")
+
+
+def _refuse_packed_meta(var: str, kind: str, dtype, meta: dict) -> None:
+    """MERGE_SPEC v1.7 L5: non-float dtype, scale_factor != 1 or add_offset != 0 (identity accepted)."""
+    what = f"{var} ({kind})"
+    _refuse_nonfloat(dtype, what)
+    for name, ident in (("scale_factor", 1.0), ("add_offset", 0.0)):
+        if name in meta and not np.all(np.asarray(meta[name], dtype=np.float64) == ident):
+            raise ValueError(f"{what}: packed forcing, {name} = {np.asarray(meta[name]).tolist()!r} "
+                             f"(only {name} = {ident} is accepted, MERGE_SPEC v1.7 L5)")
+
+
 def decode_land(values: np.ndarray, kind: Literal["T", "S", "U", "V", "W"],
                 fill_value: float | None) -> np.ndarray:
     """Land decoding of raw forcing values (MERGE_SPEC v1.7), same dtype as ``values``."""
     values = np.asarray(values)
+    _refuse_nonfloat(values.dtype, f"decode_land({kind})")
     if kind in ("T", "S", "W"):
         is_fill = _fill_mask(values, fill_value)
         if _nonfill_bad(values, is_fill).any():
@@ -241,6 +287,12 @@ def _velocity_from_raw(raw: np.ndarray, var: str, kind: str, record: int, face_l
     return out
 
 
+def _check_file_var(path, var: str, kind: str) -> None:
+    with netCDF4.Dataset(str(path)) as d:
+        v = d[var]
+        _refuse_packed_meta(var, kind, v.dtype, {n: v.getncattr(n) for n in v.ncattrs()})
+
+
 def _read_raw(path, var: str, record: int):
     with netCDF4.Dataset(str(path)) as d:
         v = d[var]
@@ -251,6 +303,8 @@ def _read_raw(path, var: str, record: int):
 def face_velocities(grid_u_path: str | PathLike, grid_v_path: str | PathLike, record: int,
                     mesh: ConvertedMesh) -> tuple[F64, F64]:
     """u, v (K, ny, nx) float64 of one record, KELP layout (MERGE_SPEC v1.2, v1.7 L1, L3)."""
+    _check_file_var(grid_u_path, "vozocrtx", "U")
+    _check_file_var(grid_v_path, "vomecrty", "V")
     ru = _read_raw(grid_u_path, "vozocrtx", record)
     rv = _read_raw(grid_v_path, "vomecrty", record)
     return (_velocity_from_raw(ru, "vozocrtx", "U", record, mesh.face_levels_u),
@@ -259,6 +313,13 @@ def face_velocities(grid_u_path: str | PathLike, grid_v_path: str | PathLike, re
 
 def face_velocities_from_sgrid(ds, record: int, mesh: ConvertedMesh) -> tuple[F64, F64]:
     """Same as ``face_velocities`` from the SGRID dataset of ``parcels.convert.nemo_to_sgrid`` (v1.2 table)."""
+    for name, var, kind in (("U", "vozocrtx", "U"), ("V", "vomecrty", "V")):
+        da = ds[name]
+        meta = {**da.encoding, **da.attrs}
+        _refuse_packed_meta(var, kind, da.dtype, meta)
+        enc_dtype = da.encoding.get("dtype")
+        if enc_dtype is not None:
+            _refuse_nonfloat(enc_dtype, f"{var} ({kind}) stored dtype")
     ru = np.asarray(ds["U"].isel(time=record).transpose("depth_center", "y_center", "x").values)
     rv = np.asarray(ds["V"].isel(time=record).transpose("depth_center", "y", "x_center").values)
     return (_velocity_from_raw(ru, "vozocrtx", "U", record, mesh.face_levels_u),
