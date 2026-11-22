@@ -642,3 +642,11 @@ idx_b; the fork derives alpha and idx_b from its own bracket. Clarification (D-0
 outcome": S5 candidates not reaching the surface -> S1, ALIVE sweep candidates -> S8; F-E self-checks without numbers
 (skips listed, replica (3, 2) set equals rk4_step's, non-re-found S3 reported). Report: orchestra/reports/P2-T1e-architect.md.
 Approved by: conductor under D-054; for the human's ratification.
+
+## D-060 2026-11-22 Clarifications (D-054) in P2-T3 (test-engineer; conductor approved)
+Six readings, listed in orchestra/reports/P2-T3-test-engineer.md "Contract issues": derive_parcels_state reason
+acceptance (OUTSIDE->OUTSIDE reasons 1, 2; NOT_RELEASED/BEACHED reason 0); particle_id not reused = retired slot keeps
+its id and live ids unique (re-release Phase 3); FREE slots by resetting slot_state; S10 activation emulated in the
+status test; F-E cases read from file with only the contract's >= 1 counts asserted; golden_content checks p0/kelp
+manifest entries. No number, tolerance, gate or expected outcome changed.
+Approved by: conductor under D-054; for the human's ratification.

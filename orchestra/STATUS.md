@@ -274,3 +274,6 @@ NEW STANDING RULE (D-048): stop for EVERY contract change, however small.
   P2-T1e architect (F-E rules D-057/D-058 + 2 clarifications) spawned. P2-T3 tests still running.
 - P2-T1e done (139,234 tokens, 69 tool uses, 522 s): F-E rules in contract; D-059 clarifications. P2-T2d oracle-keeper
   (F-E build + p2 golden freeze) spawned. P2-T3 tests still running (no freeze).
+- P2-T3 done (396,796 tokens, 121 tool uses, 1820 s): kelpstep 136 / conversion 161 / wfield 84 tests; stub record
+  10/126, 93/68, 45/39 (passes explained; 22 P2a tests pass on Phase 1 code, mutants killed); NOT frozen. D-060
+  clarifications. Next: P2-T3b (align with F-E, freeze) after P2-T2d.
