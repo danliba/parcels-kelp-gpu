@@ -315,3 +315,19 @@ NEW STANDING RULE (D-048): stop for EVERY contract change, however small.
   139, all first run; per_step and 10-day trajectory 0.0 m (bit-identical to KELP). P-8 repeat: conductor wrote the audit
   brief during VERIFY (untracked; JSONs dirty=false). Step 6 AUDIT: P2-AUD1 (items 1-4) then P2-AUD2 (items 5-9),
   brief orchestra/briefs/P2-A-gate-auditor.md.
+- Gates computed early at 536f3614 (no repo writes): P2a G1.1a, G1.4a PASS; G2.1, G2.2 PASS; G2.3 FAIL with failing=[]
+  and all 40 ids "missing": the newest kelpstep JSON (20261122T140342695428Z, exitstatus -9, 0 tests) was an OOM kill
+  (dmesg: python 3.3 GB RSS killed; WSL RAM 7 GB) while two full kelpstep suites ran concurrently (audit session + gates).
+  Fails safe (FAIL, not false PASS). Finding for the human / ORCHESTRA v0.4: machine.lock shared mode lets suites run in
+  parallel; kelpstep needs ~3.3 GB, so two do not fit in 7 GB. ACTION: re-run `gates P2` after P2-AUD1/2 finish, with no
+  other suite running. P2-AUD1 running.
+- P2-AUD1 done (257,906 tokens, 74 tool uses, 1421 s, opus high): items 1-4, 0 blocker/major, 9 minor (A1-1, A1-2,
+  A2-1..A2-4, A3-1, A4-1..A4-3) + 2 notes; P2-AUDIT.md partial (untracked). Likely OOM cause: `check.py gates` runs the
+  suite once per gate (13:50/13:56/14:03) concurrently with the auditor's scratch 10-day run. Gates P2 re-run alone
+  now; P2-AUD2 (items 5-9, verdict) after it, so they do not overlap.
+- gates P2 re-run alone at 536f3614 (dirty: STATUS + untracked audit; evidence by tree fingerprint): G2.1, G2.2, G2.3
+  PASS. P2-AUD2 spawned (items 5-9 + verdict; told not to run kelpstep / 10-day runs, 7 GB RAM). After it: commit the
+  audit, gates P2 + P2a at the clean commit, make_report P2, PHASE-P2.md, CHECKPOINT 3.
+- P2-AUD2 done: audit PASS-WITH-ISSUES (0 blocker, 1 major A6-1 check.py gates uses self-started runs without the
+  fingerprint check and re-runs per gate, 20 minor, 3 notes). OPEN-31 description corrected by A8-2 (NaN start ->
+  cKDTree raises for the whole call). Step 7 GATE: commit, then gates P2 + P2a at the clean commit, nothing else running.
