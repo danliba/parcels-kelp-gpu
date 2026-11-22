@@ -303,3 +303,6 @@ NEW STANDING RULE (D-048): stop for EVERY contract change, however small.
   main 16d4c3ff: kelpstep 137/139, conversion 161/161, wfield 84/84. The 2 failures are test defects (D-063) -> P2-T3d.
   P2-B2 already covers most P2-B3 targets (trajectory, status, user_script, run_config execute, user_writes pass), so
   P2-B3 is NOT spawned unless something remains after P2-T3d. Then VERIFY, AUDIT, GATE (checkpoint 3).
+- P2-T3d done (14,226 tokens): D-063 fixes; kelpstep 139/139 on main; re-frozen; committed. BUILD COMPLETE without P2-B3
+  (not needed). Next: P2-T1f architect D-054 clarification pass (P2-B1/P2-B2 judgment calls; docstring text only),
+  then VERIFY (test-engineer re-freeze + full suite at the clean head), AUDIT, GATE.

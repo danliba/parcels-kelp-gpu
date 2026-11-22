@@ -222,7 +222,7 @@ def test_open_edges_have_s2_cases_and_skips_are_recorded(record_property):
     info["skipped_edges"] with n_outflow 0 and has no designed case; the east wall cases stay ALIVE."""
     import json
     ec = p2lib.edge_cases()
-    info = json.loads(str(ec["info"]))
+    info = ec["info"]
     names = [str(x) for x in ec["case"]]
     rows = [str(x) for x in ec["row"]]
     for edge in "SNW":

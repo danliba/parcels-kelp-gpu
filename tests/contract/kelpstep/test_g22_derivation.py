@@ -152,10 +152,10 @@ def test_no_code_path_writes_beached_surface_hit_bottom_hit_or_errors_52_61():
                 tnames = " ".join(ast.unparse(t) for t in targets).lower()
                 vsrc = ast.unparse(value) if value is not None else ""
                 if any(k in tnames for k in ("status",)) and any(
-                        _code_name(n) == "BEACHED" for n in ast.walk(value) if value is not None):
+                        _code_name(n) == "BEACHED" for n in (ast.walk(value) if value is not None else ())):
                     problems.append(f"{f.name}:{node.lineno}: BEACHED assigned to a status array: {ast.unparse(node)}")
                 if "reason" in tnames and any(_code_name(n) in ("SURFACE_HIT", "BOTTOM_HIT")
-                                              for n in ast.walk(value) if value is not None):
+                                              for n in (ast.walk(value) if value is not None else ())):
                     problems.append(f"{f.name}:{node.lineno}: SURFACE_HIT / BOTTOM_HIT assigned to a reason array")
                 # integer-literal writes: status[...] = 2 ; reason[...] = 3 / 4
                 if isinstance(value, ast.Constant) and isinstance(value.value, int):
