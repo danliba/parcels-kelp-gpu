@@ -34,6 +34,13 @@ DEFERRED until after Phase 2 (D-012): T4 bench harness, T8 baselines (G0.3), T7 
 G0.3 and G0.4p moved to gate group P2b (done, contract v0).
 Finding: KELP cannot read the GLORYS mesh as is, so the mesh adapter is tools/make_kelp_mesh.py (D-003, R-001).
 
+## Planned items (human requests, not yet scheduled)
+- PL-1 (human, 2026-11-22; due BEFORE Phase 6 biology): W vs continuity-W comparison for the human to inspect by eye:
+  vertical profiles at a few representative points (offshore, shelf, near the coast) and one section, each shown with
+  and without the fixw surface correction (i.e. file+residual, file+fixw, continuity+residual, continuity+fixw).
+  Report kind (numbers + figures, no gate). Likely owner: integration-engineer (tools/ script, reusing
+  tools/report_g13_w.py and w_at_seam) + data-clerk run; prefer real forcing if it has arrived by then.
+
 ## Blockers / open questions for the human
 - Guard identity fixed by the human (commit 8b6f3998); manifests OK; selftest 48/48 (no new case for the fix yet; G0.4 note).
 - Human approved 2026-11-20: OPEN-1..9 as recommended; D-005..D-009, D-005 amended with east-edge option (a).
