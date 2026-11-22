@@ -749,3 +749,12 @@ result, updates STATUS and starts Phase 3 in the same session (exception to ORCH
 per phase"): PLAN, then the architect drafts the Phase 3 contract rows; stop at the Phase 3 contract approval checkpoint
 with one summary incl. the P2b benchmark numbers.
 Approved by: human, 2026-11-22.
+
+## D-070 2026-11-22 P2b CPU sweeps capped at 1,000,000 particles (human)
+Decision (human): stock Parcels, KELP and fork CPU sweeps stop at 1M; 2M deferred to the GPU benchmark (G4.6), where all
+contenders run up to 2M. KELP sweep right after the stock 1M run.
+Consequences: the stock 2M run (started 17:57) was stopped by the conductor (kill of the worker, 18:01); its JSON
+(parcels_stock_2000000.json, status error, exit 241, 246 s) is that stop, not a failure. P2b-T8 then stopped (it read
+the stop as a failed command); P2b-T8c runs KELP and fork CPU with --counts 1000 10000 100000 1000000 and writes the
+G0.3 report for all three. P2b-T8b superseded.
+Approved by: human, 2026-11-22.

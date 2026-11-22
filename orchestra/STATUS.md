@@ -371,3 +371,6 @@ and oracle/_search_copy.tmp. Carried-forward issues: orchestra/reports/PHASE-P2.
   (exception to the fresh-session rule): PLAN, then architect drafts the Phase 3 contract rows. STOP at the Phase 3
   contract approval checkpoint with one summary incl. the P2b benchmark numbers. If the baselines did not run cleanly:
   record and stop.
+- P2b-T8 (25,376 tokens, 5232 s): stock Parcels 1k-1M OK (1M: execute 4473 s, 6212 ns/particle-step, 3.57 GB).
+  D-070 (human): cap at 1M; conductor stopped the stock 2M worker (JSON = that stop). P2b-T8 stopped before KELP.
+  P2b-T8c perf-runner (KELP + fork CPU to 1M, then G0.3 report for all three) spawned; P2b-T8b superseded.
