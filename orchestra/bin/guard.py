@@ -101,10 +101,13 @@ def bash_targets(cmd: str, cwd: str) -> list[str]:
             continue
         targets.append(norm(t, cwd))
     if re.search(r"\bpython[\d.]*\b[^|;&]*\s-c\b|<<", cmd) and PY_WRITE.search(cmd):
-        # inline Python (python -c / heredoc) may contain ';' and quotes: scan the whole command
-        targets += [norm(m.group(0), cwd) for m in PATHLIKE.finditer(cmd)]
-        targets += [norm(m.group(1), cwd) for m in re.finditer(r"['\"]([\w.~/-]+\.\w+)['\"]", cmd)]
-        targets = [x for x in targets if not re.search(r"/orchestra/bin/(run|run-oracle|lock\.py)$", x)]
+        # inline Python (python -c / heredoc) may contain ';' and quotes: scan the whole command,
+        # after removing only the wrappers that are being EXECUTED (first word of a command piece);
+        # a wrapper path anywhere else (e.g. inside the Python code) still counts as a target
+        scan = re.sub(r"(^|[;&|(]\s*|\s--\s+)(\S*orchestra/bin/run(-oracle)?|(python3?\s+(-I\s+)?)?\S*orchestra/bin/lock\.py)(?=\s)",
+                      r"\1", cmd)
+        targets += [norm(m.group(0), cwd) for m in PATHLIKE.finditer(scan)]
+        targets += [norm(m.group(1), cwd) for m in re.finditer(r"['\"]([\w.~/-]+\.\w+)['\"]", scan)]
     for seg in segments(cmd):
         try:
             toks = shlex.split(seg, posix=True)
@@ -234,6 +237,9 @@ def selftest() -> int:
         ("numerics-engineer", "Bash", {"command": "git -c core.x=y checkout main -- orchestra/contracts/gates.yaml"}, True),
         ("conductor", "Bash", {"command": "git -C /repo log --oneline -3"}, False),
         ("perf-runner", "Bash", {"command": "python3 -c \"import os; os.chmod('ORCHESTRA.md', 0o666)\""}, True),
+        ("perf-runner", "Bash", {"command": "python3 -c \"import os; os.chmod('orchestra/bin/lock.py', 0o777)\""}, True),
+        ("data-clerk", "Bash", {"command": "orchestra/bin/run python -c \"import os; os.chmod('orchestra/bin/run', 0o777)\""}, True),
+        ("perf-runner", "Bash", {"command": "python3 -I orchestra/bin/lock.py machine --exclusive -- orchestra/bin/run python -c \"import xarray as xr; xr.open_dataset('a.nc').to_zarr('/tmp/y.zarr')\""}, False),
         ("conductor", "Bash", {"command": "git merge --no-ff P2-T1 && git tag gate-P2"}, False),
         ("perf-runner", "Bash", {"command": "sed -i 's/1000/10/' bench/case1.py"}, True),
         ("integration-engineer", "Bash", {"command": "sed --in-place 's/a/b/' tests/contract/test_x.py"}, True),
