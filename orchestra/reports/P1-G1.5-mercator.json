@@ -1,0 +1,136 @@
+{
+ "report": "P1-G1.5-mercator",
+ "fork_commit": "fce05fe0e9c0a5098d9083261c86049033cb2f40",
+ "runtime_s": 0.1038062572479248,
+ "inputs": {
+  "mesh": {
+   "path": "/home/danliba/data/derived/p0/mesh/PSY4V3R1_peru_mesh_mask.nc",
+   "sha256": "296c1ed8585b77955929d92366839c03841c8c6d48e0de40597874677bf27e8b"
+  }
+ },
+ "shape": [
+  390,
+  373
+ ],
+ "R_m": 6371229.0,
+ "thresholds": {
+  "m1_deg": 1e-06,
+  "m2_m3_m4_relative": 0.0001
+ },
+ "m1": {
+  "max": {
+   "what": "F: abs(glamf[j, i] - glamf[0, i]) (deg)",
+   "value": 0.0,
+   "j": 0,
+   "i": 0,
+   "lat": -29.915159225463867,
+   "lon": -101.04166412353516
+  },
+  "parts": [
+   {
+    "what": "F: abs(glamf[j, i] - glamf[0, i]) (deg)",
+    "value": 0.0,
+    "j": 0,
+    "i": 0,
+    "lat": -29.915159225463867,
+    "lon": -101.04166412353516
+   },
+   {
+    "what": "F: abs(gphif[j, i] - gphif[j, 0]) (deg)",
+    "value": 0.0,
+    "j": 0,
+    "i": 0,
+    "lat": -29.915159225463867,
+    "lon": -101.04166412353516
+   },
+   {
+    "what": "T: abs(glamt[j, i] - glamt[0, i]) (deg)",
+    "value": 0.0,
+    "j": 0,
+    "i": 0,
+    "lat": -29.95126724243164,
+    "lon": -101.08333587646484
+   },
+   {
+    "what": "T: abs(gphit[j, i] - gphit[j, 0]) (deg)",
+    "value": 0.0,
+    "j": 0,
+    "i": 0,
+    "lat": -29.95126724243164,
+    "lon": -101.08333587646484
+   }
+  ]
+ },
+ "m2": {
+  "what": "max over i of abs(dlam_i - median dlam) / median dlam",
+  "value": 9.154994049253868e-05,
+  "j": 0,
+  "i": 0,
+  "lat": -29.915159225463867,
+  "lon": -101.04166412353516,
+  "median_dlam_deg": 0.08333587646484375,
+  "dlam_min_deg": 0.0833282470703125,
+  "dlam_max_deg": 0.08333587646484375,
+  "note": "location is F(0, i): the interval between F(0, i) and F(0, i+1)"
+ },
+ "m3": {
+  "what": "max over j of abs((Y[j+1] - Y[j]) - dlam_rad) / dlam_rad, dlam_rad = radians(median dlam)",
+  "value": 6.154375805530915e-05,
+  "j": 88,
+  "i": 0,
+  "lat": -23.36571502685547,
+  "lon": -101.04166412353516,
+  "note": "location is F(j, 0): the interval between F(j, 0) and F(j+1, 0)"
+ },
+ "m4": {
+  "max": {
+   "what": "max relative abs(e1t - R cos(phi_t) dlam_rad) / e1t",
+   "value": 3.056911841388516e-05,
+   "j": 87,
+   "i": 1,
+   "lat": -23.48041343688965,
+   "lon": -101.0
+  },
+  "parts": [
+   {
+    "what": "max relative abs(e1t - R cos(phi_t) dlam_rad) / e1t",
+    "value": 3.056911841388516e-05,
+    "j": 87,
+    "i": 1,
+    "lat": -23.48041343688965,
+    "lon": -101.0
+   },
+   {
+    "what": "max relative abs(e2t - e1t) / e1t",
+    "value": 4.3925753879444656e-16,
+    "j": 45,
+    "i": 0,
+    "lat": -26.650222778320312,
+    "lon": -101.08333587646484
+   }
+  ]
+ },
+ "pass": {
+  "m1": true,
+  "m2": true,
+  "m3": true,
+  "m4": true
+ },
+ "verdict_regular_mercator": true,
+ "max_deviation": {
+  "m1_deg": 0.0,
+  "largest_dimensionless": {
+   "which": "m2",
+   "what": "max over i of abs(dlam_i - median dlam) / median dlam",
+   "value": 9.154994049253868e-05,
+   "j": 0,
+   "i": 0,
+   "lat": -29.915159225463867,
+   "lon": -101.04166412353516,
+   "median_dlam_deg": 0.08333587646484375,
+   "dlam_min_deg": 0.0833282470703125,
+   "dlam_max_deg": 0.08333587646484375,
+   "note": "location is F(0, i): the interval between F(0, i) and F(0, i+1)"
+  }
+ }
+}

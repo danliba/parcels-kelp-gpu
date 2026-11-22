@@ -1,5 +1,5 @@
 # STATUS (source of truth; conductor updates after every step)
-Phase: P1 · Step: 7 GATE (audit PASS-WITH-ISSUES); VERIFY PASS at fce05fe0 · Updated: 2026-11-22
+Phase: P1 · Step: 8 REPORT — WAITING AT CHECKPOINT 3 (human gate decision); gates P1 at 6d0324d8 · Updated: 2026-11-22
 
 ## Environment (checked 2026-11-20)
 - default env: Python 3.13.18, numba 0.68.1, numba.cuda available; RTX 2060 6 GB, driver 621.24
@@ -188,8 +188,14 @@ Phase 1 conductor checks at session start, from ~/parcels-gpu:
 - P1-A2 done: audit PASS-WITH-ISSUES (0 blocker; 2 major: I2-1 w_at_seam(FIXW) interior untested = contract gap,
   I3-1 D-044/D-045/D-046 item 2 need human ratification; 12 minor). Cost P1-A2: 239,258 tokens, 82 tool uses, 1207 s
   (opus, high). P1-A (died on full disk): cost not returned. I8-3 guard finding (sed -i on relative src/ path in a
-  scratch copy not blocked) for the human. Next: commit, check.py gates P1 on the clean commit, make_report P1,
-  PHASE-P1.md, STOP at checkpoint 3.
+  scratch copy not blocked) for the human. Committed 6d0324d8.
+- GATE: check.py gates P1 at clean 6d0324d8: G1.1 (conversion 87), G1.2 (data 35), G1.4 (wfield 29) PASS; G1.3/G1.5
+  REPORT. ~/.orchestra-results/gates-P1-6d0324d8c8.json. make_report -> PHASE-P1.generated.md. I7-1 fixed (JSON copied
+  to orchestra/reports, hashes = P1-T7). D-047. PHASE-P1.md written: proposed PASS-WITH-ISSUES.
+- CHECKPOINT 3 OPEN. Human to decide (PHASE-P1.md last section): (1) gate approval -> conductor tags gate-P1;
+  (2) production W default (proposed continuity + residual); (3) G1.5 yes; (4) ratify D-044/D-045/D-046 item 2, confirm
+  D-043; (5) I2-1 amendment + test as first Phase 2 task with I6-1/I6-2/I2-2; (6) guard I8-3, stale worktrees (human).
+  Next action after approval: tag gate-P1, then Phase 2 in a fresh conductor session.
   Stale worktrees (T4/T5/T6, all merged) still there; removal is the human's. Earlier: P1-T4 integration (src/parcels/kelp/_conversion.py, G1.1) and P1-T5 numerics (src/parcels/gpu/_wfield.py,
   G1.4) spawned in parallel worktrees. Merge each after branch check + manifests + task suite. Then VERIFY,
   G1.3/G1.5 reports, AUDIT, GATE (checkpoint 3). Earlier plan text: commit

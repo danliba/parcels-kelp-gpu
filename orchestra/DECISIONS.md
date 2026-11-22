@@ -500,3 +500,12 @@ that the real record does not raise); (3)-(5) docstring and text clarifications 
 land values of e3b/e3u/e3v; T/W wet-point refusal exercised from Phase 2). No tolerance number, gate or test changes.
 Approved by: conductor (item 1 pre-approved by the human; item 2 resolves an inconsistency in favour of the approved
 gate); listed for the human at the next checkpoint.
+
+## D-047 2026-11-22 Phase 1 gate proposed PASS-WITH-ISSUES; G1.3/G1.5 JSON placed per contract (conductor)
+Context: check.py gates P1 at clean 6d0324d8: G1.1, G1.2, G1.4 PASS (~/.orchestra-results/gates-P1-6d0324d8c8.json);
+G1.3, G1.5 report gates; audit P1-AUDIT.md PASS-WITH-ISSUES (0 blocker, 2 major I2-1 / I3-1, 12 minor).
+Decision: propose PASS-WITH-ISSUES to the human (PHASE-P1.md). Report gates: G1.5 "yes" accepted as computed; G1.3
+proposal continuity + residual as production default (human decides, OPEN-3). Audit I7-1: the two report JSON files
+copied unchanged from ~/data/derived/p1/reports to orchestra/reports (sha256 equal to the P1-T7 record); PNGs stay in
+~/data/derived. No tag until the human approves.
+Approved by: pending human (checkpoint 3).
