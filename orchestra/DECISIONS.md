@@ -634,3 +634,11 @@ Decision: use the natural case; no synthetic case now. The F-E rule gains the re
 positions, every wet level) so the fixture script re-finds it rather than hard-coding the start; >= 1 S3 unchanged. The
 margin is 30-70x the CPU per_step tolerance (1e-6 m); the GPU question is R-009 (Phase 4), with D-057 (3) as fallback.
 Approved by: conductor (D-056; adds candidates, changes no count, tolerance or outcome); for the human's ratification.
+
+## D-059 2026-11-22 Clarifications (D-054) in P2-T1e (architect; conductor approved)
+Clarification (D-054) 1: glamf/gphif are float64 in the derived mesh (values exact; gphif float32-representable,
+checked). Clarification (D-054) 2: backward start on a snapshot: idx_vel = idx_vel_next = idx_a, step velocity record
+idx_b; the fork derives alpha and idx_b from its own bracket. Clarification (D-054) 3: labels under "labelled by KELP's
+outcome": S5 candidates not reaching the surface -> S1, ALIVE sweep candidates -> S8; F-E self-checks without numbers
+(skips listed, replica (3, 2) set equals rk4_step's, non-re-found S3 reported). Report: orchestra/reports/P2-T1e-architect.md.
+Approved by: conductor under D-054; for the human's ratification.

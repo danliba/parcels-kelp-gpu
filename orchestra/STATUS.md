@@ -272,3 +272,5 @@ NEW STANDING RULE (D-048): stop for EVERY contract change, however small.
 - P2-T2c done (59,298 tokens, 18 tool uses, 486 s): ONE natural S3 case (W edge, element (127,1), k 4; knife-edge
   ~3e-5/7e-5 m, 30-70x the CPU tolerance). D-058: accept it, extend F-E candidates (for ratification); R-009 (GPU, Phase 4).
   P2-T1e architect (F-E rules D-057/D-058 + 2 clarifications) spawned. P2-T3 tests still running.
+- P2-T1e done (139,234 tokens, 69 tool uses, 522 s): F-E rules in contract; D-059 clarifications. P2-T2d oracle-keeper
+  (F-E build + p2 golden freeze) spawned. P2-T3 tests still running (no freeze).
