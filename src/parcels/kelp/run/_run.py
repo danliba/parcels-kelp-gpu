@@ -1,0 +1,911 @@
+# The time-bracket functions of this module (``resolve_time_bracket``, ``velocity_payload``, the blend of the step
+# velocity) are reimplemented from KELP (CliDyn/kelp), files kelp/tracking.py (``_resolve_time_bracket``,
+# ``_build_vel_payload``) and kelp/core/io.py (``_blend``), as installed in the oracle environment: kelp-tracker 1.1.0,
+# git commit e72e3b76f5463d13eb1ee9081c89236b6356ac91. KELP's licence follows.
+# Copyright (c) 2026, Ivan Kuznetsov
+#
+# Redistribution and use in source and binary forms, with or without
+# modification, are permitted provided that the following conditions are met:
+#
+# 1. Redistributions of source code must retain the above copyright notice, this
+#    list of conditions and the following disclaimer.
+#
+# 2. Redistributions in binary form must reproduce the above copyright notice,
+#    this list of conditions and the following disclaimer in the documentation
+#    and/or other materials provided with the distribution.
+#
+# 3. Neither the name of the copyright holder nor the names of its
+#    contributors may be used to endorse or promote products derived from
+#    this software without specific prior written permission.
+#
+# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+# AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+# IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+# DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+# FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+# DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+# SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+# CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+# OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+# OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+"""KELP run path inside Parcels (contract v1 Phase 2 rows; MERGE_SPEC v1.12, v1.13, v1.16, v1.24-v1.27, v1.30).
+
+Implementation module ``parcels.kelp.run._run`` bound into ``parcels.kelp.run.interfaces`` (MERGE_SPEC v1.8, v1.27).
+It defines every contract name itself and never imports ``parcels.kelp.run.interfaces`` or the ``kelp`` package
+(v1.18 PK3). The step numerics are reached only through ``parcels.gpu.step.interfaces`` (``build_step_mesh``,
+``kelp_rk4_step``, ``RecordVelocity``), the Phase 1 conversion only through ``parcels.kelp.interfaces`` and
+``parcels.gpu.interfaces``; all of them are imported lazily, so importing this module (which
+``parcels.kernels`` does while ``parcels`` itself is being imported) pulls in NumPy and the standard library only.
+
+Parts: run config (C1-C6), SoA and slot states (ST1-ST8), derived Parcels state (v1.12), time bracket and payload
+(v1.16 T2), record forcing and the T/S/W reader (v1.26), the kernel marker and the ``execute`` loop of the KELP path
+(K1-K8, v1.30).
+"""
+from __future__ import annotations
+
+import enum
+import math
+import os
+import tomllib
+import warnings
+from collections.abc import Mapping
+from dataclasses import dataclass
+from os import PathLike
+from typing import TYPE_CHECKING, Literal
+
+import numpy as np
+import numpy.typing as npt
+
+if TYPE_CHECKING:
+    from parcels.gpu.interfaces import WSource, WSurface
+    from parcels.gpu.step.interfaces import RecordVelocity
+    from parcels.kelp.interfaces import ConvertedMesh
+
+F64 = npt.NDArray[np.float64]
+F32 = npt.NDArray[np.float32]
+I8 = npt.NDArray[np.int8]
+U8 = npt.NDArray[np.uint8]
+I32 = npt.NDArray[np.int32]
+I64 = npt.NDArray[np.int64]
+
+RUN_CONFIG_ENV: str = "PARCELS_KELP_CONFIG"
+MESH_ENV: str = "PARCELS_KELP_MESH"
+
+
+class KelpStatus(enum.IntEnum):
+    """KELP ParticleStatus values (MERGE_SPEC v1.12). Stored int8 (v1.13 ST5)."""
+
+    ALIVE = 1
+    BEACHED = 2
+    OUTSIDE = 3
+    NOT_RELEASED = 4
+
+
+class FailureReason(enum.IntEnum):
+    """KELP FailureReason values (MERGE_SPEC v1.12), sticky. SURFACE_HIT / BOTTOM_HIT reserved, never written."""
+
+    NONE = 0
+    INTERPOLATION_FAILED = 1
+    OUT_OF_BOUNDS = 2
+    SURFACE_HIT = 3
+    BOTTOM_HIT = 4
+
+
+class SlotState(enum.IntEnum):
+    """Slot states of the SoA (MERGE_SPEC v1.13 ST6). Stored uint8."""
+
+    FREE = 0
+    PENDING = 1
+    ACTIVE = 2
+    RETIRED = 3
+
+
+# ======================================================================================================== run config
+@dataclass(frozen=True)
+class KelpRunConfig:
+    """Resolved run config of the KELP path (MERGE_SPEC v1.25); see the interface stub for the field meanings."""
+
+    mesh_path: str
+    w_source: WSource
+    w_surface: WSurface
+    w_file: str | None = None
+    on_exhausted: str = "stop"
+
+
+_CONFIG_KEYS = ("mesh_path", "w_source", "w_surface", "w_file", "on_exhausted")
+
+
+def _enum_value(key: str, value, enum_cls, allowed: tuple[str, ...]):
+    if isinstance(value, enum_cls):
+        return value
+    if isinstance(value, str):
+        for member in enum_cls:
+            if member.value == value:
+                return member
+    raise ValueError(f"run config key {key!r}: {value!r} is not allowed; the allowed values are "
+                     f"{', '.join(repr(a) for a in allowed)} (exact lower-case strings or the enum members)")
+
+
+def resolve_run_config(mapping: Mapping[str, object]) -> KelpRunConfig:
+    """Resolve a run-config mapping (MERGE_SPEC v1.25 C2-C5; v1.5 W8). Never reads files."""
+    from parcels.gpu.interfaces import WSource, WSurface
+
+    if not isinstance(mapping, Mapping):
+        raise ValueError(f"run config must be a mapping, got {type(mapping).__name__}")
+    unknown = [k for k in mapping if k not in _CONFIG_KEYS]
+    if unknown:
+        raise ValueError(f"run config: unknown key {unknown[0]!r} (allowed keys: {', '.join(_CONFIG_KEYS)})")
+    if "mesh_path" not in mapping or mapping["mesh_path"] is None:
+        raise ValueError("run config key 'mesh_path' is required (the derived NEMO mesh file)")
+    mp = mapping["mesh_path"]
+    if not isinstance(mp, (str, PathLike)):
+        raise ValueError(f"run config key 'mesh_path': expected a string or path, got {type(mp).__name__}")
+    mesh_path = os.fspath(mp)
+    if not isinstance(mesh_path, str) or mesh_path == "":
+        raise ValueError("run config key 'mesh_path': must be a non-empty string")
+
+    w_source = _enum_value("w_source", mapping.get("w_source", WSource.CONTINUITY), WSource, ("continuity", "file"))
+    w_surface = _enum_value("w_surface", mapping.get("w_surface", WSurface.FIXW), WSurface, ("residual", "fixw"))
+
+    w_file = mapping.get("w_file")
+    if w_source is WSource.FILE:
+        if w_file is None:
+            raise ValueError("run config key 'w_file' is required when w_source is 'file'")
+    elif w_file is not None:
+        raise ValueError("run config key 'w_file' is refused unless w_source is 'file'")
+    if w_file is not None:
+        if not isinstance(w_file, (str, PathLike)):
+            raise ValueError(f"run config key 'w_file': expected a string or path, got {type(w_file).__name__}")
+        w_file = os.fspath(w_file)
+
+    on_exhausted = mapping.get("on_exhausted", "stop")
+    if not isinstance(on_exhausted, str) or on_exhausted not in ("stop", "cycle"):
+        raise ValueError(f"run config key 'on_exhausted': {on_exhausted!r} is not allowed; the allowed values are "
+                         f"'stop' and 'cycle'")
+    return KelpRunConfig(mesh_path=mesh_path, w_source=w_source, w_surface=w_surface, w_file=w_file,
+                         on_exhausted=on_exhausted)
+
+
+def load_run_config(environ: Mapping[str, str] | None = None) -> KelpRunConfig:
+    """Run config of a KELP-path run started from a user script (MERGE_SPEC v1.25 C1, the three cases)."""
+    env = os.environ if environ is None else environ
+    if RUN_CONFIG_ENV not in env:                                              # case (i): unset
+        if MESH_ENV in env:
+            value = env[MESH_ENV]
+            if value == "":
+                raise ValueError(f"{MESH_ENV} is set but empty (set but empty: unset it, or give the derived mesh "
+                                 f"file; the empty string is not the defaults)")
+            return resolve_run_config({"mesh_path": value})
+        raise ValueError(f"no KELP run config: {RUN_CONFIG_ENV} is unset and the mesh path has no source: set "
+                         f"{RUN_CONFIG_ENV} to a TOML file with mesh_path, or set {MESH_ENV} to the derived mesh file")
+    value = env[RUN_CONFIG_ENV]
+    if value == "":                                                            # case (iii)
+        raise ValueError(f"{RUN_CONFIG_ENV} is set but empty (set but empty: a job line "
+                         f"'{RUN_CONFIG_ENV}=$CFG' with CFG unset must not run the defaults)")
+    path = os.fspath(value)                                                    # case (ii)
+    if not os.path.exists(path):
+        raise ValueError(f"{RUN_CONFIG_ENV} = {path!r}: the run-config file does not exist")
+    try:
+        with open(path, "rb") as fh:
+            raw = fh.read()
+    except OSError as exc:
+        raise ValueError(f"{RUN_CONFIG_ENV} = {path!r}: the run-config file cannot be read: {exc}") from exc
+    try:
+        table = tomllib.loads(raw.decode("utf-8"))
+    except (UnicodeDecodeError, tomllib.TOMLDecodeError) as exc:
+        raise ValueError(f"{RUN_CONFIG_ENV} = {path!r}: the run-config file is not valid TOML (UTF-8): {exc}") from exc
+    try:
+        return resolve_run_config(table)
+    except ValueError as exc:
+        raise ValueError(f"{RUN_CONFIG_ENV} = {path!r}: {exc}") from exc
+
+
+# ============================================================================================================== SoA
+@dataclass(frozen=True, eq=False)
+class KelpParticleSoA:
+    """The particle SoA of the KELP path (MERGE_SPEC v1.13 ST1-ST8). Arrays are only written in place."""
+
+    particle_id: I64
+    lon: F64
+    lat: F64
+    z: F64
+    t_release: F64
+    kelp_status: I8
+    failure_reason: I8
+    slot_state: U8
+    elem: I32
+    state: I32
+
+    @property
+    def capacity(self) -> int:
+        return int(self.particle_id.shape[0])
+
+
+def allocate_soa(capacity: int) -> KelpParticleSoA:
+    """A SoA of ``capacity`` FREE slots (MERGE_SPEC v1.13). ValueError if capacity < 1."""
+    if isinstance(capacity, bool) or not isinstance(capacity, (int, np.integer)) or capacity < 1:
+        raise ValueError(f"SoA capacity must be an integer >= 1, got {capacity!r}")
+    n = int(capacity)
+    return KelpParticleSoA(
+        particle_id=np.full(n, -1, dtype=np.int64),
+        lon=np.zeros(n, dtype=np.float64),
+        lat=np.zeros(n, dtype=np.float64),
+        z=np.zeros(n, dtype=np.float64),
+        t_release=np.zeros(n, dtype=np.float64),
+        kelp_status=np.zeros(n, dtype=np.int8),
+        failure_reason=np.zeros(n, dtype=np.int8),
+        slot_state=np.full(n, SlotState.FREE, dtype=np.uint8),
+        elem=np.full(n, -1, dtype=np.int32),
+        state=np.zeros(n, dtype=np.int32),
+    )
+
+
+def release_into_soa(soa: KelpParticleSoA, lon: F64, lat: F64, z: F64, t_release: F64, first_id: int) -> I64:
+    """Write len(lon) new particles into the lowest FREE slots (MERGE_SPEC v1.13, v1.14 I2, v1.19 B1)."""
+    arrays = {}
+    for name, a in (("lon", lon), ("lat", lat), ("z", z), ("t_release", t_release)):
+        a = np.asarray(a)
+        if a.dtype != np.float64:
+            raise ValueError(f"release_into_soa: {name} must be float64 (copied bit for bit, no cast), got {a.dtype}")
+        if a.ndim != 1:
+            raise ValueError(f"release_into_soa: {name} must be 1-D, got shape {a.shape}")
+        arrays[name] = a
+    n = arrays["lon"].shape[0]
+    for name, a in arrays.items():
+        if a.shape[0] != n:
+            raise ValueError(f"release_into_soa: {name} has {a.shape[0]} values, lon has {n}")
+    free = np.flatnonzero(soa.slot_state == SlotState.FREE)
+    if free.shape[0] < n:
+        raise ValueError(f"release_into_soa: {n} particles to release but only {free.shape[0]} FREE slots of "
+                         f"{soa.capacity} (capacity exceeded; never a silent drop)")
+    slots = free[:n].astype(np.int64)
+    soa.particle_id[slots] = np.arange(int(first_id), int(first_id) + n, dtype=np.int64)
+    soa.lon[slots] = arrays["lon"]
+    soa.lat[slots] = arrays["lat"]
+    soa.z[slots] = arrays["z"]
+    soa.t_release[slots] = arrays["t_release"]
+    soa.kelp_status[slots] = KelpStatus.NOT_RELEASED
+    soa.failure_reason[slots] = FailureReason.NONE
+    soa.slot_state[slots] = SlotState.PENDING
+    soa.elem[slots] = -1
+    soa.state[slots] = 0
+    return slots
+
+
+def _release_steps(soa: KelpParticleSoA, slots: np.ndarray, t_run_start: float, dt: float) -> np.ndarray:
+    """release_step = (t_release - t_run_start) / dt of the given slots; ValueError naming the particle_id if it is
+    not an exact integer (MERGE_SPEC v1.16 T5, OPEN-20 (a))."""
+    rs = (soa.t_release[slots] - t_run_start) / dt
+    bad = ~(rs == np.rint(rs))                      # also catches NaN / inf
+    if bad.any():
+        k = int(np.flatnonzero(bad)[0])
+        raise ValueError(f"release time of particle_id {int(soa.particle_id[slots[k]])} is not on a step boundary: "
+                         f"release_step = (t_release - t_run_start) / dt = {rs[k]!r} is not an integer "
+                         f"(t_release = {soa.t_release[slots[k]]!r} s, dt = {dt!r} s)")
+    return rs
+
+
+def activate_pending(soa: KelpParticleSoA, step_i: int, t_run_start: float, dt: float) -> int:
+    """PENDING -> ACTIVE (and NOT_RELEASED -> ALIVE) for release_step <= step_i (MERGE_SPEC v1.16 T4, T5)."""
+    slots = np.flatnonzero(soa.slot_state == SlotState.PENDING)
+    if slots.shape[0] == 0:
+        return 0
+    rs = _release_steps(soa, slots, t_run_start, dt)
+    due = slots[rs <= step_i]
+    soa.slot_state[due] = SlotState.ACTIVE
+    soa.kelp_status[due] = KelpStatus.ALIVE
+    return int(due.shape[0])
+
+
+def derive_parcels_state(status_before: I8, status_after: I8, reason_after: I8) -> I32:
+    """Parcels ``state`` (int32) from the KELP codes of one step (MERGE_SPEC v1.12 table and rules)."""
+    b = np.asarray(status_before).astype(np.int16)
+    a = np.asarray(status_after).astype(np.int16)
+    r = np.asarray(reason_after).astype(np.int16)
+    out = np.full(b.shape, -1, dtype=np.int32)
+    ALIVE, BEACHED = int(KelpStatus.ALIVE), int(KelpStatus.BEACHED)
+    OUTSIDE, NOT_REL = int(KelpStatus.OUTSIDE), int(KelpStatus.NOT_RELEASED)
+    NONE, INTERP, OOB = int(FailureReason.NONE), int(FailureReason.INTERPOLATION_FAILED), int(FailureReason.OUT_OF_BOUNDS)
+    out[(b == ALIVE) & (a == ALIVE) & (r == NONE)] = 0
+    out[(b == ALIVE) & (a == OUTSIDE) & (r == INTERP)] = 51
+    out[(b == ALIVE) & (a == OUTSIDE) & (r == OOB)] = 60
+    out[(b == OUTSIDE) & (a == OUTSIDE) & ((r == INTERP) | (r == OOB))] = 0
+    out[(b == NOT_REL) & ((a == NOT_REL) | (a == ALIVE)) & (r == NONE)] = 0
+    out[(a == BEACHED) & (r == NONE)] = 0
+    bad = out < 0
+    if bad.any():
+        idx = np.flatnonzero(bad.ravel())[0]
+        raise ValueError(f"derive_parcels_state: slot {int(idx)} has the code pair (status_before, status_after, "
+                         f"reason_after) = ({int(b.ravel()[idx])}, {int(a.ravel()[idx])}, {int(r.ravel()[idx])}), "
+                         f"which the KELP path never writes")
+    return out
+
+
+# ======================================================================================================== time bracket
+@dataclass(frozen=True)
+class TimeBracket:
+    """KELP ``_resolve_time_bracket``'s 5-tuple in the fork (MERGE_SPEC v1.16 T2)."""
+
+    idx_a: int
+    idx_b: int
+    t_a: float
+    t_b: float
+    t_wrapped: float
+
+
+def resolve_time_bracket(t: float, file_times: F64, on_exhausted: Literal["stop", "cycle"],
+                         direction: int) -> TimeBracket | None:
+    """Exactly KELP's ``_resolve_time_bracket(t, file_times, len(file_times), on_exhausted, direction)`` (same
+    float64 expression order, same 1e-6 s tolerances; kelp/tracking.py:2696-2762)."""
+    sim_time = t
+    n_time_total = len(file_times)
+    t_start = file_times[0]
+    t_end = file_times[-1]
+
+    if on_exhausted == "cycle":
+        last_dt = file_times[-1] - file_times[-2] if n_time_total > 1 else 1.0
+        total_span = t_end - t_start + last_dt
+        sim_time_wrapped = t_start + ((sim_time - t_start) % total_span)
+    else:
+        sim_time_wrapped = sim_time
+        if sim_time_wrapped < t_start - 1e-6 or sim_time_wrapped > t_end + 1e-6:
+            return None
+
+    idx_b = int(np.searchsorted(file_times, sim_time_wrapped, side="right"))
+    idx_a = idx_b - 1
+
+    if on_exhausted == "cycle":
+        idx_a_mod = idx_a % n_time_total
+        idx_b_mod = idx_b % n_time_total
+    else:
+        idx_a_mod = max(0, min(idx_a, n_time_total - 1))
+        idx_b_mod = max(0, min(idx_b, n_time_total - 1))
+
+    ta = file_times[idx_a_mod]
+    tb = file_times[idx_b_mod]
+    if on_exhausted == "cycle" and tb <= ta:
+        last_dt = file_times[-1] - file_times[-2] if n_time_total > 1 else 1.0
+        tb = ta + last_dt
+
+    if direction < 0 and sim_time_wrapped <= ta + 1e-6:
+        idx_b_new = idx_a_mod
+        if on_exhausted == "cycle":
+            idx_a_new = (idx_a_mod - 1) % n_time_total
+        else:
+            idx_a_new = idx_a_mod - 1
+        if idx_a_new < 0 or idx_a_new == idx_b_new:
+            return TimeBracket(idx_b_new, idx_b_new, float(ta), float(ta), float(sim_time_wrapped))
+        ta_new = file_times[idx_a_new]
+        tb_new = file_times[idx_b_new]
+        if tb_new <= ta_new:
+            last_dt = (file_times[-1] - file_times[-2] if n_time_total > 1 else 1.0)
+            tb_new = ta_new + last_dt
+        return TimeBracket(idx_a_new, idx_b_new, float(ta_new), float(tb_new), float(tb_new))
+
+    return TimeBracket(idx_a_mod, idx_b_mod, float(ta), float(tb), float(sim_time_wrapped))
+
+
+@dataclass(frozen=True)
+class VelocityPayload:
+    """What KELP hands to ``nemo_cgrid3d_step`` for a step starting at t, as record indices (MERGE_SPEC v1.16)."""
+
+    idx_vel: int
+    idx_vel_next: int
+    dt_to_next: float
+
+
+def _alpha(bracket: TimeBracket) -> float:
+    interval = bracket.t_b - bracket.t_a
+    return (bracket.t_wrapped - bracket.t_a) / interval if interval > 0 else 0.0
+
+
+def _payload_of(bracket: TimeBracket, direction: int) -> VelocityPayload:
+    """KELP ``_build_vel_payload`` indices and dt_to_next from a bracket (tracking.py:2834-2904)."""
+    if bracket.idx_a == bracket.idx_b:
+        return VelocityPayload(bracket.idx_a, -1, 0.0)
+    if direction >= 0:
+        return VelocityPayload(bracket.idx_a, bracket.idx_b, bracket.t_b - bracket.t_wrapped)
+    dt_to_prev = bracket.t_wrapped - bracket.t_a
+    if dt_to_prev <= 1e-6:
+        return VelocityPayload(bracket.idx_a, -1, 0.0)
+    return VelocityPayload(bracket.idx_a, bracket.idx_a, dt_to_prev)
+
+
+def velocity_payload(t: float, file_times: F64, on_exhausted: Literal["stop", "cycle"],
+                     direction: int) -> VelocityPayload:
+    """The payload KELP's run loop builds for a step starting at t (MERGE_SPEC v1.16)."""
+    bracket = resolve_time_bracket(t, file_times, on_exhausted, direction)
+    if bracket is None:
+        raise ValueError(f"no time bracket for t = {t!r} s: outside the forcing records "
+                         f"[{file_times[0]!r}, {file_times[-1]!r}] s in stop mode")
+    return _payload_of(bracket, direction)
+
+
+# ======================================================================================================= T/S/W reader
+_TSW_KIND = {"votemper": "T", "vosaline": "S", "vovecrtz": "W"}
+
+
+def read_tsw(path: str | PathLike, variable: Literal["votemper", "vosaline", "vovecrtz"], record: int,
+             mesh: ConvertedMesh) -> F32:
+    """One record of a raw T / S / W forcing variable, land decoded to NaN, wet-point markers refused
+    (MERGE_SPEC v1.7 L2 / L3 / L5, v1.26 R6)."""
+    import netCDF4
+
+    from parcels.kelp import interfaces as ki
+
+    if variable not in _TSW_KIND:
+        raise ValueError(f"read_tsw: variable must be one of {tuple(_TSW_KIND)}, got {variable!r}")
+    kind = _TSW_KIND[variable]
+    with netCDF4.Dataset(str(path)) as ds:
+        if variable not in ds.variables:
+            raise ValueError(f"read_tsw: variable {variable!r} not found in {path}")
+        v = ds.variables[variable]
+        v.set_auto_maskandscale(False)
+        # L5: dtype and packing attributes, before any value is used
+        if np.dtype(v.dtype) not in (np.dtype(np.float32), np.dtype(np.float64)):
+            raise ValueError(f"{variable} ({kind}): packed or non-float forcing (dtype {np.dtype(v.dtype).name}) is "
+                             f"refused; only float32 and float64 are accepted (MERGE_SPEC v1.7 L5)")
+        for name, ident in (("scale_factor", 1.0), ("add_offset", 0.0)):
+            if name in v.ncattrs() and not np.all(np.asarray(v.getncattr(name), dtype=np.float64) == ident):
+                raise ValueError(f"{variable} ({kind}): packed forcing, {name} = "
+                                 f"{np.asarray(v.getncattr(name)).tolist()!r} (only {name} = {ident} is accepted, "
+                                 f"MERGE_SPEC v1.7 L5)")
+        fill = v.getncattr("_FillValue") if "_FillValue" in v.ncattrs() else None
+        n_rec = v.shape[0]
+        if not 0 <= int(record) < n_rec:
+            raise ValueError(f"read_tsw: record {record} outside 0..{n_rec - 1} of {variable} in {path}")
+        raw = np.asarray(v[int(record)])
+    nlev = np.asarray(mesh.nlev)
+    if raw.ndim != 3 or raw.shape[1:] != nlev.shape:
+        raise ValueError(f"read_tsw: {variable} record has shape {raw.shape}, the mesh is {nlev.shape} (ny, nx)")
+    dec = ki.decode_land(raw, kind, None if fill is None else float(fill))
+    wet = np.arange(raw.shape[0])[:, None, None] < nlev[None]
+    refused = np.isnan(dec) & wet
+    if refused.any():
+        k, j, i = (int(a) for a in np.argwhere(refused)[0])
+        raise ValueError(f"{variable} record {record}: land marker (fill value or NaN) at derived wet point "
+                         f"(k, j, i) = {(k, j, i)} (MERGE_SPEC v1.7 L3)")
+    return dec
+
+
+# ==================================================================================================== record forcing
+def _seam_depths(mesh):
+    from parcels.gpu import interfaces as gi
+    return (gi.interface_depth(mesh.zw, mesh.nlev, mesh.e3b), gi.column_depth(mesh.zw, mesh.nlev, mesh.e3b))
+
+
+def _build_record(ds, record: int, mesh, config: KelpRunConfig, d=None, H=None):
+    from parcels.gpu import interfaces as gi
+    from parcels.gpu.step import interfaces as si
+    from parcels.kelp import interfaces as ki
+
+    u, v = ki.face_velocities_from_sgrid(ds, record, mesh)
+    flux_u, flux_v = ki.face_fluxes(u, v, mesh)
+    if config.w_source is gi.WSource.CONTINUITY:
+        w_cont = gi.w_from_continuity(flux_u, flux_v, mesh.area, mesh.nlev)
+        w_file_up = None
+    else:
+        w_cont = None
+        w_file_up = read_tsw(config.w_file, "vovecrtz", record, mesh)
+    if d is None or H is None:
+        d, H = _seam_depths(mesh)
+    w = gi.w_at_seam(w_cont, w_file_up, config.w_source, config.w_surface, d, H, mesh.nlev)
+    return si.RecordVelocity(record, u, v, w)
+
+
+def build_record_velocity(ds, record: int, mesh: ConvertedMesh, config: KelpRunConfig) -> RecordVelocity:
+    """The step's velocities of one record (MERGE_SPEC v1.26 F1-F5), Phase 1 functions composed in order."""
+    return _build_record(ds, record, mesh, config)
+
+
+# ========================================================================================================= kernel mark
+def AdvectionRK4_3D_KELP(particles, fieldset) -> None:   # noqa: N802 (Parcels kernel naming)
+    """The user-facing KELP kernel (MERGE_SPEC v1.24 K1-K3): recognised by identity, never run as a function."""
+    raise RuntimeError("AdvectionRK4_3D_KELP is a marker: it runs only as the first kernel of ParticleSet.execute "
+                       "(the KELP path); it cannot be called directly")
+
+
+# ====================================================================================================== run state (K3)
+_MESH_CACHE: dict = {}
+
+
+def _file_key(path) -> tuple:
+    p = os.path.realpath(os.fspath(path))
+    st = os.stat(p)
+    return (p, st.st_mtime_ns, st.st_size)
+
+
+def _converted_and_step_mesh(mesh_path: str, need_step: bool = True):
+    """convert_mesh (and build_step_mesh) of a mesh file, cached per file identity (the objects are immutable
+    by convention; saves the repeated conversion of one file across particle sets)."""
+    from parcels.gpu.step import interfaces as si
+    from parcels.kelp import interfaces as ki
+
+    key = _file_key(mesh_path)
+    ent = _MESH_CACHE.get(key)
+    if ent is None:
+        ent = {"mesh": ki.convert_mesh(mesh_path), "step": None}
+        _MESH_CACHE.clear()                          # keep at most one file: the meshes are large
+        _MESH_CACHE[key] = ent
+    if need_step and ent["step"] is None:
+        ent["step"] = si.build_step_mesh(ent["mesh"])
+    return ent["mesh"], ent["step"]
+
+
+def _bits_equal(a, b) -> bool:
+    a = np.ascontiguousarray(a, dtype=np.float64)
+    b = np.ascontiguousarray(b, dtype=np.float64)
+    return a.shape == b.shape and bool(np.array_equal(a.view(np.int64), b.view(np.int64)))
+
+
+class _KelpRun:
+    """State of one ParticleSet on the KELP path (kept as ``pset._kelp``)."""
+
+    def __init__(self):
+        self.soa = None
+        self.config = None
+        self.mesh_source = None
+        self.mesh = None
+        self.step_mesh = None
+        self.d = None
+        self.H = None
+        self.ds = None
+        self.file_times = None
+        self.t_run_start = 0.0
+        self.dt = 0.0
+        self.time_dir = 1.0
+        self.t = 0.0
+        self.sorted_ids = None
+        self.sorted_slots = None
+        self.cache: dict = {}
+        self.n_record_builds = 0
+        self.build_counts: dict = {}
+
+
+def _fieldset_nodes(fieldset):
+    """(grid, ds, node lon, node lat) of the fieldset grid carrying U (MERGE_SPEC v1.24 K3 (2))."""
+    try:
+        grid = fieldset.U.grid
+        ds = grid._ds
+        lon, lat = np.asarray(ds["lon"].values), np.asarray(ds["lat"].values)
+    except Exception as exc:                                   # noqa: BLE001
+        raise ValueError(f"the KELP path needs a fieldset with U on an SGRID grid with node lon / lat "
+                         f"(nemo_to_sgrid): {type(exc).__name__}: {exc}") from exc
+    return grid, ds, lon, lat
+
+
+def _infer_mesh_from_fieldset(ds, lon, lat):
+    """K3 (1) (a): (candidate path or None, reason)."""
+    src_lon = ds["lon"].encoding.get("source")
+    src_lat = ds["lat"].encoding.get("source")
+    if not (isinstance(src_lon, str) and src_lon and isinstance(src_lat, str) and src_lat):
+        return None, "no source recorded"
+    if src_lon != src_lat:
+        return None, f"sources differ ({src_lon!r} vs {src_lat!r})"
+    try:
+        mesh, _ = _converted_and_step_mesh(src_lon, need_step=False)
+    except Exception as exc:                                   # noqa: BLE001
+        return None, f"convert_mesh raised {type(exc).__name__}: {exc}"
+    if not (_bits_equal(mesh.glamf, lon) and _bits_equal(mesh.gphif, lat)):
+        return None, "glamf, gphif differ"
+    return src_lon, ""
+
+
+def _resolve_setup_config(ds, lon, lat):
+    """K3 (1): (config, mesh_source) and the logged reason line (or None)."""
+    if RUN_CONFIG_ENV in os.environ:
+        return load_run_config(), "file", None
+    candidate, reason = _infer_mesh_from_fieldset(ds, lon, lat)
+    if candidate is not None:
+        return resolve_run_config({"mesh_path": candidate}), "fieldset", None
+    try:
+        cfg = load_run_config()
+    except ValueError as exc:
+        raise ValueError(f"{exc}; the mesh was not inferred from the fieldset: {reason}") from exc
+    return cfg, "env", f"KELP path: mesh not inferred from the fieldset: {reason}"
+
+
+def _setup(kernel, pset, endtime: float) -> _KelpRun:
+    """K3: once per ParticleSet, at its first KELP-path execute."""
+    from parcels._core.utils.time import timedelta_to_float
+    from parcels._logger import logger
+    from parcels.gpu import interfaces as gi
+
+    fieldset = kernel.fieldset
+    run = _KelpRun()
+    grid, ds, lon, lat = _fieldset_nodes(fieldset)
+    config, mesh_source, reason_line = _resolve_setup_config(ds, lon, lat)
+
+    # (2) mesh
+    if not os.path.exists(config.mesh_path):
+        raise ValueError(f"mesh_path {config.mesh_path!r} ({mesh_source}) does not exist")
+    mesh, step_mesh = _converted_and_step_mesh(config.mesh_path)
+    if not (_bits_equal(mesh.glamf, lon) and _bits_equal(mesh.gphif, lat)):
+        raise ValueError(f"mesh_path does not match the fieldset: glamf / gphif of {config.mesh_path!r} (mesh source: "
+                         f"{mesh_source}) differ from the fieldset's node lon / lat")
+    for name, dims in (("U", ("time", "depth_center", "y_center", "x")), ("V", ("time", "depth_center", "y", "x_center"))):
+        if name not in ds or tuple(ds[name].dims) != dims:
+            raise ValueError(f"the KELP path needs {name} on dims {dims} as nemo_to_sgrid makes them (MERGE_SPEC "
+                             f"v1.2); got {tuple(ds[name].dims) if name in ds else 'no ' + name}")
+
+    # (3) seam statics
+    d, H = _seam_depths(mesh)
+
+    # (4) record times, s from record 0
+    ti = fieldset.time_interval
+    if ti is None or "time" not in ds.coords:
+        raise ValueError("the KELP path needs a fieldset with a time axis (record times)")
+    file_times = np.ascontiguousarray(timedelta_to_float(np.asarray(ds["time"].values) - ti.left), dtype=np.float64)
+    if file_times.ndim != 1 or file_times.shape[0] < 1 or (file_times.shape[0] > 1 and not (np.diff(file_times) > 0).all()):
+        raise ValueError(f"record times must be strictly increasing, got {file_times!r}")
+
+    if config.w_source is gi.WSource.FILE:
+        _check_w_file(config, file_times, ti)
+
+    # (5) dt
+    dt = float(pset._data["dt"][0])
+    if not np.isfinite(dt) or dt == 0.0 or dt != float(int(dt)):
+        raise ValueError(f"dt must be a non-zero whole number of seconds on the KELP path (MERGE_SPEC v1.16 T3), got {dt!r}")
+    run.dt = dt
+    run.time_dir = 1.0 if dt > 0 else -1.0
+
+    # (8) SoA, from the float64 positions of K8
+    n = len(pset)
+    pos64 = vars(pset).get("_pos64")
+    if pos64 is None or pos64["x"].shape[0] != n:
+        raise ValueError("the KELP path needs the float64 release positions kept by ParticleSet (MERGE_SPEC v1.24 K8)")
+    t_rel = np.array(pset._data["t"], dtype=np.float64)
+    if np.isnan(t_rel).any():
+        raise ValueError("particle release times are not set")
+    t_run_start = float(t_rel.min() if dt > 0 else t_rel.max())
+    run.t_run_start = t_run_start
+    run.t = t_run_start
+    soa = allocate_soa(n)
+    slots = release_into_soa(soa, pos64["x"], pos64["y"], pos64["z"], t_rel, first_id=0)
+    ids = np.asarray(pset._data["particle_id"], dtype=np.int64)
+    soa.particle_id[slots] = ids
+    if np.unique(ids).shape[0] != n:
+        raise ValueError("particle ids are not unique")
+    order = np.argsort(ids, kind="stable")
+    run.sorted_ids = ids[order]
+    run.sorted_slots = slots[order]
+    # (7) release times on step boundaries (T5)
+    _release_steps(soa, slots, t_run_start, dt)
+
+    run.soa, run.config, run.mesh_source = soa, config, mesh_source
+    run.mesh, run.step_mesh, run.d, run.H, run.ds, run.file_times = mesh, step_mesh, d, H, ds, file_times
+
+    if reason_line is not None:
+        logger.info(reason_line)
+    logger.info(f"KELP path: mesh_path={config.mesh_path} w_source={config.w_source.value} "
+                f"w_surface={config.w_surface.value} on_exhausted={config.on_exhausted} mesh_source={mesh_source}")
+    return run
+
+
+def _check_w_file(config, file_times, ti) -> None:
+    """FILE source: the W file's time axis must equal the fieldset's (MERGE_SPEC v1.26 F3)."""
+    import netCDF4
+    if not os.path.exists(config.w_file):
+        raise ValueError(f"w_file {config.w_file!r} does not exist")
+    with netCDF4.Dataset(config.w_file) as nc:
+        if "vovecrtz" not in nc.variables:
+            raise ValueError(f"w_file {config.w_file!r} has no variable vovecrtz")
+        n = nc.variables["vovecrtz"].shape[0]
+    if n != file_times.shape[0]:
+        raise ValueError(f"w_file {config.w_file!r} has {n} records, the fieldset has {file_times.shape[0]}: the time "
+                         f"axes must be equal")
+
+
+# ====================================================================================================== the step loop
+def _slots_of(run: _KelpRun, ids: np.ndarray) -> np.ndarray:
+    pos = np.searchsorted(run.sorted_ids, ids)
+    pos = np.minimum(pos, run.sorted_ids.shape[0] - 1)
+    if not np.array_equal(run.sorted_ids[pos], ids):
+        unknown = ids[run.sorted_ids[pos] != ids]
+        raise ValueError(f"particle ids {unknown[:5].tolist()} are not in the KELP SoA (capacity = the number of "
+                         f"particles at the first execute; ParticleSet.add after it is Phase 3)")
+    return run.sorted_slots[pos]
+
+
+def _record(run: _KelpRun, idx: int):
+    rec = run.cache.get(idx)
+    if rec is None:
+        rec = _build_record(run.ds, idx, run.mesh, run.config, run.d, run.H)
+        run.cache[idx] = rec
+        run.n_record_builds += 1
+        run.build_counts[idx] = run.build_counts.get(idx, 0) + 1
+    return rec
+
+
+def _blend_record(a, b, alpha: float):
+    """KELP's time blend (_blend / LazyLerpField): record a if |alpha| < 1e-12, record b if |alpha - 1| < 1e-12,
+    else beta * a + alpha * b elementwise (beta = 1.0 - alpha; two multiplications and one addition)."""
+    from parcels.gpu.step import interfaces as si
+    if abs(alpha) < 1e-12:
+        return a
+    if abs(alpha - 1.0) < 1e-12:
+        return b
+    beta = 1.0 - alpha
+    out = []
+    for name in ("u", "v", "w"):
+        x, y = getattr(a, name), getattr(b, name)
+        r = beta * x
+        r += alpha * y
+        out.append(r)
+    return si.RecordVelocity(a.record, out[0], out[1], out[2])
+
+
+def _bits(a: np.ndarray) -> np.ndarray:
+    a = np.ascontiguousarray(a)
+    return a.view(np.dtype(f"u{a.dtype.itemsize}"))
+
+
+def _one_step(run: _KelpRun, step_i: int) -> None:
+    """K5 (1)-(4): activation, record bracket, the KELP step in place, derived Parcels state."""
+    from parcels.gpu.step import interfaces as si
+
+    soa, cfg = run.soa, run.config
+    activate_pending(soa, step_i, run.t_run_start, run.dt)
+    t = run.t_run_start + step_i * run.dt
+    direction = 1 if run.dt > 0 else -1
+    bracket = resolve_time_bracket(t, run.file_times, cfg.on_exhausted, direction)
+    if bracket is None:
+        raise ValueError(f"step {step_i} at t = {t!r} s lies outside the forcing records (MERGE_SPEC v1.12 S13)")
+    payload = _payload_of(bracket, direction)
+    needed = {bracket.idx_a, bracket.idx_b}
+    for k in [k for k in run.cache if k not in needed]:
+        del run.cache[k]
+    rec_a = _record(run, bracket.idx_a)
+    if bracket.idx_a == bracket.idx_b:
+        vel, vel_next = rec_a, None
+    else:
+        rec_b = _record(run, bracket.idx_b)
+        vel = _blend_record(rec_a, rec_b, _alpha(bracket))
+        if payload.idx_vel_next == -1:
+            vel_next = None
+        else:
+            vel_next = rec_b if payload.idx_vel_next == bracket.idx_b else rec_a
+    # A RETIRED slot (user Delete, v1.30 U6) keeps its values and codes: the step evaluates every ALIVE slot, so
+    # the retired ones are held at NOT_RELEASED (not evaluated) for the duration of the call and restored after.
+    held = np.flatnonzero((soa.slot_state == SlotState.RETIRED) & (soa.kelp_status == KelpStatus.ALIVE))
+    soa.kelp_status[held] = KelpStatus.NOT_RELEASED
+    before = soa.kelp_status.copy()
+    try:
+        si.kelp_rk4_step(soa.lon, soa.lat, soa.z, soa.kelp_status, soa.failure_reason, soa.elem, run.step_mesh,
+                         vel, vel_next, payload.dt_to_next, abs(run.dt), run.time_dir)
+    finally:
+        soa.kelp_status[held] = KelpStatus.ALIVE
+    live = (soa.slot_state == SlotState.PENDING) | (soa.slot_state == SlotState.ACTIVE)
+    soa.state[live] = derive_parcels_state(before[live], soa.kelp_status[live], soa.failure_reason[live])
+
+
+def execute_kelp(kernel, pset, endtime: float):
+    """``Kernel.execute`` of the KELP path (MERGE_SPEC v1.24 K3, K5, K6, v1.30)."""
+    from parcels._core.kernel import ErrorsToThrow
+    from parcels._core.statuscodes import StatusCode
+    from parcels._core.warnings import FieldEvalWarning
+
+    run = vars(pset).get("_kelp")
+    if run is None:
+        run = _setup(kernel, pset, endtime)
+        pset._kelp = run
+    soa, data = run.soa, pset._data
+    user_kernels = kernel._kernels[1:]
+    dt = run.dt
+    if float(data["dt"][0]) != dt:
+        raise ValueError(f"dt changed from {dt!r} s to {float(data['dt'][0])!r} s between execute calls on the KELP path")
+
+    # (6) window and whole steps
+    n_steps_f = (endtime - run.t) / dt
+    if not (n_steps_f >= 0 and n_steps_f == np.rint(n_steps_f)):
+        raise ValueError(f"end time {endtime!r} s is not a whole number of steps of dt = {dt!r} s from t = {run.t!r} s "
+                         f"(the KELP path never clips the last step, MERGE_SPEC v1.24 K3 (6))")
+    n_steps = int(n_steps_f)
+    if run.config.on_exhausted == "stop":
+        lo, hi = run.file_times[0], run.file_times[-1]
+        for tt in (run.t, endtime):
+            if tt < lo - 1e-6 or tt > hi + 1e-6:
+                raise ValueError(f"the run window [{run.t!r}, {endtime!r}] s lies outside the forcing records "
+                                 f"[{lo!r}, {hi!r}] s (MERGE_SPEC v1.12 S13); refused before the first step")
+
+    data["state"][:] = StatusCode.Success
+    step0 = int(round((run.t - run.t_run_start) / dt))
+    for n in range(n_steps):
+        if len(pset) == 0:
+            break
+        _one_step(run, step0 + n)
+        run.t = run.t_run_start + (step0 + n + 1) * dt
+
+        ids = np.asarray(data["particle_id"])
+        slots = _slots_of(run, ids)
+        vis = np.flatnonzero(soa.slot_state[slots] == SlotState.ACTIVE)       # live Parcels particles
+        if vis.shape[0] == 0:
+            continue
+        sl = slots[vis]
+        # (5) Parcels-visible arrays, by particle_id
+        for name, src in (("x", soa.lon), ("y", soa.lat), ("z", soa.z)):
+            data[name][vis] = src[sl]
+        data["state"][vis] = soa.state[sl]
+        if user_kernels:
+            t0, dt0 = data["t"][vis].copy(), data["dt"][vis].copy()
+            written = {name: data[name][vis].copy() for name in ("x", "y", "z")}
+            view = pset[_mask(len(pset), vis)]
+            for f in user_kernels:                                              # (6)
+                with warnings.catch_warnings():
+                    warnings.simplefilter("ignore", FieldEvalWarning)
+                    f(view, kernel._fieldset)
+            # t / dt are the run loop's (U5)
+            bad = (_bits(data["t"][vis]) != _bits(t0)) | (_bits(data["dt"][vis]) != _bits(dt0))
+            if bad.any():
+                raise ValueError(f"a user kernel changed particles.t or particles.dt of particle ids "
+                                 f"{ids[vis][bad].tolist()}; the clock is the run loop's on the KELP path "
+                                 f"(MERGE_SPEC v1.30 U5)")
+            deleted = data["state"][vis] == StatusCode.Delete
+            keep = ~deleted
+            # (7) U2: direct writes (bit for bit differences), U3: dx, dy, dz
+            for name, arr in (("x", soa.lon), ("y", soa.lat), ("z", soa.z)):
+                vis_now = data[name][vis]
+                changed = (_bits(vis_now) != _bits(written[name])) & keep
+                if changed.any():
+                    arr[sl[changed]] = vis_now[changed].astype(np.float64)
+            for dname, arr in (("dx", soa.lon), ("dy", soa.lat), ("dz", soa.z)):
+                if dname in data:
+                    inc = np.asarray(data[dname][vis], dtype=np.float64)
+                    nz = (inc != 0) & keep
+                    if nz.any():
+                        arr[sl[nz]] = arr[sl[nz]] + inc[nz]
+                    data[dname][vis] = 0
+            for name, src in (("x", soa.lon), ("y", soa.lat), ("z", soa.z)):
+                data[name][vis] = src[sl]
+            if deleted.any():                                                   # U6
+                soa.slot_state[sl[deleted]] = SlotState.RETIRED
+        # (8) unhandled 51 / 60: stays OUTSIDE, frozen, no exception
+        st = data["state"]
+        st[np.isin(st, (StatusCode.ErrorInterpolation, StatusCode.ErrorOutOfBounds))] = StatusCode.Success
+        # Delete: leave the Parcels set
+        del_idx = np.flatnonzero(st == StatusCode.Delete)
+        if del_idx.shape[0]:
+            pset.remove_indices(del_idx)
+            st = data["state"]
+        if np.any(st == StatusCode.StopAllExecution):
+            return StatusCode.StopAllExecution
+        for error_code, error_func in ErrorsToThrow.items():
+            if np.any(st == error_code):
+                inds = st == error_code
+                if error_code == StatusCode.ErrorOutsideTimeInterval:
+                    error_func(data["t"][inds])
+                else:
+                    error_func(data["z"][inds], data["y"][inds], data["x"][inds])
+        # (9) Parcels' t += dt for the live particles in a normal state
+        ids2 = np.asarray(data["particle_id"])
+        slots2 = _slots_of(run, ids2)
+        upd = np.flatnonzero((soa.slot_state[slots2] == SlotState.ACTIVE) & (st == StatusCode.Success))
+        data["t"][upd] += data["dt"][upd]
+        if n == n_steps - 1:
+            st[upd] = StatusCode.EndofLoop
+        else:
+            st[:] = StatusCode.Success
+    return pset
+
+
+def _mask(n: int, idx: np.ndarray) -> np.ndarray:
+    m = np.zeros(n, dtype=bool)
+    m[idx] = True
+    return m
+
+
+# ======================================================================================================== test access
+def kelp_state(pset) -> KelpParticleSoA:
+    """The live SoA of a ParticleSet that has run on the KELP path (MERGE_SPEC v1.24 K7)."""
+    run = vars(pset).get("_kelp")
+    if run is None:
+        raise ValueError("this ParticleSet has not run on the KELP path (no KELP SoA yet)")
+    return run.soa
+
+
+def kelp_run_config(pset) -> KelpRunConfig:
+    """The resolved run config of a ParticleSet that has run on the KELP path (MERGE_SPEC v1.25 C6)."""
+    run = vars(pset).get("_kelp")
+    if run is None:
+        raise ValueError("this ParticleSet has not run on the KELP path (no resolved KELP run config yet)")
+    return run.config
