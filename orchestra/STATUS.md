@@ -361,3 +361,7 @@ and oracle/_search_copy.tmp. Carried-forward issues: orchestra/reports/PHASE-P2.
 - P2b-T4 merged 7690be0e (58,271 tokens): bench/ harness, smoke 1k/1d OK for stock, KELP, fork CPU.
   P2b-T8 perf-runner spawned (brief orchestra/briefs/P2b-T8-perf-runner-baselines.md): sweeps take hours; QUIET MACHINE:
   conductor runs nothing heavy until it returns. Then judge G0.3 + G0.4p, P2b report, checkpoint.
+- Human (D-068): G0.4p accepted PASS-WITH-ISSUES; guard fixed 31b4b687 (manifests OK). G0.3 also gets the fork CPU path:
+  P2b-T8b perf-runner fork_cpu sweep (brief orchestra/briefs/P2b-T8b-perf-runner-fork-cpu.md) to spawn AFTER P2b-T8
+  returns. G2.1 10-day wall from test durations: 180.6 s / 177.9 s (upper bound). P2b-T8 sweeps running (stock 1k,
+  10k done).

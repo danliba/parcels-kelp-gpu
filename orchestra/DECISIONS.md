@@ -729,3 +729,15 @@ D-021). Decision: 30 points drawn by the D-021 rule (open ocean deeper than 350 
 R) at 300 m, seed 20131001, N particles round-robin over the 30 points. Benchmark trajectory outputs under
 /home/danliba/bench-runs/ (outside the repo; the derived data folder is data-clerk only), bench JSONs in
 orchestra/perf/P2b/. No code behaviour, tolerance or gate changed. Approved by: conductor (TEST-DATA RULE, D-010).
+
+## D-068 2026-11-22 G0.4p accepted; guard fixed; fork CPU path added to the G0.3 report (human)
+Decision (human): G0.4p accepted as PASS-WITH-ISSUES. Guard fixed by the human (f6ea1b24, 31b4b687; 61/61 selftests):
+F1 git global options (-C, -c, --git-dir, --work-tree), F2 inline-Python chmod and ';' inside python -c (no re-probe
+needed), F4 wrapper over-blocking only where a wrapper is executed. F6 noted for ORCHESTRA v0.4. G0.3: also time the
+fork's CPU path (ParticleSet.execute with AdvectionRK4_3D_KELP) on the same case-1 setup, report wall-clock and time
+per particle-step for all three contenders, and the wall-clock of the existing G2.1 10-day run if recorded.
+Consequences: fork_cpu sweep (P2b-T8b, perf-runner) after the stock / KELP sweeps, never concurrently; G0.3 report gets a
+third table (report gate; gates.yaml contenders unchanged, the extra row is reported alongside). G2.1 10-day run: not
+timed on its own; upper bound from test durations (test_matched_times_are_the_golden_output_times 180.6 s at 9ad009fe,
+177.9 s at f78d7f78, incl. setup, 60 state reads and golden comparison, shared lock).
+Approved by: human, 2026-11-22.
