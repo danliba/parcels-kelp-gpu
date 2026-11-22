@@ -625,3 +625,12 @@ or a non-straight boundary) for S3 to be reachable.
 Consequences: architect amendment P2-T1e (v1.28 F-E rules, tolerances status_mapping text), then F-E built and the
 golden frozen, then tests frozen, commit, BUILD unattended.
 Approved by: human, 2026-11-22.
+
+## D-058 2026-11-22 Natural S3 case accepted; F-E rule extended to its candidate family (conductor, D-056/D-057)
+Context: P2-T2c found one natural (3, 2) case among 26.1 M KELP evaluations (W edge, element (127, 1), k = 4; margins
+~3e-5 m / ~7e-5 m). D-057 (3) asks for a synthetic case only if no natural case exists.
+Decision: use the natural case; no synthetic case now. The F-E rule gains the reproducible candidate family that finds it
+(open-edge sweep where the first-stage velocity is outward, 0.80-1.20 x dt·|normal velocity| in 0.01 steps, 5 along-edge
+positions, every wet level) so the fixture script re-finds it rather than hard-coding the start; >= 1 S3 unchanged. The
+margin is 30-70x the CPU per_step tolerance (1e-6 m); the GPU question is R-009 (Phase 4), with D-057 (3) as fallback.
+Approved by: conductor (D-056; adds candidates, changes no count, tolerance or outcome); for the human's ratification.

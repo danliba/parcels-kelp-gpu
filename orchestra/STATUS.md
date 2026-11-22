@@ -269,3 +269,6 @@ NEW STANDING RULE (D-048): stop for EVERY contract change, however small.
 - 2026-11-22 HUMAN (D-057): S5 relative depths; N edge skip-and-record; S3 synthetic if the search finds none (never
   drop). Next: wait for P2-T2c (S3 search) and P2-T3 (tests), then P2-T1e architect amendment -> F-E build + golden
   freeze -> test freeze -> commit -> BUILD.
+- P2-T2c done (59,298 tokens, 18 tool uses, 486 s): ONE natural S3 case (W edge, element (127,1), k 4; knife-edge
+  ~3e-5/7e-5 m, 30-70x the CPU tolerance). D-058: accept it, extend F-E candidates (for ratification); R-009 (GPU, Phase 4).
+  P2-T1e architect (F-E rules D-057/D-058 + 2 clarifications) spawned. P2-T3 tests still running.
