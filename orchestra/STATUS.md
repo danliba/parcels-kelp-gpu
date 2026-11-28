@@ -481,3 +481,5 @@ REFERENCES & TESTS (P3-T2 check.py evidence + memory lock, P3-T3 fixtures, P3-T4
    (the latter contains gpu_benchmarks/). Fetching or installing it is a Phase 4 task. It needs a human checkpoint if it needs a
    new environment or disk space (ORCHESTRA section 10 item 4).
 - P3-T4a done (102 tests, 0 other; peak 6.4 GB on stubs!). D-086. Pending: P3-T1g architect text pass (SL8 (3) + P3-T4b questions) before P3-T4c. Running: P3-T4b.
+- D-087 recorded (Wyatt Sieminski fork pinned bc714add; Phase 4 input 8 updated). P3-T1g architect (SL8 (3) clarification) spawned. Running: P3-T4b, P3-T1g. Next: P3-T4c freeze after both.
+- P3-T1g done (D-088 approved by conductor, D-054). Follow-up for P3-T1h: tolerances.yaml:1525 slot_stability text (+ any P3-T4b questions). Running: P3-T4b.

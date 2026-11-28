@@ -1132,3 +1132,16 @@ Repository https://github.com/wyatt-fluidnumerics/Parcels-gpu (Fluid Numerics), 
 at that commit, and its PyTorch data prefetcher is reviewed before the D-084 prefetch design. Branches gpu-backend and
 gpu-cupy-port (gpu_benchmarks/) are for reference. Phase 4 item. No Phase 3 change.
 Approved by: human, 2026-11-28.
+
+## D-088 2026-11-28 Clarification (D-054): MERGE_SPEC v1.33 SL8 (3) restated (architect P3-T1g; conductor approval under D-054)
+Context: P3-T4a Q1 / D-086. SL8 (3) said "a freed slot's next particle has an id larger than every id assigned before (SL6),
+so no slot ever holds an earlier id again". Under SL2's (release_step, particle_id) queue order this fails in SL8's own
+scenario: the added ids 600-649 (release day 4) are written before the day-5 ids 500-599, assigned at set creation.
+Clarification (D-054): SL8 (3) now states what follows from v1.14 I1, SL1, SL2, SL4 and SL6 (1). Ids are never reused and a
+particle is written into a slot only once, so no id is held by two slots at once. Once an id's slot is freed, no slot holds that
+id again. The row notes that a freed slot's next id need not be larger than earlier ids. Purpose kept (no id reuse in the slots).
+This is what tests/contract/runloop/test_g31_no_move.py already asserts. No number, tolerance, gate, implementation duty or
+expected test outcome changed: the old wording could not be met together with SL2, and the new wording adds nothing beyond
+I1 / SL2 / SL6. Follow-up (outside P3-T1g's files): the quantity text of tolerances.yaml P3.G3.1 slot_stability still quotes the old
+wording ("a freed slot's next id is larger than every id assigned before") and needs the same text-only change.
+Approved by: conductor under D-054; for the human's ratification at the next checkpoint.
