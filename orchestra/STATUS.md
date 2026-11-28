@@ -498,3 +498,4 @@ REFERENCES & TESTS (P3-T2 check.py evidence + memory lock, P3-T3 fixtures, P3-T4
 - Conductor reviewed the side session's D-091 entry and both briefs (consistent with the human's message); harness record 20261128T195235493224Z exists. P3-T1i architect spawned. Next: P3-T4c2.
 - P3-T1i done (v1.45, D-092; checks pass), committed below. P3-T4c2 spawned.
 - P3-T4c2 done: tests frozen (96 files), manifests OK, harness 61/61. STEP 3 COMMITTED (below). Next: BUILD P3-B1 (numerics) || P3-B2a (integration) in worktrees.
+- BUILD: P3-B1 (numerics, worktree) and P3-B2a (integration, worktree) spawned from cbda5286. P3-B2b brief written (spawn after both merge). On return: save report + Cost, verify_manifests branch + check, task suite on the merged result, merge.
