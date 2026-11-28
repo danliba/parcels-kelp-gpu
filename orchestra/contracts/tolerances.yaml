@@ -2,7 +2,8 @@
 # P2-T1b entries and amendments (P2, P2a): contract v1, approved 2026-11-22 (D-052), marks changed by P2-T1c;
 # P2 text amended by P2-T1d, reason D-053 / D-054, no number changed; P2.G2.2 status_mapping text amended by
 # P2-T1e, reason D-057 / D-058, no number changed; P3, P3a entries: contract v1, approved 2026-11-22 (D-073),
-# marks changed by P3-T1c)
+# marks changed by P3-T1c; P3.G3.2b analytic_interior and P3.G3.2c text amended by P3-T1f, reason D-078, no number
+# changed)
 #
 # Change log
 #   2026-11-20  contract v0 (Phase 0), P0-T0 architect. Reason: D-001 (G0.1 limit, G0.5 and G0.5b need numbers).
@@ -110,6 +111,14 @@
 #               "status: DRAFT, pending human (checkpoint 1, Phase 3)" -> "status: contract v1, approved 2026-11-22
 #               (D-073)"; P3 / P3a header comments and remaining marks updated. No abs, rel, scale, threshold, metric,
 #               subset, horizon, exact_expected, test path, gate or suite changed.
+#   2026-11-28  contract v1 amendment, P3-T1f architect, reason D-078 (the human decided OPEN-47 as option (2) of the
+#               P3-T1e analysis: MERGE_SPEC v1.40 SC5 carries KELP's metric factor fac = (ra*DEG2RAD)/M and states
+#               lambda_M (fac = 1) as stock's scheme; F-A uses K = 6 with level 5 land and a float64 stock pclass).
+#               Changes, text only: P3.G3.2b analytic_interior quantity (reported items, the closed_form.npz arrays),
+#               reason (one fac sentence in h; the stock sentence replaced by the float32-storage explanation,
+#               P3-T1e F3); P3.G3.2c reported quantity (adds stock (float64) vs lambda_M and fork vs stock) and reason
+#               (one clause). No abs, rel, scale, threshold, metric, subset, horizon, exact_expected, nan_rule, test
+#               path, gate, suite or status changed.
 #
 # Comparison rule (all entries unless stated otherwise):
 #   a = value under test, b = reference. Both widened to float64 (exact for float32 -> float64).
@@ -1746,11 +1755,16 @@ P3:
     analytic_interior:
       tests: tests/contract/output/test_g32b_analytic.py
       quantity: >-
-        MERGE_SPEC v1.40 SC4, SC5 (OPEN-44 (a), RISKS R-006, audit A7-1): on the F-A synthetic spherical case,
+        MERGE_SPEC v1.40 SC4, SC5 (OPEN-44 (a), RISKS R-006, R-010, audit A7-1; OPEN-47 option (2), D-078): on
+        the F-A synthetic spherical case,
         (1) status counts: the fork's count of (ALIVE, NONE) == the stock run's row count == 60 at every write,
         both deletion logs empty, every id at every write in both files; (2) the fork's float64 positions
-        (kelp_state after each of 60 execute segments of 14400 s) vs the closed form, h (horizontal, m) and v
-        (vertical, m) separately; stock vs closed form and KELP vs closed form reported.
+        (kelp_state after each of 60 execute segments of 14400 s) vs the closed form (SC5 lambda(t) with fac,
+        closed_form.npz lon, lat, z), h (horizontal, m) and v (vertical, m) separately; reported (P3.G3.2c): stock
+        (float64) vs lambda_M (closed_form.npz lon_m), fork vs stock (KELP's metric factor) and KELP vs the closed
+        form (reported items amended 2026-11-28, P3-T1f, reason D-078; was "stock vs closed form and KELP vs closed
+        form reported"). closed_form.npz holds lon (with fac, gated), lon_m (fac = 1, reported) and fac
+        (MERGE_SPEC v1.43).
       reference: ~/data/golden/p3/analytic_sphere/closed_form.npz, stock_traj.parquet, stock_deletions.csv
       dataset: F-A (synthetic, ~/data/golden/p3/analytic_sphere)
       subsets: [all]
@@ -1766,15 +1780,25 @@ P3:
       nan_rule: MERGE_SPEC v1.40 SC6
       reason: >-
         Counts: "match stock Parcels only on an interior analytic case" (ORCHESTRA G3.2b); in a uniform flow far
-        from every boundary both codes keep every particle alive, so the counts must be equal, exactly. h: with
-        uniform u0 at every face, v = w = 0, every blend returns u0 up to one rounding, so the scheme is exact and
+        from every boundary both codes keep every particle alive, so the counts must be equal, exactly. h: the
+        closed form carries KELP's metric factor fac = (ra*DEG2RAD)/M (ra = 6371229 m, M = 111120 m/deg; KELP
+        divides the face flux u*e2u*e3u, e2u from ra, by its own edge length M*dphi, so its velocity is u0*fac;
+        MERGE_SPEC v1.40 SC5, RISKS R-010; sentence added 2026-11-28, P3-T1f, reason D-078); fac changes the
+        reference values, not the rounding budget below. With uniform u0 at every wet face, v = w = 0, every blend
+        returns the same value up to one rounding, so the scheme is exact and
         only rounding of the longitude update remains: per step at most about 0.5 ulp(lon) = 7.1e-15 degree
         (64 <= abs(lon) < 128), over 720 steps 5.1e-12 degree = 5.5e-7 m at cos(13.7 degree), plus the closed
         form's own rounding (about 1e-9 m); 1e-5 m leaves a factor of 18 for further roundings inside the stages
         and still detects any metric error (a wrong cos(lat) or a degree / radian mix-up moves a particle by
         kilometres, an interpolation error of one cell weight by metres). v: w = 0.0 exactly, z must not move;
-        1e-6 m is P2's position tolerance. Stock is reported only: its interpolation of the C-grid differs
-        (D-019) and is not the fork's to match.
+        1e-6 m is P2's position tolerance. Stock is reported only (P3.G3.2c), not gated: its scheme on F-A is
+        lambda_M (fac = 1; MERGE_SPEC v1.40 SC5), so fork vs stock is KELP's metric factor (about 61 m max over 10
+        days). The stock numbers of the first F-A build (up to 267 m vs lambda_M, latitude-dependent) came from
+        float32 position storage in stock's default Particle (x += dx stored as float32 every step, spacing 2^-17
+        degree at 64 <= abs(lon) < 128; P3-T1e F3), not from its interpolation; the fixture's stock run therefore
+        uses get_default_particle(np.float64), and F-A self-check (6) holds stock vs lambda_M within h 1e-5 m and
+        v 1e-6 m as test data (MERGE_SPEC v1.43). (Sentence replaced 2026-11-28, P3-T1f, reason D-078; was "Stock
+        is reported only: its interpolation of the C-grid differs (D-019) and is not the fork's to match.")
       status: contract v1, approved 2026-11-22 (D-073)
     nonfinite_start:
       tests: tests/contract/output/test_g32b_nonfinite.py
@@ -1808,8 +1832,9 @@ P3:
       quantity: >-
         MERGE_SPEC v1.40 SC3 (4)-(5) (F-M separations of the fork's file positions from KELP's per group, median /
         p95 / max / count equal to KELP's float32 value; ALIVE -> OUTSIDE transitions per day and group; the (3, 2)
-        count), SC4 reported items (stock vs closed form, stock vs fork, KELP vs closed form on F-A), peak_rss_mb of
-        runloop and output (v1.37 MP4).
+        count), SC4 reported items on F-A: stock (float64) vs lambda_M; fork vs stock (KELP's metric factor);
+        KELP vs the closed form (SC5 with fac); peak_rss_mb of runloop and output (v1.37 MP4). (SC4 items amended
+        2026-11-28, P3-T1f, reason D-078; was "stock vs closed form, stock vs fork, KELP vs closed form on F-A".)
       dataset: F-M, F-A
       subsets: [all]
       abs: null
@@ -1820,7 +1845,9 @@ P3:
       nan_rule: MERGE_SPEC v1.40 SC6 (2) (nothing dropped; counts of compared points recorded)
       reason: >-
         These numbers inform the human (R-006, R-009, the memory policy) but have no contract value to meet:
-        file positions are float32 (O3), stock's interpolation differs by design (D-019).
+        file positions are float32 (O3), stock's interpolation differs by design (D-019); on F-A stock's scheme
+        is lambda_M, so fork vs stock is KELP's metric factor (RISKS R-010; clause added 2026-11-28, P3-T1f, reason
+        D-078).
       status: contract v1, approved 2026-11-22 (D-073)
 
   G3.3:

@@ -451,3 +451,4 @@ REFERENCES & TESTS (P3-T2 check.py evidence + memory lock, P3-T3 fixtures, P3-T4
   (runloop suite, no freeze). Split decided by conductor: P3-T4 -> T4a runloop || T4b output + P3a files (after
   P3-T1f) -> T4c freeze (after F-A). Next on return: P3-T3d F-A (option 2) after P3-T1f + re-freeze; P3-T4b; P3-P1
   when the machine is quiet.
+- P3-T3c done (D-080), committed c89e51da (golden 74 files). P3-P1 perf-runner spawned (exclusive lock per run). Running: P3-T1f, P3-T4a, P3-P1.

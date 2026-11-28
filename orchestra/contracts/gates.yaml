@@ -1,7 +1,7 @@
 # gates.yaml -- contract v1, approved 2026-11-21 (D-042) (P0, P2b gates: contract v0, approved 2026-11-20; P2, P2a:
 # contract v1, approved 2026-11-22 (D-052), marks changed by P2-T1c; P2 notes amended by P2-T1d, reason D-053;
 # G2.2 note amended by P2-T1e, reason D-057 / D-058; P3, P3a and the `suites` key: contract v1, approved 2026-11-22
-# (D-073), marks changed by P3-T1c)
+# (D-073), marks changed by P3-T1c; G3.2c note amended by P3-T1f, reason D-078)
 #
 # Read by tests/check.py `gates <phase>`. Per gate:
 #   kind:   P (pass/fail, decided by check.py from the latest results JSON of `suite` at the current commit)
@@ -79,6 +79,9 @@
 #   2026-11-22  contract v1 Phase 3 rows, approved 2026-11-22 (D-073), P3-T1c architect, reason D-073: every Phase 3
 #               "DRAFT ... pending human" mark in comments and notes -> "approved 2026-11-22 (D-073)". No gate, kind,
 #               suite, suite flag, test prefix, gpu flag or report path changed.
+#   2026-11-28  contract v1 amendment, P3-T1f architect, reason D-078 (OPEN-47 option (2): MERGE_SPEC v1.40 SC4
+#               reported items). Change, note only: G3.2c (the F-A reported items). No gate, kind, suite, suite flag,
+#               test prefix, gpu flag or report path changed.
 #
 # Memory policy and check.py evidence task (added 2026-11-22, P3-T1a, approved 2026-11-22 (D-073); MERGE_SPEC v1.37; the
 # test-engineer implements it in tests/check.py and tests/contract/conftest.py as the first Phase 3 task):
@@ -586,8 +589,10 @@ P3:
     note: >-
       Reported, not gated, quantities of G3.2b (MERGE_SPEC v1.40 SC3 (4)-(5), SC4 "reported"): F-M separations of
       the fork's written positions from KELP's per group (median, p95, max, count equal to KELP's float32 value),
-      the ALIVE -> OUTSIDE transitions per day and group, the (3, 2) count (RISKS R-009); F-A stock positions vs the
-      closed form and vs the fork; the peak_rss_mb of runloop and output (MP4). Written by the conductor from the
+      the ALIVE -> OUTSIDE transitions per day and group, the (3, 2) count (RISKS R-009); F-A stock (float64)
+      positions vs lambda_M of SC5, fork vs stock (KELP's metric factor, RISKS R-010) and KELP vs SC5 (F-A items
+      amended 2026-11-28, P3-T1f, reason D-078; was "F-A stock positions vs the closed form and vs the fork"); the
+      peak_rss_mb of runloop and output (MP4). Written by the conductor from the
       evidence of `check.py gates P3` (the tests store the numbers in their results records); judged by the
       conductor and the human. Approved 2026-11-22 (D-073).
 

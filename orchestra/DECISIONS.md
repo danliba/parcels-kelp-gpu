@@ -1024,8 +1024,55 @@ Also: resume after a one-week pause; P3-T2 reconstructed (report from disk; fina
 never ran and is re-issued as P3-T3c.
 Approved by: human, 2026-11-28.
 
+## D-079 2026-11-28 OPEN-47 option (2) and the D-076 (2) / D-077 clarifications written into the contract (architect, P3-T1f)
+Context: D-078 (the human approved OPEN-47 option (2) of the P3-T1e analysis); D-076 (2) and D-077 (conductor
+clarifications under D-054, pending a text pass). Text only; every change is marked "2026-11-28, P3-T1f (reason D-078)"
+or "2026-11-28, P3-T1f, clarification (D-054)" where it stands.
+MERGE_SPEC.md: (1) status paragraph and change-log entry. (2) v1.38 OPEN-44 "Resolution": the note "SC5 / F-A amended
+by D-078 (OPEN-47 option (2))", with RISKS R-010 (KELP's metric factor) and R-011 (stock vs deep cells; F-A no longer
+exercises it). (3) v1.40 header: reason and the added KELP / stock sources (P3-T1e F2, F3). (4) SC5: gated closed form
+λ(t) = λ0 + ((t·u0)·fac)/(M·cos(φ0·DEG2RAD)), fac = (ra·DEG2RAD)/M, ra = 6371229.0 m, M = 111120.0 m/deg, float64,
+evaluation order stated; source sentence (KELP divides the flux u·e2u·e3u, e2u from ra, by its own edge length M·Δφ;
+nemo_cgrid.py:100-107, 184-193); λ_M(t) (fac = 1) stated as stock's scheme; z0 sentence for the K = 6 layout (values
+5, 15, 25, 35, 43 m unchanged); test-idea cell names self-checks (1) and (6). (5) SC4: stock pclass
+`parcels._core.particle.get_default_particle(np.float64)`; reported items (a) stock (float64) vs λ_M, (b) fork vs stock
+(KELP's metric factor, about 61 m max expected), (c) KELP vs SC5; R-010, R-011 cited next to R-006; gated parts (1) and
+(2) word for word unchanged. (6) v1.43: header note; tree (closed_form.npz adds lon_m (60, 61) f8 and fac () f8;
+stock_traj.parquet double x, y, z; codes.npz lon, lat, z NaN at index >= 1 where status is 4); F-A: K = 6, e3t_1d 10 m,
+mbathy 5, level 5 land everywhere (tmask 0 at k = 5; the schema has no umask / vmask, the face levels 5 make every face
+at k = 5 land), e3t_0 = (10, 10, 10, 10, 6, 10), H 46, hdept 43, hdepw 46, e3w_ps 8 unchanged, gdept_1d / deptht
+5..55 m, gdepw_1d / depthw 0..50 m; "the fill value" at level 5 = the real files' land encoding: vozocrtx float32 NaN
+(v1.7 L1), vovecrtz float32 9.96921e36 = NC_FILL_FLOAT equal to its `_FillValue` attribute (v1.7 L2); vomecrty 0,
+votemper 15, vosaline 35 unchanged at every level (finite raw values at a land level are allowed, L3); stock pclass as
+SC4; self-checks (1) with fac, (3) + "level 5 is land", new (6) stock vs lon_m, h max ≤ 1e-5 m, v max ≤ 1e-6 m, test
+data (D-010), on failure the oracle-keeper stops and reports (replaces "stock positions vs the closed form reported in
+info"); F-M self-checks (3) finite where status != 4 and (4) bit-identical by bit pattern, NaN included (D-077); F-O
+pclass imported from `parcels._core.particle` (D-076 (2)).
+tolerances.yaml: header and change-log lines; P3.G3.2b analytic_interior quantity (reported items, closed_form.npz
+arrays, R-010) and reason (one fac sentence in h; the stock sentence replaced by the float32-storage explanation,
+P3-T1e F3); P3.G3.2c quantity (stock (float64) vs λ_M; fork vs stock (KELP's metric factor); KELP vs SC5) and one
+reason clause. gates.yaml: header and change-log lines; G3.2c note (the F-A reported items; reference text only).
+No number, threshold, abs, rel, metric, horizon, subset, exact_expected, gate, kind, suite, suite flag, gpu flag,
+report path, test path, signature, `_CONTRACT_NAMES` list or SC4 expected outcome changed; src/, interfaces.py, tests
+and fixtures untouched. Plan inconsistencies (ORCHESTRA.md section 6) items 1-6 stay resolved (v1.20); no row reopens
+one. GPU math mode: v1.17 unchanged (fastmath off, no FMA contraction, IEEE division / sqrt, KELP's libm per call site,
+v1.24 K10); every P3 / P3a gate stays gpu false; the SC5 evaluation order is fixed so the CPU closed form is
+reproducible to the bit. Note: MERGE_SPEC.md, gates.yaml and tolerances.yaml are in tests/MANIFEST.sha256 (re-freeze
+by the test-engineer next, D-078). RISKS R-010's status text ("stated in SC5 if OPEN-47 option (1)/(2)") is the
+conductor's to update.
+Report: returned to the conductor (P3-T1f final message).
+Approved by: human (content, D-078); text pass for the conductor's check (D-054 for the clarifications).
+
 ## D-080 2026-11-28 F-M (kelp_multistep) approved by the conductor's sanity check (D-043 / D-075; test data D-010)
 All six v1.43 F-M self-checks pass (D-077 restatement). Every required group has ≥ 1 ALIVE -> OUTSIDE transition, on 5 days.
 The skipped (N, 10 m) on days 0-1 follows D-057/D-076 (3). The golden manifest is frozen at 74 files, and verify_manifests shows no
 golden mismatch. Report orchestra/reports/P3-T3c-oracle-keeper.md.
+Approved by: conductor (D-075); for the human's ratification.
+
+## D-081 2026-11-28 F-A level-5 values of the other variables (conductor, TEST-DATA RULE D-010; P3-T1f question 1)
+At the all-land level 5 of F-A, vomecrty stays 0, votemper 15 and vosaline 35 (finite raw values at a land level are allowed
+and masked, v1.7 L3; stock's fillna(0.0) makes them irrelevant for stock). Only vozocrtx (NaN) and vovecrtz (NC_FILL_FLOAT)
+carry fill values, as written by P3-T1f. No number, tolerance, gate or expected outcome changes.
+Conductor checks on P3-T1f: tolerances.yaml and gates.yaml parse, every non-text value identical to c89e51da; src/ and
+tests untouched. Tests-manifest re-freeze deferred to P3-T4c (one freeze with the new P3 tests). RISKS R-010 status updated.
 Approved by: conductor (D-075); for the human's ratification.
