@@ -1145,3 +1145,131 @@ expected test outcome changed: the old wording could not be met together with SL
 I1 / SL2 / SL6. Follow-up (outside P3-T1g's files): the quantity text of tolerances.yaml P3.G3.1 slot_stability still quotes the old
 wording ("a freed slot's next id is larger than every id assigned before") and needs the same text-only change.
 Approved by: conductor under D-054; for the human's ratification at the next checkpoint.
+
+## D-089 2026-11-28 P3-T4b interpretations; .gitignore exception (conductor, D-054 / D-075)
+These P3-T4b interpretations are accepted as test details within the row texts:
+- AU6 and AU8 message regexes;
+- AU1's import scan covers direct imports;
+- K2 messages per K2;
+- the F-O copy run up to the self-check line with a scratch p3_common;
+- F-A fixture-only checks passing on stubs.
+.gitignore: `!tests/contract/output/` added after line 8 (`output`), so the output suite is tracked. This is repository hygiene,
+not a contract change.
+Open, not decided here:
+- AU1 vs M5 on parallel=True goes to the human (P3-T1h writes the options);
+- the T = 0 pair in SC2 (1) / SC4 (1) vs SC1 / O3 goes to P3-T1h as a clarification candidate.
+Approved by: conductor (D-075); for the human's ratification.
+
+## D-090 2026-11-28 Clarifications (D-054): slot_stability text; the T = 0 pair in SC2 (1) / SC4 (1) (architect P3-T1h; conductor approval under D-054)
+Context: D-088 follow-up (tolerances.yaml P3.G3.1 slot_stability still quoted the old SL8 (3) wording); P3-T4b contract
+issue 2 and D-089 (SC2 (1) / SC4 (1) vs SC1 / O3 at T = 0).
+Clarification (D-054) 1: the slot_stability quantity now quotes SL8 (3) as restated by D-088 (no id held by two slots at
+once; once an id's slot is freed no slot holds that id again; a freed slot's next id need not be larger). abs 0, rel 0,
+metric, horizon and test path unchanged. tests/contract/runloop/test_g31_no_move.py already asserts this (D-086, D-088).
+Clarification (D-054) 2: MERGE_SPEC v1.40 SC2 (1): the pair at T = 0 is (NOT_RELEASED 4, NONE 0) for every case, F-E at
+index T / 1200 for T > 0; (2) counts those pairs. SC4 (1): at T = 0 the fork's count of (NOT_RELEASED 4, NONE 0) == the
+stock row count == 60 and of (ALIVE 1, NONE 0) == 0; at T > 0 unchanged. Why this is a clarification and not a change of
+an expected outcome: (i) v1.39 O3 (approved, D-073) fixes the fork's initial write: it precedes step 0's release write and
+activation (v1.33 SL11, v1.12 S10), so every particle is PENDING or queued there and its pair is (4, 0); G3.2a
+test_g32a_rows asserts it. (ii) SC1 fixes KELP's side at T = 0 as (4, 0) for every particle (KELP has no T = 0 record,
+v1.16 T6). (iii) F-E index 0 (cases.npz) is the start state handed to KELP (status0 = 1 for the immediate cases,
+oracle/fixture_kelp_edge.py:534), not a KELP output, so the old SC2 (1) wording at T = 0 asked for (1, 0) where O3 gives
+(4, 0); the old SC4 (1) wording asked for 60 ALIVE rows at T = 0 where O3 gives 60 NOT_RELEASED rows. Neither could hold
+together with O3, so no conforming implementation could meet the old wording; the new wording adds nothing beyond SC1 / O3
+and is SC3's existing convention ("T = 0 by SC1"). The P3-T4b tests (output/test_g32b_edge_counts.py expected_pairs,
+test_g32b_analytic.py counts) already apply it. Same pattern as D-088. tolerances.yaml P3.G3.2b edge_counts_execute and
+analytic_interior quantities get the same clause.
+No number, threshold, abs, rel, metric, horizon, subset, gate, suite, test path, signature or attainable expected test
+outcome changed. D-078's "SC4 gated parts (1) and (2) unchanged" still holds for T > 0 and for the 60. AU1 is not changed
+(OPEN-48). Report: orchestra/reports/P3-T1h-architect.md.
+Approved by: conductor under D-054; for the human's ratification at the next checkpoint.
+
+## OPEN-48 2026-11-28 AU1 "no parallel=True (M5)" vs M5 and the merged prange loops (contract change: human)
+Written 2026-11-28 (P3-T1h architect). Reason: P3-T4b contract issue 1, D-089. This entry is analysis only. MERGE_SPEC
+v1.41 AU1, tolerances.yaml P3a.G2.1a cpu_math_mode and the tests are unchanged. P3-B1 holds (its brief: do not add or remove
+parallel=True).
+The two texts. AU1 (v1.41, test kelpstep/test_g21a_math_mode.py) requires "no `parallel=True` (M5)". M5 (v1.17) says
+"No parallel reduction or scan over floating-point values on the parity path: one thread per column for the cumsum, one
+thread per particle for a step. Atomics only on integers". M5 forbids float reductions and scans, not threads. It
+prescribes one thread per particle. AU1's parenthesis cites M5 for a stricter rule than M5 states. M1 (fastmath) is
+separate: Numba's parallel=True does not turn on fastmath.
+Facts: the five sites, read at the working tree (each `@njit(parallel=True, cache=True)`, copied verbatim from KELP
+1.1.0 e72e3b76; KELP has the same decorator at the cited line of the oracle env's kelp package)
+(1) _cgrid.py:208 `_loop_interp_nemo_cgrid` (KELP nemo_cgrid.py:217). It loops `prange(P)` over the particles of the
+    stage and skips those that are not alive. Each iteration calls `_interp_nemo_cgrid_core` on its own scalars plus
+    shared mesh and field arrays that it only reads. It writes only U[i], V[i], W[i], ok[i]. It is on the parity path:
+    every RK4 stage of kelp_rk4_step (_cpu.py:379).
+(2) _search.py:282 `_gh_sample_stats` (KELP mesh.py:383). It loops `prange(n_samples)` over sampled element centres. It
+    reads the shared prefix-sum grid and the nodes, and writes only occ_out[i], cost_out[i] (float64, its own value),
+    unprov_out[i], approx_out[i]. The float means over samples (np.mean, np.median, np.percentile, _search.py:481-486)
+    are serial NumPy after the loop. It runs at setup: `apply_grid_hash_cell_rule(mesh, "occupancy")`, _cpu.py:251,
+    v1.28 mesh setup. It chooses the grid-hash cell, which the p0 golden records (grid_hash_cell = 0.17682237452).
+(3) _search.py:590 `_node_xyz_fill` (KELP mesh.py:712). It loops `prange(n_nodes)` over mesh nodes and writes out[n, 0:3]
+    from that node's cos/sin. It runs at setup (`build_grid_hash`, _search.py:843). Its docstring states that bit-identity
+    with the scans depends on how the code shape lowers cos/sin (sincos pairing, no SVML). A self-check
+    (`_node_xyz_selfcheck`) warns on a mismatch.
+(4) _search.py:1619 `_grid_hash_nearest_batch` (KELP mesh.py:1862). It loops `prange(P)` over query points and writes only
+    out[i] (an int32 node id) from the exact or 3x3 search of that point. It is on the parity path: find_nearest_nodes at
+    the start, at every stage and at the end point (_cpu.py:469-491).
+(5) _search.py:1884 `_loop_find_containing_elements` (KELP mesh.py:2266). It loops `prange(P)` over query points and
+    writes only elem_ids[i], in_domain[i] (integers / bool). It is on the parity path (_cpu.py:470, 492).
+Float reductions across iterations: none. No prange body has an accumulator variable that outlives an iteration (the
+pattern Numba turns into a parallel reduction). No body calls a NumPy reduction or scan. No iteration writes an element
+that another iteration reads. No site uses atomics. Every result element depends only on its own iteration and on
+read-only inputs. It therefore does not depend on thread count or schedule. This is a property of the code shape and was
+read, not measured: no test runs at two thread counts.
+Bit-identity evidence (G2.1, Phase 2 gate, kelpstep @ f78d7f78, PHASE-P2.md):
+- per_step: 110,000 / 110,000 states are bit-identical to KELP, with 0 code mismatches;
+- trajectory (10k particles, 10 days, through execute): h and v median / p95 / max are 0.0 m, and the codes are identical
+  at all 60 output times;
+- G2.2: the 108 edge cases match, including the knife-edge S3 case.
+Neither the tests nor the oracle wrapper set NUMBA_NUM_THREADS (grep of tests/, orchestra/bin/), so both sides ran with
+Numba's default pool (6 threads on this machine, G0.3 environment). The P2 audit (P2-AUDIT.md:43-49) read the loops as
+"per-element prange loops copied from KELP (no float reductions)". It ran the M2 probe without contraction, and it found
+USING_SVML False in both envs. The P3-T4b M2 probe compiles with the scanned keyword set, parallel=True included, and
+passes (3 of the 4 math_mode tests pass; only the parallel=True scan fails).
+Performance context (orchestra/perf/P0-G0.3-cpu-baselines.md): fork CPU thread settings are "all null (defaults)" and KELP
+runs with NUMBA_NUM_THREADS = 6. At 1M particles the fork took 1758 s of execute, KELP 1566 s, and stock (1 core) 4473 s.
+At 1k-10k the fork's time is dominated by the Python-level record blend (D-083), not by these loops. No single-threaded
+fork number exists.
+Options
+(a) Follow AU1 as written. P3-B1 (or a new BUILD task) removes parallel=True at the five sites, using `range` or a
+    `prange` that runs serially. Consequences:
+    - the fork CPU runs these loops single-threaded, so the per-particle part of the step loses up to the thread count
+      (about 6x here) at large N. Nobody has measured this.
+    - the G0.3 / G4.6 fork CPU baseline would no longer be comparable with KELP's 6-thread numbers without a re-run.
+    - the five functions stop being verbatim KELP copies. For sites (1), (2), (4) and (5) the change is expected to be
+      value-neutral, because the bodies are scalar calls and stores. For site (3) the docstring makes bit-identity depend
+      on code shape, so the change is not value-neutral by construction. Only the self-check and G2.1 would show it.
+    - G2.1 and G2.2 must re-run at the new commit, which P3-B1 requires anyway.
+    - No contract or tolerance text changes, and the math_mode test passes as frozen.
+(b) Amend AU1 to M5's rule. parallel=True is allowed where no floating-point reduction or scan crosses prange iterations.
+    Consequences:
+    - the AU1 scan changes from "no parallel=True" to a check that, in every function compiled with parallel=True, reports
+      (i) an accumulator, meaning a name assigned before a prange loop and updated in its body (+=, -=, *=, /=, or
+      x = x op ...); (ii) a NumPy reduction or scan call (sum, prod, mean, cumsum, cumprod, dot, ...) anywhere in the
+      body; (iii) atomics on floats.
+    - its self-test plants an accumulator in a scratch copy.
+    - tolerances.yaml P3a.G2.1a cpu_math_mode quantity: "no parallel=True" becomes "parallel=True only without a float
+      reduction or scan across iterations (M5)". abs 0, rel 0, metric exact, horizon static are unchanged.
+    - the test-engineer re-freezes test_g21a_math_mode.py (expected ids may change), and the merged code passes without
+      change.
+    - the fork stays a verbatim copy of KELP and keeps its G0.3 numbers.
+    - limit: a static scan recognises patterns. It cannot prove every reduction absent, for example a reduction hidden in a
+      called function. Called njit functions are compiled serially, so that is covered unless they are themselves
+      parallel=True and then scanned.
+(c) Other.
+    (c1) As (b), but with an allow-list. parallel=True is allowed only on the five functions named above, each with the
+         (b) scan. A new parallel site then needs a contract line. This is stricter than (b) and costs one list in AU1.
+    (c2) As (b) or (c1), plus a dynamic check. P2.G2.1 per_step on a subset runs bitwise equal at NUMBA_NUM_THREADS = 1
+         and at the default. This measures thread-count independence directly and closes the "read, not measured" gap
+         above. It costs one more kelpstep test (about one per_step state, seconds).
+Recommendation (architect): (c1) with (c2), that is, (b) with the allow-list and the thread-count rerun.
+- It matches M5's text and intent: one thread per particle, no float reductions.
+- It keeps the fork a verbatim copy of KELP, whose own oracle runs the same parallel loops.
+- It keeps the measured G2.1 bit-identity and the G0.3 numbers.
+- It replaces AU1's over-broad ban with a check of the property M5 cares about, measured as well as read.
+- (a) costs CPU throughput and the verbatim-copy property for no gain in determinism. It also puts site (3)'s cos/sin
+  lowering at risk.
+- If the human prefers minimum contract churn, (b) alone is sufficient.
+Decision: pending human. Until then P3-B1 holds on parallel=True (its brief), and the one AU1 scan failure stays expected.

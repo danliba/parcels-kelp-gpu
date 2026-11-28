@@ -3,7 +3,8 @@
 # P2 text amended by P2-T1d, reason D-053 / D-054, no number changed; P2.G2.2 status_mapping text amended by
 # P2-T1e, reason D-057 / D-058, no number changed; P3, P3a entries: contract v1, approved 2026-11-22 (D-073),
 # marks changed by P3-T1c; P3.G3.2b analytic_interior and P3.G3.2c text amended by P3-T1f, reason D-078, no number
-# changed)
+# changed; P3.G3.1 slot_stability and P3.G3.2b edge_counts_execute / analytic_interior text clarified by P3-T1h,
+# clarification (D-054), D-090, no number changed)
 #
 # Change log
 #   2026-11-20  contract v0 (Phase 0), P0-T0 architect. Reason: D-001 (G0.1 limit, G0.5 and G0.5b need numbers).
@@ -119,6 +120,13 @@
 #               P3-T1e F3); P3.G3.2c reported quantity (adds stock (float64) vs lambda_M and fork vs stock) and reason
 #               (one clause). No abs, rel, scale, threshold, metric, subset, horizon, exact_expected, nan_rule, test
 #               path, gate, suite or status changed.
+#   2026-11-28  contract v1 clarification, P3-T1h architect, clarification (D-054), D-090 (D-088 follow-up; P3-T4b
+#               contract issue 2, D-089). Changes, text only: P3.G3.1 slot_stability quantity quotes MERGE_SPEC v1.33
+#               SL8 (3) as restated by D-088 (was "a freed slot's next id is larger than every id assigned before");
+#               P3.G3.2b edge_counts_execute and analytic_interior quantities state the T = 0 pair (NOT_RELEASED,
+#               NONE) of MERGE_SPEC v1.40 SC1 / v1.39 O3, as SC2 (1) and SC4 (1) now do. No abs, rel, scale,
+#               threshold, metric, subset, horizon, exact_expected, nan_rule, test path, gate, suite or status
+#               changed. P3a.G2.1a cpu_math_mode is not changed (OPEN-48, for the human).
 #
 # Comparison rule (all entries unless stated otherwise):
 #   a = value under test, b = reference. Both widened to float64 (exact for float32 -> float64).
@@ -1522,10 +1530,14 @@ P3:
       quantity: >-
         MERGE_SPEC v1.33 SL8 (1)-(3) (SL9 scope, OPEN-35 (a)): per KelpParticleSoA field the array object and its
         data pointer (arr.__array_interface__["data"][0]) and its length (= capacity), the (particle_id -> slot)
-        map, and "a freed slot's next id is larger than every id assigned before", observed after every step,
-        release write, free sweep, add and execute call of the SL8 scenario (100 particles per day at days 0..5,
-        one add of 50 at day 3 released at day 4, capacity 350, user lifetime 2 days, dt 1200 s, daily execute
-        segments), read through kelp_state.
+        map, and SL8 (3) as restated (D-088): no id is held by two slots at once, and once an id's slot is freed
+        (particle_id -1) no slot ever holds that id again (a freed slot's next id need not be larger than every
+        id assigned before: SL2's queue order writes the added ids 600-649 before the day-5 ids 500-599),
+        observed after every step, release write, free sweep, add and execute call of the SL8 scenario (100
+        particles per day at days 0..5, one add of 50 at day 3 released at day 4, capacity 350, user lifetime 2
+        days, dt 1200 s, daily execute segments), read through kelp_state. (SL8 (3) text aligned 2026-11-28,
+        P3-T1h, clarification (D-054), D-090 / D-088; was "a freed slot's next id is larger than every id
+        assigned before"; abs, rel, metric and horizon unchanged.)
       dataset: peru, W10
       subsets: [all]
       abs: 0
@@ -1711,7 +1723,9 @@ P3:
       quantity: >-
         MERGE_SPEC v1.40 SC1, SC2: all F-E cases in one ParticleSet through execute (dt 1200 s, 3 steps,
         outputdt 1200 s, the S10 cases released at 2400 s): per case and write time T in {0, 1200, 2400, 3600} s
-        the (kelp_status, failure_reason) pair from the file vs F-E at index T / 1200, the counts per pair and T,
+        the (kelp_status, failure_reason) pair from the file vs F-E at index T / 1200 for T > 0 and vs
+        (NOT_RELEASED 4, NONE 0) for every case at T = 0 (MERGE_SPEC v1.40 SC1's T = 0 rule, v1.39 O3; clause
+        added 2026-11-28, P3-T1h, clarification (D-054), D-090), the counts per pair and T,
         kelp_state lon, lat, z after the call vs F-E index 3, and the Parcels state seen by a user recorder kernel
         (51 / 60 in the failing step only, audit A4-3 (1)).
       reference: ~/data/golden/p2/kelp_edge/cases.npz (F-E, MERGE_SPEC v1.28)
@@ -1757,8 +1771,10 @@ P3:
       quantity: >-
         MERGE_SPEC v1.40 SC4, SC5 (OPEN-44 (a), RISKS R-006, R-010, audit A7-1; OPEN-47 option (2), D-078): on
         the F-A synthetic spherical case,
-        (1) status counts: the fork's count of (ALIVE, NONE) == the stock run's row count == 60 at every write,
-        both deletion logs empty, every id at every write in both files; (2) the fork's float64 positions
+        (1) status counts: the fork's count of (ALIVE, NONE) == the stock run's row count == 60 at every write
+        T > 0, and at T = 0 the fork's count of (NOT_RELEASED, NONE) == the stock row count == 60 with no
+        (ALIVE, NONE) (MERGE_SPEC v1.39 O3, v1.40 SC1; T = 0 clause added 2026-11-28, P3-T1h, clarification
+        (D-054), D-090), both deletion logs empty, every id at every write in both files; (2) the fork's float64 positions
         (kelp_state after each of 60 execute segments of 14400 s) vs the closed form (SC5 lambda(t) with fac,
         closed_form.npz lon, lat, z), h (horizontal, m) and v (vertical, m) separately; reported (P3.G3.2c): stock
         (float64) vs lambda_M (closed_form.npz lon_m), fork vs stock (KELP's metric factor) and KELP vs the closed

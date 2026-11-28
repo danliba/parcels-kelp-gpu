@@ -6,6 +6,7 @@ docs/jupyter_execute/*
 docs/.jupyter_cache/*
 docs/reference
 output
+!tests/contract/output/
 
 *.log
 *.nc
