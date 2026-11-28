@@ -1319,3 +1319,14 @@ These P3-T1i (contract v1.45) interpretations are accepted:
 Conductor checks: tolerances.yaml parses, the only non-text change is the new thread_count quantity (abs 0, rel 0,
 exact_expected true), and gates.yaml is unchanged. The cosmetic gates.yaml G2.1a note goes to the next architect text pass.
 Approved by: conductor (D-075); for the human's ratification.
+
+## D-093 2026-11-28 Test defect in test_g31_step_grid dt = 7 case: fix the test (conductor, ORCHESTRA s5, as D-062/D-063)
+R30's test case uses record times (0, 86400, 172801), refused for any dt > 1. For dt = 7, Δ_1 = 86401 = 7·12343 is a multiple of dt,
+so only Δ_0 = 86400 offends. R30 asks to name "the offending k and Δ_k", so a correct message names k = 0 and 86400.
+test_record_times_with_spacing_86401_refused_for_dt_above_1[7.0] asserts "86401" in the message, and no conforming implementation
+can meet that.
+Fix (test-engineer, P3-T4d):
+- either drop dt values that divide 86401;
+- or for each dt assert the message names every offending (k, Δ_k) that R30 defines.
+Then re-freeze. The contract is unchanged.
+Approved by: conductor (ORCHESTRA section 5, test change during BUILD); for the human's ratification.

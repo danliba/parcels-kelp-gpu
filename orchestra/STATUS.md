@@ -501,3 +501,36 @@ REFERENCES & TESTS (P3-T2 check.py evidence + memory lock, P3-T3 fixtures, P3-T4
 - BUILD: P3-B1 (numerics, worktree) and P3-B2a (integration, worktree) spawned from cbda5286. P3-B2b brief written (spawn after both merge). On return: save report + Cost, verify_manifests branch + check, task suite on the merged result, merge.
 - P3-B1 returned (e51ebfc5): branch check + manifests OK; merge staged (--no-commit), kelpstep task suite running on the merged tree. Accept iff only the 5 P3-B2a-owned forcing_setup failures remain.
 - P3-B1 MERGED: kelpstep on the merged tree 169/174 (only the 5 P3-B2a-owned forcing_setup tests fail; 20261128T210539924238Z). P3-B2a running.
+- P3-B2a returned (ac473daa): branch + manifests OK; merge staged, task suites running on the merged tree. D-093 (step_grid dt=7 test defect) -> P3-T4d after the merge-check suites finish (avoid test edits during the runs).
+- P3-B2a MERGED (merge commit below). Results on the merged tree:
+  - kelpstep 174/174 (20261128T214737588815Z);
+  - conversion 183/183;
+  - wfield 84/84;
+  - output -k "test_g32a or nonfinite" 55/57. Only O13 case i/ii fail (write_checkpoint, P3-B2b). The 3 R31 execute-level tests now pass;
+  - runloop -k test_g31 60/61. Only step_grid [7.0] fails (D-093 test defect).
+
+## STOP 2026-11-28 ~23:10 (human: WSL restart to 12 GB RAM + 8 GB swap; fresh conductor session next)
+Phase 3, step 4 BUILD. Nothing running: no agents, no suites. No locks held.
+main is at the "Merge P3-B2a" commit, and verify_manifests check was OK at the last check.
+Merged into main: P3-B1 (R31, e51ebfc5) and P3-B2a (slots, releases, output, run setup, ac473daa).
+Stale merged worktrees remain under .claude/worktrees/ (removal is the human's).
+Next actions, in order:
+1. Start checks:
+   - git log -3;
+   - python3 -I orchestra/bin/verify_manifests.py check;
+   - git worktree list;
+   - free -g, to confirm 12 GB RAM + 8 GB swap.
+   Note: memory warnings so far (kelpstep about 6.9 GB peak; runloop 6.4 GB on stubs; conversion 3.5 GB and wfield 4.6-5.0 GB above the
+   1500 MB non-heavy limit) go into the gate summary. A gates.yaml heavy-flag change is a contract change for the human.
+2. Spawn P3-T4d test-engineer (brief orchestra/briefs/P3-T4d-test-engineer-step-grid-fix.md, D-093) in the main checkout.
+   Then commit and confirm the manifests are OK.
+3. Spawn P3-B2b integration-engineer in a worktree (brief orchestra/briefs/P3-B2b-integration-checkpoint.md;
+   checkpoint/restart CK1-CK13 plus O13), from main after step 2.
+   Merge after these pass: verify_manifests branch + check, and the task suites runloop (full) and output test_g32a.
+4. Run the full output suite on main, including the G3.2b files (edge_counts, multistep, analytic) and runloop
+   test_g31_slot_independence / test_g33_continuation case (iii). Spawn P3-B3 (end-to-end, integration) only if any of these
+   still fail (D-065 precedent; no brief written yet).
+5. VERIFY (test-engineer, full suite at the clean head) -> AUDIT (gate-auditor; include D-076..D-093 for ratification, the
+   memory findings, the start_time design choice in P3-B2a's report) -> GATE: `check.py gates P3a` then `gates P3`, nothing
+   else running -> G3.2c report (conductor) -> make_report P3 -> PHASE-P3.md -> checkpoint (D-075 summary: gate results, audit
+   verdict, decisions to ratify, P3-P1 startup profile).

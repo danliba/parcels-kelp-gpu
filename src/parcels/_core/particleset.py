@@ -221,13 +221,27 @@ class ParticleSet:
         if len(particles) == 0:
             return
 
+        # KELP path (MERGE_SPEC v1.33 SL6): after the set's first KELP-path execute the ids are offset by the high-water mark
+        # next_id (an id is never reused, also when the set is empty), the release times are checked on the run's grid and the
+        # particles enter the release queue; a refusal (ValueError) changes nothing. Before it, and on the stock path, `add`
+        # is stock.
+        kelp_offset = None
+        if vars(self).get("_kelp") is not None:
+            from parcels.kelp.run._run import kelp_enqueue_added
+
+            kelp_offset = kelp_enqueue_added(self, particles)
+
         if len(self) == 0:
+            if kelp_offset is not None:
+                particles._data["particle_id"] = particles._data["particle_id"] + kelp_offset
             self._data = particles._data
             self._pos64 = _copy_pos64(particles)
             return
 
         if isinstance(particles, type(self)):
-            if len(self._data["particle_id"]) > 0:
+            if kelp_offset is not None:
+                offset = kelp_offset
+            elif len(self._data["particle_id"]) > 0:
                 offset = self._data["particle_id"].max() + 1
             else:
                 offset = 0
@@ -422,6 +436,15 @@ class ParticleSet:
             self._data["t"][:] = start_time
 
         outputdt = output_file.outputdt if output_file else None
+
+        # KELP path: K3 setup (first call of the set), the run-window checks and the writer-path refusals come BEFORE the
+        # initial write, so a refusal leaves no output file and the writer has a SoA (MERGE_SPEC v1.39 O6, O12; v1.35 R30)
+        kelp_path = self._kernel._kelp_path
+        if kelp_path:
+            from parcels.kelp.run._run import kelp_prepare
+
+            start_time, end_time = kelp_prepare(self, self._kernel, start_time, end_time, runtime, sign_dt, outputdt)
+
         _warn_outputdt_release_desync(outputdt, start_time, self._data["t"][:])
 
         # Set up pbar
@@ -455,7 +478,10 @@ class ParticleSet:
                 else:
                     next_time = end_time
 
-                self._kernel.execute(self, endtime=next_time)
+                result = self._kernel.execute(self, endtime=next_time)
+
+                if kelp_path and result == StatusCode.StopAllExecution and len(self) > 0:
+                    break                       # StopAllExecution 40 / 41: the call returns after the current step (SL12)
 
                 if next_output is not None:
                     if np.abs(next_time - next_output) < 0.001:

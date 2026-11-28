@@ -30,9 +30,13 @@ __all__ = ["ParticleFile"]
 
 
 def get_schema(
-    particle: parcels.ParticleClass, file_metadata: dict[Any, Any], fset_time_interval: TimeInterval | None
+    particle: parcels.ParticleClass,
+    file_metadata: dict[Any, Any],
+    fset_time_interval: TimeInterval | None,
+    kelp_extras: bool = False,
 ) -> pa.Schema:
-
+    """The Arrow schema of a particle file. ``kelp_extras`` (KELP path only, MERGE_SPEC v1.39 O2 (2), O9 (2)) appends the two
+    int8 columns kelp_status and failure_reason; the stock schema is unchanged without it."""
     fields = []
     for v in _get_vars_to_write(particle):
         attrs = v.attrs.copy()
@@ -46,6 +50,11 @@ def get_schema(
                 metadata=attrs,
             )
         )
+    if kelp_extras:
+        from parcels.kelp.io import interfaces as kio
+
+        fields.append(pa.field(kio.OUTPUT_STATUS_COLUMN, pa.int8(), metadata=dict(kio.OUTPUT_STATUS_ATTRS)))
+        fields.append(pa.field(kio.OUTPUT_REASON_COLUMN, pa.int8(), metadata=dict(kio.OUTPUT_REASON_ATTRS)))
     return pa.schema(fields, metadata=file_metadata.copy())
 
 
@@ -156,12 +165,19 @@ class ParticleFile:
         """
         pclass = pset._pclass
         particle_data = pset._data
+        # a set on the KELP path (MERGE_SPEC v1.39): two extra int8 columns and the fork's schema metadata
+        kelp = not isinstance(pset, ParticleSetView) and vars(pset).get("_kelp") is not None
 
         if self._writer is None:
             assert not self.path.exists(), "If the file exists, the writer should already be set"
+            metadata = self.metadata
+            if kelp:
+                from parcels.kelp.io import interfaces as kio
+
+                metadata = {**self.metadata, **kio.kelp_output_metadata(pset)}
             self._writer = pq.ParquetWriter(
                 self.path,
-                get_schema(pclass, self.metadata, self._time_interval),
+                get_schema(pclass, metadata, self._time_interval, kelp_extras=kelp),
                 compression=self._compression,
             )
 
@@ -181,9 +197,14 @@ class ParticleFile:
         else:
             indices_to_write = _to_write_particles(particle_data, t)
 
-        self._writer.write_table(
-            pa.table({v.name: pa.array(particle_data[v.name][indices_to_write]) for v in vars_to_write}),
-        )
+        columns = {v.name: pa.array(particle_data[v.name][indices_to_write]) for v in vars_to_write}
+        if kelp:
+            from parcels.kelp.io import interfaces as kio
+
+            status, reason = kio.kelp_output_codes(pset, np.asarray(particle_data["particle_id"][indices_to_write]))
+            columns[kio.OUTPUT_STATUS_COLUMN] = pa.array(status)
+            columns[kio.OUTPUT_REASON_COLUMN] = pa.array(reason)
+        self._writer.write_table(pa.table(columns))
 
     def close(self):
         if self._writer is not None:
