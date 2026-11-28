@@ -4,7 +4,8 @@
 # P2-T1e, reason D-057 / D-058, no number changed; P3, P3a entries: contract v1, approved 2026-11-22 (D-073),
 # marks changed by P3-T1c; P3.G3.2b analytic_interior and P3.G3.2c text amended by P3-T1f, reason D-078, no number
 # changed; P3.G3.1 slot_stability and P3.G3.2b edge_counts_execute / analytic_interior text clarified by P3-T1h,
-# clarification (D-054), D-090, no number changed)
+# clarification (D-054), D-090, no number changed; P3a.G2.1a cpu_math_mode text amended and P3a.G2.1a thread_count
+# added by P3-T1i, contract version v1.45, reason D-091 (approved contract change, D-048), no existing number changed)
 #
 # Change log
 #   2026-11-20  contract v0 (Phase 0), P0-T0 architect. Reason: D-001 (G0.1 limit, G0.5 and G0.5b need numbers).
@@ -126,7 +127,18 @@
 #               P3.G3.2b edge_counts_execute and analytic_interior quantities state the T = 0 pair (NOT_RELEASED,
 #               NONE) of MERGE_SPEC v1.40 SC1 / v1.39 O3, as SC2 (1) and SC4 (1) now do. No abs, rel, scale,
 #               threshold, metric, subset, horizon, exact_expected, nan_rule, test path, gate, suite or status
-#               changed. P3a.G2.1a cpu_math_mode is not changed (OPEN-48, for the human).
+#               changed. P3a.G2.1a cpu_math_mode is not changed (OPEN-48, for the human). (Pointer updated
+#               2026-11-28, P3-T1i, reason D-091: OPEN-48 decided (c1) + (c2); see the next entry.)
+#   2026-11-28  contract v1 amendment, version v1.45, P3-T1i architect, reason D-091 (the human decided OPEN-48 as
+#               options (c1) + (c2); an approved contract change, D-048; MERGE_SPEC v1.41 AU1, v1.45 PA1-PA4,
+#               TC1-TC4). Changes: P3a.G2.1a cpu_math_mode quantity text ("no parallel=True" -> parallel=True only on
+#               the five allow-listed functions, each scanned for an accumulator, a NumPy reduction / scan call and
+#               an atomic; self-test plants added) and reason (one sentence); status line marks the amendment. New
+#               quantity P3a.G2.1a thread_count (P2.G2.1 per_step on F-P start_h000 bitwise equal at
+#               NUMBA_NUM_THREADS = 1 and at the default thread count, separate processes): abs 0, rel 0, metric
+#               exact, horizon one step (1200 s), same test file as cpu_math_mode. cpu_math_mode abs 0, rel 0,
+#               metric exact, horizon static unchanged. No other abs, rel, scale, threshold, metric, subset, horizon,
+#               exact_expected, nan_rule, test path, gate, suite or status changed.
 #
 # Comparison rule (all entries unless stated otherwise):
 #   a = value under test, b = reference. Both widened to float64 (exact for float32 -> float64).
@@ -2016,12 +2028,22 @@ P3a:
     cpu_math_mode:
       tests: tests/contract/kelpstep/test_g21a_math_mode.py
       quantity: >-
-        MERGE_SPEC v1.41 AU1 (audit A1-1; v1.17 M1, M2, M5, v1.24 K10): (1) AST scan of src/parcels/gpu/step,
-        src/parcels/kelp/run, src/parcels/kelp/io (and the src/parcels modules they import from those packages):
-        no numba njit / jit / vectorize / guvectorize / cfunc with fastmath other than absent or literal False,
-        no parallel=True, no math.fma / np.fma; a planted fastmath=True in a scratch copy is reported; (2) the M2
-        probe a * b + c (a = 1 + 2^-30, b = 1 - 2^-30, c = -1.0) compiled with the scanned decorator keywords
-        and evaluated by NumPy returns 0.0 in both.
+        MERGE_SPEC v1.41 AU1 (audit A1-1; v1.17 M1, M2, M5, v1.24 K10; v1.45 PA1-PA4): (1) AST scan of
+        src/parcels/gpu/step, src/parcels/kelp/run, src/parcels/kelp/io (and the src/parcels modules they import
+        from those packages): no numba njit / jit / vectorize / guvectorize / cfunc with fastmath other than
+        absent or literal False; parallel=True only as the literal decorator keyword on the five allow-listed
+        functions (src/parcels/gpu/step/_cgrid.py _loop_interp_nemo_cgrid; src/parcels/gpu/step/_search.py
+        _gh_sample_stats, _node_xyz_fill, _grid_hash_nearest_batch, _loop_find_containing_elements), any other
+        parallel value or site reported, a listed name missing from its file reported; in each listed function
+        no accumulator across prange iterations (a name bound before the prange loop, or an element of an array
+        bound before it indexed without the loop variable, updated in the body by an augmented assignment or
+        x = x op ...), no NumPy reduction or scan call in the body (sum, prod, mean, cumsum, cumprod, dot, ...,
+        the v1.45 PA3 list) and no atomic; no math.fma / np.fma; self-test on scratch copies: a planted
+        fastmath=True, a planted accumulator in one listed function and a planted parallel=True on an unlisted
+        function are each reported; (2) the M2 probe a * b + c (a = 1 + 2^-30, b = 1 - 2^-30, c = -1.0)
+        compiled with the scanned decorator keywords and evaluated by NumPy returns 0.0 in both. (Item (1)
+        amended 2026-11-28, P3-T1i, reason D-091; was "no parallel=True, no math.fma / np.fma; a planted
+        fastmath=True in a scratch copy is reported".)
       dataset: source files (no data)
       subsets: [all]
       abs: 0
@@ -2033,8 +2055,43 @@ P3a:
       reason: >-
         The math mode (v1.17, OPEN-14 (A)) is what makes every bitwise CPU entry (P2 per_step bitwise parts, P3
         G3.3) attainable; the probe distinguishes contracted from uncontracted evaluation exactly, so no
-        tolerance applies.
-      status: contract v1, approved 2026-11-22 (D-073)
+        tolerance applies. M5 forbids floating-point reductions and scans across threads, not threads: the scan
+        reports the code shapes that combine values across prange iterations, and the allow-list keeps the set
+        of parallel loops fixed to the five verbatim KELP copies (sentence added 2026-11-28, P3-T1i, reason
+        D-091).
+      status: contract v1, approved 2026-11-22 (D-073); quantity amended 2026-11-28, P3-T1i (v1.45), approved
+        contract change (D-091, human)
+    thread_count:
+      tests: tests/contract/kelpstep/test_g21a_math_mode.py
+      quantity: >-
+        MERGE_SPEC v1.41 AU1 (3), v1.45 TC1-TC4 (OPEN-48 (c2), D-091; v1.17 M5): P2.G2.1 per_step mechanics on
+        one F-P starting state, start_h000 (t = 0 s, 10,000 particles, all ALIVE / NONE; continuity + residual;
+        dt 1200 s, time_dir 1.0; elem hints -1), with the step mesh built inside each process; run in two
+        separate child processes, one after the other, at NUMBA_NUM_THREADS = 1 and at Numba's default thread
+        count (>= 2, else the test fails). Compared: lon, lat, z, kelp_status, failure_reason, elem after the
+        step and the returned u, v, w; plus the recorded thread counts (1 and >= 2).
+      reference: the same computation in the NUMBA_NUM_THREADS = 1 child
+      dataset: ~/data/golden/p2/kelp_step/start_h000.npz (inputs only; out_* not used), peru W10 (the records of
+        its payload)
+      subsets: [all]   # the 10,000 particles of start_h000 (main, edge_surface, edge_bottom)
+      abs: 0
+      rel: 0
+      horizon: one step (1200 s) from start_h000
+      metric: >-
+        exact: float64 arrays bitwise by bit pattern (MERGE_SPEC v1.40 SC6 (3)), integer arrays by value, same
+        dtype and shape; every compared position finite (SC6 (1)); thread counts, threading layer, ALIVE counts
+        and child wall times reported, not gated
+      exact_expected: true
+      nan_rule: no NaN expected (start_h000 is finite; F-P self-check (3)); a non-finite compared position fails
+      reason: >-
+        M5 makes the step's result independent of the thread count only if no value crosses prange iterations;
+        cpu_math_mode reads that from the code shape, this entry measures it (OPEN-48: "read, not measured").
+        A difference of one ulp, or one code or element id, can only come from a value combined across
+        iterations or a race, never from rounding of the same operations, so abs = rel = 0; a tolerance would
+        hide exactly what is tested. One starting state suffices: it runs all five allow-listed loops (three of
+        them over 10,000 particles, enough to split the work across the default pool) and the other states run
+        the same code shapes; the cost is two mesh builds and two steps.
+      status: contract v1 amendment, approved 2026-11-28 (D-091, human; written by P3-T1i, v1.45)
     record_builds:
       tests: tests/contract/kelpstep/test_g21a_forcing_setup.py
       quantity: >-

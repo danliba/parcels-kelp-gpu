@@ -484,3 +484,16 @@ REFERENCES & TESTS (P3-T2 check.py evidence + memory lock, P3-T3 fixtures, P3-T4
 - D-087 recorded (Wyatt Sieminski fork pinned bc714add; Phase 4 input 8 updated). P3-T1g architect (SL8 (3) clarification) spawned. Running: P3-T4b, P3-T1g. Next: P3-T4c freeze after both.
 - P3-T1g done (D-088 approved by conductor, D-054). Follow-up for P3-T1h: tolerances.yaml:1525 slot_stability text (+ any P3-T4b questions). Running: P3-T4b.
 - P3-T4b done (D-089; .gitignore exception). P3-T1h architect spawned (slot_stability text, T=0 pair, OPEN-48 AU1 vs M5 parallel=True -> HUMAN). Then P3-T4c freeze.
+- b3377a8e committed (P3-T1h D-090, OPEN-48 for the human). P3-T4c freeze spawned.
+
+## Resume 2026-11-28 (evening; previous session ended, account switch)
+- P3-T4c died with the session (report lost). Found: stub-failure runs for runloop/output/conversion/kelpstep done,
+  expected ids written (conversion, kelpstep modified; runloop, output new), conftest.py _repo_rel edit, harness exit 0
+  after it. NOT done: tests manifest freeze (verify_manifests: 36 "not in manifest"). No suite process running.
+- HUMAN 2026-11-28 (D-091): OPEN-48 -> (c1) + (c2). P3-B1 brief hold replaced by the D-091 rule.
+- Next: P3-T1i architect (brief orchestra/briefs/P3-T1i-architect-au1-d091.md) -> P3-T4c2 test-engineer resume + D-091
+  test edits + freeze (brief orchestra/briefs/P3-T4c2-test-engineer-freeze-resume.md) -> commit step 3 -> BUILD
+  P3-B1 || P3-B2a -> P3-B2b -> VERIFY -> AUDIT -> GATE (unattended, D-075).
+
+- Conductor reviewed the side session's D-091 entry and both briefs (consistent with the human's message); harness record 20261128T195235493224Z exists. P3-T1i architect spawned. Next: P3-T4c2.
+- P3-T1i done (v1.45, D-092; checks pass), committed below. P3-T4c2 spawned.

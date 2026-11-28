@@ -21,8 +21,7 @@ take the exclusive machine lock; another engineer runs in parallel: wait, never 
 Attempt budget: 8 runs per failure signature.
 Dependencies: step 3 commit (frozen P3 tests).
 Out of scope: run path, output, checkpoint (P3-B2a/b); contract changes (stop and report).
-HOLD (OPEN-48, human): do NOT remove or add `parallel=True` anywhere. kelpstep test_g21a_math_mode's parallel=True scan
-(AU1) is expected to fail until the human decides OPEN-48; that one failure is not this task's. Every other test listed
-above must pass.
+OPEN-48 decided (D-091, (c1) + (c2)): the five existing parallel=True sites are allow-listed. Do NOT add or remove
+`parallel=True` anywhere. kelpstep test_g21a_math_mode (amended per D-091) and the thread-count test must pass.
 Report: final message, ORCHESTRA section 8 task report template. Commit on your worktree branch; no Co-Authored-By
 trailers (CLAUDE.md). Literal absolute paths.

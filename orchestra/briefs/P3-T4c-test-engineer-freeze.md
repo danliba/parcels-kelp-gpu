@@ -26,3 +26,15 @@ Out of scope: src/, fixtures, contract.
 Report: final message (conductor saves orchestra/reports/P3-T4c-test-engineer.md): stub-failure record per suite,
 expected ids per suite, freeze output, manifest check.
 Git: do not commit. No Co-Authored-By trailers (CLAUDE.md). Literal absolute paths.
+
+## Conductor answers (2026-11-28, item 2)
+- P3-T4a Q1-Q10: D-086 (Q2-Q10 accepted as written). Q1: SL8 (3) restated by D-088, which matches test_g31_no_move as written.
+- P3-T4b: D-089 (message regexes, the AU1 direct-import scan, K2 messages and the F-O copy method accepted). T = 0 pair: D-090
+  (SC2 (1), SC4 (1) restated to (4, 0) at T = 0), which matches the tests as written. .gitignore now tracks tests/contract/output/.
+- conftest.py MAY be edited for one thing only: classify a failure whose innermost frame is a compiled or third-party file (e.g.
+  scipy/spatial/_ckdtree.pyx, resolved relative to the repo root by mistake) by the nearest frame in a tests/contract file or
+  in src/, not as "other". Keep the pytest.fail wrapping in test_g32b_nonfinite if it stays correct. Re-run the harness suite
+  after the edit (G0.1a evidence tests).
+- OPEN-48 (human, pending): freeze test_g21a_math_mode as written. Its parallel=True scan fails on merged code until the human
+  decides. If the decision amends AU1, a later re-freeze follows.
+- Memory: runloop peaked at 6.4 GB on stubs. Run heavy suites one at a time through check.py only.

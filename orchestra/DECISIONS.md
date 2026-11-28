@@ -1273,3 +1273,49 @@ Recommendation (architect): (c1) with (c2), that is, (b) with the allow-list and
   lowering at risk.
 - If the human prefers minimum contract churn, (b) alone is sufficient.
 Decision: pending human. Until then P3-B1 holds on parallel=True (its brief), and the one AU1 scan failure stays expected.
+Decided 2026-11-28 by the human: (c1) + (c2), see D-091.
+
+## D-091 2026-11-28 OPEN-48 decided: (c1) + (c2) (human; contract change, D-048)
+AU1 is amended to M5's rule with an allow-list and a thread-count check:
+- (c1) parallel=True is allowed only on the five functions named in OPEN-48 (_cgrid.py `_loop_interp_nemo_cgrid`;
+  _search.py `_gh_sample_stats`, `_node_xyz_fill`, `_grid_hash_nearest_batch`, `_loop_find_containing_elements`). In each,
+  the AU1 scan reports an accumulator across prange iterations, a NumPy reduction or scan call in the body, or float atomics.
+  Any other parallel=True site is a failure (a new site needs a contract line). The self-test plants an accumulator in a
+  scratch copy and must report it, and plants parallel=True on a function outside the allow-list and must report it.
+- (c2) a new kelpstep test: P2.G2.1 per_step on a subset is bitwise equal at NUMBA_NUM_THREADS = 1 and at the default
+  thread count (separate processes).
+- tolerances.yaml P3a.G2.1a cpu_math_mode quantity text follows; abs 0, rel 0, metric exact, horizon static unchanged.
+  Whether the (c2) test is a new quantity under P3a.G2.1a or part of cpu_math_mode is the architect's call (P3-T1i).
+- The fork's five functions stay verbatim KELP copies. P3-B1's hold on parallel=True is lifted: it still must not add
+  or remove parallel=True (the allow-list fixes the set).
+Sequence: P3-T1i architect (contract text) -> P3-T4c resume (test edits for c1/c2, then the freeze) -> commit step 3 -> BUILD.
+Approved by: human.
+Note 2026-11-28 (P3-T1i architect; reason D-091). Written as contract version v1.45: MERGE_SPEC v1.41 AU1 (row text
+amended in place, header sentence), new section v1.45 (PA1-PA4: allow-list, where `parallel` may appear, body scan
+(i) accumulator / (ii) reduction or scan call / (iii) atomic, self-test; TC1-TC4: the thread-count check), the v1.44
+gate map row P3a G2.1a, the v1.37-v1.44 math-mode sentence, the status lines and the change log (the P3-T1h line
+"v1.41 AU1 is not changed (OPEN-48 ...)" now points here). Quantity choice for (c2): a NEW quantity
+tolerances.yaml P3a.G2.1a thread_count (abs 0, rel 0, metric exact, horizon one step of 1200 s), because its dataset
+(F-P start_h000, peru W10) and horizon differ from cpu_math_mode's (source files, static) and one entry carries one
+dataset and horizon. Test file: the same tests/contract/kelpstep/test_g21a_math_mode.py, which gates.yaml P3a G2.1a
+already lists, so gates.yaml is unchanged. Subset: F-P start_h000 (10,000 particles, one step, elem hints -1), each
+child building the step mesh itself, so all five allow-listed loops run at the child's thread count. cpu_math_mode
+abs 0, rel 0, metric exact, horizon static unchanged; no other number changed. Interpretations, for the conductor:
+(1) a listed function that loses `parallel=True` is recorded, not reported (serial always satisfies M5; D-091's
+"must not add or remove" stays a brief rule); a listed name missing from its file is reported (stale list); (2) PA3
+(i) also reports an augmented update of an element of a pre-loop array indexed without the loop variable (a shared
+element updated by several iterations, which is an accumulator across iterations); (3) PA3 (iii) reports every
+atomic in a listed body because the scan cannot see dtypes (none exists); (4) the default-thread child must report
+at least 2 threads, else the test fails; (5) the brief's "F-S fixture" read as F-P (the per-step start states;
+F-S is the static mesh fixture). Report: orchestra/reports/P3-T1i-architect.md (conductor).
+
+
+## D-092 2026-11-28 P3-T1i interpretations accepted (conductor, D-054 / D-075)
+These P3-T1i (contract v1.45) interpretations are accepted:
+(1) a listed function without parallel=True is recorded, not reported, and a stale list name is reported;
+(2) an augmented update of a shared pre-loop array element counts as an accumulator;
+(3) every atomic in a listed prange body is reported;
+(4) the (c2) subset is F-P start_h000 (the brief's "F-S" was a slip).
+Conductor checks: tolerances.yaml parses, the only non-text change is the new thread_count quantity (abs 0, rel 0,
+exact_expected true), and gates.yaml is unchanged. The cosmetic gates.yaml G2.1a note goes to the next architect text pass.
+Approved by: conductor (D-075); for the human's ratification.
