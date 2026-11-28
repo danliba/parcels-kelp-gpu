@@ -455,3 +455,4 @@ REFERENCES & TESTS (P3-T2 check.py evidence + memory lock, P3-T3 fixtures, P3-T4
 - P3-T1f done (D-079; checks pass), D-081, committed 61ce6ea3. Spawned P3-T3d (F-A, attempt 2/2) and P3-T4b (output + P3a tests). Running: P3-T4a, P3-T4b, P3-T3d, P3-P1. Next: P3-T4c freeze (after T4a, T4b, T3d) -> commit step 3 -> BUILD P3-B1 || P3-B2a.
 - P3-P1 interim: item 1 done; items 2-6 in a background driver (status /home/danliba/bench-runs/p3p1/driver.status). If the agent's final report is lost, results are under /home/danliba/bench-runs/p3p1/.
 - P3-T3d done (D-082): F-A golden frozen (86 files). Running: P3-T4a, P3-T4b, P3-P1 (driver). Next: P3-T4c freeze.
+- P3-P1 done (D-083: 173 s = per-step record blending; fix -> Phase 4). Briefs ready: P3-T4c, P3-B1, P3-B2a. Running: P3-T4a, P3-T4b.

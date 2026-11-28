@@ -1082,3 +1082,12 @@ All six v1.43 F-A self-checks pass (KELP vs SC5 with fac h max 5.4e-7 m; stock f
 deletions). File names match v1.43; golden manifest frozen (86 files); extra PROVENANCE.md kept. KELP vs stock 61.37 m max
 = fac (R-010), as P3-T1e predicted. Report orchestra/reports/P3-T3d-oracle-keeper.md.
 Approved by: conductor (D-075); for the human's ratification.
+
+## D-083 2026-11-28 P3-P1 startup breakdown: the 173 s is per-step record blending, fix deferred to Phase 4 (conductor, D-074 (2))
+P3-P1 shows the fork's G0.3 "fixed" part is an N-independent per-step cost: Python-level blending of forcing records in
+`_stage_vels` (gpu/step/_cpu.py:366) and `_blend_record` (kelp/run/_run.py:720), about 160 s of the 195 s execute per 10 days at 1k.
+True startup is small (setup ≈ 3 s, imports < 1 s, warm Numba cache, cold compile ≈ 37.5 s once). The fix (blend once per step in
+compiled code; cache meshes) touches the G2.1 bit-identity path and the same file as P3-B2a. It is therefore deferred to
+Phase 4: the GPU step kernel replaces this path there, and the Phase 4 contract adds the startup number (D-074 (3)).
+No Phase 3 gate is affected.
+Approved by: conductor (D-075); for the human's ratification.

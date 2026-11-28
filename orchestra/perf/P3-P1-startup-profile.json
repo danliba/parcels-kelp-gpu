@@ -1,0 +1,34 @@
+{
+ "task": "P3-P1",
+ "commit": "c89e51da",
+ "exit_codes": "all 7 items exit 0",
+ "lock": "every run via lock.py machine --exclusive; waited 7-8 s when another agent held it",
+ "runs": {
+  "warm_10d_cprofile": {"import_s": 0.374, "setup_s": 18.615, "execute_s": 194.887, "n_alive": 1000, "n_deleted": 0, "peak_rss_kb": 3622304},
+  "warm_1d_cprofile": {"import_s": 1.667, "setup_s": 10.146, "execute_s": 21.440, "n_alive": 1000, "n_deleted": 0, "peak_rss_kb": 3622156},
+  "warm_1d_numba_debug": {"import_s": 0.259, "setup_s": 2.844, "execute_s": 20.010, "n_alive": 1000, "n_deleted": 0, "peak_rss_kb": 3611144},
+  "cold_1d_cprofile_run1": {"import_s": 0.464, "setup_s": 5.278, "execute_s": 57.524, "n_alive": 1000, "n_deleted": 0, "peak_rss_kb": 4052728},
+  "warm_1d_cprofile_after_cold_run2": {"import_s": 1.640, "setup_s": 10.883, "execute_s": 20.006, "n_alive": 1000, "n_deleted": 0, "peak_rss_kb": 3622140},
+  "stock_10d_cprofile": {"import_s": 0.327, "setup_s": 3.358, "execute_s": 41.677, "n_alive": 1000, "n_deleted": 0, "peak_rss_kb": 2486132}
+ },
+ "numba_cache": {
+  "warm_debug_index_loads": 7,
+  "warm_debug_data_loads": 7,
+  "warm_debug_misses": 0,
+  "cold_dir": "/home/danliba/bench-runs/p3p1/cold_cache/c1",
+  "compile_cost_s_cold_minus_warm": 37.5,
+  "cache_dir_source": "orchestra/bin/run sets NUMBA_CACHE_DIR=$REPO/.numba_cache; override via run env NUMBA_CACHE_DIR=..."
+ },
+ "cprofile_top_10d_fork": {
+  "stage_vels_genexpr_gpu_step_cpu_py_366_s": 116.498,
+  "blend_record_kelp_run_run_py_720_s": 46.742,
+  "setup_kelp_run_run_py_608_s": 5.016,
+  "build_step_mesh_s": 2.244,
+  "convert_mesh_s": 1.364,
+  "resolve_setup_config_s": 2.657,
+  "forcing_fillna_xarray_s": 14.538,
+  "particlefile_write_s": 0.117
+ },
+ "import_top_cumulative_s": {"fork_parcels": 0.646, "stock_parcels": 2.139},
+ "governor_and_ram": "not readable (WSL2); MemTotal 8.09 GB"
+}
