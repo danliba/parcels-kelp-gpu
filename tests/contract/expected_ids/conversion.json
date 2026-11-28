@@ -2,7 +2,7 @@
  "suite": "conversion",
  "tests_conftest_sha256": "8d8c86e66b9b80d7af5a8e291cc999f5d019b4581b7652f13cc50041ea98b6ea",
  "pyproject_sha256": "30ed80f74bde6efa751b094eb91757a540ce09eb6822ae827601d21699fd2faa",
- "count": 161,
+ "count": 183,
  "ids": [
   "tests/contract/conversion/test_g11_cell_volumes.py::test_2d_static_vs_fixture[area]",
   "tests/contract/conversion/test_g11_cell_volumes.py::test_2d_static_vs_fixture[e1v]",
@@ -164,6 +164,28 @@
   "tests/contract/conversion/test_g11a_tsw_refusal.py::test_the_same_marker_at_k_equal_nlev_is_accepted[vovecrtz-nan]",
   "tests/contract/conversion/test_g11a_tsw_refusal.py::test_unedited_record_is_accepted_nan_at_land_finite_at_wet[vosaline]",
   "tests/contract/conversion/test_g11a_tsw_refusal.py::test_unedited_record_is_accepted_nan_at_land_finite_at_wet[votemper]",
-  "tests/contract/conversion/test_g11a_tsw_refusal.py::test_unedited_record_is_accepted_nan_at_land_finite_at_wet[vovecrtz]"
+  "tests/contract/conversion/test_g11a_tsw_refusal.py::test_unedited_record_is_accepted_nan_at_land_finite_at_wet[vovecrtz]",
+  "tests/contract/conversion/test_g11b_tsw_frame.py::test_au7_ts_marker_at_a_frame_cell_is_accepted_and_nan_at_the_element_cell_next_to_it_refused[vosaline-col-fill]",
+  "tests/contract/conversion/test_g11b_tsw_frame.py::test_au7_ts_marker_at_a_frame_cell_is_accepted_and_nan_at_the_element_cell_next_to_it_refused[vosaline-col-nan]",
+  "tests/contract/conversion/test_g11b_tsw_frame.py::test_au7_ts_marker_at_a_frame_cell_is_accepted_and_nan_at_the_element_cell_next_to_it_refused[vosaline-row-fill]",
+  "tests/contract/conversion/test_g11b_tsw_frame.py::test_au7_ts_marker_at_a_frame_cell_is_accepted_and_nan_at_the_element_cell_next_to_it_refused[vosaline-row-nan]",
+  "tests/contract/conversion/test_g11b_tsw_frame.py::test_au7_ts_marker_at_a_frame_cell_is_accepted_and_nan_at_the_element_cell_next_to_it_refused[votemper-col-fill]",
+  "tests/contract/conversion/test_g11b_tsw_frame.py::test_au7_ts_marker_at_a_frame_cell_is_accepted_and_nan_at_the_element_cell_next_to_it_refused[votemper-col-nan]",
+  "tests/contract/conversion/test_g11b_tsw_frame.py::test_au7_ts_marker_at_a_frame_cell_is_accepted_and_nan_at_the_element_cell_next_to_it_refused[votemper-row-fill]",
+  "tests/contract/conversion/test_g11b_tsw_frame.py::test_au7_ts_marker_at_a_frame_cell_is_accepted_and_nan_at_the_element_cell_next_to_it_refused[votemper-row-nan]",
+  "tests/contract/conversion/test_g11b_tsw_frame.py::test_au7_w_marker_at_a_wet_interface_of_a_frame_cell_is_refused[col-fill]",
+  "tests/contract/conversion/test_g11b_tsw_frame.py::test_au7_w_marker_at_a_wet_interface_of_a_frame_cell_is_refused[col-nan]",
+  "tests/contract/conversion/test_g11b_tsw_frame.py::test_au7_w_marker_at_a_wet_interface_of_a_frame_cell_is_refused[row-fill]",
+  "tests/contract/conversion/test_g11b_tsw_frame.py::test_au7_w_marker_at_a_wet_interface_of_a_frame_cell_is_refused[row-nan]",
+  "tests/contract/conversion/test_g11b_tsw_frame.py::test_au8_nonfill_garbage_at_a_t_point_names_variable_record_and_kji[vosaline-land_t-1e31]",
+  "tests/contract/conversion/test_g11b_tsw_frame.py::test_au8_nonfill_garbage_at_a_t_point_names_variable_record_and_kji[vosaline-land_t-inf]",
+  "tests/contract/conversion/test_g11b_tsw_frame.py::test_au8_nonfill_garbage_at_a_t_point_names_variable_record_and_kji[vosaline-wet_t-1e31]",
+  "tests/contract/conversion/test_g11b_tsw_frame.py::test_au8_nonfill_garbage_at_a_t_point_names_variable_record_and_kji[vosaline-wet_t-inf]",
+  "tests/contract/conversion/test_g11b_tsw_frame.py::test_au8_nonfill_garbage_at_a_t_point_names_variable_record_and_kji[votemper-land_t-1e31]",
+  "tests/contract/conversion/test_g11b_tsw_frame.py::test_au8_nonfill_garbage_at_a_t_point_names_variable_record_and_kji[votemper-land_t-inf]",
+  "tests/contract/conversion/test_g11b_tsw_frame.py::test_au8_nonfill_garbage_at_a_t_point_names_variable_record_and_kji[votemper-wet_t-1e31]",
+  "tests/contract/conversion/test_g11b_tsw_frame.py::test_au8_nonfill_garbage_at_a_t_point_names_variable_record_and_kji[votemper-wet_t-inf]",
+  "tests/contract/conversion/test_g11b_tsw_frame.py::test_au8_nonfill_garbage_at_a_w_interface_names_variable_record_and_kji[1e31]",
+  "tests/contract/conversion/test_g11b_tsw_frame.py::test_au8_nonfill_garbage_at_a_w_interface_names_variable_record_and_kji[inf]"
  ]
 }

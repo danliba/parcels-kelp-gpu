@@ -39,7 +39,10 @@ _SKIP_PARTS = {"site-packages", ".pixi", ".git", "__pycache__"}
 
 def _repo_rel(path) -> Path | None:
     try:
-        rel = Path(str(path)).resolve().relative_to(REPO.resolve())
+        pth = Path(str(path))
+        if pth.suffix != ".py" or not pth.resolve().is_file():     # compiled / third-party frame (e.g. scipy _ckdtree.pyx, whose
+            return None                                           # relative path would resolve under the repo root by mistake)
+        rel = pth.resolve().relative_to(REPO.resolve())
     except (ValueError, OSError):
         return None
     return None if _SKIP_PARTS & set(rel.parts) else rel
