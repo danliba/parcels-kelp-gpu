@@ -499,3 +499,5 @@ REFERENCES & TESTS (P3-T2 check.py evidence + memory lock, P3-T3 fixtures, P3-T4
 - P3-T1i done (v1.45, D-092; checks pass), committed below. P3-T4c2 spawned.
 - P3-T4c2 done: tests frozen (96 files), manifests OK, harness 61/61. STEP 3 COMMITTED (below). Next: BUILD P3-B1 (numerics) || P3-B2a (integration) in worktrees.
 - BUILD: P3-B1 (numerics, worktree) and P3-B2a (integration, worktree) spawned from cbda5286. P3-B2b brief written (spawn after both merge). On return: save report + Cost, verify_manifests branch + check, task suite on the merged result, merge.
+- P3-B1 returned (e51ebfc5): branch check + manifests OK; merge staged (--no-commit), kelpstep task suite running on the merged tree. Accept iff only the 5 P3-B2a-owned forcing_setup failures remain.
+- P3-B1 MERGED: kelpstep on the merged tree 169/174 (only the 5 P3-B2a-owned forcing_setup tests fail; 20261128T210539924238Z). P3-B2a running.
