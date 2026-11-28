@@ -423,7 +423,7 @@ def kelp_rk4_step(lon: F64, lat: F64, z: F64, kelp_status: I8, failure_reason: I
     IN PLACE on the SoA arrays (MERGE_SPEC v1.24 K5; v1.13: data never moves between slots).
 
     Arrays (P,) for P slots: lon, lat, z float64 (degrees, degrees, m positive down); kelp_status, failure_reason
-    int8; elem int32 (containing-element hint, -1 unknown; a HINT only: not read, not written, v1.13 ST7).
+    int8; elem int32 (containing-element hint, -1 unknown; a HINT only: not read, not written, v1.13 ST7; only R31 slots get -1).
     Particles evaluated: exactly those with kelp_status == ALIVE (KELP ``alive_mask``); every other slot is left bit
     for bit unchanged, including its codes (v1.12 S4, S10).
     vel / vel_next / dt_to_next: KELP's ``vel``, ``kwargs['vel_next']``, ``kwargs['dt_to_next']`` for this step
@@ -437,6 +437,8 @@ def kelp_rk4_step(lon: F64, lat: F64, z: F64, kelp_status: I8, failure_reason: I
     cos(lat_n DEG2RAD)), dt V / METERS_PER_DEG_LAT, dt ds/dt); d = b1 k1 + b2 k2 + b3 k3 + b4 k4 left to right,
     b = (1/6, 1/3, 1/3, 1/6); s = max(s0 + d_s, 0) (surface clamp only, v1.3 V5); end-cell search; s -> z in the end
     cell; z unchanged bit for bit when s == s0.
+    Non-finite start (v1.35 R31): an ALIVE slot whose lon, lat or z is not finite is taken out before any search and
+    ends OUTSIDE 3 / INTERPOLATION_FAILED 1, lon, lat, z unchanged bit for bit, elem -1, diagnostics 0.0; no exception.
     Outcomes (v1.12): a stage point in no element -> OUTSIDE 3 / INTERPOLATION_FAILED 1, position reverted bit for
     bit; all stages inside but end point in no element -> OUTSIDE 3 / OUT_OF_BOUNDS 2, reverted. Never writes
     BEACHED 2, SURFACE_HIT 3, BOTTOM_HIT 4. As KELP (``_update_failure_reason``) the reason of a particle that fails
@@ -454,7 +456,21 @@ def kelp_rk4_step(lon: F64, lat: F64, z: F64, kelp_status: I8, failure_reason: I
     u_out = np.zeros(P)
     v_out = np.zeros(P)
     w_out = np.zeros(P)
-    idx = np.flatnonzero(kelp_status == _ALIVE)
+    alive = np.flatnonzero(kelp_status == _ALIVE)
+    # R31 (v1.35, OPEN-31): an ALIVE slot with a non-finite lon, lat or z is taken out of the evaluation before any
+    # search (no nearest-node query, no grid-hash cell, no stage); it ends OUTSIDE / INTERPOLATION_FAILED (its start
+    # point is in no element, S2) with lon, lat, z unchanged bit for bit, elem -1, diagnostics 0.0, and the call does
+    # not raise. Marked first: the finite slots below never see it, so their results equal those of the call with the
+    # non-finite slots NOT_RELEASED.
+    finite = np.isfinite(lon[alive]) & np.isfinite(lat[alive]) & np.isfinite(z[alive])
+    if not finite.all():
+        bad = alive[~finite]
+        kelp_status[bad] = _OUTSIDE
+        failure_reason[bad] = _INTERPOLATION_FAILED
+        elem[bad] = -1
+        idx = alive[finite]
+    else:
+        idx = alive
     if idx.size == 0:
         return u_out, v_out, w_out
     # the alive particles, compact and contiguous; every operation below is elementwise (or per-particle in the Numba
