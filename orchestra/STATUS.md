@@ -456,3 +456,14 @@ REFERENCES & TESTS (P3-T2 check.py evidence + memory lock, P3-T3 fixtures, P3-T4
 - P3-P1 interim: item 1 done; items 2-6 in a background driver (status /home/danliba/bench-runs/p3p1/driver.status). If the agent's final report is lost, results are under /home/danliba/bench-runs/p3p1/.
 - P3-T3d done (D-082): F-A golden frozen (86 files). Running: P3-T4a, P3-T4b, P3-P1 (driver). Next: P3-T4c freeze.
 - P3-P1 done (D-083: 173 s = per-step record blending; fix -> Phase 4). Briefs ready: P3-T4c, P3-B1, P3-B2a. Running: P3-T4a, P3-T4b.
+
+## Phase 4 design input list (for the Phase 4 PLAN / contract step; created 2026-11-28)
+1. D-084 (human): the GPU step does per-particle time interpolation inside the kernel, from two snapshot records kept on the GPU,
+   with the next record prefetched in the background while the GPU computes. It does NOT port the full-field blend of
+   `_stage_vels` / `_blend_record` (P3-P1, D-083).
+2. D-084 (human): candidate: persist the converted mesh and the step mesh across runs (P3-P1 fix 3, about 4 s per run).
+3. D-074 (3): startup-time number (cold and warm Numba cache) in the G4.6 report and the bench JSON (P3-P1 numbers: cold
+   compile about 37.5 s, setup about 3 s).
+4. R-009: how status codes are compared on the knife-edge S3 case under the GPU math mode (G4.1/G4.2).
+5. R-010: KELP's metric factor (0.0710 %) is kept by bit-identity. The G4.1 reference is the Phase 2/3 CPU build.
+- D-084 recorded. Phase 3 continues unchanged (running: P3-T4a, P3-T4b).

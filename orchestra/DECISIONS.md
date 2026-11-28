@@ -1091,3 +1091,11 @@ compiled code; cache meshes) touches the G2.1 bit-identity path and the same fil
 Phase 4: the GPU step kernel replaces this path there, and the Phase 4 contract adds the startup number (D-074 (3)).
 No Phase 3 gate is affected.
 Approved by: conductor (D-075); for the human's ratification.
+
+## D-084 2026-11-28 Phase 4 GPU step: per-particle time interpolation, no full-field blend; mesh persistence candidate (human)
+From P3-P1 (D-083): the Phase 4 GPU step must NOT port the full-field record blend of `_stage_vels`
+(gpu/step/_cpu.py:366) / `_blend_record` (kelp/run/_run.py:720). Time interpolation is done per particle inside the
+kernel, from two snapshot records kept on the GPU. The next record is prefetched in the background while the GPU computes.
+P3-P1 fix 3 (persist the converted mesh and step mesh across runs) is a Phase 4 candidate.
+Both go to the Phase 4 design input list (STATUS.md) for the Phase 4 contract step (architect). No Phase 3 work changes.
+Approved by: human, 2026-11-28.
