@@ -33,6 +33,63 @@ def pytest_runtest_logreport(report):
         ent["skip_reason"] = reason.removeprefix("Skipped: ")
 
 
+# ---- failure classification (MERGE_SPEC v1.37 E5): stub / assert / code / other, from the innermost repository frame
+_SKIP_PARTS = {"site-packages", ".pixi", ".git", "__pycache__"}
+
+
+def _repo_rel(path) -> Path | None:
+    try:
+        rel = Path(str(path)).resolve().relative_to(REPO.resolve())
+    except (ValueError, OSError):
+        return None
+    return None if _SKIP_PARTS & set(rel.parts) else rel
+
+
+def classify_failure(excinfo) -> dict:
+    """stub = NotImplementedError raised in src/parcels/**/interfaces.py; assert = AssertionError or pytest's Failed
+    raised in a test file (tests/contract/**/test_*.py); code = any other exception (or an assertion outside a test
+    file) whose innermost repository frame is under src/parcels/; other = everything else (test code, conftest, p0lib /
+    p1lib / p2lib helpers). The innermost frame is the last traceback entry inside the repository (site-packages and the
+    pixi environment are not the repository)."""
+    exc = excinfo.value
+    exc_type = type(exc).__name__
+    crash = None
+    for entry in excinfo.traceback:
+        rel = _repo_rel(entry.path)
+        if rel is not None:
+            crash = rel
+    info = {"exc_type": exc_type, "crash_path": str(crash) if crash else None,
+            "message": str(exc).strip().splitlines()[0][:300] if str(exc).strip() else ""}
+    parts = crash.parts if crash else ()
+    if crash and parts[:2] == ("src", "parcels"):
+        cls = "stub" if isinstance(exc, NotImplementedError) and crash.name == "interfaces.py" else "code"
+    elif crash and parts[:2] == ("tests", "contract") and crash.name.startswith("test_") \
+            and (isinstance(exc, AssertionError) or exc_type == "Failed"):
+        cls = "assert"
+    else:
+        cls = "other"
+    info["failure_class"] = cls
+    return info
+
+
+@pytest.hookimpl(hookwrapper=True)
+def pytest_runtest_makereport(item, call):
+    outcome = yield
+    rep = outcome.get_result()
+    if rep.failed and call.excinfo is not None:
+        ent = _extra.setdefault(item.nodeid, {})
+        if "failure_class" not in ent:                   # the first failing phase decides
+            ent.update(classify_failure(call.excinfo))
+
+
+def pytest_collectreport(report):
+    if report.failed:
+        ent = _extra.setdefault(report.nodeid or "<collection>", {})
+        crash = getattr(getattr(report.longrepr, "reprcrash", None), "message", "") or str(report.longrepr)[-300:]
+        ent.update({"exc_type": "collection error", "crash_path": str(report.nodeid), "failure_class": "other",
+                    "message": crash.strip().splitlines()[-1][:300] if crash.strip() else ""})
+
+
 def pytest_sessionfinish(session, exitstatus):
     out = os.environ.get("ORCHESTRA_RESULTS_FILE")
     if out:

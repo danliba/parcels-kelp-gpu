@@ -435,3 +435,14 @@ REFERENCES & TESTS (P3-T2 check.py evidence + memory lock, P3-T3 fixtures, P3-T4
 - STOP (D-075: real contract change): OPEN-47 to the human. Running meanwhile: P3-T2 (check.py); P3-T3b oracle-keeper
   interim (F-M rebuild under D-077 to follow when it has finished). Blocked by OPEN-47: F-A, then P3-T4 freeze of
   test_g32b_analytic, BUILD of G3.2b analytic.
+
+## Resume 2026-11-28 (new conductor session after a one-week pause)
+- Start checks: HEAD db7d8106; no running jobs/locks; engineer worktrees all merged (stale, removal human's); leftover
+  scratch worktree .../804518f8-.../scratchpad/gwt (P3-T2's gate copy; removal human's). verify_manifests: 2 golden
+  "not in manifest" (p3/parcels_schema = F-O, approved D-076, unfrozen step-3 work; clears at the golden freeze).
+- Lost: P3-T2 final message (work intact, tests re-frozen; report reconstructed, harness 61/61 on main), P3-T3b final
+  message and its F-M rebuild (never ran; scratch has only the failed build). Costs not returned for both.
+- HUMAN 2026-11-28 (D-078): OPEN-47 option (2). Continue unattended to the Phase 3 gate (D-075).
+- Plan: commit P3-T2 -> P3-T1f architect (D-078 into contract) || P3-T3c oracle-keeper (F-M rebuild, freeze F-O + F-M)
+  -> test-engineer re-freeze -> P3-T3d oracle-keeper F-A (option 2, attempt 2/2) -> P3-P1 perf (exclusive lock) ->
+  P3-T4 tests (freeze) -> commit step 3 -> BUILD P3-B1 || P3-B2a -> P3-B2b -> (P3-B3) -> VERIFY -> AUDIT -> GATE.

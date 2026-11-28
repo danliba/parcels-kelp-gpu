@@ -1010,3 +1010,15 @@ where the fork has a row, and SC6 (1) applies to compared positions. No number, 
 changes. Other F-M checks on the failed build: (1) 470 ALIVE -> OUTSIDE transitions on all 5 days (edge_S 157,
 edge_N 141, edge_W 155, coast 3, surface 14), (2), (5), (6) pass; skipped (N, 10 m) on days 0 and 1. Rebuild approved.
 Approved by: conductor (D-010 / D-054, under D-075); for the human's ratification.
+
+## D-078 2026-11-28 OPEN-47 decided: option (2) (human)
+The human approves P3-T1e option (2) as the architect recommends: SC5 carries fac = (ra·DEG2RAD)/M (and states λ_M,
+fac = 1, as stock's scheme); F-A redesigned with K = 6, e3t_1d 10 m, mbathy = 5, level 5 land everywhere (NEMO jpk
+layout), fill values at level 5, depthw 0..50 m; the stock run uses get_default_particle(np.float64); closed_form.npz
+gains lon_m and fac; new F-A self-check (6) stock vs lon_m (h ≤ 1e-5 m, v ≤ 1e-6 m); tolerances.yaml analytic_interior
+reason text and G3.2c quantity as in the P3-T1e analysis. No gated number, tolerance, metric or SC4 expected outcome
+changes. Next: architect writes it into the contract (P3-T1f), test-engineer re-freezes, oracle-keeper rebuilds F-A
+(attempt 2 of 2). RISKS entries for F5 (KELP metric 0.0710 %) and F4's side finding (conductor).
+Also: resume after a one-week pause; P3-T2 reconstructed (report from disk; final message lost); P3-T3b's F-M rebuild
+never ran and is re-issued as P3-T3c.
+Approved by: human, 2026-11-28.
