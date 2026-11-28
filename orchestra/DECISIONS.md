@@ -876,7 +876,8 @@ closed form.
 Conductor recommendation: (a): the closed form then describes the scheme KELP and the fork implement (R-006: tolerance
 from the scheme), keeps the realistic metric, and the 0.07 % KELP-vs-NEMO metric difference becomes a reported number
 vs stock Parcels. Evidence pending: the stock Parcels F-A run (scratch, P3-T3b) shows which closed form stock follows.
-Decision: pending human.
+Decision: option (2), D-078 (option (2) of the P3-T1e analysis below; line set 2026-11-28, P3-T1f, reason D-078; was
+"pending human"). Written into the contract by P3-T1f (D-079).
 
 ### P3-T1e analysis
 Written 2026-11-22 (P3-T1e architect). Reason: OPEN-47 needs the human; the P3-T3b stock probe
@@ -997,7 +998,7 @@ Fallback, if the human does not want to spend the last attempt on a redesign: (1
 stock artefact and leaves the stock number without information. (3b) only if SC5 must stay literally unchanged.
 Independent of the option: RISKS entries for F5 (KELP metric, 0.0710 %) and for F4's side finding (stock vs the
 stretched deepest cells), conductor.
-Decision: pending human.
+Decision: option (2), D-078 (line set 2026-11-28, P3-T1f, reason D-078; was "pending human").
 
 ## D-077 2026-11-22 F-M self-checks (3) and (4) restated (conductor, TEST-DATA RULE D-010; D-054)
 P3-T3b: KELP writes NaN lon, lat, z for NOT_RELEASED rows (status 4) in kelp_traj.nc (exactly the 24,000 status-4
@@ -1022,3 +1023,9 @@ changes. Next: architect writes it into the contract (P3-T1f), test-engineer re-
 Also: resume after a one-week pause; P3-T2 reconstructed (report from disk; final message lost); P3-T3b's F-M rebuild
 never ran and is re-issued as P3-T3c.
 Approved by: human, 2026-11-28.
+
+## D-080 2026-11-28 F-M (kelp_multistep) approved by the conductor's sanity check (D-043 / D-075; test data D-010)
+All six v1.43 F-M self-checks pass (D-077 restatement). Every required group has ≥ 1 ALIVE -> OUTSIDE transition, on 5 days.
+The skipped (N, 10 m) on days 0-1 follows D-057/D-076 (3). The golden manifest is frozen at 74 files, and verify_manifests shows no
+golden mismatch. Report orchestra/reports/P3-T3c-oracle-keeper.md.
+Approved by: conductor (D-075); for the human's ratification.
