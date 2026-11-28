@@ -1076,3 +1076,9 @@ carry fill values, as written by P3-T1f. No number, tolerance, gate or expected 
 Conductor checks on P3-T1f: tolerances.yaml and gates.yaml parse, every non-text value identical to c89e51da; src/ and
 tests untouched. Tests-manifest re-freeze deferred to P3-T4c (one freeze with the new P3 tests). RISKS R-010 status updated.
 Approved by: conductor (D-075); for the human's ratification.
+
+## D-082 2026-11-28 F-A (analytic_sphere, option (2)) approved by the conductor's sanity check (D-043 / D-075; D-010)
+All six v1.43 F-A self-checks pass (KELP vs SC5 with fac h max 5.4e-7 m; stock float64 vs λ_M h max 3.3e-7 m; 0 stock
+deletions). File names match v1.43; golden manifest frozen (86 files); extra PROVENANCE.md kept. KELP vs stock 61.37 m max
+= fac (R-010), as P3-T1e predicted. Report orchestra/reports/P3-T3d-oracle-keeper.md.
+Approved by: conductor (D-075); for the human's ratification.
