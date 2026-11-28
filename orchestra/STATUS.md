@@ -474,5 +474,10 @@ REFERENCES & TESTS (P3-T2 check.py evidence + memory lock, P3-T3 fixtures, P3-T4
    human decides so.
 7. (human, 2026-11-28) Compact particle state: target ≤ 150 bytes per particle on the GPU, so that 10M fit in 6 GB.
    Batch processing is the fallback.
-8. (human, 2026-11-28) Wyatt's Parcels-gpu fork (array-api branch) as a G4.6 comparison candidate. Review its PyTorch
-   prefetcher before the D-084 prefetch design.
+8. (human, 2026-11-28; details D-087) Wyatt Sieminski's (Fluid Numerics) GPU fork of Parcels,
+   https://github.com/wyatt-fluidnumerics/Parcels-gpu, branch array-api, PINNED to commit bc714add (20 Nov 2026), as a
+   G4.6 comparison candidate. It runs on NumPy, CuPy or PyTorch, and PyTorch is reported as about 3x faster than CuPy. Review its
+   PyTorch data prefetcher before designing the D-084 prefetch. Reference only: branches gpu-backend and gpu-cupy-port
+   (the latter contains gpu_benchmarks/). Fetching or installing it is a Phase 4 task. It needs a human checkpoint if it needs a
+   new environment or disk space (ORCHESTRA section 10 item 4).
+- P3-T4a done (102 tests, 0 other; peak 6.4 GB on stubs!). D-086. Pending: P3-T1g architect text pass (SL8 (3) + P3-T4b questions) before P3-T4c. Running: P3-T4b.

@@ -1109,3 +1109,26 @@ per particle per output step. It is a stress test, not a release decision, and t
 D-084 prefetch design.
 No Phase 3 change. The G4.4 budget (2.0 M peak) is unchanged unless the Phase 4 contract step and the human decide otherwise.
 Approved by: human, 2026-11-28.
+
+## D-086 2026-11-28 P3-T4a test interpretations Q2-Q10 accepted; SL8 (3) to the architect (conductor, D-054 / D-075)
+These P3-T4a interpretations (Q2-Q10, report orchestra/reports/P3-T4a-test-engineer.md) are accepted as test details within the
+row texts:
+- message contents for SL5, SL6, SL12 and R30 (where the row says "naming ... this row", the row id is required);
+- a refused add leaves the set unchanged (as SL5's "before any slot changes");
+- the KelpCheckpoint docstring meta keys;
+- the CK6 object-dtype construction;
+- the single-record cycle case (in R30's test column);
+- the clock after StopAll (per SL12);
+- the CK13 control split;
+- the CK8 build counts (per K5 (2)).
+SL8 (3) as written is not satisfiable in its own scenario (queue order). The test checks its stated consequence (no slot
+holds an earlier id again; no id reuse). The text correction goes to the architect as a D-054 clarification (P3-T1g, batched with P3-T4b's
+questions). If the architect finds it is more than a clarification, it goes to the human.
+Approved by: conductor (D-075); for the human's ratification.
+
+## D-087 2026-11-28 Comparison candidate details: Wyatt Sieminski's Parcels-gpu fork (human; refines D-085 (8))
+Repository https://github.com/wyatt-fluidnumerics/Parcels-gpu (Fluid Numerics), branch array-api, pinned to commit bc714add
+(20 Nov 2026). Backends are NumPy, CuPy and PyTorch, with PyTorch reported about 3x faster than CuPy. It is a G4.6 comparison candidate
+at that commit, and its PyTorch data prefetcher is reviewed before the D-084 prefetch design. Branches gpu-backend and
+gpu-cupy-port (gpu_benchmarks/) are for reference. Phase 4 item. No Phase 3 change.
+Approved by: human, 2026-11-28.
