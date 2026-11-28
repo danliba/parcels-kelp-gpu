@@ -34,7 +34,7 @@ def test_two_releases_of_three_then_restart_then_add_three_gives_ids_6_7_8(tmp_p
     pset = _set(fs, 3)
     pset.add(_set(fs, 3, 10))
     assert np.asarray(pset.particle_id).tolist() == [0, 1, 2, 3, 4, 5]
-    with _rl.run_env(tmp_path):
+    with _rl.run_env(tmp_path, 10):
         _rl.run_steps(pset, [ri.AdvectionRK4_3D_KELP], 3)
     path = kio.write_checkpoint(pset, tmp_path / "keys.npz")
     r = _resume(path)

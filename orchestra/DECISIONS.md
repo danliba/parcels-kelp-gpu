@@ -1330,3 +1330,14 @@ Fix (test-engineer, P3-T4d):
 - or for each dt assert the message names every offending (k, Δ_k) that R30 defines.
 Then re-freeze. The contract is unchanged.
 Approved by: conductor (ORCHESTRA section 5, test change during BUILD); for the human's ratification.
+
+## D-094 2026-11-29 Test defect in test_g33_restart_keys "two releases of three": capacity too small (conductor, ORCHESTRA s5, as D-093)
+test_two_releases_of_three_then_restart_then_add_three_gives_ids_6_7_8 runs its first segment under `_rl.run_env(tmp_path)` with no
+capacity, so SL5 gives capacity = N0 = 6, fixed for the life of the set (SL8), and CK11 says it is restored from the checkpoint
+(`PARCELS_KELP_CAPACITY` is not read on resume). After the resume it adds 3 particles due at step 3 while all 6 slots are ACTIVE.
+SL5 then requires a ValueError at that step's release write (B1: never a silent drop), and the test's final one-step execute
+expects success, so no conforming implementation can pass it. The same sequence fails in-process on an unbroken set. Its id
+assertions (6-8, next_id 9, queue [6, 7, 8]) are correct and pass on P3-B2b (ffda82ff).
+Fix (test-engineer, P3-T4e): run the first segment with a capacity of at least 9, e.g. `_rl.run_env(tmp_path, 10)` as in the sibling
+test_the_high_water_mark_survives_a_restart. No other change. Then re-freeze. The contract is unchanged.
+Approved by: conductor (ORCHESTRA section 5, test change during BUILD); for the human's ratification.
