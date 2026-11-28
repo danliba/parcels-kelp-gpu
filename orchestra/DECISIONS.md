@@ -1099,3 +1099,13 @@ kernel, from two snapshot records kept on the GPU. The next record is prefetched
 P3-P1 fix 3 (persist the converted mesh and step mesh across runs) is a Phase 4 candidate.
 Both go to the Phase 4 design input list (STATUS.md) for the Phase 4 contract step (architect). No Phase 3 work changes.
 Approved by: human, 2026-11-28.
+
+## D-085 2026-11-28 Phase 4 design inputs 6-8: 10M stress benchmark, compact state, array-api fork comparison (human)
+Added to the Phase 4 design input list (STATUS.md):
+(6) A production-scale stress benchmark with about 10M alive on the RTX 2060. It reports time per simulated day, GPU memory, and output bytes
+per particle per output step. It is a stress test, not a release decision, and the release strategy stays open.
+(7) A compact GPU particle state of ≤ 150 B per particle, with batching as the fallback.
+(8) Wyatt's Parcels-gpu fork (array-api branch) as a G4.6 comparison candidate; its PyTorch prefetcher is reviewed before the
+D-084 prefetch design.
+No Phase 3 change. The G4.4 budget (2.0 M peak) is unchanged unless the Phase 4 contract step and the human decide otherwise.
+Approved by: human, 2026-11-28.

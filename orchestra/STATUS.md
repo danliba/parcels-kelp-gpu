@@ -467,3 +467,12 @@ REFERENCES & TESTS (P3-T2 check.py evidence + memory lock, P3-T3 fixtures, P3-T4
 4. R-009: how status codes are compared on the knife-edge S3 case under the GPU math mode (G4.1/G4.2).
 5. R-010: KELP's metric factor (0.0710 %) is kept by bit-identity. The G4.1 reference is the Phase 2/3 CPU build.
 - D-084 recorded. Phase 3 continues unchanged (running: P3-T4a, P3-T4b).
+6. (human, 2026-11-28) Production-scale stress benchmark. It is not a release decision: the release strategy is still open.
+   Target is about 10M particles alive on the RTX 2060. Report the time per simulated day, GPU memory use, and bytes of output written
+   per particle per output step, so the disk size of any later strategy can be worked out. Note for the contract step: the current
+   G4.4 budget is 2.0 M peak (ORCHESTRA section 6). The 10M stress run is a separate report, not a change to G4.4, unless the
+   human decides so.
+7. (human, 2026-11-28) Compact particle state: target ≤ 150 bytes per particle on the GPU, so that 10M fit in 6 GB.
+   Batch processing is the fallback.
+8. (human, 2026-11-28) Wyatt's Parcels-gpu fork (array-api branch) as a G4.6 comparison candidate. Review its PyTorch
+   prefetcher before the D-084 prefetch design.
