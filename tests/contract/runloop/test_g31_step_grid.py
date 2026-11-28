@@ -51,8 +51,14 @@ def test_accepted_grids_return_none():
 
 @pytest.mark.parametrize("dt", [2.0, 7.0, 1200.0, -1200.0])
 def test_record_times_with_spacing_86401_refused_for_dt_above_1(dt):
-    msg = refused([0.0, 86400.0, 172801.0], 0.0, dt)
-    assert "R30" in msg and "86401" in msg, msg
+    times = [0.0, 86400.0, 172801.0]
+    msg = refused(times, 0.0, dt)
+    # D-093: R30 names every offending (k, delta_k); delta_k offends when it is not a multiple of dt (dt = 7 divides 86401).
+    offending = [int(b - a) for a, b in zip(times[:-1], times[1:]) if int(b - a) % int(abs(dt)) != 0]
+    assert offending, "test premise: every dt > 1 has at least one offending spacing"
+    assert "R30" in msg, msg
+    for delta in offending:
+        assert str(delta) in msg, (delta, msg)
 
 
 def test_dt_1_accepts_integer_spacings():

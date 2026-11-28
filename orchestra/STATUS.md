@@ -534,3 +534,17 @@ Next actions, in order:
    memory findings, the start_time design choice in P3-B2a's report) -> GATE: `check.py gates P3a` then `gates P3`, nothing
    else running -> G3.2c report (conductor) -> make_report P3 -> PHASE-P3.md -> checkpoint (D-075 summary: gate results, audit
    verdict, decisions to ratify, P3-P1 startup profile).
+
+## Resume 2026-11-28 ~23:30 (fresh conductor session after the WSL restart)
+- Start checks: HEAD 7409206b (Merge P3-B2a); manifests OK; free: 11964 MB RAM, swap 3072 MB (/dev/sdc). Swap is NOT
+  the planned 8 GB: told the human.
+- Interrupted work: none. The STOP entry above was written before the restart and nothing ran after the merge commit
+  (last result file: runloop merge check 20261128T220350263229Z, already recorded). Nothing to discard or re-run.
+- Locks: ~/.orchestra-locks/machine.lock is the flock target (0 bytes, Nov 20). It is not held (flock -n succeeds),
+  so it is not stale and was kept. guard.log was kept.
+- Worktrees removed (human request; all clean and merged into main; branches kept): agent-a41d733fee44294be
+  (722cbb6d, P2b-T4), agent-a60c0266005b14f81 (e51ebfc5, P3-B1), agent-a70156fabb77ff32e (ac473daa, P3-B2a). Pruned the
+  missing-dir record .../804518f8-.../scratchpad/gwt. Now only the main checkout.
+- Phase 3, step 4 BUILD. Next action 2: P3-T4d test-engineer spawned (main checkout). Then commit, then P3-B2b.
+- P3-T4d done (D-093 fixed; runloop step_grid 14/14, 20261128T223551329495Z; tests re-frozen 96 files, manifests OK;
+  16,128 tokens). Committed below. Next: P3-B2b integration-engineer (worktree, from this commit).
