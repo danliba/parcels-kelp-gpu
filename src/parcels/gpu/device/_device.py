@@ -6,8 +6,10 @@ This module is host-only: it imports neither ``numba.cuda`` nor ``parcels.gpu.cu
 import its own interfaces module (DM6). The device name and total memory of a non-dry plan are read lazily, inside
 ``plan_device_memory``, only when the run path passes ``device_free``.
 
-Names whose behaviour needs the GPU run path (the accessors on a GPU set) raise ``NotImplementedError`` naming P4-I1b: this
-build (P4-I1a) has no GPU branch of the run path, so no set has device "cuda".
+The GPU run path (P4-I1b) lives here as ``_GpuSet`` (one per GPU set, kept as ``run.gpu`` of the set's run state): the device
+plan and allocations, the two streams, the transfers with their HD2 / HD4 accounting, the record prefetcher (RT2-RT7: the reader
+thread ``parcels-kelp-prefetch``, two staging buffers, the ring) and the launch timings (PB5). ``parcels.gpu.cuda`` and
+``numba.cuda`` are imported lazily, only inside its methods (CX1). The accessors of this module read the set's ``_GpuSet``.
 
 Season capacity (CS1-CS3). The GPU build has a fixed capacity (no growth path, SL5, SL8). For release steps r_i (the release
 times divided by the signed dt, counted from the run start, SL2), deletion steps d_i = r_i + ceil(lifetime / |dt|) (infinite
@@ -24,6 +26,9 @@ from __future__ import annotations
 import dataclasses
 import math
 import os
+import queue
+import threading
+import time
 from dataclasses import dataclass
 from typing import Mapping, Sequence
 
@@ -196,32 +201,34 @@ class LaunchStats:
     jit_s: Mapping[str, float]
 
 
-def _require_gpu_set(pset, what: str):
+def _gpu_of(pset, what: str):
     run = vars(pset).get("_kelp")
-    if run is None or getattr(run, "device", "cpu") != "cuda":
+    if run is None or getattr(run, "device", "cpu") != "cuda" or getattr(run, "gpu", None) is None:
         raise ValueError(f"{what}: this ParticleSet has not run on the KELP path with device 'cuda' (the set's device is "
                          f"{'unknown: it has not run on the KELP path' if run is None else getattr(run, 'device', 'cpu')!r})")
-    raise NotImplementedError(f"{what} on a GPU set needs the GPU run path (task P4-I1b)")
+    return run.gpu
 
 
 def kelp_device_plan(pset) -> DeviceMemoryPlan:
     """The plan a GPU set was set up with (AS3). ValueError if the set has not run on the KELP path with device "cuda"."""
-    return _require_gpu_set(pset, "kelp_device_plan")
+    return _gpu_of(pset, "kelp_device_plan").plan
 
 
 def kelp_device_memory(pset):
     """The allocation ledger at the call, for a set that ran on the GPU path (AS4, AS5). ValueError on a CPU set."""
-    return _require_gpu_set(pset, "kelp_device_memory")
+    _gpu_of(pset, "kelp_device_memory")
+    from parcels.gpu.cuda import interfaces as ci
+    return ci.device_memory_usage()
 
 
 def kelp_prefetch_stats(pset) -> PrefetchStats:
     """A copy of the GPU set's PrefetchStats (RT4-RT6, HD2, HD4). ValueError on a CPU set."""
-    return _require_gpu_set(pset, "kelp_prefetch_stats")
+    return _gpu_of(pset, "kelp_prefetch_stats").prefetch_stats()
 
 
 def kelp_launch_stats(pset) -> LaunchStats:
     """A copy of the GPU set's LaunchStats (LT1, PB5). ValueError on a CPU set."""
-    return _require_gpu_set(pset, "kelp_launch_stats")
+    return _gpu_of(pset, "kelp_launch_stats").launch_stats()
 
 
 # =================================================================================================== season_capacity
@@ -282,3 +289,513 @@ def read_record_host(ds, record: int, mesh, config, staging: Mapping[str, np.nda
     if config.w_source is gi.WSource.FILE:
         staging["w_file"][...] = ri.read_tsw(config.w_file, "vovecrtz", int(record), mesh)
     return None
+
+
+# ================================================================================================ the GPU run path (P4-I1b)
+READER_THREAD = "parcels-kelp-prefetch"
+STEP_KERNEL = "_kelp_step_kernel"
+MAX_CHUNK = 262_144                                           # v1.60 LT2: the default chunk of ``device_step``
+#: Bytes per slot of each device column of the SoA (DS1; their sum is 43). The launch list is counted apart (4 B per slot).
+COLUMN_BYTES = {"particle_id": 8, "lon": 8, "lat": 8, "z": 8, "kelp_status": 1, "failure_reason": 1, "slot_state": 1,
+                "elem": 4, "state": 4}
+DEVICE_COLUMNS = tuple(COLUMN_BYTES)
+JIT_SIGNATURE = "run_path_f32"                                # label of the run path's argument signature (PB5 jit_s keys)
+
+
+def check_cuda_usable() -> None:
+    """K3 (1), DM5: the run needs a usable CUDA device and driver. ValueError naming ``PARCELS_KELP_DEVICE`` and the CUDA error
+    text, never a silent fallback to the CPU. Creates the context on the calling (main) thread (CX3)."""
+    try:
+        import parcels.gpu.cuda  # noqa: F401  (NumPy compatibility shim, DM7)
+        from numba import cuda
+
+        cuda.current_context()
+    except Exception as exc:                                                  # noqa: BLE001
+        raise ValueError(f"{DEVICE_ENV}='cuda' but no usable CUDA device or driver: {type(exc).__name__}: {exc} "
+                         f"(MERGE_SPEC v1.47 DM5; there is no silent fallback to the CPU build)") from exc
+
+
+def static_bytes_of(step_mesh) -> dict:
+    """Array name -> ``nbytes`` of every NumPy array reachable from the host step mesh's search structure: the arrays FK5
+    uploads (v1.51 AS1: computed from the host step mesh before the upload)."""
+    seen: set = set()
+    out: dict = {}
+
+    def walk(obj, path, depth):
+        if id(obj) in seen or depth > 6 or obj is None:
+            return
+        seen.add(id(obj))
+        if isinstance(obj, np.ndarray):
+            out[path] = int(obj.nbytes)
+            return
+        if isinstance(obj, (str, bytes, int, float, bool, np.generic)):
+            return
+        if isinstance(obj, dict):
+            for k, v in obj.items():
+                walk(v, f"{path}[{k!r}]", depth + 1)
+        elif isinstance(obj, (list, tuple, set)):
+            for i, v in enumerate(obj):
+                walk(v, f"{path}[{i}]", depth + 1)
+        elif hasattr(obj, "__dict__") or hasattr(obj, "__slots__"):
+            for k in list(getattr(obj, "__dict__", {})) + list(getattr(obj, "__slots__", ())):
+                if not k.startswith("__"):
+                    try:
+                        walk(getattr(obj, k), f"{path}.{k}", depth + 1)
+                    except Exception:                                         # noqa: BLE001
+                        continue
+
+    walk(getattr(step_mesh, "search", None), "search", 0)
+    return out
+
+
+class _ReaderState:
+    """Shared flags of one reader thread: ``stop`` is set by ``end_execute``, ``exited`` by the thread when it leaves."""
+
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.stop = False
+        self.exited = False
+
+
+def _reader_loop(state, req_q, res_q, ds, mesh, config, bufs) -> None:
+    """Body of the thread ``parcels-kelp-prefetch`` (RT4): reads the requested records into the staging buffers, one at a time.
+    Makes no CUDA call. The hook is looked up at EVERY read as the module global ``read_record_host`` (RT4 (iii), D-127), so a
+    patch of ``parcels.gpu.device._device.read_record_host`` reaches every read. A ``None`` item is a stop token: the thread leaves
+    only if a stop was asked for and no read is queued (a later execute call may have cancelled the stop)."""
+    while True:
+        item = req_q.get()
+        if item is None:
+            with state.lock:
+                if state.stop and req_q.empty():
+                    state.exited = True
+                    return
+            continue
+        record, bi = item
+        try:
+            read_record_host(ds, record, mesh, config, bufs[bi])
+        except BaseException as exc:                                          # noqa: BLE001  (re-raised on the main thread)
+            res_q.put((record, bi, exc))
+        else:
+            res_q.put((record, bi, None))
+
+
+def setup_gpu_set(*, mesh, host_step_mesh, config, ds, file_times, capacity_request, build_counts, t_run_start: float,
+                  dt: float) -> "_GpuSet":
+    """K3 / RD2 on the GPU (DM4): plan (before any allocation), the device SoA, the record ring, the GPU step mesh (statics) and the
+    streams. The caller allocates the host mirror with ``plan.capacity`` and then calls ``upload_setup``. ValueError on a plan that
+    does not fit."""
+    import parcels.gpu.cuda  # noqa: F401  (NumPy compatibility shim, DM7)
+    from numba import cuda
+    from parcels.gpu import interfaces as gi
+    from parcels.gpu.cuda import interfaces as ci
+
+    K = int(np.asarray(mesh.e3t).shape[0])
+    ny, nx = (int(a) for a in np.asarray(mesh.nlev).shape)
+    free = int(cuda.current_context().get_memory_info().free)                 # creates the context on this (the main) thread
+    static = static_bytes_of(host_step_mesh)
+    plan = plan_device_memory(capacity_request, (K, ny, nx), static, config.w_source, budget=BUDGET_BYTES, device_free=free)
+    file_w = config.w_source is gi.WSource.FILE
+    dsoa = ci.allocate_device_soa(plan.capacity)
+    slots, w_staging = ci.allocate_record_slots(plan.ring_depth, K, ny, nx, file_w=file_w)
+    step_mesh = ci.build_step_mesh(mesh)
+    return _GpuSet(ci, cuda, plan, dsoa, slots, w_staging, step_mesh, (K, ny, nx), file_w, config, ds, mesh, file_times,
+                   build_counts, t_run_start, dt)
+
+
+def plan_info_line(plan: DeviceMemoryPlan) -> str:
+    """The INFO line of AS3, logged once per set."""
+    return (f"KELP device plan: capacity={plan.capacity} source={plan.capacity_source} depth={plan.ring_depth} "
+            f"total={plan.total_bytes} budget={plan.budget_bytes} per_slot={sum(plan.bytes_per_slot.values())}")
+
+
+class _GpuSet:
+    """The GPU state of one KELP-path ParticleSet (``run.gpu``): device SoA, record ring, streams, transfers, prefetcher, launch
+    timings. Every CUDA call is made from the thread that built it (CX3); the reader thread only fills host staging buffers."""
+
+    def __init__(self, ci, cuda, plan, dsoa, slots, w_staging, step_mesh, shape, file_w, config, ds, mesh, file_times,
+                 build_counts, t_run_start, dt):
+        self.ci, self.cuda = ci, cuda
+        self.plan, self.dsoa, self.slots, self.w_staging, self.step_mesh = plan, dsoa, tuple(slots), w_staging, step_mesh
+        self.shape, self.file_w, self.config, self.ds, self.mesh = tuple(shape), bool(file_w), config, ds, mesh
+        self.file_times = np.asarray(file_times, dtype=np.float64)
+        self.t_run_start, self.dt, self.on_exhausted = float(t_run_start), float(dt), config.on_exhausted
+        self.owner = threading.get_ident()
+        self.compute = cuda.stream()
+        self.copy = cuda.stream()
+        self.record_host_bytes = 4 * 2 * int(np.prod(self.shape)) + (4 * int(np.prod(self.shape)) if self.file_w else 0)
+        # prefetcher state
+        self.pinned, self.bufs = self._alloc_staging()
+        self.buf_state = ["free", "free"]                       # "free" | "reading" | ("up", event)
+        self._res_q: queue.Queue = queue.Queue()
+        self._req_q: queue.Queue = queue.Queue()
+        self._thread = None
+        self._state = None
+        self._outstanding: dict = {}                            # record -> staging index of a requested, not yet uploaded read
+        self.last_used = [-1] * len(self.slots)
+        self._la_key = None
+        self._la: tuple = ()
+        self.build_counts = build_counts
+        # statistics
+        self.cold = 0
+        self.late_count = 0
+        self.late_total_s = 0.0
+        self.late_max_s = 0.0
+        self.missing = 0
+        self.wait_s: list = []
+        self.loads: list = []
+        self._transfers: dict = {}
+        self._launches: list = []
+        self._open: list = []
+        self._jit: dict = {}
+        self._step_i = -1
+        self._names = self._kernel_names()
+
+    # ----------------------------------------------------------------------------------------------------- set-up helpers
+    def _alloc_staging(self):
+        keys = ("u", "v") + (("w_file",) if self.file_w else ())
+        try:
+            return True, [{k: self.cuda.pinned_array(self.shape, dtype=np.float32) for k in keys} for _ in range(2)]
+        except Exception as exc:                                              # noqa: BLE001  (RT4: pageable fallback + WARNING)
+            from parcels._logger import logger
+
+            logger.warning(f"KELP path: page-locked (pinned) host staging could not be allocated ({type(exc).__name__}: {exc}); "
+                           f"using pageable host buffers (MERGE_SPEC v1.50 RT4); the results do not change")
+            return False, [{k: np.zeros(self.shape, dtype=np.float32) for k in keys} for _ in range(2)]
+
+    def _kernel_names(self) -> dict:
+        names = {"step": STEP_KERNEL, "w": "_kelp_w_kernel", "gather": "_soa_gather_kernel", "scatter": "_soa_scatter_kernel"}
+        try:
+            listed = [k.name for k in self.ci.device_kernels()]
+        except Exception:                                                     # noqa: BLE001
+            return names
+        low = {n: n.lower() for n in listed}
+        for key in ("gather", "scatter"):
+            hit = [n for n in listed if key in low[n]]
+            if hit:
+                names[key] = hit[0]
+        skip = ("gather", "scatter", "rng", "hash", "uniform", "normal", "step", "probe")
+        w = [n for n in listed if "w" in low[n] and not any(s in low[n] for s in skip)]
+        if w:
+            names["w"] = w[0]
+        return names
+
+    def _overloads(self, name: str) -> int:
+        try:
+            return int(self.ci.kernel_overload_count(name))
+        except Exception:                                                     # noqa: BLE001
+            return 0
+
+    def check_thread(self) -> None:
+        if threading.get_ident() != self.owner:
+            raise RuntimeError("a GPU set's execute must come from the thread that set it up: one CUDA context, one thread "
+                               "(MERGE_SPEC v1.53 CX3)")
+
+    # --------------------------------------------------------------------------------------------------------- accounting
+    def _count(self, key: str, nbytes: int, n: int = 1) -> None:
+        c = self._transfers.get(key)
+        if c is None:
+            self._transfers[key] = [n, int(nbytes)]
+        else:
+            c[0] += n
+            c[1] += int(nbytes)
+
+    def _record_launch(self, name, n, e0, e1, t0, compiled, t1) -> None:
+        entry = [name, int(self._step_i), int(n), e0, e1, t0, bool(compiled), None, None]
+        self._launches.append(entry)
+        self._open.append(entry)
+        if compiled:
+            self._jit.setdefault(f"{name}:{JIT_SIGNATURE}", float(t1 - t0))
+
+    def _resolve_launches(self, block: bool) -> None:
+        """Turn the recorded event pairs into seconds (PB5): at the HD2 (vi) synchronisation (block False: only the pairs that are
+        complete) or by an accessor (block True)."""
+        still = []
+        for e in self._open:
+            e0, e1 = e[3], e[4]
+            try:
+                if block:
+                    e1.synchronize()
+                elif not e1.query():
+                    still.append(e)
+                    continue
+                e[7] = float(self.cuda.event_elapsed_time(e0, e1)) / 1000.0
+            except Exception:                                                 # noqa: BLE001
+                e[7] = 0.0
+            e[8] = max(time.perf_counter() - e[5], 1e-9)
+            e[3] = e[4] = None
+        self._open = still
+
+    def _timed_transfer(self, kind: str, n: int, call) -> None:
+        """Run a subset transfer with events around it on the default stream; the compute stream is synchronised first so the
+        event time is the transfer's, not the wait for the last step."""
+        self.compute.synchronize()
+        name = self._names[kind]
+        before = self._overloads(name)
+        e0, e1 = self.cuda.event(timing=True), self.cuda.event(timing=True)
+        t0 = time.perf_counter()
+        e0.record()
+        call()
+        e1.record()
+        t1 = time.perf_counter()
+        self._record_launch(name, n, e0, e1, t0, self._overloads(name) != before, t1)
+
+    # ------------------------------------------------------------------------------------------------------ SoA transfers
+    def h2d(self, soa, point: str, slots=None, columns=None) -> None:
+        """H2D of host-mirror columns (HD2 (i)-(iv)), counted by ``point`` (HD4)."""
+        cols = DEVICE_COLUMNS if columns is None else tuple(columns)
+        n = int(self.plan.capacity) if slots is None else int(len(slots))
+        if n == 0:
+            return
+        arg_cols = None if columns is None else list(cols)
+
+        def call():
+            self.ci.soa_to_device(self.dsoa, soa, slots, arg_cols)
+
+        if slots is None:
+            call()
+        else:
+            self._timed_transfer("scatter", n, call)
+        self._count(f"h2d:{point}", n * sum(COLUMN_BYTES[c] for c in cols))
+
+    def count_launch_list(self) -> None:
+        """The launch list was rebuilt and uploaded by the last ``h2d`` (its membership changed, DS3): counted (HD4)."""
+        n = int(self.dsoa.n_list)
+        if n > 0:
+            self._count("h2d:launch_list", 4 * n)
+
+    def d2h(self, soa, point: str, slots=None, columns=None) -> None:
+        """D2H of device columns into the host mirror (HD2 (iv)-(vi), RD1); the compute stream is synchronised first."""
+        cols = DEVICE_COLUMNS if columns is None else tuple(columns)
+        n = int(self.plan.capacity) if slots is None else int(len(slots))
+        if n == 0:
+            return
+        arg_cols = None if columns is None else list(cols)
+
+        def call():
+            self.ci.soa_to_host(self.dsoa, soa, slots, arg_cols)
+
+        if slots is None:
+            call()
+        else:
+            self._timed_transfer("gather", n, call)
+        self._count(f"d2h:{point}", n * sum(COLUMN_BYTES[c] for c in cols))
+        self._resolve_launches(False)
+
+    def upload_setup(self, soa) -> None:
+        """HD2 (i): H2D of every column of every slot of the host mirror."""
+        self._step_i = -1
+        self.h2d(soa, "setup")
+        self.count_launch_list()
+
+    # ---------------------------------------------------------------------------------------------------------- prefetcher
+    def begin_execute(self) -> None:
+        """Start (or keep) the reader thread for this execute call (RT4: one thread per set, alive while a call runs). A read still
+        in flight from the last call stays valid: the thread is reused unless it has already left."""
+        self.check_thread()
+        if self._thread is not None:
+            with self._state.lock:
+                if not self._state.exited:
+                    self._state.stop = False                                   # cancel the stop asked for at the last call
+                    return
+        self._state = _ReaderState()
+        self._req_q = queue.Queue()
+        thread = threading.Thread(target=_reader_loop, name=READER_THREAD, daemon=True,
+                                  args=(self._state, self._req_q, self._res_q, self.ds, self.mesh, self.config, self.bufs))
+        thread.start()
+        self._thread = thread
+
+    def end_execute(self) -> None:
+        """Ask the reader thread to leave once it has no read left (a read in flight stays valid for the next call)."""
+        if self._thread is not None:
+            with self._state.lock:
+                self._state.stop = True
+            self._req_q.put(None)
+
+    def _slot_of(self, record: int):
+        for i, s in enumerate(self.slots):
+            if s.record == record:
+                return i
+        return None
+
+    def _free_done_buffers(self) -> None:
+        for i, st in enumerate(self.buf_state):
+            if isinstance(st, tuple) and st[1].query():
+                self.buf_state[i] = "free"
+
+    def _get_result(self):
+        while True:
+            try:
+                return self._res_q.get(timeout=0.5)
+            except queue.Empty:
+                if self._thread is None or not self._thread.is_alive():
+                    raise RuntimeError("KELP prefetch: the reader thread is not running while a record is awaited") from None
+
+    def _free_buffer(self, block: bool, needed):
+        """Index of a free staging buffer, or None (non-blocking); blocking: progress the pipeline until one frees."""
+        while True:
+            self._free_done_buffers()
+            for i, st in enumerate(self.buf_state):
+                if st == "free":
+                    return i
+            if not block:
+                return None
+            if "reading" in self.buf_state:
+                self._accept(*self._get_result(), needed)
+            else:
+                for st in self.buf_state:
+                    if isinstance(st, tuple):
+                        st[1].synchronize()
+                        break
+
+    def _request(self, record: int, bi: int) -> None:
+        self.buf_state[bi] = "reading"
+        self._outstanding[record] = bi
+        self._req_q.put((record, bi))
+
+    def _choose_slot(self, needed, protect) -> int:
+        best, best_key = None, None
+        for i, s in enumerate(self.slots):
+            if s.record in needed:
+                continue
+            key = (0 if s.record < 0 else (1 if s.record not in protect else 2), self.last_used[i])
+            if best_key is None or key < best_key:
+                best, best_key = i, key
+        if best is None:
+            raise RuntimeError(f"KELP prefetch: no ring slot is free (depth {len(self.slots)}, needed records {sorted(needed)})")
+        return best
+
+    def _accept(self, record: int, bi: int, exc, needed) -> None:
+        """A read finished: re-raise its error (RT4 (iv)) or upload the record into a ring slot on the copy stream (RT5)."""
+        if exc is not None:
+            self.buf_state[bi] = "free"
+            self._outstanding.pop(record, None)
+            raise RuntimeError(f"KELP prefetch: reading record {record} failed on the reader thread {READER_THREAD} "
+                               f"({type(exc).__name__}: {exc}; MERGE_SPEC v1.50 RT4)") from exc
+        self._outstanding.pop(record, None)
+        i = self._choose_slot(set(needed), set(self._la))
+        slot = self.slots[i]
+        buf = self.bufs[bi]
+        name = self._names["w"]
+        before = self._overloads(name)
+        e0, e1 = self.cuda.event(timing=True), self.cuda.event(timing=True)
+        t0 = time.perf_counter()
+        e0.record(self.copy)
+        done = self.ci.load_record(slot, record, buf["u"], buf["v"], self.step_mesh, self.config.w_source, self.config.w_surface,
+                                   self.copy, w_file_up=buf.get("w_file"), w_staging=self.w_staging)
+        e1.record(self.copy)
+        t1 = time.perf_counter()
+        self.buf_state[bi] = ("up", done)
+        self.last_used[i] = self._step_i
+        self.loads.append(int(record))
+        self.build_counts[int(record)] = self.build_counts.get(int(record), 0) + 1
+        self._count("h2d:record", self.record_host_bytes)
+        ny, nx = self.shape[1], self.shape[2]
+        self._record_launch(name, ny * nx, e0, e1, t0, self._overloads(name) != before, t1)
+
+    def _poll(self, needed) -> None:
+        """RT5: at a step boundary take every finished read (non-blocking) and recycle the staging buffers whose upload is done."""
+        while True:
+            try:
+                item = self._res_q.get_nowait()
+            except queue.Empty:
+                break
+            self._accept(*item, needed)
+        self._free_done_buffers()
+
+    def _scan_next(self, step_i: int, current) -> tuple:
+        """RT3: the records that enter the bracket at its next change, found with the CPU's own ``resolve_time_bracket`` for the
+        step times t + n dt (cycle wraps as the CPU does; stop has none past the last record)."""
+        from parcels.kelp.run import interfaces as ri
+
+        ft = self.file_times
+        direction = 1 if self.dt > 0 else -1
+        span = float(ft[-1] - ft[0]) + (float(ft[-1] - ft[-2]) if ft.shape[0] > 1 else 1.0)
+        for n in range(1, int(span / abs(self.dt)) + 4):
+            t = self.t_run_start + (step_i + n) * self.dt
+            br = ri.resolve_time_bracket(t, ft, self.on_exhausted, direction)
+            if br is None:
+                return ()
+            recs = (br.idx_a,) if br.idx_a == br.idx_b else (br.idx_a, br.idx_b)
+            if set(recs) != set(current):
+                return tuple(int(r) for r in recs if r not in current)
+        return ()
+
+    def prepare_step(self, step_i: int, idx_a: int, idx_b: int):
+        """RT2, RT3, RT5, RT6 at the start of a step: both bracket records resident (waiting for the reader if one is late or
+        cold), the lookahead requested. Returns (slot_a, slot_b); appends this step's host wait to ``wait_s`` (HD4)."""
+        self._step_i = step_i
+        needed = (idx_a,) if idx_a == idx_b else (idx_a, idx_b)
+        nset = set(needed)
+        wait = 0.0
+        t0 = time.perf_counter()
+        self._poll(nset)
+        wait += time.perf_counter() - t0
+        todo = [r for r in needed if self._slot_of(r) is None]
+        late = [r for r in todo if r in self._outstanding]
+        t0 = time.perf_counter()
+        for r in todo:
+            if r not in self._outstanding:                                     # a cold load: setup, a resume, a jump (RT6)
+                self.cold += 1
+                self._request(r, self._free_buffer(True, nset))
+        for r in todo:
+            while self._slot_of(r) is None:
+                self._accept(*self._get_result(), nset)
+            self.slots[self._slot_of(r)].ready.synchronize()
+        spent = time.perf_counter() - t0
+        wait += spent
+        if late:
+            self.late_count += 1
+            self.late_total_s += spent
+            self.late_max_s = max(self.late_max_s, spent)
+        self.wait_s.append(float(wait))
+        found = [self._slot_of(r) for r in needed]
+        if any(i is None for i in found):
+            self.missing += 1
+            raise RuntimeError(f"KELP prefetch: a bracket record of step {step_i} is absent after the wait (records "
+                               f"{list(needed)}; MERGE_SPEC v1.50 RT2)")
+        for i in found:
+            self.last_used[i] = step_i
+        key = (idx_a, idx_b)
+        if key != self._la_key:
+            self._la = self._scan_next(step_i, nset)
+            self._la_key = key
+        if not self._outstanding:                                              # RT2: one record in flight
+            for r in self._la:
+                if self._slot_of(r) is None:
+                    bi = self._free_buffer(False, nset)
+                    if bi is not None:
+                        self._request(r, bi)
+                    break
+        return self.slots[found[0]], self.slots[found[-1]]
+
+    # ------------------------------------------------------------------------------------------------------------- launch
+    def launch_step(self, step_i: int, slot_a, slot_b, scalars) -> None:
+        """One RK4 step of the listed slots on the compute stream (DM4); asynchronous, nothing is downloaded (HD2)."""
+        self._step_i = step_i
+        n_list = int(self.dsoa.n_list)
+        if n_list == 0:
+            return
+        name = self._names["step"]
+        before = self._overloads(name)
+        timings: list = []
+        t0 = time.perf_counter()
+        self.ci.device_step(self.dsoa, self.step_mesh, slot_a, slot_b, scalars, stream=self.compute, timings=timings)
+        t1 = time.perf_counter()
+        compiled = self._overloads(name) != before
+        for k, (e0, e1) in enumerate(timings):
+            n = min(MAX_CHUNK, n_list - k * MAX_CHUNK)
+            if n > 0:
+                self._record_launch(name, n, e0, e1, t0, compiled, t1)
+
+    # ----------------------------------------------------------------------------------------------------------- reports
+    def prefetch_stats(self) -> PrefetchStats:
+        return PrefetchStats(pinned=bool(self.pinned), cold=int(self.cold), late_count=int(self.late_count),
+                             late_total_s=float(self.late_total_s), late_max_s=float(self.late_max_s), missing=int(self.missing),
+                             wait_s=tuple(self.wait_s),
+                             transfers={k: (int(v[0]), int(v[1])) for k, v in self._transfers.items()},
+                             loads=tuple(self.loads))
+
+    def launch_stats(self) -> LaunchStats:
+        self._resolve_launches(True)
+        rows = tuple((e[0], e[1], e[2], float(e[7]), float(e[8]), e[6]) for e in self._launches)
+        return LaunchStats(launches=rows, jit_s=dict(self._jit))
