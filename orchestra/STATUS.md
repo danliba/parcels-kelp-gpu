@@ -973,7 +973,39 @@ Next after approval:
   - Contract draft (MERGE_SPEC, DECISIONS) UNCOMMITTED until the checkpoint. The expected tests-manifest mismatch
     on MERGE_SPEC stays until the re-freeze.
 
-## CHECKPOINT (Phase 4, before BUILD) — WAITING FOR HUMAN
+## CHECKPOINT (Phase 4, before BUILD) — ANSWERED 2026-11-29 (D-126)
+- HUMAN: OPEN-69 (a), 70 (a), 71 (a), 72 (b), 73 (a), 74 (a); D-121..D-125 ratified; DM7 in G2.3b confirmed. Go ahead
+  through BUILD in D-122 order.
+- Plan:
+  1. P4-T4g architect: contract + one stub (the reader hook) + D-127. Brief
+     orchestra/briefs/P4-T4g-architect-open69-74.md.
+     - DONE (211,337 tokens, 86 tool uses, 495 s). Conductor checks pass.
+     - Report orchestra/reports/P4-T4g-architect.md.
+     - P4-T4h DONE (33,688 tokens, 15 tool uses, 79 s).
+       - test_g42_prefetch 10/10 stub; re-frozen 142 files, manifests OK.
+       - Report orchestra/reports/P4-T4h-test-engineer.md.
+     - Committed 3393243c (contract + stubs) and f64048a0 (tests).
+     - STEP 3 COMPLETE.
+## Phase 4 BUILD (step 4), started 2026-11-29 from f64048a0, D-122 order
+- RUNNING in worktrees:
+  - P4-I1a integration (brief orchestra/briefs/P4-I1a-integration-device-module.md);
+  - P4-B1 numerics (brief orchestra/briefs/P4-B1-numerics-cpu-rng.md).
+- Merge check for each:
+  1. `verify_manifests branch <b>` + check;
+  2. the task suites;
+  3. no NEW failures. After P4-I1a merges, the seven D-121 tests are real failures (D-122 (2)).
+- Then:
+  1. P4-B2 (numerics, opus, fused kernel) || P4-I1b (integration: GPU branch of _run.py, prefetcher, MX1, SB2, RD2,
+     bench);
+  2. P4-B3;
+  3. VERIFY.
+     - BUILD briefs ready: orchestra/briefs/P4-I1a-integration-device-module.md and P4-B1-numerics-cpu-rng.md.
+  2. Conductor checks.
+  3. P4-T4h test-engineer: _g42lib reader_hook + test_rt4 record 3; stub-failures for that file; re-freeze.
+  4. Commit (contract + stub, then tests).
+  5. BUILD: P4-I1 (or I1a) || P4-B1.
+- Stub owner: architect, not test-engineer (D-126 (5), roles).
+(Previous checkpoint text follows.)
 - Phase 4, step 3 done.
 - Open questions:
   - OPEN-69..74. OPEN-70 is the key one: the frozen prefetch patch point is likely unreachable, so 2 gpu tests would
