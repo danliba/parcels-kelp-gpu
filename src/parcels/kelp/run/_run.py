@@ -848,7 +848,7 @@ def _resumed_run(fieldset, ck, config, mesh_source: str, path) -> _KelpRun:
     run.log_lines.append(f"KELP path: mesh_path={config.mesh_path} w_source={config.w_source.value} "
                          f"w_surface={config.w_surface.value} on_exhausted={config.on_exhausted} mesh_source={mesh_source} "
                          f"device={run.device}")
-    run.log_lines.append(f"KELP path: resumed from checkpoint {os.fspath(path)} at step {c.step_next}")
+    run.log_lines.append(f"KELP path: resumed from checkpoint {os.fspath(path)} at step {c.step_next} device={run.device}")
     return run
 
 
