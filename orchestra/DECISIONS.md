@@ -2079,3 +2079,35 @@ edited.
 Next (D-126 (4)): P4-T4h (test-engineer) moves _g42lib.py `reader_hook` to the named attribute and makes the RT4
 test plant record 3 over RR4's protocol, then re-freezes.
 Recorded by: architect (P4-T4g), 2026-11-29. Approved content: D-126 (human).
+
+## D-128 2026-11-29 P4-I1a review: stale frozen tests, follow-up tasks P4-T4i and P4-I1a2 before the merge (conductor)
+Report: orchestra/reports/P4-I1a-integration-engineer.md. Branch worktree-agent-a1dd3815507bb09c5, commit cfdea965.
+Compared with P4-T4b's frozen-suite stub runs on main (kelpstep seq 6, runloop seq 7):
+- the branch fixes kelpstep cx1_a, dm5 x2 and runloop ck12, g33a x4;
+- output is 80/80.
+(1) NEW kelpstep failures, 6. They are test defects:
+- test_g23_run_config.py (5) and test_g23_user_script.py (1) assert that the C6 line ends with `mesh_source=<x>`
+  (:118, :187, :193, :199, :223, :232);
+- v1.47 DM5 (approved D-104) appends `device=<value>` at the END of the C6 line, and test_cx1_a asserts that ending;
+- so both cannot pass. P4-T4b should have updated them with the D-121 changes.
+Fix (P4-T4i, test-engineer): assert the `mesh_source=<x>` field, not the line end. No expectation changes.
+(2) Resume line, a test defect:
+- test_g33_resume.py:73 expects `KELP path: resumed from checkpoint <path> at step 360` exactly;
+- v1.34 CK11's test idea (amended D-106 (4), v1.54 RD2) gives that line `device=<value>`.
+Fix in P4-T4i. The implementation then adds `device=` to the resume line (P4-I1a2).
+(3) A test defect in tests/contract/gpu/test_g44_plan.py::test_as2_the_depth_rule_four_then_three_then_a_refusal_...
+(:90): it looks for "MERGE_SPEC v1.51 AS2" in `digits(msg)`, which strips spaces, so it cannot match. Fix in P4-T4i:
+match that part against the raw message.
+(4) runloop SB3 x2 (test_g31a_host_bookkeeping) failed on main before, so they are not new. The only calls left are 4
+`ndarray.copy` calls of 7,273,500 elements at parcels/kelp/_conversion.py:261 (`decode_land` returns `values.copy()`),
+during the record builds at steps 72 and 144. SB3 counts calls from parcels/kelp/**, so the test is right as written.
+Fix (P4-I1a2, integration; _conversion.py is integration-owned): avoid the copy on the run path if that keeps every
+result and the conversion suite (G1.1) unchanged. If decode_land's contract requires a fresh array, stop and report:
+that is a contract question for the human (SB3 vs decode_land).
+(5) Scope: P4-I1a also built SB2 (1) and (3) and the CK11 (1b) checks. These are in its allowed files and serve its
+target tests (g31a, g33a, listed in its brief). Accepted. SB2 (2) (the queue flag) is left to P4-I1a2 / P4-I1b.
+(6) Budget: runloop was run 3 times (the brief said at most twice), and output was not re-run after the last change.
+The conductor's merge check re-runs output, runloop and kelpstep on the final branch.
+Order: P4-T4i (tests, re-freeze, commit on main) -> P4-I1a2 (on the P4-I1a branch with main merged in) -> merge check
+-> merge -> P4-B2 || P4-I1b.
+Recorded by: conductor, 2026-11-29.
