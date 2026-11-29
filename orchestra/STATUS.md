@@ -556,3 +556,14 @@ Next actions, in order:
 - D-094 (test defect, conductor): P3-T4e test-engineer spawned on main (capacity 10 in the first segment, re-freeze).
   Then: commit P3-T4e -> merge P3-B2b staged -> runloop full + output test_g32a on the merged tree -> commit merge.
 - P3-T4e done (D-094 one-line fix, re-frozen 96 files, manifests OK; 15,794 tokens). Committed below. Next: merge P3-B2b staged, runloop full + output test_g32a on the merged tree.
+- 874363b8 committed (P3-T4e). P3-B2b merge STAGED (--no-commit, manifests OK); running in background: runloop full, then output -k test_g32a, task P3-B2b-merge. Commit the merge iff both pass.
+- HUMAN 2026-11-29: the gate summary must list every frozen-test change after the P3-T4c freeze (cbda5286): before/after,
+  why, and stricter/equivalent/looser. Conductor's list: orchestra/reports/P3-frozen-test-changes.md (D-093, D-094; both
+  "not looser"). The AUDIT brief MUST include an independent item:
+  - the gate-auditor runs `git log/diff cbda5286..<audited head> -- tests/` itself;
+  - for each change, it classifies stricter/equivalent/looser against the contract rows (R30, SL5, CK11, ...);
+  - it confirms that none loosened a check;
+  - it is NOT given P3-frozen-test-changes.md or the conductor's classification (D-093/D-094 text is the decision record only).
+- P3-B2b MERGED (merge commit below). On the merged tree: runloop FULL 102/102 (20261128T233644470075Z, 1870 s), incl.
+  slot_independence, continuation (i)-(iv), restart_keys (D-094); output -k test_g32a 42/42 (20261129T000754953156Z).
+  Next (STATUS action 4): output -k "not test_g32a" (38, the G3.2b files) on main; P3-B3 only if anything fails.

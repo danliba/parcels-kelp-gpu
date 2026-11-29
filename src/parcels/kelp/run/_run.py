@@ -662,19 +662,9 @@ def _resolve_setup_config(ds, lon, lat):
     return cfg, "env", f"KELP path: mesh not inferred from the fieldset: {reason}"
 
 
-def _setup(kernel, pset) -> _KelpRun:
-    """K3: once per ParticleSet, at its first KELP-path execute. Reads the set, never changes it; the caller keeps the result
-    as ``pset._kelp`` only after every refusal of the call has passed (MERGE_SPEC v1.39 O6 (1))."""
-    from parcels._core.utils.time import timedelta_to_float
-    from parcels.gpu import interfaces as gi
-    from parcels.kelp.io import _io
-
-    fieldset = kernel.fieldset
-    run = _KelpRun()
-    grid, ds, lon, lat = _fieldset_nodes(fieldset)
-    config, mesh_source, reason_line = _resolve_setup_config(ds, lon, lat)
-
-    # (2) mesh
+def _check_mesh(config, mesh_source, ds, lon, lat):
+    """K3 (2): the mesh file exists, matches the fieldset's nodes bit for bit, and U / V have the nemo_to_sgrid dims.
+    Returns (ConvertedMesh, StepMesh)."""
     if not os.path.exists(config.mesh_path):
         raise ValueError(f"mesh_path {config.mesh_path!r} ({mesh_source}) does not exist")
     mesh, step_mesh = _converted_and_step_mesh(config.mesh_path)
@@ -685,11 +675,13 @@ def _setup(kernel, pset) -> _KelpRun:
         if name not in ds or tuple(ds[name].dims) != dims:
             raise ValueError(f"the KELP path needs {name} on dims {dims} as nemo_to_sgrid makes them (MERGE_SPEC "
                              f"v1.2); got {tuple(ds[name].dims) if name in ds else 'no ' + name}")
+    return mesh, step_mesh
 
-    # (3) seam statics
-    d, H = _seam_depths(mesh)
 
-    # (4) record times, s from record 0
+def _record_times(fieldset, ds) -> F64:
+    """K3 (4): the record times, float64 s from record 0."""
+    from parcels._core.utils.time import timedelta_to_float
+
     ti = fieldset.time_interval
     if "time" not in ds.coords or (ti is None and np.asarray(ds["time"].values).shape[0] != 1):
         raise ValueError("the KELP path needs a fieldset with a time axis (record times)")
@@ -697,6 +689,28 @@ def _setup(kernel, pset) -> _KelpRun:
     file_times = np.ascontiguousarray(timedelta_to_float(np.asarray(ds["time"].values) - origin), dtype=np.float64)
     if file_times.ndim != 1 or file_times.shape[0] < 1 or (file_times.shape[0] > 1 and not (np.diff(file_times) > 0).all()):
         raise ValueError(f"record times must be strictly increasing, got {file_times!r}")
+    return file_times
+
+
+def _setup(kernel, pset) -> _KelpRun:
+    """K3: once per ParticleSet, at its first KELP-path execute. Reads the set, never changes it; the caller keeps the result
+    as ``pset._kelp`` only after every refusal of the call has passed (MERGE_SPEC v1.39 O6 (1))."""
+    from parcels.gpu import interfaces as gi
+    from parcels.kelp.io import _io
+
+    fieldset = kernel.fieldset
+    run = _KelpRun()
+    grid, ds, lon, lat = _fieldset_nodes(fieldset)
+    config, mesh_source, reason_line = _resolve_setup_config(ds, lon, lat)
+
+    # (2) mesh
+    mesh, step_mesh = _check_mesh(config, mesh_source, ds, lon, lat)
+
+    # (3) seam statics
+    d, H = _seam_depths(mesh)
+
+    # (4) record times, s from record 0
+    file_times = _record_times(fieldset, ds)
 
     if config.w_source is gi.WSource.FILE:
         _check_w_file(config, file_times, ds)
@@ -739,6 +753,47 @@ def _setup(kernel, pset) -> _KelpRun:
         run.log_lines.append(reason_line)
     run.log_lines.append(f"KELP path: mesh_path={config.mesh_path} w_source={config.w_source.value} "
                          f"w_surface={config.w_surface.value} on_exhausted={config.on_exhausted} mesh_source={mesh_source}")
+    return run
+
+
+def _resumed_run(fieldset, ck, config, mesh_source: str, path) -> _KelpRun:
+    """The run state of a set resumed from a checkpoint (MERGE_SPEC v1.34 CK11 (3)-(5)); ``config`` carries the mesh in use.
+    Rebuilds what CK8 lists (mesh, seam statics) and checks the fieldset; the record cache starts empty."""
+    from parcels.gpu import interfaces as gi
+    from parcels.kelp.io import _io
+
+    run = _KelpRun()
+    grid, ds, lon, lat = _fieldset_nodes(fieldset)
+    mesh, step_mesh = _check_mesh(config, mesh_source, ds, lon, lat)
+    d, H = _seam_depths(mesh)
+    file_times = _record_times(fieldset, ds)
+    if not _bits_equal(file_times, ck.file_times):
+        raise ValueError(f"the fieldset's file_times {file_times.tolist()!r} differ from the checkpoint's "
+                         f"{np.asarray(ck.file_times).tolist()!r} (MERGE_SPEC v1.34 CK11 (4), bit for bit)")
+    c = ck.clock
+    _io.check_step_grid(file_times, c.t_run_start, c.dt)
+    if c.t != c.t_run_start + c.step_next * c.dt:
+        raise ValueError(f"the checkpoint clock is inconsistent: t = {c.t!r} s but t_run_start + step_next * dt = "
+                         f"{c.t_run_start + c.step_next * c.dt!r} s (MERGE_SPEC v1.34 CK4)")
+    if config.w_source is gi.WSource.FILE:
+        _check_w_file(config, file_times, ds)
+    run.dt = float(c.dt)
+    run.time_dir = 1.0 if c.dt > 0 else -1.0
+    run.t_run_start, run.t = float(c.t_run_start), float(c.t)
+    run.next_id, run.lookahead = int(c.next_id), int(c.lookahead_steps)
+    s = ck.soa
+    run.soa = KelpParticleSoA(**{f: np.array(getattr(s, f), copy=True) for f in KelpParticleSoA.__dataclass_fields__})
+    q = ck.queue
+    ids = np.array(q.particle_id, dtype=np.int64)
+    steps = _exact_steps(np.asarray(q.t_release, dtype=np.float64), run.t_run_start, run.dt, ids)
+    run.queue = {"id": ids, "lon": np.array(q.lon, dtype=np.float64), "lat": np.array(q.lat, dtype=np.float64),
+                 "z": np.array(q.z, dtype=np.float64), "t": np.array(q.t_release, dtype=np.float64), "step": steps}
+    run.config, run.mesh_source = config, mesh_source
+    run.mesh, run.step_mesh, run.d, run.H, run.ds, run.file_times = mesh, step_mesh, d, H, ds, file_times
+    run.rebuild_map()
+    run.log_lines.append(f"KELP path: mesh_path={config.mesh_path} w_source={config.w_source.value} "
+                         f"w_surface={config.w_surface.value} on_exhausted={config.on_exhausted} mesh_source={mesh_source}")
+    run.log_lines.append(f"KELP path: resumed from checkpoint {os.fspath(path)} at step {c.step_next}")
     return run
 
 
@@ -817,8 +872,10 @@ def kelp_prepare(pset, kernel, start_time: float, end_time: float, runtime, sign
     _check_window(run, end_time)
     if fresh:
         pset._kelp = run
+    if run.log_lines:                                # a fresh set, or a resumed set's first execute (CK11)
         for line in run.log_lines:
             logger.info(line)
+        run.log_lines = []
     return start_time, end_time
 
 
