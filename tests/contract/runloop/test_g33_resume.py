@@ -70,7 +70,7 @@ def test_saved_config_is_used_the_variables_are_not_read_and_the_log_lines(tmp_p
     clock = kio.kelp_run_clock(r)
     assert clock.step_next == 362 and clock.capacity == 30, "capacity comes from the file; PARCELS_KELP_CAPACITY is not read"
     resumed = [ln for ln in lines if ln.startswith("KELP path: resumed from checkpoint")]
-    assert resumed == [f"KELP path: resumed from checkpoint {path} at step 360"], resumed
+    assert resumed == [f"KELP path: resumed from checkpoint {path} at step 360 device=cpu"], resumed
     c6 = [ln for ln in lines if ln.startswith("KELP path: mesh_path=")]
     assert len(c6) == 1 and "w_surface=residual" in c6[0] and "w_source=continuity" in c6[0] and "fixw" not in c6[0], c6
     assert f"mesh_path={saved_cfg.mesh_path}" in c6[0]
