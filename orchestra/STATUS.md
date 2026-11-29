@@ -809,6 +809,16 @@ Next after approval:
   - Running now: cold kelpstep at wt-08e5e565, inside the cap (cgroup memory.max 9395240960, swap.max 4 GiB, checked).
   - Host: free 7.5 GB, swap 12 MB used.
   - Steps 2-4 (per-file runs, memray, leak check) will not fit in 30 turns. When the agent hands back, re-issue the
-    rest as P4-P0b (step 2) and P4-P0c (steps 3-4) from its outputs, one heavy run at a time.
+    rest as P4-P0b (step 2) and P4-P0c (steps 3-4) from its outputs, one heavy run at a time. SUPERSEDED by D-109.
+- 14:35 D-109 stop rule (human). 08e5e565 cold: 8160.5 MB / 595.3 s, 174/174 passed; +1.38 % over a19d7c4a's
+  8049.3 MB -> N9-1 CLOSED as a measurement artifact; steps 2-4 skipped; brief addendum S. The agent is running the
+  08e5e565 warm run (step 1 end). The agent cannot be messaged: if it goes on into step 2, those runs are capped and
+  harmless, and the conductor ignores them.
+- Next:
+  1. On the agent's handback (or once its warm run ends and nothing else is running), save the short report
+     orchestra/reports/P4-P0-perf-runner.md with Cost.
+  2. Then `git worktree remove` both p4p0 worktrees.
+  3. GPU smoke test under the gpu lock (default env already has numba-cuda; no install).
+  4. Then P4-T2 / P4-T3.
 - (old plan line) P4-T1c returns -> conductor checks (YAML parse, parsed diff = marks only, stubs AST/import) -> P4-T1d re-freeze
   -> commit contract + stubs + reports + archive -> P4-P0 alone on the machine (no parallel P4-T2: kelpstep peaks ~8 GB).

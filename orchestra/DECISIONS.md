@@ -1625,3 +1625,20 @@ the rest of this session the conductor may commit orchestra/ files without askin
 only: device listing, a float64 vector add, and no-op launch timing with CUDA events. Ask the human first if the
 install needs more than about 5 GB of disk.
 Recorded by: conductor, 2026-11-29.
+
+## D-109 2026-11-29 P4-P0 stop rule; N9-1 closed as a measurement artifact (human rule, conductor applies it)
+Rule (human): cold kelpstep peak at 08e5e565 vs a19d7c4a's 8049 MB (P4-P0 step 1, committed tree). The old 6844 MB
+record came from an uncommitted working copy (dirty-main).
+- Within 5 %: close N9-1 as a measurement artifact, skip steps 2-4, write a short report, then do the worktree cleanup
+  and the GPU smoke test.
+- Over 5 %: run step 2 (each file alone) to locate the rise. Run memray and the leak check only if step 2 points to a
+  leak.
+Comparison: cold to cold, peak_rss_mb from check.py's results JSON; warm runs are recorded, not used.
+Result:
+- a19d7c4a cold: 8049.3 MB, 718.7 s, exit 1 (forcing_setup failures, signature 21aa7130e2ab). Results file
+  kelpstep/20261129T125324348294Z-a19d7c4ab8-HEAD.json.
+- 08e5e565 cold: 8160.5 MB, 595.3 s, 174/174 passed. Results file kelpstep/20261129T131313693432Z-08e5e56528-HEAD.json.
+- Delta: +111.2 MB = +1.38 %, within 5 %.
+-> N9-1 / OPEN-60 (a) CLOSED as a measurement artifact; steps 2-4 skipped. The elapsed-time "2.7x" was the same
+artifact: 08e5e565 cold now takes 595 s, not 1678 s.
+Recorded by: conductor, 2026-11-29.

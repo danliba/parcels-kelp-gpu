@@ -74,6 +74,10 @@ files; the fix itself (a later integration task if a leak in reused run-loop cod
 - If `free -m` shows "available" below 8500 MiB before a heavy run (something else is using memory), stop and report
   instead of running.
 
+**Addendum S (stop rule, human, D-109).** The cold 08e5e565 peak (8160.5 MB) is within 5 % of a19d7c4a's (8049.3 MB).
+Finish the step-1 warm run at 08e5e565, then STOP: do not run steps 2-4. Write the short report: the step-1 table,
+"N9-1 closed as a measurement artifact (D-109)", and the vmstat/free minima.
+
 **Report.** Final message (ORCHESTRA section 8 template; conductor saves orchestra/reports/P4-P0-perf-runner.md):
 the baseline table (commit, run, tests, peak MB, elapsed s), the per-file table, the top allocation sites at the
 high-water mark per commit, the sites behind the rise, the verdict (leak / transient / data / test-side) with
