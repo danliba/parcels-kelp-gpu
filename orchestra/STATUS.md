@@ -930,7 +930,11 @@ Next after approval:
 - HUMAN 2026-11-29: OPEN-68 = (b) (D-118). RUNNING in parallel: P4-T4a2 architect (brief
   orchestra/briefs/P4-T4a2-architect-open68-b.md): MERGE_SPEC OPEN-68 / RT3 / RT6 / RT8 / SR8 / v1.65 (8) +
   PrefetchStats.loads in the device stub. No tests/ overlap with P4-T4b.
-- After both:
+- P4-T4a2 DONE (82,469 tokens, 51 tool uses, 293 s). Report orchestra/reports/P4-T4a2-architect.md. D-119.
+  - Stub check OK: `loads` is last, frozen, no numba.cuda at import.
+  - Its 2 issues (the tolerances.yaml run_path text, the resume cold-load order) are conductor-approved D-054
+    clarifications. RUNNING: P4-T4a3 architect (brief orchestra/briefs/P4-T4a3-architect-runpath-text.md).
+- After P4-T4b and P4-T4a3:
   1. Conductor checks (stub AST / import, YAML).
   2. Re-freeze: P4-T4b's freeze must include the T4a2 MERGE_SPEC; re-freeze if T4a2 lands after it.
   3. Commit everything.
