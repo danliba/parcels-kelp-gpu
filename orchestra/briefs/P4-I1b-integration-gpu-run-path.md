@@ -63,7 +63,7 @@ test_g42_prefetch and test_g41_resume once each.
 - P4-B2 runs in parallel: one heavy or GPU run at a time. While a run waits for a lock, start no light runs.
 - No `gates`.
 
-**Attempt budget.** 5 failing runs per signature. **Dependencies.** main after the P4-I1a merge.
+**Attempt budget.** 5 failing runs per signature. **Dependencies.** main 2a45bf93 (P4-I1a + P4-I1a2 merged; report orchestra/reports/P4-I1a2-integration-engineer.md). SB2 (2) (the queue flag in kelp_output_codes) is yours too. kelpstep baseline at 2a45bf93: 215/218, the 3 failures are test_g23b_mixed_paths x2 (yours, MX1) and test_cx2 (P4-B2). Run check.py as `orchestra/bin/run python tests/check.py suite <name> --task P4-I1b`.
 **Out of scope.** Kernels and device code (P4-B2); contract or tolerance changes (report them).
 **Commits.** Commit on your branch. No Co-Authored-By trailer (CLAUDE.md).
 **Report.** Your final message is the report (ORCHESTRA section 8 template). Include the commit hash, the branch, the

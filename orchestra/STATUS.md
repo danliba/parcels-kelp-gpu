@@ -1004,7 +1004,23 @@ Next after approval:
        - Committed 4be71dc2; 142 files frozen.
        - KNOWN failure on main until the P4-I1a2 merge: test_g33_resume::test_saved_config_..._the_log_lines.
        - main merged into the P4-I1a branch: a9819172.
-       - P4-I1a2 RUNNING in that worktree (brief orchestra/briefs/P4-I1a2-integration-resume-line-sb3.md).
+       - P4-I1a2, first spawn: could not work in another agent's worktree; nothing changed (12,842 tokens, 4 tool
+         uses). The brief was amended under D-129: merge the P4-I1a branch into its own worktree first.
+       - P4-I1a2 RE-SPAWNED (worktree agent-a759ccd028e4ca543).
+       - P4-I1a2 DONE (51,483 tokens, 40 tool uses, 2,927 s). Report orchestra/reports/P4-I1a2-integration-engineer.md.
+       - MERGED P4-I1a + P4-I1a2 into main: 2a45bf93. Results at clean dbaad5f8:
+         - runloop 116/116, output 80/80, conversion 183/183, wfield 84/84 (conductor);
+         - kelpstep 215/218 (mixed_paths x2 -> P4-I1b, cx2 -> P4-B2).
+       - D-122 (2) now applies: the seven D-121 tests are real failures.
+- P4-B2 (numerics, OPUS) || P4-I1b (integration) RUNNING from 2a45bf93, each in its own worktree.
+  - Merge check:
+    1. branch + manifests;
+    2. task suites;
+    3. P4-B2: test_rr2_5 must pass in the recorded gpu suite run (human).
+- Worktrees still in place: agent-a1dd3815507bb09c5 (P4-I1a, merged via 2a45bf93) and agent-a759ccd028e4ca543
+  (merged). Both removable under the D-117 rule.
+       - Worktree removed (D-117 rule): .claude/worktrees/agent-acd819940035f6784 (P4-B1, merged 7359557f, clean). Its
+         branch is kept.
     2. P4-I1a2 integration on the P4-I1a branch with main merged in (resume device=, the SB3 copy);
     3. conductor merge check (output, runloop, kelpstep);
     4. merge;

@@ -90,7 +90,7 @@ with ORCHESTRA_GPU_LOCK=held for that command only.
 
 **Attempt budget.** 5 failing runs per signature. If a numerics mismatch persists after the budget, stop and report:
 the conductor decides the next step (ORCHESTRA section 3).
-**Dependencies.** main after the P4-I1a merge (contains P4-B1 7359557f and the final freeze f64048a0).
+**Dependencies.** main 2a45bf93 (P4-B1 7359557f, P4-I1a/I1a2 merged, tests frozen 4be71dc2). kelpstep baseline: 215/218; test_cx2 (yours) and test_g23b_mixed_paths x2 (P4-I1b) fail. Run check.py as `orchestra/bin/run python tests/check.py suite <name> --task P4-B2`.
 **Out of scope.**
 - the run loop, the prefetcher thread, `_device.py`, `_run.py`, `_io.py`, bench/ (integration);
 - any tolerance or contract change: report contract issues, do not decide them.
