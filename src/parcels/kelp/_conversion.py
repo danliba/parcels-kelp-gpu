@@ -242,7 +242,13 @@ def _refuse_packed_meta(var: str, kind: str, dtype, meta: dict) -> None:
 
 def decode_land(values: np.ndarray, kind: Literal["T", "S", "U", "V", "W"],
                 fill_value: float | None) -> np.ndarray:
-    """Land decoding of raw forcing values (MERGE_SPEC v1.7), same dtype as ``values``."""
+    """Land decoding of raw forcing values (MERGE_SPEC v1.7), same dtype as ``values``; always a fresh array."""
+    return _decode_land(values, kind, fill_value, copy=True)
+
+
+def _decode_land(values: np.ndarray, kind: str, fill_value: float | None, copy: bool) -> np.ndarray:
+    """``decode_land``; with ``copy=False`` U, V return ``values`` itself (no copy). For callers that only read the
+    result and own ``values`` (``_velocity_from_raw``: a record just read from the file; SB3, D-128)."""
     values = np.asarray(values)
     _refuse_nonfloat(values.dtype, f"decode_land({kind})")
     if kind in ("T", "S", "W"):
@@ -258,7 +264,7 @@ def decode_land(values: np.ndarray, kind: Literal["T", "S", "U", "V", "W"],
             raise ValueError(f"decode_land({kind}): value equal to the NetCDF default fill 9.96921e36 (error for U, V)")
         if _nonfill_bad(values, nc_fill).any():
             raise ValueError(f"decode_land({kind}): inf or value with |value| > 1e30")
-        return values.copy()
+        return values.copy() if copy else values
     raise ValueError(f"decode_land: unknown kind {kind!r}")
 
 
@@ -273,7 +279,7 @@ def _velocity_from_raw(raw: np.ndarray, var: str, kind: str, record: int, face_l
         k, j, i = (int(a) for a in np.argwhere(bad)[0])
         raise ValueError(f"{var} record {record}: invalid land marker or value {raw[k, j, i]!r} at (k, j, i) = "
                          f"{(k, j, i)} (fill, inf or |value| > 1e30)")
-    dec = decode_land(raw, kind, None)
+    dec = _decode_land(raw, kind, None, copy=False)      # read only below; raw is not returned
     wet = np.arange(K)[:, None, None] < face_levels[None]
     nan = np.isnan(dec)
     refused = nan & wet

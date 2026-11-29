@@ -572,6 +572,11 @@ class _KelpRun:
         self.queue = _empty_queue()      # particles without a slot, in (release_step, particle_id) order (SL2)
         self.sorted_ids = np.empty(0, dtype=np.int64)       # id -> slot map of the slots that hold an id
         self.sorted_slots = np.empty(0, dtype=np.int64)
+        self._row_ids = None             # the Parcels particle_id array the row -> slot cache was built for (SB2 (1))
+        self._row_slots = np.empty(0, dtype=np.int64)
+        self._row_of_id = None           # dense id -> Parcels row map (or None when ids are too sparse)
+        self._row_pending: list = []     # (ids, slots) of release writes since the cache was built
+        self.device = "cpu"              # resolve_device() at K3 (1) / at resume (MERGE_SPEC v1.47 DM5, v1.54 RD2)
         self.log_lines: list = []
         self.cache: dict = {}
         self.n_record_builds = 0
@@ -594,6 +599,41 @@ class _KelpRun:
         hit = self.sorted_ids[pos] == ids
         out[hit] = self.sorted_slots[pos[hit]]
         return out
+
+
+def _row_slots(run: _KelpRun, ids: np.ndarray) -> np.ndarray:
+    """Slot of each Parcels row (-1 for a queued particle), cached (MERGE_SPEC v1.63 SB2 (1)). ``ids`` is the set's
+    ``particle_id`` array; every change of Parcels' row set (``add``, ``remove_indices``) makes a new array object, which
+    rebuilds the cache; a release write updates it for the released rows only. The returned array is not to be modified."""
+    ids = np.asarray(ids)
+    cached = run._row_ids is ids and run._row_slots.shape[0] == ids.shape[0]
+    if cached and run._row_pending:
+        pend, run._row_pending = run._row_pending, []
+        ok = run._row_of_id is not None
+        if ok:
+            for rel_ids, rel_slots in pend:
+                if rel_ids.size and (int(rel_ids.min()) < 0 or int(rel_ids.max()) >= run._row_of_id.shape[0]):
+                    ok = False
+                    break
+                rows = run._row_of_id[rel_ids]
+                if (rows < 0).any():
+                    ok = False
+                    break
+                run._row_slots[rows] = rel_slots
+        cached = ok
+    if not cached:
+        ids64 = np.asarray(ids, dtype=np.int64)
+        run._row_slots = run.lookup(ids64)
+        run._row_ids = ids
+        run._row_pending = []
+        n = ids64.shape[0]
+        top = int(ids64.max()) if n else -1
+        if n and int(ids64.min()) >= 0 and top < 8 * n + 1024:
+            run._row_of_id = np.full(top + 1, -1, dtype=np.int64)
+            run._row_of_id[ids64] = np.arange(n, dtype=np.int64)
+        else:
+            run._row_of_id = None
+    return run._row_slots
 
 
 def _empty_queue() -> dict:
@@ -692,6 +732,17 @@ def _record_times(fieldset, ds) -> F64:
     return file_times
 
 
+def _resolve_run_device() -> str:
+    """K3 (1) / RD2: the build of the run (``resolve_device``). The GPU branch of the run path is P4-I1b."""
+    from parcels.gpu.device import interfaces as di
+
+    device = di.resolve_device()
+    if device != "cpu":
+        raise NotImplementedError(f"{di.DEVICE_ENV}={device!r}: the GPU branch of the KELP run path is not built yet "
+                                  f"(task P4-I1b); only the CPU build runs")
+    return device
+
+
 def _setup(kernel, pset) -> _KelpRun:
     """K3: once per ParticleSet, at its first KELP-path execute. Reads the set, never changes it; the caller keeps the result
     as ``pset._kelp`` only after every refusal of the call has passed (MERGE_SPEC v1.39 O6 (1))."""
@@ -702,6 +753,7 @@ def _setup(kernel, pset) -> _KelpRun:
     run = _KelpRun()
     grid, ds, lon, lat = _fieldset_nodes(fieldset)
     config, mesh_source, reason_line = _resolve_setup_config(ds, lon, lat)
+    run.device = _resolve_run_device()                                        # K3 (1), after the run config (DM5)
 
     # (2) mesh
     mesh, step_mesh = _check_mesh(config, mesh_source, ds, lon, lat)
@@ -752,7 +804,8 @@ def _setup(kernel, pset) -> _KelpRun:
     if reason_line is not None:
         run.log_lines.append(reason_line)
     run.log_lines.append(f"KELP path: mesh_path={config.mesh_path} w_source={config.w_source.value} "
-                         f"w_surface={config.w_surface.value} on_exhausted={config.on_exhausted} mesh_source={mesh_source}")
+                         f"w_surface={config.w_surface.value} on_exhausted={config.on_exhausted} mesh_source={mesh_source} "
+                         f"device={run.device}")
     return run
 
 
@@ -763,6 +816,7 @@ def _resumed_run(fieldset, ck, config, mesh_source: str, path) -> _KelpRun:
     from parcels.kelp.io import _io
 
     run = _KelpRun()
+    run.device = _resolve_run_device()                                        # read anew at resume (RD2)
     grid, ds, lon, lat = _fieldset_nodes(fieldset)
     mesh, step_mesh = _check_mesh(config, mesh_source, ds, lon, lat)
     d, H = _seam_depths(mesh)
@@ -792,8 +846,9 @@ def _resumed_run(fieldset, ck, config, mesh_source: str, path) -> _KelpRun:
     run.mesh, run.step_mesh, run.d, run.H, run.ds, run.file_times = mesh, step_mesh, d, H, ds, file_times
     run.rebuild_map()
     run.log_lines.append(f"KELP path: mesh_path={config.mesh_path} w_source={config.w_source.value} "
-                         f"w_surface={config.w_surface.value} on_exhausted={config.on_exhausted} mesh_source={mesh_source}")
-    run.log_lines.append(f"KELP path: resumed from checkpoint {os.fspath(path)} at step {c.step_next}")
+                         f"w_surface={config.w_surface.value} on_exhausted={config.on_exhausted} mesh_source={mesh_source} "
+                         f"device={run.device}")
+    run.log_lines.append(f"KELP path: resumed from checkpoint {os.fspath(path)} at step {c.step_next} device={run.device}")
     return run
 
 
@@ -957,7 +1012,15 @@ def _release_write(run: _KelpRun, step_i: int) -> None:
     q = run.queue
     if q["id"].shape[0] == 0:
         return
-    k = int(np.searchsorted(q["step"], step_i + run.lookahead, side="right"))
+    bound = step_i + run.lookahead
+    steps_q = q["step"]
+    n_q = steps_q.shape[0]
+    if int(steps_q[0]) > bound:                      # nothing due: the common step, O(1) (SB2 (3), the head of the queue)
+        return
+    m = 16                                           # gallop: the due entries are a prefix of the sorted queue
+    while m < n_q and int(steps_q[m - 1]) <= bound:
+        m *= 2
+    k = int(np.searchsorted(steps_q[:min(m, n_q)], bound, side="right"))
     if k == 0:
         return
     soa = run.soa
@@ -973,7 +1036,8 @@ def _release_write(run: _KelpRun, step_i: int) -> None:
         _io.free_retired(soa)
     slots = release_into_soa(soa, q["lon"][:k], q["lat"][:k], q["z"][:k], q["t"][:k], first_id=0)
     soa.particle_id[slots] = q["id"][:k]
-    run.queue = {key: v[k:].copy() for key, v in q.items()}
+    run._row_pending.append((np.array(q["id"][:k], dtype=np.int64), np.array(slots, dtype=np.int64)))
+    run.queue = {key: v[k:] for key, v in q.items()}                          # views: no copy per release write (SB2 (3))
     run.rebuild_map()
 
 
@@ -1041,7 +1105,7 @@ def execute_kelp(kernel, pset, endtime: float):
 
     def advance_parcels_t(st):
         ids2 = np.asarray(data["particle_id"])
-        slots2 = run.lookup(ids2)
+        slots2 = _row_slots(run, ids2)
         act2 = np.zeros(ids2.shape[0], dtype=bool)
         have2 = slots2 >= 0
         act2[have2] = soa.slot_state[slots2[have2]] == SlotState.ACTIVE
@@ -1056,7 +1120,7 @@ def execute_kelp(kernel, pset, endtime: float):
         run.t = run.t_run_start + (step0 + n + 1) * dt
 
         ids = np.asarray(data["particle_id"])
-        slots = run.lookup(ids)
+        slots = _row_slots(run, ids)
         have = slots >= 0
         act = np.zeros(ids.shape[0], dtype=bool)
         act[have] = soa.slot_state[slots[have]] == SlotState.ACTIVE
@@ -1114,7 +1178,7 @@ def execute_kelp(kernel, pset, endtime: float):
                              f"{np.asarray(data['particle_id'])[stop40][:10].tolist()} in step {step0 + n}: a particle cannot "
                              f"fall behind the global clock on the KELP path (MERGE_SPEC v1.33 SL12, v1.16 T1)")
         # (8) unhandled 51 / 60: stays OUTSIDE, frozen, no exception
-        st[np.isin(st, (StatusCode.ErrorInterpolation, StatusCode.ErrorOutOfBounds))] = StatusCode.Success
+        st[(st == StatusCode.ErrorInterpolation) | (st == StatusCode.ErrorOutOfBounds)] = StatusCode.Success
         # Delete: leave the Parcels set
         del_idx = np.flatnonzero(st == StatusCode.Delete)
         if del_idx.shape[0]:
