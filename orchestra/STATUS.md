@@ -623,3 +623,10 @@ recorded; monotonic-clock rule) recorded. Still pending: the human's ratificatio
   - P4-T1 architect: Phase 4 contract draft from the design input list (items 1-8, D-084, D-085, D-087, D-095,
     D-098 (2)), the audit's carried items and A7-2 evidence ordering;
   - STOP at the Phase 4 contract checkpoint.
+- Explore survey done (65,278 tokens): no GPU code yet; numba-cuda 0.30.4 / CUDA 12.9 wheels in the default env; v1.15,
+  v1.17 and v1.19 already contract the RNG, math mode and memory; tolerances P4 exist, no gates P4. Conflict to frame:
+  B1/B2 (2.5 M slots, 140 B/slot) vs the 10 M / 150 B design inputs.
+- P4-T0 done (67,209 tokens): 3 heavy flags + G2.1a note (parsed diff checked). P4-T0b re-freeze (11,401 tokens):
+  96 files, manifests OK. Committed below.
+- Next: P4-I0 integration (worktree; brief orchestra/briefs/P4-I0-integration-bench-env-monotonic.md) || P4-T1a architect
+  (brief orchestra/briefs/P4-T1-architect-phase4-rows.md); then P4-T1b; then STOP at the Phase 4 contract checkpoint.

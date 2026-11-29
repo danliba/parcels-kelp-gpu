@@ -1,7 +1,8 @@
 # gates.yaml -- contract v1, approved 2026-11-21 (D-042) (P0, P2b gates: contract v0, approved 2026-11-20; P2, P2a:
 # contract v1, approved 2026-11-22 (D-052), marks changed by P2-T1c; P2 notes amended by P2-T1d, reason D-053;
 # G2.2 note amended by P2-T1e, reason D-057 / D-058; P3, P3a and the `suites` key: contract v1, approved 2026-11-22
-# (D-073), marks changed by P3-T1c; G3.2c note amended by P3-T1f, reason D-078)
+# (D-073), marks changed by P3-T1c; G3.2c note amended by P3-T1f, reason D-078; `suites` flags of data, conversion
+# and wfield amended by P4-T0, reason D-097; G2.1a note amended by P4-T0, reason D-092)
 #
 # Read by tests/check.py `gates <phase>`. Per gate:
 #   kind:   P (pass/fail, decided by check.py from the latest results JSON of `suite` at the current commit)
@@ -82,6 +83,14 @@
 #   2026-11-28  contract v1 amendment, P3-T1f architect, reason D-078 (OPEN-47 option (2): MERGE_SPEC v1.40 SC4
 #               reported items). Change, note only: G3.2c (the F-A reported items). No gate, kind, suite, suite flag,
 #               test prefix, gpu flag or report path changed.
+#   2026-11-29  contract v1 amendment (approved 2026-11-29, D-097), P4-T0 architect, reason D-097 (the human's
+#               decision after P3-AUDIT A9-1: P3-V peaks data 1673 MB, conversion 3577 MB, wfield 4740 MB, all above
+#               the 1500 MB non-heavy limit of MERGE_SPEC v1.37 MP1-MP4). Change: `suites` data, conversion and wfield
+#               `heavy: false` -> `heavy: true` (MP1; no test file of the three starts check.py, so MP3 holds). The
+#               1500 MB limit is unchanged; the MP comment block below names no heavy suite and is unchanged. Also,
+#               text only, reason D-092 (P3-AUDIT A6-3): the G2.1a note names the v1.45 thread_count quantity
+#               (tolerances.yaml P3a.G2.1a thread_count). MERGE_SPEC v1.37 MP1 text and change-log line follow. No
+#               gate, kind, test prefix, gpu flag, report path or other suite flag changed.
 #
 # Memory policy and check.py evidence task (added 2026-11-22, P3-T1a, approved 2026-11-22 (D-073); MERGE_SPEC v1.37; the
 # test-engineer implements it in tests/check.py and tests/contract/conftest.py as the first Phase 3 task):
@@ -143,13 +152,13 @@ suites:
       Must stay not heavy: G0.1 and G0.6 start nested check.py suite runs, which would wait forever for an
       exclusive lock held by their parent (MERGE_SPEC v1.37 MP3).
   data:
-    heavy: false
+    heavy: true  # 2026-11-29, P4-T0, reason D-097 (P3-V peak 1673 MB > 1500 MB, P3-AUDIT A9-1); was false
   mesh:
     heavy: false
   conversion:
-    heavy: false
+    heavy: true  # 2026-11-29, P4-T0, reason D-097 (P3-V peak 3577 MB > 1500 MB, P3-AUDIT A9-1); was false
   wfield:
-    heavy: false
+    heavy: true  # 2026-11-29, P4-T0, reason D-097 (P3-V peak 4740 MB > 1500 MB, P3-AUDIT A9-1); was false
   kelpstep:
     heavy: true
     peak_rss_gb: 3.3
@@ -669,6 +678,10 @@ P3a:
       fastmath / parallel / fma with a planted self-test, and the M2 contraction probe returning 0.0), A4-3 (2)
       (AU4: kelp_record_builds, each W10 record built exactly once over 10 days, OPEN-46 (a)) and A2-1 (AU6: the W
       file's decoded time axis equals the fieldset's, v1.26 F3 clarification (D-054), ratified, D-073). Approved 2026-11-22 (D-073).
+      AU1 as amended by v1.45 (D-091): parallel=True only on the PA1 allow-list with the PA3 body scan, and the
+      thread-count check TC1-TC4 (tolerances.yaml P3a.G2.1a thread_count: F-P start_h000, one step, bitwise equal
+      at NUMBA_NUM_THREADS = 1 and at the default thread count, separate processes), in test_g21a_math_mode.py.
+      Sentence added 2026-11-29, P4-T0, reason D-092 (P3-AUDIT A6-3).
 
   G2.2a:
     kind: P

@@ -252,6 +252,14 @@ Change log
   metric exact, horizon one step); header and change-log lines. No other number, threshold, abs, rel, metric,
   horizon, subset, gate, kind, suite, suite flag, gpu flag, test path, signature or expected outcome changed; M1-M8
   unchanged (M5's text is what AU1 now tests).
+- 2026-11-29 contract v1 amendment (P4-T0 architect; approved 2026-11-29, D-097), reason D-097 (the human's decision
+  after P3-AUDIT A9-1: P3-V peaks data 1673 MB, conversion 3577 MB, wfield 4740 MB, above the 1500 MB non-heavy limit
+  of v1.37 MP1-MP4). Changes: v1.37 MP1 "Heavy now" / "Not heavy" lists (data, conversion and wfield move to heavy;
+  dated in the cell). gates.yaml: `suites` data, conversion and wfield `heavy: true` (were false), header and
+  change-log lines; G2.1a note gains one sentence naming the v1.45 thread_count quantity (text only, reason D-092,
+  P3-AUDIT A6-3). None of the three suites starts check.py from a test, so MP3 holds. No number, threshold (the
+  1500 MB limit stays), tolerance, abs, rel, metric, horizon, subset, gate, kind, test prefix, gpu flag, report path,
+  other suite flag, test path, signature or expected outcome changed.
 
 ## Deferred to contract v1 (stated so nobody assumes them)
 
@@ -1671,7 +1679,7 @@ kills).
 
 | # | Rule | Statement | Test idea (harness suite; part B names the gate) |
 |---|---|---|---|
-| MP1 | Heavy suites | A suite is **heavy** iff gates.yaml's top-level key `suites` lists it with `heavy: true`. Heavy now: kelpstep (peak about 3.3 GB). Not heavy: harness, data, mesh, conversion, wfield. Part B adds every Phase 3 suite (expected heavy: they run `execute` on the Peru crop). A suite not listed is **not** heavy (so G0.6's scratch suite keeps sharing, test_g06_locks.py:88-101); every contract suite must be listed (check.py prints a WARNING for an unlisted directory under tests/contract/). | a scratch suite listed heavy and a plain one: never overlap; two plain ones still overlap (G0.6 unchanged) |
+| MP1 | Heavy suites | A suite is **heavy** iff gates.yaml's top-level key `suites` lists it with `heavy: true`. Heavy now: kelpstep (peak about 3.3 GB); data, conversion and wfield (amended 2026-11-29, P4-T0, reason D-097: P3-V peaks 1673, 3577 and 4740 MB, above MP4's 1500 MB, P3-AUDIT A9-1; they were listed not heavy). Not heavy: harness, mesh. Part B adds every Phase 3 suite (expected heavy: they run `execute` on the Peru crop). A suite not listed is **not** heavy (so G0.6's scratch suite keeps sharing, test_g06_locks.py:88-101); every contract suite must be listed (check.py prints a WARNING for an unlisted directory under tests/contract/). | a scratch suite listed heavy and a plain one: never overlap; two plain ones still overlap (G0.6 unchanged) |
 | MP2 | Lock | `check.py suite <heavy>` (and every run of a heavy suite that `gates` starts) holds the machine lock **exclusive** for its whole pytest subprocess; other suites hold it shared, as now. Lock order is always machine, then gpu (no lock-order deadlock). perf-runner stays exclusive. The lock wait is recorded (`lock_wait_s`, exists). | two heavy runs serialise; a heavy run waits for a running plain run and blocks new ones |
 | MP3 | No nesting | A heavy suite never starts `check.py suite` or `check.py gates` from inside a test (it would wait for its own lock). harness, which does (G0.1, G0.6), stays not heavy. | static check: no test file of a heavy suite contains `check.py` in a subprocess call |
 | MP4 | Measurement | Every results JSON records `peak_rss_mb` (the largest resident set of the pytest subprocess tree, e.g. `resource.getrusage(RUSAGE_CHILDREN).ru_maxrss` read after the run, in MB of 10^6 B) and `heavy` (bool). A run of a non-heavy suite above 1500 MB prints a WARNING naming the suite; changing a flag is a contract change (gates.yaml, D-048). | the field exists and is > 0 in a fresh run |
