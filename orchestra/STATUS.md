@@ -567,3 +567,7 @@ Next actions, in order:
 - P3-B2b MERGED (merge commit below). On the merged tree: runloop FULL 102/102 (20261128T233644470075Z, 1870 s), incl.
   slot_independence, continuation (i)-(iv), restart_keys (D-094); output -k test_g32a 42/42 (20261129T000754953156Z).
   Next (STATUS action 4): output -k "not test_g32a" (38, the G3.2b files) on main; P3-B3 only if anything fails.
+- output -k "not test_g32a" 38/38 on main (20261129T001123690480Z): the G3.2b files pass, so P3-B3 is NOT needed. BUILD DONE.
+- Step 5 VERIFY: P3-V test-engineer (brief orchestra/briefs/P3-V-test-engineer-verify.md), all 8 suites on the clean head
+  (commit below). Next: AUDIT (gate-auditor; include the frozen-test change item, D-076..D-094, the memory findings, the
+  start_time choice) -> GATE.
