@@ -869,7 +869,9 @@ Next after approval:
   - Conductor check: gates.yaml parses; the parsed diff is only kelpstep peak_rss_gb 3.3 -> 8.2 + note, heavy True.
   - D-113 (clarifications a-d) is in DECISIONS.
   - Left for a later text-only pass: gates.yaml suites.runloop note "(about 3.3 GB)".
-- P4-T1f DONE (8,959 tokens; 96 files; manifests OK, conductor re-check OK). Contract committed (see git log).
+- P4-T1f DONE (8,959 tokens; 96 files; manifests OK, conductor re-check OK). Contract committed 24951c37.
+  - That commit message says "kelpstep_device"; it should say `kelp_device`. The files are correct; history is not
+    rewritten.
 - RUNNING: P4-B0 numerics-engineer (shim, worktree; task suite kelpstep, alone on the machine). Conductor runs nothing
   heavy meanwhile. Then: branch check + manifest check + kelpstep on merged main -> merge -> smoke test.
 - (old plan line) P4-T1c returns -> conductor checks (YAML parse, parsed diff = marks only, stubs AST/import) -> P4-T1d re-freeze
