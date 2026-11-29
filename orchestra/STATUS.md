@@ -29,6 +29,11 @@ Phase: P4 (GPU port) · Step: 2 CONTRACT (approval pass) · Updated: 2026-11-29 
   existing convention) -> architect resolves with conductor approval, no stop; log each in DECISIONS as
   'clarification (D-054)' and list in the next checkpoint summary. Everything else stops (D-048).
 
+- 2026-11-29 WORKTREES (human; DECISIONS entry pending, see the end of this file): the conductor may remove any
+  orchestra-created worktree once its task is merged or finished, and lists each removal in STATUS.
+- 2026-11-29 LOCK SCHEDULING (human; DECISIONS entry pending): while a heavy run is waiting for the machine lock, do not
+  start new light suites (no check.py runs from the conductor; briefs tell agents the same). No lock.py change.
+
 - 2026-11-20 D-015 LIFTED (D-024): test-engineer briefs may cover several suites again (maxTurns 120, 34d68a06);
   split only if a task is unusually large.
 
@@ -73,6 +78,9 @@ Finding: KELP cannot read the GLORYS mesh as is, so the mesh adapter is tools/ma
 10. Worktrees are created from upstream 6befcc70, not local main (P0-T3 had to fast-forward); check worktree base
    (ORCHESTRA.md section 5 'Worktrees branch from main'). G0.4 finding.
 11. D-018: ORCHESTRA.md section 7 benchmark case 1 '5-min steps' -> 20 min.
+12. (human, 2026-11-29, infra for later) lock.py uses flock, which has no fairness: a stream of shared machine-lock
+   holders (light check.py runs) starves an exclusive request (P4-T2 waited up to 1,849 s, D-115 (4)). Interim:
+   scheduling rule (no new light suites while a heavy run waits). No lock.py change now.
 
 ## Notes from architect r3 (for the conductor)
 - `check.py gates P2b` exits 0 with zero P gates: meaningless; conductor judges G0.3 and G0.4p reports.
@@ -905,6 +913,12 @@ Next after approval:
   - Key result: the CPU build equals KELP bit for bit; gate-P2 == gate-P3.
   - RT3 build-order question -> P4-T4a.
   - The p4t2 worktrees are kept until the human says.
+- Worktrees removed 2026-11-29 (human approval + standing rule), all clean:
+  - /home/danliba/bench-runs/p4t2/wt-gate-P3 (P4-T2)
+  - /home/danliba/bench-runs/p4t2/wt-gate-P2 (P4-T2)
+  - /home/danliba/parcels-gpu/.claude/worktrees/agent-ad6fac757355945e7 (P4-B0, merged bd186d41). Its branch
+    worktree-agent-ad6fac757355945e7 is kept (merged; branch deletion not asked).
+  Earlier: the two p4p0 worktrees (P4-P0). Remaining worktrees: main only.
 - RUNNING: P4-T4a architect (brief orchestra/briefs/P4-T4a-architect-stub-rt3.md): kelp_device in the io stub, RT3
   build order (D-054 or new OPEN), runloop note.
 - Then:

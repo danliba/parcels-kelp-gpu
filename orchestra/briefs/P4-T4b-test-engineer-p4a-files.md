@@ -30,6 +30,9 @@ tests/contract/gpu/. Write, as MERGE_SPEC v1.66's gate table and the cited rows 
 - Iterate on single new files with `orchestra/bin/run python -m pytest -q -p no:cacheprovider <file>`, under
   `systemd-run --user --scope -q -p MemoryMax=8960M -p MemorySwapMax=4G`, one at a time.
 - Do NOT run `check.py gates` (it re-runs heavy suites). The conductor runs gates.
+- Scheduling rule (human, 2026-11-29): while any heavy run is waiting for the machine lock ("[lock] waiting for
+  machine" from your own or another process), do not start new light suites or pytest runs. Wait until the heavy run
+  has started. flock has no fairness, so new shared holders would starve it.
 
 **Files to read.**
 - orchestra/briefs/_common.md; DECISIONS D-092, D-101, D-104, D-108, D-110, D-114, D-115 and any P4-T4a entry;
