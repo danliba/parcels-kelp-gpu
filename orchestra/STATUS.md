@@ -854,5 +854,23 @@ Next after approval:
     returns and before the P4-T1f re-freeze (brief updated: 2 mismatches expected).
   - The DECISIONS D-111 edit is uncommitted. Commit it with the architect's work, so no half-written append from the
     running architect gets committed.
+- P4-T1e DONE (175,639 tokens, 60 tool uses, 450 s; PASS-WITH-ISSUES). Report orchestra/reports/P4-T1e-architect.md.
+  - Conductor check: only MERGE_SPEC (+52/-13) and DECISIONS (D-111, D-112) changed; YAML, stubs and tests untouched;
+    only the expected MERGE_SPEC mismatch.
+  - Issue 2 (shim timing: the gpu conftest imports parcels.gpu.cuda first) and the 3 stale-text items: D-054
+    clarifications, added to the P4-T1e2 brief.
+  - Issue 1, OUTPUT_METADATA_KEYS: it lives in the stub src/parcels/kelp/io/interfaces.py:243 AND in
+    tests/contract/output/_out.py:44; test_g32a:212 asserts they are equal. The architect changes the stub and the
+    test-engineer changes the test in the SAME P4-T4 pass, then re-freeze. _io.py:50/:223 is in the P4-I1
+    integration BUILD.
+  - Issue 3: the DM7 test's gate home (likely P4a G2.3b) is placed in P4-T4's gate map (contract change -> P4-T4
+    checkpoint).
+- P4-T1e2 DONE (75,694 tokens, 43 tool uses, 245 s; PASS). Report orchestra/reports/P4-T1e2-architect.md.
+  - Conductor check: gates.yaml parses; the parsed diff is only kelpstep peak_rss_gb 3.3 -> 8.2 + note, heavy True.
+  - D-113 (clarifications a-d) is in DECISIONS.
+  - Left for a later text-only pass: gates.yaml suites.runloop note "(about 3.3 GB)".
+- P4-T1f DONE (8,959 tokens; 96 files; manifests OK, conductor re-check OK). Contract committed (see git log).
+- RUNNING: P4-B0 numerics-engineer (shim, worktree; task suite kelpstep, alone on the machine). Conductor runs nothing
+  heavy meanwhile. Then: branch check + manifest check + kelpstep on merged main -> merge -> smoke test.
 - (old plan line) P4-T1c returns -> conductor checks (YAML parse, parsed diff = marks only, stubs AST/import) -> P4-T1d re-freeze
   -> commit contract + stubs + reports + archive -> P4-P0 alone on the machine (no parallel P4-T2: kelpstep peaks ~8 GB).

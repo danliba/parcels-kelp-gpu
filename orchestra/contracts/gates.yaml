@@ -4,7 +4,7 @@
 # (D-073), marks changed by P3-T1c; G3.2c note amended by P3-T1f, reason D-078; `suites` flags of data, conversion
 # and wfield amended by P4-T0, reason D-097; G2.1a note amended by P4-T0, reason D-092; P4, P4a and the `gpu` suite:
 # contract v1, approved 2026-11-29 (D-104), added by P4-T1b, D-100, marks changed by P4-T1c; G2.1a note sentence added
-# by P4-T1b, reason D-101)
+# by P4-T1b, reason D-101; `suites` kelpstep peak_rss_gb and note amended by P4-T1e2, reason D-111)
 #
 # Read by tests/check.py `gates <phase>`. Per gate:
 #   kind:   P (pass/fail, decided by check.py from the latest results JSON of `suite` at the current commit)
@@ -109,6 +109,12 @@
 #               and were to be deleted otherwise) removed; the P4 phase-gate rule no longer "proposed"; the G2.1a,
 #               G2.1b, G0.1b and G3.1a notes say D-104 (1) / D-104 (4) / OPEN-66 decided. No gate, kind, suite, suite flag, test prefix,
 #               gpu flag or report path changed; P4a still holds G0.1b, G0.6b, G2.1b, G2.3b, G3.1a, G3.3a, G0.1c.
+#   2026-11-29  contract v1 amendment, P4-T1e2 architect, reason D-111 (human: the kelpstep entry becomes the value
+#               P4-P0 measured, D-109). Change, descriptive only: `suites.kelpstep` peak_rss_gb 3.3 -> 8.2 and its
+#               note (08e5e565 cold 8160.5 MB / warm 8082.4 MB, a19d7c4a cold 8049.3 MB / warm 8072.7 MB, on the
+#               10 GB RAM + 8 GiB swap host, D-107; the Phase 2 OOM history P2-AUDIT A6-2 kept; old value kept as
+#               "was"). `heavy: true` unchanged. No gate, kind, suite, suite flag, heavy flag, test prefix, gpu flag,
+#               report path or other suite entry changed. MERGE_SPEC v1.37 MP1's "Heavy now" figure follows.
 #
 # Memory policy and check.py evidence task (added 2026-11-22, P3-T1a, approved 2026-11-22 (D-073); MERGE_SPEC v1.37; the
 # test-engineer implements it in tests/check.py and tests/contract/conftest.py as the first Phase 3 task):
@@ -182,10 +188,15 @@ suites:
     heavy: true  # 2026-11-29, P4-T0, reason D-097 (P3-V peak 4740 MB > 1500 MB, P3-AUDIT A9-1); was false
   kelpstep:
     heavy: true
-    peak_rss_gb: 3.3
+    peak_rss_gb: 8.2  # 2026-11-29, P4-T1e2, reason D-111 (P4-P0 cold peak 8160.5 MB at 08e5e565, D-109); was 3.3
     note: >-
-      About 3.3 GB peak on the 7.9 GB WSL VM; two concurrent runs, or a run next to a 10-day scratch run, were
-      OOM-killed in Phase 2 (P2-AUDIT A6-2).
+      About 8.2 GB peak on the 10 GB RAM + 8 GiB swap host (D-107), measured by P4-P0 (D-109; check.py
+      peak_rss_mb, MB of 10^6 B): 08e5e565 cold 8160.5 MB / warm 8082.4 MB, a19d7c4a cold 8049.3 MB / warm
+      8072.7 MB; cold results file at 08e5e565
+      ~/.orchestra-results/kelpstep/20261129T131313693432Z-08e5e56528-HEAD.json; report
+      orchestra/reports/P4-P0-perf-runner.md. Amended 2026-11-29, P4-T1e2, D-111 (was: 3.3 GB on the 7.9 GB
+      VM). Descriptive only: heavy stays true, and MP4 measures the peak per run. Phase 2 history: on the 7.9 GB
+      WSL VM two concurrent runs, or a run next to a 10-day scratch run, were OOM-killed (P2-AUDIT A6-2).
   # Phase 3 suites (added 2026-11-22, P3-T1b architect, reason MERGE_SPEC v1.37 MP1 / v1.44; approved
   # 2026-11-22 (D-073)). Every contract suite is listed above or here (MP1).
   runloop:

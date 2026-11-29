@@ -1662,3 +1662,59 @@ importing only .interfaces". The shim's natural place is src/parcels/gpu/cuda/__
 imports numpy only, never numba.cuda, so CX1 / CX2 hold). DM6 needs a dated amendment for this one file.
 Owner of the code: numerics-engineer (parcels.gpu.cuda is a numerics package, DM1).
 Recorded by: conductor, 2026-11-29.
+
+## D-111 2026-11-29 kelpstep suite peak entry updated to the measured ~8.2 GB (human)
+gates.yaml `suites.kelpstep` currently has `peak_rss_gb: 3.3` and the note "About 3.3 GB peak on the 7.9 GB WSL VM".
+Both become the measured value from P4-P0 (D-109):
+- 08e5e565 cold 8160.5 MB, warm 8082.4 MB; a19d7c4a cold 8049.3 MB, warm 8072.7 MB.
+- So ~8.2 GB, on the 10 GB RAM + 8 GiB swap host (D-107).
+The entry is descriptive. `heavy: true` stays, and no gate, tolerance or check changes. The note keeps the Phase 2
+OOM history (P2-AUDIT A6-2) and cites P4-P0 / D-109.
+Done by the architect in P4-T1e2 (right after P4-T1e, before the P4-T1f re-freeze).
+Recorded by: conductor, 2026-11-29.
+
+## D-112 2026-11-29 Contract text for D-110, OPEN-67 (a), D-106 (4); clarifications D-107 (5), D-109 (architect, P4-T1e)
+The architect wrote items that were already decided (by the human, or fully determined by approved rows) into
+MERGE_SPEC.md. Each change is marked "2026-11-29, P4-T1e" where it stands, with the old text kept as "was: ...". No new
+design choice was made.
+(1) D-110 (human): new row v1.47 DM7, the NumPy 2.5 compatibility shim in src/parcels/gpu/cuda/__init__.py. It imports
+numpy only, is idempotent and carries the removal comment; CX1 / CX2 hold. Its test idea is for P4-T4, gpu: false part.
+v1.47 DM6's `__init__.py` rule gains this one exception. Part B's GPU math-mode paragraph gains one environment
+sentence: the shim changes no numerics.
+(2) OPEN-67 = (a) (human, D-108 (1)): `kelp_device` is added at the end of v1.39 O7 (2)'s list, so OUTPUT_METADATA_KEYS
+has 11 keys. v1.25 C6 and OPEN-50's resolution cell point to the key. v1.57 gains the OPEN-67 row, decided (a), human
+2026-11-29 (D-108). The frozen G3.2a / O11 schema-test change is a P4-T4 test change.
+(3) D-106 (4) (determined by approved rows): v1.19 B3 / B4 use the T+S figures of v1.50 RT1 / v1.62 BH6 (175,727,760 B
+per record, 702,911,040 B at depth 4); CK11's resume INFO line gains `device=` (v1.54 RD2); v1.17 M4's static check reads
+the production build's LLVM IR (OPEN-52 (a), FK11 (2)).
+(4) Clarifications (D-054): the host is "10 GB RAM + 8 GiB swap (D-107)" in OPEN-49 (b), OPEN-60 and the v1.51 intro
+(D-107 (5)); OPEN-60 and v1.63 N9 record that P4-P0 closed N9-1 as a measurement artifact (D-109).
+No tolerance, gate, test path, signature or `_CONTRACT_NAMES` list changed. gates.yaml, tolerances.yaml, the
+interfaces.py files and the tests were not edited. (Numbered D-112 because the conductor's D-111 was appended during
+this task.)
+Recorded by: architect (P4-T1e), 2026-11-29. Approved content: D-110 and D-108 (1) (human); D-106 (4), D-107 (5) and
+D-109 as recorded by the conductor; clarifications under D-054, pending the conductor's check.
+
+## D-113 2026-11-29 kelpstep peak entry (D-111) and four clarifications (D-054) (architect, P4-T1e2)
+(1) D-111 (human), descriptive: gates.yaml `suites.kelpstep` peak_rss_gb 3.3 -> 8.2 and its note: about 8.2 GB on the
+10 GB RAM + 8 GiB swap host (D-107), from P4-P0 (D-109): 08e5e565 cold 8160.5 MB / warm 8082.4 MB, a19d7c4a cold
+8049.3 MB / warm 8072.7 MB; the Phase 2 OOM history (P2-AUDIT A6-2) kept; "was: 3.3 GB on the 7.9 GB VM" kept.
+`heavy: true` unchanged. MERGE_SPEC v1.37 MP1's "Heavy now" figure follows. This closes P4-T1e contract issue 4.
+(2) Clarifications (D-054, conductor-approved; marked "2026-11-29, P4-T1e2, clarification (D-054)" where they stand):
+ (a) v1.47 DM7: every process that compiles a CUDA kernel imports `parcels.gpu.cuda` before its first kernel compile;
+     the run path does so by construction, the gpu suite's conftest imports it at module level (numpy only, no
+     context, so CX2 / CX4 hold), the scratch-kernel GPU tests (FK9 / FK11 (4), HD3, AS4) rely on that conftest, and
+     standalone bench / smoke scripts import it first. Judged a clarification: it follows D-110's "before numba.cuda is
+     imported" and the existing convention that the gpu conftest sets the GPU test environment (HD3, CX4), and it
+     changes no number, gate, tolerance or expected test outcome (without it those tests could not compile at all).
+     Closes P4-T1e contract issue 2.
+ (b) v1.61 BR6: the host is 10 GB RAM + 8 GiB swap (D-107), not "D-102: swap 3 GiB until the human's WSL restart".
+ (c) v1.56 status cells N9-1 and PHASE-P3 8 record D-109's closure.
+ (d) v1.63 N9's test-idea cell and the v1.66 BUILD-split P4-P0 line name orchestra/reports/P4-P0-perf-runner.md
+     (was: orchestra/perf/P4-P0-n91-profile.md, never written). Not a gates.yaml report path.
+No gate, kind, suite, suite list, heavy flag, gpu flag, tolerance, test id, report path in gates.yaml, signature or
+`_CONTRACT_NAMES` list changed. Not edited: tolerances.yaml, interfaces.py files, tests. Left as is: the v1.37 intro's
+source citation of P2-AUDIT item 6 (historical) and the gates.yaml runloop note's "(about 3.3 GB)" (brief: nothing
+else in gates.yaml changes; for the conductor).
+Recorded by: architect (P4-T1e2), 2026-11-29. Approved content: D-111 (human); clarifications under D-054,
+conductor-approved in the P4-T1e2 brief, for the human's ratification at the next checkpoint.
