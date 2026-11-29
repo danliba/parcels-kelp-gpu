@@ -42,7 +42,8 @@ ORACLE_READ = SCRIPTS / "oracle_read.py"
 DT = 1200.0
 DAY = 86400.0
 OUTPUT_METADATA_KEYS = ("parcels_fork_commit", "kelp_output_version", "kelp_mesh_path", "kelp_mesh_source", "kelp_w_source",
-                        "kelp_w_surface", "kelp_w_file", "kelp_on_exhausted", "kelp_dt_s", "kelp_t_run_start_s")
+                        "kelp_w_surface", "kelp_w_file", "kelp_on_exhausted", "kelp_dt_s", "kelp_t_run_start_s",
+                        "kelp_device")
 STOCK_METADATA_KEYS = ("feature_type", "Conventions", "ncei_template_version", "parcels_version", "parcels_grid_mesh",
                        "parcels_kernels")
 STATUS_ATTRS = {"long_name": "KELP particle status", "flag_values": "1 2 3 4",

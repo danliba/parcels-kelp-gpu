@@ -1768,3 +1768,125 @@ P4-T2's exclusive machine-lock requests (waits up to 1,849 s). The guard over-bl
 a protected directory; lock.py plus a write in one call).
 (5) Worktrees /home/danliba/bench-runs/p4t2/wt-gate-P3 and wt-gate-P2 are kept until the human says to remove them.
 Recorded by: conductor, 2026-11-29.
+
+## D-116 2026-11-29 kelp_device in the io stub; RT3 build order raised as OPEN-68; runloop note (architect, P4-T4a)
+Every change is marked "2026-11-29, P4-T4a, <reason>" where it stands, with the old text kept as "was".
+(1) D-108 (1) (human, OPEN-67 (a)), stub only: src/parcels/kelp/io/interfaces.py `OUTPUT_METADATA_KEYS` gains
+"kelp_device" at the END (10 -> 11 keys, as MERGE_SPEC v1.39 O7 (2) written by P4-T1e), and the `kelp_output_metadata`
+docstring lists it. No signature, other constant or `_CONTRACT_NAMES` change; O7 (2) requires none. The frozen
+test_g32a_schema.py stub == test-copy check (tests/contract/output/_out.py) now fails until P4-T4b updates the test
+copy. Expected; both are committed together.
+(2) D-115 (3): not a clarification (D-054). On its own, taking the CPU order from F-C records/order.json would qualify.
+But RT3's test also needs two things no clarification can give:
+- the GPU-side load order: PrefetchStats has counts only (SR8), and GPU `kelp_record_builds` keys are ascending (RT8);
+- a rule for the lookahead record. RT3 requests the record after the call's last bracket with no bound at the call's
+  end, so a correct GPU run requests one record the CPU never builds (2 in the cycle run, 7 in the backward run). The
+  same record affects RT8's test.
+Nothing was written into RT3, RT8, RT6 or v1.65 F-C (8). New row MERGE_SPEC v1.57 OPEN-68, pending human, with four
+options:
+- (a) bound the lookahead at the call's end, plus a new `PrefetchStats.loads` field;
+- (b) RT3's behaviour unchanged, the same `loads` field, and the comparison stops at the one lookahead record
+  (recommended);
+- (c) a contracted monkeypatch point on `load_record`;
+- (d) the order is not gated.
+In every option the CPU side is order.json's `records_in_build_order`, and v1.65 (8)'s wording is aligned (a
+clarification, written with the decision).
+(3) D-111, text only: gates.yaml `suites.runloop` note "(about 3.3 GB)" -> about 8.2 GB (P4-P0, D-109). No flag or
+number changed.
+No tolerance, gate, kind, suite flag, gpu flag, report path, test path, signature or `_CONTRACT_NAMES` list changed.
+tolerances.yaml, the tests, _io.py and the other stubs were not edited.
+Recorded by: architect (P4-T4a), 2026-11-29. Approved content: D-108 (1), D-111 (human). OPEN-68 is for the human.
+
+## D-117 2026-11-29 Worktree removal and lock scheduling rules; flock fairness deferred (human)
+(1) Worktrees: the conductor may remove any orchestra-created worktree (conductor-created detached worktrees, agent
+worktrees) once its task is merged or finished, with `git worktree remove`, and lists each removal in STATUS. Branch
+deletion is not included. Done 2026-11-29:
+- /home/danliba/bench-runs/p4t2/wt-gate-P3 and wt-gate-P2 (P4-T2);
+- .claude/worktrees/agent-ad6fac757355945e7 (P4-B0, merged bd186d41).
+(2) Lock scheduling: while a heavy run is waiting for the machine lock, no new light suites are started (conductor and
+agents; briefs carry the rule). No change to orchestra/bin/lock.py now.
+(3) flock fairness (shared holders can starve an exclusive request, D-115 (4)) goes on the infrastructure list for
+later (STATUS "For v0.4" item 12).
+Recorded by: conductor, 2026-11-29, from the human's instruction.
+
+## D-118 2026-11-29 OPEN-68 decided (b): RT3 / RT8 record order (human)
+Human: option (b) of MERGE_SPEC v1.57 OPEN-68 (P4-T4a; D-116):
+(1) Keep RT3's pre-loading as approved: the lookahead continues across `execute` call boundaries.
+(2) `PrefetchStats` (src/parcels/gpu/device/interfaces.py:152) gains a field `loads` (the record load order,
+tuple[int, ...]) at the END. This is a stub change (architect) plus SR8's field list.
+(3) RT6 states the setup order of the two cold loads: idx_a, then idx_b.
+(4) RT3's test expects the CPU order from F-C records/order.json (`records_in_build_order`), optionally followed by
+exactly RT3's one next record. RT8's test likewise allows that one extra record, with count 1.
+(5) The order.json clarification is written with it: RT3's CPU side is F-C records/order.json, and v1.65 (8)'s wording
+is aligned. F-C itself does not change.
+Writer: the architect (P4-T4a2), MERGE_SPEC + the device stub. The gpu tests (P4-T4c) follow the amended rows.
+Recorded by: conductor, 2026-11-29, from the human's decision.
+
+## D-119 2026-11-29 OPEN-68 (b) written: RT3 / RT6 / RT8, PrefetchStats.loads, F-C (8) wording (architect, P4-T4a2)
+Writes D-118. Every change is marked "2026-11-29, P4-T4a2, OPEN-68 (b), D-118" where it stands, with the old text kept
+as "was".
+(1) MERGE_SPEC v1.57 OPEN-68: resolution "decided (b), human 2026-11-29 (D-118)"; the status sentence at the top.
+(2) v1.50 RT3: behaviour unchanged (the lookahead continues across `execute` call boundaries), plus a pointer sentence.
+Test idea: the GPU `kelp_prefetch_stats(pset).loads` equals F-C records/order.json `records_in_build_order` for the
+cycle-forward run and the backward run. Optionally it is followed by exactly one record, RT3's next record after the
+run's last bracket (2 and 7 by RT3's rule). The CPU side comes from the fixture, not from `kelp_record_builds`.
+(3) v1.50 RT6: the two setup cold loads are made idx_a, then idx_b (one load if idx_a == idx_b, RT2).
+(4) v1.50 RT8: the test allows, on the GPU build only, exactly one further key (RT3's next record) with count 1.
+(5) src/parcels/gpu/device/interfaces.py: `PrefetchStats` gains `loads: tuple[int, ...]` at the END. No default and
+frozen, as the other fields. Docstring and module change log updated. MERGE_SPEC v1.64 SR8 gains the ordered field
+list; v1.47 HD4 gains a pointer sentence. No function signature or `_CONTRACT_NAMES` entry changed. The stub imports
+nothing new, so DM6 / CX1 hold.
+Meaning of `loads`: the definition in OPEN-68's option text, which (b) shares. A load is a cold load or a completed
+upload, RT8's meaning, so Counter(loads) == kelp_record_builds(pset).
+(6) Clarification (D-054), ordered by D-118 (5): v1.65 F-C (8) reads "the CPU record build order (insertion order of
+the run's record builds)", key `records_in_build_order`, RT3's reference. F-C unchanged.
+Not written, because D-118 and the RT / RD rows do not settle it:
+- the order of a resumed set's two cold loads (RD2: "the next execute cold-loads the bracket records of step_next");
+  RT6 now states the setup order only. A resumed set is a new set (CK11 (5)), so its `loads` begins at the resume.
+Open for the conductor: tolerances.yaml P4.G4.1 run_path quantity items (5), (6) still have the pre-D-118 wording.
+No tolerance, gate, kind, suite flag, gpu flag, report path or test path changed. gates.yaml, tolerances.yaml and the
+tests not edited.
+Recorded by: architect (P4-T4a2), 2026-11-29. Approved content: D-118 (human).
+
+## D-120 2026-11-29 Two clarifications (D-054) after D-118: run_path text, resume load order (architect, P4-T4a3)
+Conductor-approved clarifications (D-054), following D-118 and D-119 (the two contract issues of P4-T4a2), for the
+human's ratification. Every change is marked "2026-11-29, P4-T4a3, clarification (D-054), D-118" where it stands, with
+the old text kept as "was" or left in place.
+(1) tolerances.yaml P4.G4.1 run_path quantity, text only:
+- item (5), RT3: was "requested record order equals F-C records/order.json for the cycle and backward runs"; now
+  `PrefetchStats.loads` equals F-C records/order.json `records_in_build_order` of that run, optionally followed by
+  exactly one record, RT3's next record after the run's last bracket.
+- item (6), RT8: was "kelp_record_builds of a 3-day forward run == {r: 1}"; now {r: 1} for every window record,
+  plus, on the GPU build only, at most that one record with count 1.
+Header comment and change log updated. abs, rel, metric, horizon, reference, exact_expected and status unchanged.
+(2) MERGE_SPEC v1.54 RD2: one added sentence. The two cold loads at the first execute after a resume follow RT6's
+order, idx_a then idx_b of step_next (one load if idx_a == idx_b, RT2). A resumed set is a new set (CK11 (5)), so its
+`PrefetchStats.loads` begins at the resume, with these two loads first. v1.64 SR8's `loads` sentence gains the same
+resume clause. MERGE_SPEC status sentence and change log updated; the P4-T4a2 log entry gains a pointer.
+No tolerance, gate, kind, suite flag, gpu flag, report path, test path, signature, dataclass field or expected outcome
+changed. gates.yaml, the stubs and the tests not edited.
+Recorded by: architect (P4-T4a3), 2026-11-29. Approved content: D-118 (human); clarifications under D-054 (conductor).
+
+## D-121 2026-11-29 P4-T4b frozen-test changes; known failing frozen tests on main until P4-I1 (conductor)
+Report: orchestra/reports/P4-T4b-test-engineer.md (reconstructed; the agent's report was lost).
+(1) Frozen-test changes, approved. They carry out D-108 (1) (OPEN-67 (a)), v1.54 RD6 (A3-1) and D-114 (3):
+- tests/contract/output/_out.py: OUTPUT_METADATA_KEYS gains "kelp_device" (10 -> 11), matching the P4-T4a stub;
+- tests/contract/output/test_g32a_schema.py::test_o7_values_of_the_script_run_mesh_from_the_fieldset_production_defaults:
+  + `assert m["kelp_device"] == "cpu"`;
+- tests/contract/runloop/test_g33_continuation.py::test_ck12_scope_every_process_ran_on_this_host_and_build: the RD6
+  replacement. Device env unset or "cpu", kelp_device "cpu" in every segment file, checkpoint build.device "cpu" where
+  present;
+- tests/check.py collect_ids: real gpu lock for gpu: true suites.
+(2) Consequence: these frozen tests now FAIL on main until P4-I1 (integration) writes kelp_device in _io.py (O7 (2))
+and the checkpoint build meta (RD3):
+- output/test_g32a_schema.py O7 x3 and O11 x2 (5);
+- runloop/test_g33_continuation.py::test_ck12_scope_... (1);
+- kelpstep/test_g23b_no_cuda_import.py::test_cx1_a_cpu_kelp_execute_..._device_cpu (new, C6 device=).
+During BUILD, merge checks for output / runloop / kelpstep compare against this known-failing list (no NEW failures).
+P4-I1 must turn them green before VERIFY. Stated in every BUILD brief.
+(3) New P4a tests that already pass on main (they test merged code) are accepted:
+- g21b (all 25; its planted cases prove the scan can fail);
+- g23b CX1 / DM1 / DM6 / DM7;
+- g31a x2; g33a x6.
+The P4 audit checks that each can fail.
+Recorded by: conductor, 2026-11-29.

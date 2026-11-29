@@ -223,6 +223,7 @@ def test_o7_values_of_the_script_run_mesh_from_the_fieldset_production_defaults(
     assert (m["kelp_w_source"], m["kelp_w_surface"], m["kelp_w_file"]) == ("continuity", "fixw", "")
     assert m["kelp_on_exhausted"] == "stop"
     assert m["kelp_dt_s"] == "1200" and m["kelp_t_run_start_s"] == "0.0"
+    assert m["kelp_device"] == "cpu", m["kelp_device"]           # P4-T4b, D-108 (1): a CPU-build run records its device
     assert re.fullmatch(r"[0-9a-f]{40}(-dirty)?|unknown", m["parcels_fork_commit"]), m["parcels_fork_commit"]
 
 

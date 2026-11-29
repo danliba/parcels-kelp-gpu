@@ -30,6 +30,10 @@ Change log
 - 2026-11-29 P4-T1c architect, reason D-104 (the human approved the Phase 4 contract at checkpoint 1): the draft
   marks -> "contract v1, approved 2026-11-29 (D-104)"; G4.7 no longer "proposed". Docstrings and comments only; no
   signature, field, default, ``_CONTRACT_NAMES`` entry or binding-block statement changed.
+- 2026-11-29 P4-T4a2 architect, OPEN-68 (b), D-118 (human): ``PrefetchStats`` gains the field ``loads`` at its END
+  (the record load order of the set, setup loads first; MERGE_SPEC v1.50 RT3, RT6, RT8, v1.64 SR8). No default and
+  frozen, as the other fields. No signature, other field, default, ``_CONTRACT_NAMES`` entry or binding-block statement
+  changed.
 
 Import rule (v1.47 DM6, v1.53 CX1): neither this file nor ``parcels.gpu.device._device`` imports ``numba.cuda`` or
 ``parcels.gpu.cuda`` at module level; ``_device`` imports them lazily, inside functions that run only on the GPU path.
@@ -150,10 +154,12 @@ def plan_device_memory(capacity_request: int | None, record_shape: tuple[int, in
 
 @dataclass(frozen=True)
 class PrefetchStats:
-    """Counters and waits of the record pipeline and of the SoA transfers of one GPU set (MERGE_SPEC v1.50 RT2,
-    RT4-RT6, v1.47 HD2, HD4; reported in G4.6 and G4.7). A copy, returned by ``kelp_prefetch_stats(pset)``. Field
-    names are a stub reading (P4-T1a-resume) of the prose of RT4-RT6 ("PrefetchStats.late: count, total and max wait",
-    "cold", "missing", "wait_s", "pinned").
+    """Counters and waits of the record pipeline and of the SoA transfers of one GPU set, and its record load order
+    (MERGE_SPEC v1.50 RT2-RT6, RT8, v1.47 HD2, HD4; reported in G4.6 and G4.7; "and its record load order", RT3, RT8
+    added 2026-11-29, P4-T4a2, OPEN-68 (b), D-118; was: "... of one GPU set (MERGE_SPEC v1.50 RT2, RT4-RT6, v1.47 HD2,
+    HD4; ..."). A copy, returned by ``kelp_prefetch_stats(pset)``. Field names are a stub reading (P4-T1a-resume) of
+    the prose of RT4-RT6 ("PrefetchStats.late: count, total and max wait", "cold", "missing", "wait_s", "pinned");
+    ``loads`` is named by the human's decision D-118 (OPEN-68 (b); sentence part added 2026-11-29, P4-T4a2).
 
     pinned : bool                      the host staging buffers are page-locked (False after the RT4 fallback).
     cold : int                         record loads needed without a prior request (setup, resume, a jump; RT6).
@@ -165,6 +171,13 @@ class PrefetchStats:
                                        point one of "setup", "release", "sweep", "activation", "user_kernel",
                                        "state", "checkpoint", "execute_return", "launch_list", "record" (HD2 (i)-(vi),
                                        DS3, RT5).
+    loads : tuple[int, ...]            the records loaded into ring slots by this set, in load order (a cold load or a
+                                       completed upload, RT8's meaning, so ``Counter(loads) ==
+                                       kelp_record_builds(pset)``; a reuse of a resident slot is not a load); the
+                                       setup cold loads first, idx_a then idx_b (RT6). By RT3's lookahead it may end
+                                       with the record after the run's last bracket. RT3's test compares it with F-C
+                                       records/order.json (added 2026-11-29, P4-T4a2, OPEN-68 (b), D-118; MERGE_SPEC
+                                       v1.50 RT3, RT6, RT8, v1.64 SR8).
     """
 
     pinned: bool
@@ -175,6 +188,7 @@ class PrefetchStats:
     missing: int
     wait_s: tuple
     transfers: Mapping[str, tuple]
+    loads: tuple[int, ...]                         # added 2026-11-29, P4-T4a2, OPEN-68 (b), D-118 (at the END)
 
 
 def kelp_device_plan(pset) -> DeviceMemoryPlan:

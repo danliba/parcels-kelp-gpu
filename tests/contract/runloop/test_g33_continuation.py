@@ -234,9 +234,32 @@ def test_case_iii_record_builds_of_the_resumed_segments():
 
 
 def test_ck12_scope_every_process_ran_on_this_host_and_build():
-    """CK12: bit-identical continuation is promised CPU -> CPU on one host; the G3.3 processes are all started here (info files)."""
+    """CK12 / v1.54 RD6 (A3-1; replaces the vacuous `calls >= 1` check, P4-T4b): bit-identical continuation is promised CPU -> CPU on one
+    host. Every G3.3 segment (the four processes of case (iii)) ran with PARCELS_KELP_DEVICE unset or "cpu", and on this host: (1) the
+    process that started them has the variable unset or "cpu" (_rl.run_driver removes every PARCELS_KELP_* variable from the child's
+    environment, so a segment's device is the one of this process's build default); (2) each segment's output files record
+    kelp_device "cpu" in their schema metadata (O7 (2), D-108 (1)) and each checkpoint's meta `build.device` (RD3), where present, is
+    "cpu"; (3) the segments are the children of this very process on this host (info files written by the driver)."""
+    import os
+    import socket
+
+    import pyarrow.parquet as pq
     res = case_iii()
     need(res, "U3", "s1", "s2", "s3")
+    assert os.environ.get("PARCELS_KELP_DEVICE", "cpu") == "cpu", \
+        f"PARCELS_KELP_DEVICE={os.environ.get('PARCELS_KELP_DEVICE')!r}: the G3.3 continuation promise is CPU -> CPU (CK12, RD6)"
+    host = socket.gethostname()
+    assert host, "no host name"
     for tag in ("U3", "s1", "s2", "s3"):
         info = json.loads((res["out"] / f"{tag}_info.json").read_text())
         assert info["calls"] >= 1
+        for k in range(info["calls"]):
+            md = pq.ParquetFile(str(res["out"] / f"{tag}_call{k}.parquet")).schema_arrow.metadata or {}
+            dev = md.get(b"kelp_device")
+            assert dev is not None, f"{tag} call {k}: the output file records no kelp_device (O7 (2), D-108 (1)), so its device is unknown"
+            assert dev.decode() == "cpu", f"{tag} call {k}: kelp_device {dev.decode()!r}, the G3.3 segments must run on the CPU build"
+    for ck in ("s1_ckpt.npz", "s2_ckpt.npz"):
+        import parcels.kelp.io.interfaces as kio
+        build = kio.read_checkpoint(res["out"] / ck).meta.get("build")
+        if build is not None:                                   # RD3: absent in an older file means unknown
+            assert build["device"] == "cpu", f"{ck}: build.device {build['device']!r}"

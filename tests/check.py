@@ -507,16 +507,31 @@ def latest(suite: str, commit: str, branch: str, dirty: bool | None = None) -> d
     return found[0] if found else None
 
 
+def suite_is_gpu(name: str) -> bool:
+    """True iff a gate of gates.yaml on this suite has `gpu: true` (a GPU suite; its conftest checks CX4 at collection)."""
+    try:
+        import yaml
+        spec = yaml.safe_load((HERE / "orchestra" / "contracts" / "gates.yaml").read_text()) or {}
+    except (ImportError, OSError, ValueError):
+        return False
+    return any(isinstance(g, dict) and g.get("suite") == name and g.get("gpu") is True
+               for ph, gs in spec.items() if isinstance(gs, dict) and ph != "suites" for g in gs.values())
+
+
 def collect_ids(name: str) -> list[str]:
     """Full default collection of a suite (no selection, no data variables): sorted unique node ids."""
-    env = {k: v for k, v in os.environ.items() if k not in DROP_FOR_GATES}
+    env = {k: v for k, v in os.environ.items() if k not in DROP_FOR_GATES and k != "ORCHESTRA_GPU_LOCK"}
     env.update(PYTHONPATH=f"{BIN}{os.pathsep}{os.environ.get('PYTHONPATH', '')}")
     env.setdefault("PYTEST_DISABLE_PLUGIN_AUTOLOAD", "1")
-    # CX4: a GPU suite's conftest fails at collection without ORCHESTRA_GPU_LOCK=held. A collect-only run runs no test and
-    # creates no context (CX2), so freeze-ids sets it for this one subprocess without holding the lock.
-    env["ORCHESTRA_GPU_LOCK"] = "held"
-    p = subprocess.run([sys.executable, "-m", "pytest", str(suite_target(name)), "--collect-only", "-q"],
-                       cwd=HERE, env=env, capture_output=True, text=True)
+    cmd = [sys.executable, "-m", "pytest", str(suite_target(name)), "--collect-only", "-q"]
+    if suite_is_gpu(name):
+        # CX4 (D-114 (3)): a GPU suite's conftest fails at collection without ORCHESTRA_GPU_LOCK=held, so the gpu lock is
+        # really taken around the collect-only child and the variable is set only inside it (any inherited value removed).
+        with held("gpu"):
+            env["ORCHESTRA_GPU_LOCK"] = "held"
+            p = subprocess.run(cmd, cwd=HERE, env=env, capture_output=True, text=True)
+    else:
+        p = subprocess.run(cmd, cwd=HERE, env=env, capture_output=True, text=True)
     if p.returncode != 0:
         sys.exit(f"check.py: collection of suite {name} failed (rc {p.returncode}):\n{p.stdout[-1500:]}{p.stderr[-1500:]}")
     return sorted({ln.strip() for ln in p.stdout.splitlines() if "::" in ln and ln.startswith("tests/")})

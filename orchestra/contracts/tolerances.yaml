@@ -7,7 +7,8 @@
 # clarification (D-054), D-090, no number changed; P3a.G2.1a cpu_math_mode text amended and P3a.G2.1a thread_count
 # added by P3-T1i, contract version v1.45, reason D-091 (approved contract change, D-048), no existing number changed;
 # P4 entries added and P4 test names fixed, P4a added, by P4-T1b, D-100: contract v1, approved 2026-11-29 (D-104),
-# marks changed by P4-T1c, no existing number changed)
+# marks changed by P4-T1c, no existing number changed; P4.G4.1 run_path quantity items (5), (6) text aligned by
+# P4-T4a3, clarification (D-054), D-118, no number changed)
 #
 # Change log
 #   2026-11-20  contract v0 (Phase 0), P0-T0 architect. Reason: D-001 (G0.1 limit, G0.5 and G0.5b need numbers).
@@ -164,6 +165,14 @@
 #               marks follow; the conditional wording of P4a G3.3a / G0.1c (block comment, quantity, status) removed;
 #               P4a.G3.1a's status says OPEN-66 (a) decided. No abs, rel, scale, threshold, metric, subset, horizon,
 #               exact_expected, nan_rule, reference, test path, gate or suite changed; no entry added or removed.
+#   2026-11-29  contract v1 clarification, P4-T4a3 architect, clarification (D-054), D-118 (the human decided MERGE_SPEC
+#               v1.57 OPEN-68 = (b); P4-T4a2 wrote it into v1.50 RT3 / RT8, D-119; this entry follows those rows).
+#               Changes, text only: P4.G4.1 run_path quantity item (5) (RT3: the GPU PrefetchStats.loads equals F-C
+#               records/order.json records_in_build_order, optionally followed by exactly RT3's one next record) and
+#               item (6) (RT8: {r: 1} for every window record, plus, on the GPU build only, at most that one record
+#               with count 1); the old wording is kept in the entry as "was". No abs, rel, scale, threshold, metric,
+#               subset, horizon, exact_expected, nan_rule, reference, test path, gate, suite or status changed; no
+#               entry added or removed.
 #
 # Comparison rule (all entries unless stated otherwise):
 #   a = value under test, b = reference. Both widened to float64 (exact for float32 -> float64).
@@ -1475,10 +1484,17 @@ P4:
         1-day plain KELP run (outputdt 4 h): D2H count == execute_kelp calls (6) and none per step, with a
         lifetime kernel one D2H per step plus one per call (HD2, from kelp_prefetch_stats); (3) DS2: after the
         3-day release scenario the host slot_state and particle_id equal F-C slots/sl8_3day.npz bitwise and the
-        downloaded device slot_state equals the host's; (4) DS3 launch-list membership cases; (5) RT3: requested
-        record order equals F-C records/order.json for the cycle and backward runs; (6) RT8: kelp_record_builds
-        of a 3-day forward run == {r: 1}; (7) DM4: the CPU kelp_rk4_step and _blend_record monkeypatched to raise,
-        a 1-day GPU run completes; (8) RT2: no step without both bracket records resident (missing == 0).
+        downloaded device slot_state equals the host's; (4) DS3 launch-list membership cases; (5) RT3: for the
+        cycle and backward runs of F-C (8), the GPU load order PrefetchStats.loads (kelp_prefetch_stats) equals
+        F-C records/order.json records_in_build_order of that run, optionally followed by exactly one record,
+        RT3's next record after the run's last bracket; (6) RT8: kelp_record_builds of a 3-day forward run ==
+        {r: 1} for every record r of the window, plus, on the GPU build only, at most that one record (RT3's next
+        record after the run's last bracket) with count 1; (7) DM4: the CPU kelp_rk4_step and _blend_record
+        monkeypatched to raise, a 1-day GPU run completes; (8) RT2: no step without both bracket records resident
+        (missing == 0). (Items (5) and (6) aligned with MERGE_SPEC v1.50 RT3 / RT8 as amended by D-118, 2026-11-29,
+        P4-T4a3, clarification (D-054), D-118; was "(5) RT3: requested record order equals F-C records/order.json
+        for the cycle and backward runs; (6) RT8: kelp_record_builds of a 3-day forward run == {r: 1}"; abs, rel,
+        metric, horizon, reference and exact_expected unchanged.)
       reference: F-C slots/sl8_3day.npz, records/order.json; otherwise the stated counts
       dataset: peru, W10
       subsets: [all]

@@ -2,7 +2,7 @@
  "suite": "runloop",
  "tests_conftest_sha256": "8d8c86e66b9b80d7af5a8e291cc999f5d019b4581b7652f13cc50041ea98b6ea",
  "pyproject_sha256": "30ed80f74bde6efa751b094eb91757a540ce09eb6822ae827601d21699fd2faa",
- "count": 102,
+ "count": 116,
  "ids": [
   "tests/contract/runloop/test_g31_add_ids.py::test_a_refused_add_leaves_the_set_unchanged",
   "tests/contract/runloop/test_g31_add_ids.py::test_add_to_an_empty_set_still_offsets_by_the_high_water_mark",
@@ -65,6 +65,10 @@
   "tests/contract/runloop/test_g31_user_codes.py::test_repeat_that_is_never_set_runs_every_kernel_once_per_step",
   "tests/contract/runloop/test_g31_user_codes.py::test_stop_all_execution_returns_after_the_current_step",
   "tests/contract/runloop/test_g31_user_codes.py::test_stop_execution_raises_value_error_naming_the_ids_and_the_row",
+  "tests/contract/runloop/test_g31a_host_bookkeeping.py::test_sb3_no_recorded_call_has_an_argument_of_a_million_or_more_between_release_writes",
+  "tests/contract/runloop/test_g31a_host_bookkeeping.py::test_sb3_scenario_b_with_release_writes_inside_the_run_no_call_scales_with_the_queue",
+  "tests/contract/runloop/test_g31a_host_bookkeeping.py::test_sb3_the_host_time_per_step_at_1e4_and_1e6_queued_is_reported",
+  "tests/contract/runloop/test_g31a_host_bookkeeping.py::test_sb3_the_wrapper_sees_calls_from_parcels_kelp_modules",
   "tests/contract/runloop/test_g33_checkpoint_file.py::test_ck10_exactly_the_members_of_the_contract_uncompressed_no_pickle",
   "tests/contract/runloop/test_g33_checkpoint_file.py::test_ck10_existing_path_refused_unless_overwrite",
   "tests/contract/runloop/test_g33_checkpoint_file.py::test_ck10_failing_replace_leaves_no_file_and_an_existing_checkpoint_unchanged",
@@ -105,6 +109,16 @@
   "tests/contract/runloop/test_g33_resume.py::test_resumed_set_carries_the_saved_state_and_is_on_the_kelp_path_at_once",
   "tests/contract/runloop/test_g33_resume.py::test_saved_clock_off_the_step_grid_is_refused_naming_r30",
   "tests/contract/runloop/test_g33_resume.py::test_saved_config_is_used_the_variables_are_not_read_and_the_log_lines",
-  "tests/contract/runloop/test_g33_resume.py::test_version_2_and_a_missing_member_are_refused_at_resume"
+  "tests/contract/runloop/test_g33_resume.py::test_version_2_and_a_missing_member_are_refused_at_resume",
+  "tests/contract/runloop/test_g33a_resume_checks.py::test_a_correct_checkpoint_and_a_member_for_member_copy_of_it_resume",
+  "tests/contract/runloop/test_g33a_resume_checks.py::test_a_soa_member_whose_length_is_not_capacity_is_refused_naming_it[elem]",
+  "tests/contract/runloop/test_g33a_resume_checks.py::test_a_soa_member_whose_length_is_not_capacity_is_refused_naming_it[lon]",
+  "tests/contract/runloop/test_g33a_resume_checks.py::test_a_soa_member_whose_length_is_not_capacity_is_refused_naming_it[particle_id]",
+  "tests/contract/runloop/test_g33a_resume_checks.py::test_a_soa_member_whose_length_is_not_capacity_is_refused_naming_it[slot_state]",
+  "tests/contract/runloop/test_g33a_resume_checks.py::test_a_soa_member_whose_length_is_not_capacity_is_refused_naming_it[t_release]",
+  "tests/contract/runloop/test_g33a_resume_checks.py::test_an_id_twice_among_the_non_free_slots_and_the_queue_is_refused",
+  "tests/contract/runloop/test_g33a_resume_checks.py::test_next_id_must_exceed_every_id_of_the_slots_the_queue_and_parcels_data",
+  "tests/contract/runloop/test_g33a_resume_checks.py::test_slot_state_free_if_and_only_if_particle_id_is_minus_one",
+  "tests/contract/runloop/test_g33a_resume_checks.py::test_the_lookahead_must_equal_floor_86400_over_abs_dt"
  ]
 }

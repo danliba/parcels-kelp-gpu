@@ -23,6 +23,10 @@ Change log
   11 -> 15). No part-A signature, field or docstring rule changed.
 - 2026-11-22 P3-T1c architect, reason D-073 (the human approved the Phase 3 contract at checkpoint 1): DRAFT marks
   -> "approved 2026-11-22 (D-073)". Docstring and comments only; no signature, constant or ``_CONTRACT_NAMES`` change.
+- 2026-11-29 P4-T4a architect, reason D-108 (1) (OPEN-67 (a), human; MERGE_SPEC v1.39 O7 (2) as amended by P4-T1e):
+  ``OUTPUT_METADATA_KEYS`` gains "kelp_device" at the END (10 -> 11 keys; was: the tuple ended with
+  "kelp_t_run_start_s"), and the ``kelp_output_metadata`` docstring lists it. No signature, other constant or
+  ``_CONTRACT_NAMES`` change (O7 (2) requires none: ``kelp_output_metadata`` already returns every key).
 
 Never imports the ``kelp`` package (MERGE_SPEC v1.18 PK3). Names from other interfaces files are imported for type
 checking only (the stubs import no implementation module). Units: every time in s since the clock origin (MERGE_SPEC
@@ -240,9 +244,12 @@ OUTPUT_REASON_ATTRS: Mapping[str, str] = {
 
 #: The fork's schema-metadata keys of a KELP-path output file, in file order, after the stock keys (MERGE_SPEC v1.39
 #: O7 (2)). Not bound.
+#: Amended 2026-11-29, P4-T4a, reason D-108 (1) (OPEN-67 (a)): "kelp_device" appended at the END (10 -> 11 keys);
+#: was: the tuple ended with "kelp_t_run_start_s". The frozen test copy (tests/contract/output/_out.py) follows in
+#: P4-T4b (test change, D-108 (1)).
 OUTPUT_METADATA_KEYS: tuple[str, ...] = (
     "parcels_fork_commit", "kelp_output_version", "kelp_mesh_path", "kelp_mesh_source", "kelp_w_source",
-    "kelp_w_surface", "kelp_w_file", "kelp_on_exhausted", "kelp_dt_s", "kelp_t_run_start_s",
+    "kelp_w_surface", "kelp_w_file", "kelp_on_exhausted", "kelp_dt_s", "kelp_t_run_start_s", "kelp_device",
 )
 
 
@@ -263,9 +270,11 @@ def kelp_output_metadata(pset) -> dict[str, str]:
     kelp_output_version (OUTPUT_FORMAT_VERSION), kelp_mesh_path (the mesh file in use), kelp_mesh_source ("file",
     "fieldset" or "env", v1.25 C6; on a resumed set the stored value, v1.34 CK7), kelp_w_source, kelp_w_surface,
     kelp_w_file ("" if None), kelp_on_exhausted (the resolved KelpRunConfig values as written in the C6 log line),
-    kelp_dt_s (dt as an integer string, e.g. "1200", "-1200"), kelp_t_run_start_s (``repr(float(t_run_start))``).
-    No wall-clock value (two runs of the same script write identical schemas). ValueError if the set has not run on
-    the KELP path."""
+    kelp_dt_s (dt as an integer string, e.g. "1200", "-1200"), kelp_t_run_start_s (``repr(float(t_run_start))``),
+    kelp_device (the set's device, "cpu" or "cuda": ``resolve_device()``'s value read at v1.24 K3 (1); on a resumed
+    set the value read at resume; v1.47 DM5, v1.54 RD2) (kelp_device added 2026-11-29, P4-T4a, reason D-108 (1),
+    OPEN-67 (a); was: the list ended with kelp_t_run_start_s). No wall-clock value (two runs of the same script write
+    identical schemas). ValueError if the set has not run on the KELP path."""
     raise NotImplementedError
 
 
