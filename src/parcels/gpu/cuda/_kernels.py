@@ -946,7 +946,8 @@ def _step_slot(p, eval_all, lon, lat, z, kelp_status, failure_reason, slot_state
     s0 = _z_to_s(z0, e0, ok0, elem_ji, nx, nlev_raster, e3b_f, zw)
     ok = True
     # stage 1 at the start point, start element as the hint (np.where(ok0, e0, -1))
-    U1, V1, W1, okn = _interp(lon0, lat0, s0, nn0, e0 if ok0 else -1, time_dir,
+    hint0 = e0 if ok0 else -1
+    U1, V1, W1, okn = _interp(lon0, lat0, s0, nn0, hint0, time_dir,
                               node_to_elems, node_to_elems_count, elem_nodes, nodes_lon, nodes_lat, corners, elem_ji,
                               nlev_e, nx, e2u_f, e1v_f, area_f, zw, e3b_f, kbu_f, e3u_f, kbv_f, e3v_f,
                               uA, uB, uN, vA, vB, vN, wA, wB, wN, outer, alpha, beta, sm0, sa0, sb0)
