@@ -115,8 +115,9 @@ def _clamp_lat(x):
 
 @cuda.jit(device=True, fastmath=False, lto=False, cache=True)
 def _np_maximum(x, y):
-    # np.maximum: x if x >= y or x is NaN, else y
-    if x >= y or x != x:
+    # np.maximum as NumPy computes it (SIMD maxpd plus the NaN fix-up): x if x > y or x is NaN, else y. For equal
+    # operands (+0.0 / -0.0) NumPy returns y; FK7's text "x if x >= y" would return x (probe fk7_maximum(+-0.0)).
+    if x > y or x != x:
         return x
     return y
 
