@@ -936,7 +936,19 @@ Next after approval:
     clarifications. RUNNING: P4-T4a3 architect (brief orchestra/briefs/P4-T4a3-architect-runpath-text.md).
 - P4-T4a3 DONE (53,644 tokens, 32 tool uses, 151 s; PASS). Report orchestra/reports/P4-T4a3-architect.md. D-120.
   YAML check OK: the parsed diff is run_path quantity only.
-- Waiting only for P4-T4b. At 17:26 it handed back an interim "placeholder" (183,828 tokens, 69 tool uses, 1,384 s so
+- P4-T4b DONE (204,122 tokens, 84 tool uses, 4,415 s). The real report was lost (an interim "placeholder" was
+  accepted as the hand-back), so the report was RECONSTRUCTED by the conductor: orchestra/reports/P4-T4b-test-engineer.md.
+  - Frozen-test changes and known failing frozen tests logged in D-121.
+  - KNOWN FAILING ON MAIN until P4-I1 (D-121 (2)): output O7 x3 + O11 x2, runloop test_ck12, kelpstep g23b cx1
+    execute.
+  - COMMITTED 084214bb (contract P4-T4a..T4a3, stubs, tests, manifest): manifests OK.
+- RUNNING: P4-T4c test-engineer (gpu conftest + 11 G4.1 files; brief orchestra/briefs/P4-T4c-test-engineer-gpu-g41.md).
+  Its brief says: hand back exactly once.
+- Next:
+  1. P4-T4d (G4.2-G4.5 gpu files + final freeze).
+  2. CHECKPOINT for the human: test set, D-121 known failures, the DM7 gate placement in G2.3b.
+  3. BUILD: P4-B1, P4-B2 (opus), P4-I1.
+- (history) At 17:26 P4-T4b handed back an interim "placeholder" (183,828 tokens, 69 tool uses, 1,384 s so
   far). It is waiting on its own `check.py stub-failures kelpstep` run and resumes after it. Not a report: the
   conductor does not act on it.
   - Files so far: 5 new P4a tests; edits to check.py, expected_ids (kelpstep, runloop), _out.py, test_g32a_schema.py,
