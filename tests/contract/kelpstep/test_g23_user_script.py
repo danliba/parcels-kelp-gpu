@@ -115,7 +115,7 @@ def test_script_logs_the_c6_line_with_the_defaults_and_mesh_source_fieldset(scri
     assert lines, "no 'KELP path: mesh_path=...' INFO line in stdout / stderr"
     line = lines[-1]
     assert "w_source=continuity" in line and "w_surface=fixw" in line, line
-    assert line.rstrip().endswith("mesh_source=fieldset"), line
+    assert "mesh_source=fieldset" in line.split(), line
 
 
 def test_script_output_times_ids_and_positions(script_run, record_property):

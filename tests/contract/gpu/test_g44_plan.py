@@ -87,7 +87,8 @@ def test_as2_the_depth_rule_four_then_three_then_a_refusal_naming_the_parts():
     with pytest.raises(ValueError) as e:
         X.plan(None, budget=p3.total_bytes - 1, env_capacity=None)
     msg = X.digits(e.value)
-    for part in ("MERGE_SPEC v1.51 AS2", "2500000", "default", str(p3.soa_bytes), str(p3.index_bytes), str(3 * PERU_RECORD), str(p3.total_bytes - 1)):
+    assert "MERGE_SPEC v1.51 AS2" in str(e.value), f"the refusal does not name the rule: {e.value}"
+    for part in ("2500000", "default", str(p3.soa_bytes), str(p3.index_bytes), str(3 * PERU_RECORD), str(p3.total_bytes - 1)):
         assert part in msg, f"the refusal does not name {part!r}: {e.value}"
     with pytest.raises(ValueError) as e2:
         X.plan(None, budget=p3.total_bytes - 1, env_capacity="2500000")

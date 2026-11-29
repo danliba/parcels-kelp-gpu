@@ -990,6 +990,29 @@ Next after approval:
 - RUNNING in worktrees:
   - P4-I1a integration (brief orchestra/briefs/P4-I1a-integration-device-module.md);
   - P4-B1 numerics (brief orchestra/briefs/P4-B1-numerics-cpu-rng.md).
+- P4-B1 DONE and MERGED 7359557f (38,104 tokens, 9 tool uses, 70 s).
+  - rng file: 3 CPU tests pass, 7 GPU stub failures.
+  - Report orchestra/reports/P4-B1-numerics-engineer.md.
+  - Worktree .claude/worktrees/agent-acd819940035f6784 is left for removal (merged).
+- P4-I1a still RUNNING.
+- Briefs ready: P4-B2 (opus) and P4-I1b. Spawn both after the P4-I1a merge.
+- P4-I1a RETURNED (161,165 tokens, 83 tool uses, 6,456 s). Commit cfdea965, NOT merged. Review in D-128:
+  - 6 NEW kelpstep failures = stale C6 endswith tests (DM5 device= at the end); resume line + AS2 digits test defects;
+  - SB3 x2 not new (decode_land copy).
+  - Plan:
+    1. P4-T4i test-engineer, RUNNING (brief orchestra/briefs/P4-T4i-test-engineer-stale-c6-tests.md);
+    2. P4-I1a2 integration on the P4-I1a branch with main merged in (resume device=, the SB3 copy);
+    3. conductor merge check (output, runloop, kelpstep);
+    4. merge;
+    5. P4-B2 || P4-I1b.
+- P4-I1a hit its 80-turn limit without a report (155,178 tokens, 82 tool uses, 4,661 s so far).
+  - Its commit cfdea965 is on branch worktree-agent-a1dd3815507bb09c5.
+  - Its `check.py suite runloop --task P4-I1a` is still running, and it resumes after that run.
+  - Review note: the commit message names "SB2 host structures" and "CK11 (1b)". SB2 was out of scope (P4-I1b), so
+    the conductor checks this in the review.
+- HUMAN 2026-11-29, added to the P4-B2 brief: test_rr2_5 (k2 = 2^63+1) must pass in a recorded gpu suite run once the
+  GPU RNG exists (P4-B1 checked it only in a scratch script). Merge check: the conductor confirms it in the results
+  JSON.
 - Merge check for each:
   1. `verify_manifests branch <b>` + check;
   2. the task suites;

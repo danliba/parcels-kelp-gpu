@@ -184,19 +184,19 @@ def test_unset_case_a_infers_the_mesh_from_the_fieldset():
     assert os.path.samefile(cfg.mesh_path, MESH)
     assert fields(cfg) == ("continuity", "fixw", None, "stop")
     line = c6_line(lines)
-    assert "w_source=continuity" in line and "w_surface=fixw" in line and line.endswith("mesh_source=fieldset"), line
+    assert "w_source=continuity" in line and "w_surface=fixw" in line and "mesh_source=fieldset" in line.split(), line
 
 
 def test_unset_case_b_mesh_from_the_environment_when_the_source_is_removed():
     cfg, _, lines = one_step(mesh=MESH, source=None)
     assert cfg.mesh_path == MESH and fields(cfg) == ("continuity", "fixw", None, "stop")
-    assert c6_line(lines).endswith("mesh_source=env")
+    assert "mesh_source=env" in c6_line(lines).split()
 
 
 def test_unset_case_b_prime_a_source_that_is_not_the_mesh_is_rejected_with_a_reason():
     cfg, _, lines = one_step(mesh=MESH, source=str(p2lib.W10["U"]))
     assert cfg.mesh_path == MESH and fields(cfg) == ("continuity", "fixw", None, "stop")
-    assert c6_line(lines).endswith("mesh_source=env")
+    assert "mesh_source=env" in c6_line(lines).split()
     reasons = [ln for ln in lines if "mesh not inferred from the fieldset" in ln]
     assert reasons, f"no 'KELP path: mesh not inferred from the fieldset: <reason>' line in {lines}"
 
@@ -220,7 +220,7 @@ def test_keyless_toml_file_gives_the_defaults_and_mesh_source_file(tmp_path):
     cfgfile = p2lib.write_config(tmp_path / "keyless.toml")                       # mesh_path only
     cfg, _, lines = one_step(config=cfgfile, mesh="/does/not/exist.nc")             # MESH is not read when the file is set
     assert cfg.mesh_path == MESH and fields(cfg) == ("continuity", "fixw", None, "stop")
-    assert c6_line(lines).endswith("mesh_source=file")
+    assert "mesh_source=file" in c6_line(lines).split()
 
 
 def test_explicit_parity_config_equals_the_per_step_fixture_and_the_default_differs(tmp_path, record_property):
@@ -229,7 +229,7 @@ def test_explicit_parity_config_equals_the_per_step_fixture_and_the_default_diff
     particle (the default is not silently residual)."""
     cfg, snap, lines = one_step(config=p2lib.parity_config(tmp_path))
     assert fields(cfg) == ("continuity", "residual", None, "stop")
-    assert c6_line(lines).endswith("mesh_source=file")
+    assert "mesh_source=file" in c6_line(lines).split()
     s = p2lib.start_state(0)
     h, v = p2lib.separation(snap["lon"], snap["lat"], snap["z"], s["out_lon"], s["out_lat"], s["out_z"])
     record_property("parity.max_h_m", float(h.max()))
