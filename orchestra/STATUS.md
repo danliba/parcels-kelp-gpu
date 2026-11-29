@@ -630,3 +630,5 @@ recorded; monotonic-clock rule) recorded. Still pending: the human's ratificatio
   96 files, manifests OK. Committed below.
 - Next: P4-I0 integration (worktree; brief orchestra/briefs/P4-I0-integration-bench-env-monotonic.md) || P4-T1a architect
   (brief orchestra/briefs/P4-T1-architect-phase4-rows.md); then P4-T1b; then STOP at the Phase 4 contract checkpoint.
+- Running: P4-I0 integration (worktree from f48fe017) and P4-T1a architect (Phase 4 contract part A, D-099 pending). Next: merge P4-I0 after the branch + manifest checks (bench has no contract suite); P4-T1b; then CHECKPOINT 1 (Phase 4 contract). Still open for the human: ratification of the Phase 3 conductor decisions.
+- P4-I0 MERGED (4ee5eaa3; 21,681 tokens): bench README env block per D-098, perf_counter timing, clock field. Running: P4-T1a.

@@ -3,7 +3,7 @@ Writes <out-dir>/worker.json with the split timings. Heavy imports are done per 
 
     worker.py --contender {parcels_stock,kelp,fork_cpu} --release <file> --days D --out-dir <dir>
 """
-import argparse, csv, json, os, time
+import argparse, csv, datetime, json, os, time
 from importlib import metadata
 
 D = "/home/danliba/data/derived/p0"
@@ -24,10 +24,10 @@ def versions(names):
 
 def run_parcels(a, kernel_name, res):
     import numpy as np, xarray as xr
-    t_imp = time.time()
+    t_imp = time.perf_counter()
     import parcels
-    res["import_s"] = time.time() - t_imp
-    t0 = time.time()
+    res["import_s"] = time.perf_counter() - t_imp
+    t0 = time.perf_counter()
 
     def load(kind, var):
         return xr.open_dataset(F + kind + ".nc")[var].fillna(0.0)
@@ -49,11 +49,11 @@ def run_parcels(a, kernel_name, res):
     pset = parcels.ParticleSet(fieldset=fieldset, x=rel[:, 0], y=rel[:, 1], z=rel[:, 2])
     pfile = parcels.ParticleFile(f"{a.out_dir}/traj.parquet", outputdt=np.timedelta64(14400, "s"), mode="w")
     kern = getattr(parcels.kernels, kernel_name)
-    res["setup_s"] = time.time() - t0
-    t1 = time.time()
+    res["setup_s"] = time.perf_counter() - t0
+    t1 = time.perf_counter()
     pset.execute([kern, DeleteOnError], runtime=np.timedelta64(a.days, "D"), dt=np.timedelta64(1200, "s"),
                  output_file=pfile)
-    res["execute_s"] = time.time() - t1
+    res["execute_s"] = time.perf_counter() - t1
     res["output_s"] = None   # parquet writes happen inside execute (every outputdt); not separable without patching
     res["n_deleted"] = len(deleted)
     res["n_alive"] = int(len(rel) - len(deleted))
@@ -67,11 +67,11 @@ def run_parcels(a, kernel_name, res):
 def run_kelp(a, res):
     import numpy as np, yaml
     from pathlib import Path
-    t_imp = time.time()
+    t_imp = time.perf_counter()
     import kelp
     from kelp.core.config import load_config
     from kelp.tracking import run_tracking
-    res["import_s"] = time.time() - t_imp
+    res["import_s"] = time.perf_counter() - t_imp
     n_steps = int(a.days * 86400 / DT)
     cfg = {
         "mode": {"Fdrift2D": False, "Fdrift3D": True, "time_dir": 1.0, "track_failure_reason": True},
@@ -84,9 +84,9 @@ def run_kelp(a, res):
     cfgp = Path(a.out_dir) / "kelp_config.yaml"
     cfgp.write_text(yaml.safe_dump(cfg, sort_keys=False))
     c = load_config(str(cfgp))
-    t0 = time.time()
+    t0 = time.perf_counter()
     recs = run_tracking(c, verbose=False)
-    wall = time.time() - t0
+    wall = time.perf_counter() - t0
     # run_tracking reads mesh + forcing, steps and streams output in one call: setup/output are not separable through
     # the entry point, so execute_s is the whole call (includes mesh/forcing load and the NetCDF stream).
     res["setup_s"] = None; res["execute_s"] = wall; res["output_s"] = None
@@ -107,14 +107,15 @@ def main():
     ap.add_argument("--out-dir", required=True)
     a = ap.parse_args()
     a.days = int(a.days)
-    res = {"worker_start": time.time()}
+    res = {"worker_start": time.monotonic(), "started_utc": datetime.datetime.now(datetime.timezone.utc).isoformat()}
+    t_worker = time.perf_counter()
     if a.contender == "parcels_stock":
         run_parcels(a, "AdvectionRK4_3D", res)
     elif a.contender == "fork_cpu":
         run_parcels(a, "AdvectionRK4_3D_KELP", res)
     else:
         run_kelp(a, res)
-    res["worker_wall_s"] = time.time() - res["worker_start"]
+    res["worker_wall_s"] = time.perf_counter() - t_worker
     json.dump(res, open(f"{a.out_dir}/worker.json", "w"), indent=1)
     print("EXECUTE_S", res["execute_s"])
 

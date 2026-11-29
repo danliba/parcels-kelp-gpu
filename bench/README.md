@@ -57,13 +57,22 @@ versions of the env the contender ran in).
   (also 137 / -9): read `run.log` and `dmesg` to tell them apart.
 - Package versions of the fork run are the default env's; the fork `parcels` has no dist metadata (version `unknown`), the
   fork commit in `environment.fork_commit` identifies it. The governor and `.wslconfig` are not readable here (WSL2); the
-  JSON then records MemTotal / SwapTotal (8.09 GB / 2.1 GB).
+  JSON then records MemTotal / SwapTotal. Current host (D-098, WSL settings final, human 2026-11-29): `free -g` Mem 11 GiB,
+  Swap 3 GiB; MemTotal 12,545,265,664 B, SwapTotal 3,221,225,472 B. (The P2b runs were on an earlier ~7.9 GB RAM / 2 GB swap
+  host, MemTotal 8.09 GB / SwapTotal 2.1 GB.)
 
-## Memory note (machine ~7.9 GB RAM, 2 GB swap)
+## Timing clock (D-098)
 
-Measured at 1k particles, 1 day (peak RSS): parcels_stock 2.36 GB, kelp 1.49 GB, fork_cpu 3.44 GB. These are almost entirely
+Every duration and interval in bench.py and worker.py uses `time.perf_counter()` (import_s, setup_s, execute_s, wall_total_s,
+worker_wall_s); a cross-process interval would use `time.monotonic()`. Wall-clock (`time.time()`) is never subtracted: audit
+A7-2 found WSL clock steps. The only wall-clock value is the label `started_utc` in worker.json. The env block carries
+`clock: "perf_counter"` to tell new results from older ones (which have no `clock` field); `worker_start` is now a monotonic stamp.
+
+## Memory note (measured on the earlier ~7.9 GB RAM / 2 GB swap host, P2b; current host 11 GiB / 3 GiB)
+
+Measured on the earlier host at 1k particles, 1 day (peak RSS): parcels_stock 2.36 GB, kelp 1.49 GB, fork_cpu 3.44 GB. These are almost entirely
 the fixed cost (forcing and mesh held in memory; stock fills NaN and converts 11 days of U, V, W; the fork also loads the
-mesh), so the per-particle slope is NOT measured by the smoke runs. Only 1k runs were allowed. Estimates (assumptions, to be
+mesh), so the per-particle slope is NOT measured by the smoke runs. Only 1k runs were allowed. Estimates below were made for the old ~7 GB host and are not re-derived for the current one (assumptions, to be
 replaced by the first sweep points): stock Parcels keeps per-particle arrays plus parquet buffers, roughly 1-2 KB per
 particle, so 1M gives about 3.5-4.5 GB (ok) and 2M about 5-7 GB (likely to exceed or thrash the ~7 GB limit);
 KELP streams output, roughly 0.2-0.5 KB per particle, so even 2M should fit (about 2-2.5 GB); fork_cpu starts at 3.4 GB, so
