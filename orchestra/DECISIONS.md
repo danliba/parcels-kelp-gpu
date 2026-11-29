@@ -2119,3 +2119,24 @@ Amendment, procedure only (the goal is unchanged): the new agent first merges br
 (a9819172 = P4-I1a + main 4be71dc2) into its own worktree, then works and commits there. The conductor merges that
 branch, which carries P4-I1a with it. Rule for later follow-ups: build on an unmerged branch this way.
 Recorded by: conductor, 2026-11-29.
+
+## D-130 2026-11-29 P4-B2 split into P4-B2a / B2b / B2c after a turn-limit stop (conductor, scheduling)
+P4-B2 (numerics, opus) hit its 100-turn limit with no report: 255,873 tokens, 114 tool uses, 1,616 s. It left three
+untracked helper files in its worktree, .claude/worktrees/agent-a23082beecf8cf862/src/parcels/gpu/cuda/:
+- _rn.py (49 lines), _mathfn.py (50), _ledger.py (63);
+- no _step.py, no commit, no gpu results.
+Cause: the brief covered all 29 contract names, and the contract reading alone used most of the turns.
+Split (scheduling only; no contract, test or model change; every part stays on opus, ORCHESTRA section 3):
+- DM6 binds every name at once. So P4-B2a writes _step.py with all 29 names. A name another part owns raises
+  NotImplementedError naming that part.
+- P4-B2a: the helpers (start from the three files above; review and keep), the step kernel factory and the parity API
+  (RecordVelocity, StepMesh, build_step_mesh, find_elements, kelp_rk4_step, StepScalars, step_scalars),
+  math_mode_probes, KernelInfo / device_kernels / compile_scan_twin, kernel_overload_count.
+  Tests: g41_per_step, g41_find_elements, g41_parity_api, g41_bio_hook, g43_* (for the kernels that exist).
+- P4-B2b (after B2a): the W twins and RNG twins. Tests: g41_wfield, g42_rng (incl. test_rr2_5, human requirement).
+- P4-B2c (after B2a; may run in parallel with B2b): the device run API (DeviceSoA ... soa_to_host, DeviceRecordSlot,
+  allocate_record_slots, load_record, device_step with the in-kernel time blend FK4), DeviceMemoryUsage /
+  device_memory_usage, device_alloc. Tests: g41_record_upload, g44_soa, and g43_* re-run with all kernels.
+Each brief names exact MERGE_SPEC line ranges and sets a turn plan (commit at each milestone; stop new work by turn 70
+and report). Each part is merged after its own merge check.
+Recorded by: conductor, 2026-11-29.

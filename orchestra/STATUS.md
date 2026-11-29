@@ -1017,6 +1017,16 @@ Next after approval:
     1. branch + manifests;
     2. task suites;
     3. P4-B2: test_rr2_5 must pass in the recorded gpu suite run (human).
+- P4-I1b hit its 80-turn limit without a report (355,501 tokens, 99 tool uses, 1,359 s so far).
+  - Its work is uncommitted in its worktree: bench.py, worker.py, particleset.py (MX1), _device.py, _io.py, _run.py.
+  - Its kelpstep suite run is in progress; it hands back after that run.
+- P4-B2 STOPPED at its 100-turn limit with no report (255,873 tokens, 114 tool uses, 1,616 s, opus).
+  - It left only 3 untracked helpers.
+  - Report orchestra/reports/P4-B2-numerics-engineer.md.
+  - Split under D-130:
+    - P4-B2a (opus) RUNNING: brief orchestra/briefs/P4-B2a-numerics-step-kernel-parity.md;
+    - then P4-B2b (W + RNG twins) || P4-B2c (device run API).
+  - Keep worktree agent-a23082beecf8cf862 until B2a has copied the helpers.
 - Worktrees still in place: agent-a1dd3815507bb09c5 (P4-I1a, merged via 2a45bf93) and agent-a759ccd028e4ca543
   (merged). Both removable under the D-117 rule.
        - Worktree removed (D-117 rule): .claude/worktrees/agent-acd819940035f6784 (P4-B1, merged 7359557f, clean). Its
