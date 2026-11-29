@@ -29,9 +29,9 @@ Phase: P4 (GPU port) · Step: 2 CONTRACT (approval pass) · Updated: 2026-11-29 
   existing convention) -> architect resolves with conductor approval, no stop; log each in DECISIONS as
   'clarification (D-054)' and list in the next checkpoint summary. Everything else stops (D-048).
 
-- 2026-11-29 WORKTREES (human; DECISIONS entry pending, see the end of this file): the conductor may remove any
+- 2026-11-29 WORKTREES (human, D-117): the conductor may remove any
   orchestra-created worktree once its task is merged or finished, and lists each removal in STATUS.
-- 2026-11-29 LOCK SCHEDULING (human; DECISIONS entry pending): while a heavy run is waiting for the machine lock, do not
+- 2026-11-29 LOCK SCHEDULING (human, D-117): while a heavy run is waiting for the machine lock, do not
   start new light suites (no check.py runs from the conductor; briefs tell agents the same). No lock.py change.
 
 - 2026-11-20 D-015 LIFTED (D-024): test-engineer briefs may cover several suites again (maxTurns 120, 34d68a06);
@@ -919,8 +919,14 @@ Next after approval:
   - /home/danliba/parcels-gpu/.claude/worktrees/agent-ad6fac757355945e7 (P4-B0, merged bd186d41). Its branch
     worktree-agent-ad6fac757355945e7 is kept (merged; branch deletion not asked).
   Earlier: the two p4p0 worktrees (P4-P0). Remaining worktrees: main only.
-- RUNNING: P4-T4a architect (brief orchestra/briefs/P4-T4a-architect-stub-rt3.md): kelp_device in the io stub, RT3
-  build order (D-054 or new OPEN), runloop note.
+- P4-T4a DONE (150,430 tokens, 55 tool uses, 398 s; PASS-WITH-ISSUES). Report orchestra/reports/P4-T4a-architect.md.
+  - Conductor checks pass: stub AST (only OUTPUT_METADATA_KEYS), import (11 keys, no numba.cuda), YAML (runloop note
+    text only).
+  - OPEN-68 (RT3 / RT8 record order; recommended (b)) -> HUMAN. It blocks only the order assertions of
+    gpu/test_g41_run_path.py (P4-T4c), not P4-T4b.
+  - UNCOMMITTED (main checkout): io/interfaces.py, MERGE_SPEC (OPEN-68 pending), gates.yaml, DECISIONS D-116 + D-117.
+    They are committed with P4-T4b's test changes after the re-freeze; the stub and _out.py must land together.
+- RUNNING: P4-T4b test-engineer (brief orchestra/briefs/P4-T4b-test-engineer-p4a-files.md).
 - Then:
   1. P4-T4b test-engineer: gpu suite + P4a kelpstep/runloop files + RD6 + the _out.py keys + freeze-ids gpu lock
      (D-114 (3)); stub failures; freeze.
