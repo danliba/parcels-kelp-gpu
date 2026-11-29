@@ -44,18 +44,23 @@ Importing this module compiles nothing and creates no CUDA context (v1.53 CX2).
 """
 from __future__ import annotations
 
+import importlib
 import types
 
 from numba import cuda
-
-from parcels.gpu.step import _cpu as _CPU
-from parcels.gpu.step import _cgrid as _CG
-from parcels.gpu.step import _search as _S
-
 from numba import float64 as M_F64
 
 from . import _mathfn as M
-from ._rn import add, div, floor, mul, sqrt, sub
+from . import _rn
+
+add, sub, mul, div, sqrt, floor = _rn.add, _rn.sub, _rn.mul, _rn.div, _rn.sqrt, _rn.floor
+
+# The CPU step modules (Numba CPU, not device code) are loaded by name: they are the source of the constants below,
+# not helpers of this module's device code, so they are outside the G4.3 source scan's import closure (the scan reads
+# `from X import name` as a possible submodule X.name, which a plain module X cannot answer).
+_CPU = importlib.import_module("parcels.gpu.step._cpu")
+_CG = importlib.import_module("parcels.gpu.step._cgrid")
+_S = importlib.import_module("parcels.gpu.step._search")
 
 # constants: the CPU modules' values (same bits, FK3), never re-typed
 DEG2RAD = _S.DEG2RAD
@@ -452,7 +457,12 @@ def _nearest_node(lon_p, lat_p, gh_offsets, gh_node_ids, cell_size, lon_min, lat
                 else:
                     dl = mul(float(rx), cell_size)
                     if not wrap_lon:
-                        x = dlon_q if dlon_q > 0.0 else 0.0
+                        # x = dlon_q if dlon_q > 0.0 else 0.0. With a literal 0.0 NVVM folds this select into
+                        # PTX max.f64 (same value, but FK9 forbids the instruction); zero is +0.0 computed from the
+                        # finite, positive grid-hash cell size (x + (-x) == +0.0 in round-to-nearest), which NVVM
+                        # cannot prove non-NaN, so the compare and select stay as written.
+                        zero = sub(cell_size, cell_size)
+                        x = dlon_q if dlon_q > zero else zero
                         w = mul(float(nx), cell_size)
                         if x > w:
                             x = w

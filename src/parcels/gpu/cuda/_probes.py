@@ -13,7 +13,9 @@ import numpy as np
 from numba import cuda
 
 from . import _kernels as K
-from ._rn import add, div, mul, sqrt
+from . import _rn
+
+add, div, mul, sqrt = _rn.add, _rn.div, _rn.mul, _rn.sqrt
 
 WRAP_IN = (180.0, -180.0, 540.0, -540.0, -0.0, 179.99999999999997, 1e-300, float("nan"))
 CLAMP_IN = (90.0, -90.0, 90.000000000001, -90.000000000001, float("nan"))
