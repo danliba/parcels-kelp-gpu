@@ -8,15 +8,20 @@ directory, PARCELS_KELP_CAPACITY unset (default plan: capacity 2 500 000, depth 
 Writes ONE JSON (--out) with: the plan (AS3), `device_memory_usage()` at the end (current, peak, by tag), the AS4 (2) device-wide samples (cuMemGetInfo free /
 total before the run, at the end, and the minimum sampled at every execute call boundary is not available from outside, so before / after only), `kelp_launch_stats`
 (launches, jit_s), `kelp_prefetch_stats`, the number of distinct ids written at step 0, the wall time (perf_counter) and the host peak RSS of this process.
-It asserts nothing: the G4.4 / G4.5 tests read the JSON. It has not been run against an implementation by the author (there is none at P4-T4c).
+It asserts nothing: the G4.4 / G4.5 tests read the JSON. P4-T4e added `pid`, `nvidia_smi_used_mib_before_context`, `device_wide_baseline` (after context creation) and `device_wide_min_free_sampled` (AS4 (2)).
+It has not been run against an implementation by the author (there is none at P4-T4c / T4e).
 """
 import argparse
 import dataclasses
 import importlib.util
 import json
+import os
 import resource
+import shutil
+import subprocess
 import sys
 import tempfile
+import threading
 import time
 from pathlib import Path
 
@@ -68,6 +73,47 @@ def device_wide():
     return {"free_bytes": int(free), "total_bytes": int(total)}
 
 
+def nvidia_smi_used_mib():
+    """AS4 (2): the outside baseline from `nvidia-smi --query-gpu=memory.used` if the tool exists (None otherwise)."""
+    exe = shutil.which("nvidia-smi")
+    if exe is None:
+        return None
+    try:
+        p = subprocess.run([exe, "--query-gpu=memory.used", "--format=csv,noheader,nounits"], capture_output=True, text=True, timeout=60)
+        return float(p.stdout.strip().splitlines()[0]) if p.returncode == 0 and p.stdout.strip() else None
+    except (OSError, ValueError, subprocess.SubprocessError, IndexError):
+        return None
+
+
+class FreeSampler:
+    """AS4 (2): cuMemGetInfo free sampled by a daemon thread every 0.25 s during the run (the sampling points are counted, not timed;
+    the interval is a pacing wait only). Keeps the minimum free bytes and the number of samples; an error ends the sampling (the test then
+    sees too few samples)."""
+
+    def __init__(self):
+        self.min_free = None
+        self.n = 0
+        self._stop = threading.Event()
+        self._t = threading.Thread(target=self._loop, daemon=True, name="gs1-free-sampler")
+
+    def _loop(self):
+        try:
+            while not self._stop.is_set():
+                f = device_wide()["free_bytes"]
+                self.min_free = f if self.min_free is None else min(self.min_free, f)
+                self.n += 1
+                self._stop.wait(0.25)
+        except Exception:                                   # noqa: BLE001  (sampling is best effort; the test counts the samples)
+            pass
+
+    def start(self):
+        self._t.start()
+
+    def stop(self):
+        self._stop.set()
+        self._t.join(timeout=30)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
@@ -84,14 +130,22 @@ def main():
         particles.age = particles.age + particles.dt
         particles.state = np.where(particles.age >= LIFE_S, parcels.StatusCode.Delete, particles.state)
 
-    out = {"n_particles": N_PARTICLES, "device_env_ok": device == "cuda"}
+    out = {"n_particles": N_PARTICLES, "device_env_ok": device == "cuda", "pid": os.getpid()}
+    out["nvidia_smi_used_mib_before_context"] = nvidia_smi_used_mib()
     with tempfile.TemporaryDirectory() as tmp:
         with G.gpu_run_env(tmp):                              # capacity unset: the default plan
             out["device_wide_before_context"] = None
+            from numba import cuda
+            cuda.current_context()                            # AS4 (2): the baseline is sampled right after context creation
+            out["device_wide_baseline"] = device_wide()
+            sampler = FreeSampler()
+            sampler.start()
             pfile = parcels.ParticleFile(work / "gs1.parquet", outputdt=OUTPUT_DT_S, mode="w")
             t1 = time.perf_counter()
             pset.execute([ri.AdvectionRK4_3D_KELP, Lifetime], dt=G.DT, runtime=G.DAY, output_file=pfile, verbose_progress=False)
             out["execute_s"] = time.perf_counter() - t1
+            sampler.stop()
+            out["device_wide_min_free_sampled"] = {"min_free_bytes": sampler.min_free, "n_samples": sampler.n}
             out["device_wide_after_run"] = device_wide()
             out["plan"] = plain(di.kelp_device_plan(pset))
             out["device_memory_usage"] = plain(ci.device_memory_usage())
