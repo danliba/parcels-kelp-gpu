@@ -2140,3 +2140,18 @@ Split (scheduling only; no contract, test or model change; every part stays on o
 Each brief names exact MERGE_SPEC line ranges and sets a turn plan (commit at each milestone; stop new work by turn 70
 and report). Each part is merged after its own merge check.
 Recorded by: conductor, 2026-11-29.
+
+## D-131 2026-11-30 P4-B2a stopped at the turn limit with work committed; continuation P4-B2a2 (conductor)
+P4-B2a (opus) hit its 100-turn limit with no report: 262,016 tokens, 111 tool uses, 2,610 s.
+- It committed 5 commits on worktree-agent-ae419400a1d75e883 (ff4bf0c9): _step.py with all 29 names, _kernels.py,
+  _parity.py, _probes.py, and the three helpers.
+- gpu suite seq 34 (clean ff4bf0c9) plus the conductor's single-file runs:
+  - per_step 24/24, find_elements 5/5, reference 6/6, parity_api 12/16, clock_scan 6/6, plan 19/22;
+  - the rest fail on NotImplementedError("P4-B2b"/"P4-B2c"), as D-130 planned.
+- Open items owned by B2a:
+  (1) the FK11 (4) fastmath self-test reports nothing;
+  (2) HD3: the "Host array" warning is not raised as an error;
+  (3) test_g43_math_probes fails in the full suite run but passes alone (order dependence).
+Continuation P4-B2a2 (opus) builds on that branch (D-129 procedure): it fixes or explains (1)-(3) and writes the report
+for B2a. B2a is merged after B2a2's merge check. B2b and B2c start after that merge.
+Recorded by: conductor, 2026-11-30.
