@@ -199,31 +199,35 @@ READER_THREAD = "parcels-kelp-prefetch"
 
 
 @contextlib.contextmanager
-def reader_hook(delay_s: float = 0.0, fail: str | None = None):
-    """Patch the point where lazily read forcing data is materialised (xarray's ImplicitToExplicitIndexingAdapter) so that, on the
-    thread named `parcels-kelp-prefetch` only, each materialisation sleeps `delay_s` or raises RuntimeError(fail). The reader's own function
-    is not named by the contract (RT4: "monkeypatched"); this is the lowest point every xarray-based file read passes. Yields a dict that
-    counts the calls made on the reader thread ("calls")."""
-    from xarray.core import indexing
-    cls = indexing.ImplicitToExplicitIndexingAdapter
-    orig = cls.get_duck_array
-    state = {"calls": 0}
+def reader_hook(delay_s: float = 0.0, fail_at_record: int | None = None):
+    """Wrap the module attribute `parcels.gpu.device._device.read_record_host` (the reader hook, D-127 (1); the run path looks it up at every
+    read). The wrapper is called positionally (ds, record, mesh, config, staging) on the thread `parcels-kelp-prefetch`; per call it counts
+    (state["calls"], state["records"], state["threads"]), sleeps `delay_s` (every read, the setup cold loads included) and, when `record`
+    equals `fail_at_record`, raises RuntimeError("planted reader failure") instead of reading. The original attribute is restored afterwards.
+    A contract function is called first so that a build-less tree fails with the stub class before the module import."""
+    import parcels.gpu.device.interfaces as di
+    di.resolve_device({di.DEVICE_ENV: "cuda"})
+    import parcels.gpu.device._device as dev
+    orig = dev.read_record_host
+    state = {"calls": 0, "records": [], "threads": set()}
 
-    def patched(self, *a, **k):
-        if threading.current_thread().name == READER_THREAD:
-            state["calls"] += 1
-            if fail:
-                raise RuntimeError(fail)
-            if delay_s:
-                import time
-                time.sleep(delay_s)
-        return orig(self, *a, **k)
+    def patched(*a, **k):
+        record = k["record"] if "record" in k else a[1]
+        state["calls"] += 1
+        state["records"].append(int(record))
+        state["threads"].add(threading.current_thread().name)
+        if fail_at_record is not None and int(record) == fail_at_record:
+            raise RuntimeError("planted reader failure")
+        if delay_s:
+            import time
+            time.sleep(delay_s)
+        return orig(*a, **k)
 
-    cls.get_duck_array = patched
+    dev.read_record_host = patched
     try:
         yield state
     finally:
-        cls.get_duck_array = orig
+        dev.read_record_host = orig
 
 
 @contextlib.contextmanager

@@ -1,7 +1,7 @@
 """G4.2 prefetch_determinism (tolerances.yaml P4.G4.2 prefetch_determinism; MERGE_SPEC v1.50 RT4, RT6, RT7, v1.59 RR4, D-118 / D-120 `loads`). Exact: abs 0.
 
 Four runs of the W10 10k set in this process, each as the same two execute calls (36 steps, then 72 steps of 1200 s): (1) default; (2) the reader delayed
-2 s per read (monkeypatch of the point where lazily read forcing data is materialised, on the thread `parcels-kelp-prefetch` only); (3) ring depth 3
+2 s per read (wrapper of the module attribute `parcels.gpu.device._device.read_record_host`, D-127 (1); called on the thread `parcels-kelp-prefetch`); (3) ring depth 3
 (plan_device_memory wrapped to a budget just below the depth-4 total); (4) pageable staging (numba.cuda.pinned_array monkeypatched to raise). Per particle_id,
 lon, lat, z (as uint64), kelp_status, failure_reason, state, elem equal the default run's bit for bit.
 DEVIATION from "a 1-day W10 run (72 steps)", needed by the row's own test of the test: a run of 72 steps from t = 0 holds records 0 and 1 for its whole length
@@ -123,8 +123,9 @@ def test_rt5_the_depth_three_run_really_had_depth_three():
 def test_rt4_a_reader_exception_is_raised_on_the_main_thread_naming_a_record():
     # plain call first: a build without the run path fails here with the stub class, before the patch is entered
     assert di.resolve_device({"PARCELS_KELP_DEVICE": "cuda"}) == "cuda"
+    # amended RT4 (iv), (v): failure planted at record 3, first read at the bracket change to (1, 2) at step 72, inside the second call of RR4's
+    # protocol (36 + 72 steps)
     with pytest.raises(Exception) as e:
-        L.run_set(None, [4], L.fresh_tmp("g42_pf_fail_"), patches=(L.reader_hook(fail="planted reader failure"),))
+        L.run_set(None, SEGMENTS, L.fresh_tmp("g42_pf_fail_"), patches=(L.reader_hook(fail_at_record=3),))
     msg = str(e.value)
-    assert "planted reader failure" in msg or "record" in msg.lower(), msg
-    assert "record" in msg.lower(), f"the error must name the record (RT4): {msg}"
+    assert "record 3" in msg, f"the error must name `record 3` (RT4 (iv)): {msg}"
