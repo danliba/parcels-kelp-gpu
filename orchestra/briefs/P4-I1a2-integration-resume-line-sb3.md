@@ -1,8 +1,12 @@
 # P4-I1a2 — integration-engineer (sonnet, high) — P4-I1a follow-up: resume line device=, SB3 copy (D-128)
 
-**Where.** Work in the EXISTING worktree /home/danliba/parcels-gpu/.claude/worktrees/agent-a1dd3815507bb09c5 (branch
-worktree-agent-a1dd3815507bb09c5, your P4-I1a commit cfdea965). The conductor has merged main into it, which brings in
-P4-B1 and the P4-T4i test fixes. Do not create another worktree. Commit on this branch.
+**Where.** Amended 2026-11-29 (D-129): a worktree-isolated agent can only work in its own worktree.
+1. Your own worktree branches from main. FIRST, in your own worktree, run
+   `git merge --no-ff worktree-agent-a1dd3815507bb09c5`. That branch is at a9819172: the P4-I1a commit cfdea965 with
+   main 4be71dc2 merged in. It brings _device.py, the kelp_device work, P4-B1 and the P4-T4i test fixes into your
+   worktree.
+2. Expect no conflicts: main has moved on only in orchestra/ since then. If there are conflicts, stop and report.
+3. Then do the work below and commit on your own branch. The conductor merges your branch, which contains P4-I1a.
 
 **Goal.**
 1. **Resume line (D-128 (2)).** `resume_from_checkpoint` logs the resume INFO line in the form of v1.34 CK11's

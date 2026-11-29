@@ -2111,3 +2111,11 @@ The conductor's merge check re-runs output, runloop and kelpstep on the final br
 Order: P4-T4i (tests, re-freeze, commit on main) -> P4-I1a2 (on the P4-I1a branch with main merged in) -> merge check
 -> merge -> P4-B2 || P4-I1b.
 Recorded by: conductor, 2026-11-29.
+
+## D-129 2026-11-29 P4-I1a2 brief amended: worktree isolation (conductor)
+The first P4-I1a2 spawn could not run. The harness lets a worktree-isolated agent run git only in its own worktree,
+and the brief named the P4-I1a worktree. Nothing was changed (12,842 tokens, 4 tool uses).
+Amendment, procedure only (the goal is unchanged): the new agent first merges branch worktree-agent-a1dd3815507bb09c5
+(a9819172 = P4-I1a + main 4be71dc2) into its own worktree, then works and commits there. The conductor merges that
+branch, which carries P4-I1a with it. Rule for later follow-ups: build on an unmerged branch this way.
+Recorded by: conductor, 2026-11-29.
