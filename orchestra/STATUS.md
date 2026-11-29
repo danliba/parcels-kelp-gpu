@@ -1046,6 +1046,13 @@ Next after approval:
   - The conductor has no tool to end an agent session. If the agent wakes on the killed process and acts, that is
     recorded here at the next session start.
   - Resume: re-spawn P4-B2a2 with the same brief (orchestra/briefs/P4-B2a2-numerics-step-kernel-finish.md).
+  - CORRECTION 2026-11-30: P4-B2a2 is NOT stopped.
+    - Killing its PID only woke it. Twice it relaunched the lock wait; the second was killed too.
+    - It then started `check.py suite gpu --gpu --task P4-B2a2` (pid 86303), still running.
+    - HUMAN: no PID kills; stop it as an agent (task stop).
+    - The conductor has no task-stop tool in this session (only Agent / Read / Bash / Write / Edit). So it cannot
+      stop the agent, and it does not kill processes. Reported to the human.
+    - Worktree kept; HEAD still ff4bf0c9, clean.
 - Next:
   1. merge P4-I1b;
   2. P4-B2a2 merge check, then merge B2a + B2a2;
