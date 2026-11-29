@@ -942,10 +942,15 @@ Next after approval:
   - KNOWN FAILING ON MAIN until P4-I1 (D-121 (2)): output O7 x3 + O11 x2, runloop test_ck12, kelpstep g23b cx1
     execute.
   - COMMITTED 084214bb (contract P4-T4a..T4a3, stubs, tests, manifest): manifests OK.
-- RUNNING: P4-T4c test-engineer (gpu conftest + 11 G4.1 files; brief orchestra/briefs/P4-T4c-test-engineer-gpu-g41.md).
-  Its brief says: hand back exactly once.
+- P4-T4c: hit maxTurns 120 without a report (429,351 tokens, 130 tool uses, 1,707 s). Files complete (conftest + 11
+  G4.1 files), frozen. Report RECONSTRUCTED: orchestra/reports/P4-T4c-test-engineer.md. Committed 455d2e4f.
+  - Conductor classification (gpu seq 12): 125 tests; stub 103, assert 5 (test_g41_resume), code 0, other 0;
+    17 pass on main (reference fixture checks 6, parity signatures 11).
+  - check.py GAP: stub-failures never takes the gpu lock (seq 14: other 1). Fix -> P4-T4d.
+- RUNNING: P4-T4d test-engineer: check.py fix + G4.2 / G4.3 gpu files (9) + resume asserts explained. Brief
+  orchestra/briefs/P4-T4d-test-engineer-gpu-g42-g43.md.
 - Next:
-  1. P4-T4d (G4.2-G4.5 gpu files + final freeze).
+  1. P4-T4e (G4.4 / G4.5 gpu files (6) + the final stub-failures gpu + freeze).
   2. CHECKPOINT for the human: test set, D-121 known failures, the DM7 gate placement in G2.3b.
   3. BUILD (D-122):
      - P4-I1 FIRST (or P4-I1a = _device.py + kelp_device / C6 / RD3, if split), with P4-B1 in parallel;
