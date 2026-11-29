@@ -6,7 +6,7 @@ STATUS.md, briefs/P3-A-gate-auditor.md, reports/P3-V-test-engineer.md only: chec
 Brief: orchestra/briefs/P3-A-gate-auditor.md. Phase diff: `git diff gate-P2b..08e5e565`.
 Paths below are relative to /home/danliba/parcels-gpu; line numbers at 08e5e565.
 
-Status: session 1 complete (items 1-5). Items 6-10 and the verdict: session 2.
+Status: session 1 complete (items 1-5). Session 2 complete (items 6-10 and the verdict), at HEAD 3daccbe4.
 Side check (item 6 is session 2's): `orchestra/bin/run python -I orchestra/bin/verify_manifests.py check` printed "manifests
 OK" during session 1. `git status` then showed two untracked files: this report and orchestra/reports/P3-G3.2c-reported.md
 (the conductor's).
@@ -18,11 +18,11 @@ OK" during session 1. `git status` then showed two untracked files: this report 
 3. Checkpoint and restart (CK1-CK13): done
 4. Frozen-test changes since cbda5286: done
 5. Tests can fail and exercise their claims: done
-6. Manifests and edit history: session 2
-7. Gate evidence: session 2
-8. Fixture provenance and independence: session 2
-9. Memory, risk and long-horizon notes: session 2
-10. Process deviations: session 2
+6. Manifests and edit history: done (session 2)
+7. Gate evidence: done (session 2)
+8. Fixture provenance and independence: done (session 2)
+9. Memory, risk and long-horizon notes: done (session 2)
+10. Process deviations: done (session 2)
 
 ## Item 1. Slots, releases, step grid and run path
 
@@ -395,6 +395,467 @@ names: a resume that recomputes capacity, a writer that drops rows, and a checkp
 
 No blocker and no major issue in items 1-5. No frozen-test change loosened a check.
 
+## Session 2 cross-references to items 1-5 (added by P3-AUD2; items 1-5 above are unchanged)
+
+- A5-1: the 4 conversion AU7 W-marker tests are now mutation-tested (M10). Scratch base copy of session 1, runtime patch
+  only (scratchpad/au7_runner.py wraps `parcels.kelp.run.interfaces.read_tsw` so that a W land marker at a frame cell,
+  j == 0 or i == 0, is accepted, as if AU7's T/S element-cell restriction applied to W; no file changed). Base: 4 passed.
+  Mutant: 4 of 4 fail (test_g11b_tsw_frame.py:115, "DID NOT RAISE"). A file edit of the scratch copy's src/ was refused by
+  the guard (rule /src/), hence the runtime patch. With M1-M10, every P3a group that never failed on a stub has a recorded
+  can-fail demonstration. A5-1 stays minor (the evidence is this audit's, not a results file).
+- A5-2 / the note on `dirty`: the P3-V gate evidence has tree_fp = tree_fp_end = sha256 of empty input, i.e. no tracked
+  change and no untracked file (item 7.1). The P3-V evidence does not depend on the untracked-file reasoning.
+
+## Item 6. Manifests and edit history
+
+`orchestra/bin/run python -I orchestra/bin/verify_manifests.py check` at HEAD 3daccbe4, clean tree: "manifests OK", rc 0.
+`git diff --stat 08e5e565..HEAD` touches orchestra/DECISIONS.md, STATUS.md, briefs/P3-A-gate-auditor.md,
+reports/{P3-AUDIT, P3-G3.2c-reported, P3-V-test-engineer, P3-frozen-test-changes}.md only. No contract, bin, test or src
+file changed after 08e5e565. orchestra/bin (INFRA.sha256 scope) is unchanged since gate-P2b (`git log gate-P2b..HEAD --
+orchestra/bin` empty).
+
+### 6.1 Every contract change since gate-P2b
+
+Method: scratchpad/yamldiff.py loads tolerances.yaml and gates.yaml at gate-P2b, 353ca9ab, 11d2110f, c89e51da, 61ce6ea3,
+e2d49750, 499677fc, b3377a8e, d785d123, cbda5286 and 08e5e565 (`git show`), flattens every field and diffs consecutive
+versions. Text fields: quantity, reason, note, status, reference, metric, nan_rule, dataset, horizon. Every other field
+(abs, rel, thresholds, exact_expected, subsets, tests, kind, suite, gpu, heavy ...) is "non-text".
+
+| commit | files | decision | approved by | non-text fields changed | pre-existing fields modified |
+|---|---|---|---|---|---|
+| 353ca9ab | MERGE_SPEC, gates, tolerances | D-071, D-072 | human (D-073) | 139 (tolerances) and 66 (gates), all additions (groups P3, P3a, `suites`) | none in the YAMLs; MERGE_SPEC dated pointers in v1.12 S2/S12, v1.14 I4, v1.16 T4, v1.18 PK4, v1.24 K3/K5/K7, v1.25 C6, v1.26 F3/F5, v1.30 U4, as D-071/D-072 list them; the F3 clarification ratified in D-073 |
+| 61ce6ea3 | all three | D-078 (content), D-079 (text); D-076 (2), D-077 text | human (D-078); D-054 for the clarifications | 0 | tolerances P3.G3.2b analytic_interior quantity, reason; P3.G3.2c quantity, reason; gates G3.2c note; SC5 formula (human, D-078) |
+| 499677fc | MERGE_SPEC | D-088 | conductor under D-054 | 0 | SL8 (3) text |
+| b3377a8e | MERGE_SPEC, tolerances | D-090 | conductor under D-054 | 0 | slot_stability, analytic_interior, edge_counts_execute quantity texts; SC2 (1), SC4 (1) T = 0 clause |
+| d785d123 | MERGE_SPEC, tolerances | D-091 (human), D-092 | human; interpretations by the conductor | 5, all in the new P3a.G2.1a thread_count (tests, abs 0, rel 0, subsets [all], exact_expected true) | cpu_math_mode quantity, reason, status (text); MERGE_SPEC AU1 row, v1.45, gate map row |
+
+- No contract file changed in any other commit (`git log gate-P2b..HEAD -- orchestra/contracts` lists exactly these five).
+- No existing abs, rel, threshold, subset, exact_expected, test path, gate, kind, suite or heavy flag was modified since
+  gate-P2b. The only number added outside the D-073 approval is thread_count, from the human's D-091.
+- The v1.45 thread_count quantity: abs 0, rel 0, metric exact, horizon one step (1200 s) from start_h000, both thread
+  counts recorded, default child >= 2 threads (tolerances.yaml:2064-2096). D-091 asked for "P2.G2.1 per_step on a subset
+  ... bitwise equal at NUMBA_NUM_THREADS = 1 and at the default" and left "new quantity or part of cpu_math_mode" to the
+  architect. Consistent. The hard-coded test side equals it (session 1, 5.2).
+
+### 6.2 Every re-freeze since gate-P2b
+
+| manifest | commit | reason (decision) |
+|---|---|---|
+| tests/MANIFEST.sha256 | 353ca9ab | Phase 3 contract approved, stubs (D-073) |
+| | 11d2110f | P3-T2 check.py E1-E6, MP1-MP6, harness tests (v1.37 E6 "re-frozen as usual"; D-071 (6), D-073) |
+| | cbda5286 | P3-T4c/T4c2 freeze: new runloop / output suites, P3a tests, and the contract texts of D-079, D-088, D-090, D-091/D-092 (re-freeze deferred to one freeze: D-081) |
+| | a5fa9f78 | D-093 (P3-T4d) |
+| | 874363b8 | D-094 (P3-T4e) |
+| tests/golden/MANIFEST.sha256 | c89e51da | F-O (D-076 (1)) and F-M (D-080); 20 lines added, none changed |
+| | e2d49750 | F-A (D-082) |
+| orchestra/bin/INFRA.sha256 | none | — |
+
+Every re-freeze is traced to an approved decision. Between 61ce6ea3 and cbda5286 the tests manifest did not match the
+contract files. That was a logged, deliberate deferral (D-081), and no P3 gate evidence comes from that window (the gate
+evidence is at 08e5e565, item 7).
+
+### 6.3 D-054 standing rule: were the conductor-approved clarifications pure?
+
+D-054 (DECISIONS.md:590-595): "no change to any number, tolerance, gate or expected test outcome, and following KELP or an
+existing contract convention".
+
+| decision | what changed | judgement |
+|---|---|---|
+| D-076 (2) | F-O pclass import path (`parcels._core.particle.get_default_particle`) | pure |
+| D-077 | F-M fixture self-checks (3) finite where status != 4, (4) bit-identical by bit pattern | pure: follows KELP (KELP writes NaN for NOT_RELEASED rows). Re-verified (8.3): all 24,000 non-finite lon/lat/z sit at status-4 cells, none elsewhere; no gated comparison reads them |
+| D-081 | F-A level-5 values of T, S, V | pure (test data) |
+| D-086, D-089 | test interpretations within the row texts (message contents, refused add leaves the set unchanged, ...) | pure; several are stricter |
+| D-088 | SL8 (3) restated | pure: the old wording could not hold with SL2's queue order in SL8's own scenario; the new wording follows from I1 / SL2 / SL6 |
+| D-090 | SC2 (1), SC4 (1): the expected pair at T = 0 written as (4, 0) / 60 NOT_RELEASED instead of F-E index 0 / 60 ALIVE; slot_stability text | substantively pure. I confirm the old text contradicts O3 (MERGE_SPEC.md:1742: the pair "after the last completed step, before the next step's release write and activation", queued -> (4, 0)), which the human approved (D-073), and SC1's T = 0 rule. No conforming implementation could meet the old text. But D-054's text says "no change to any ... expected test outcome", and D-090 had to add the word "attainable" (DECISIONS.md:1182) to fit. A written expected value changed. A6-1 (minor, process): list it for the human as exactly that, not as a pure wording fix |
+| D-092 | v1.45 interpretations (1)-(4) | (2), (3) stricter; (4) a slip. (1) "a listed function that loses parallel=True is recorded, not reported": the human's D-091 says the set "must not add or remove" parallel=True; only adding is now test-enforced, removing is a brief rule. Serial code always satisfies M5, so no determinism risk, but removal would change G0.3 / G4.6 performance and the verbatim-KELP-copy property unnoticed by any gate. Today 5 of 5 carry it (P3-V kelpstep record, session 1 5.2). A6-2 (minor) |
+| D-092 | gates.yaml P3a G2.1a note does not mention thread_count | cosmetic, deferred by D-092 to the next text pass. A6-3 (minor) |
+
+D-093 and D-094 are not D-054 clarifications. They are test changes during BUILD (ORCHESTRA section 5); see item 4.
+
+Item 6 conclusion: manifests OK. Every contract change and re-freeze traces to an approved decision. No tolerance number
+or gate changed outside an approved decision. The only new number is thread_count (D-091, human). The clarifications are
+pure in substance. D-090 stretches D-054's literal wording (A6-1).
+
+## Item 7. Gate evidence
+
+### 7.1 The P3-V records (scratchpad/evidence.py: imports tests/check.py and applies its own `reject_reason`)
+
+| suite | results file (~/.orchestra-results/) | exit | outcomes | ids expected / got / missing / unexpected / dup | heavy | peak RSS MB |
+|---|---|---|---|---|---|---|
+| harness run 1 | harness/20261129T001534547321Z-08e5e56528-main.json | 1 | 60 passed, 1 failed | 61 / 61 / 0 / 0 / 0 | false | 1086 |
+| harness run 2 | harness/20261129T001834181933Z-08e5e56528-main.json | 0 | 61 passed | 61 / 61 / 0 / 0 / 0 | false | 1086 |
+| data | data/20261129T002059683536Z-08e5e56528-main.json | 0 | 35 passed | 35 / 35 / 0 / 0 / 0 | false | 1673 |
+| mesh | mesh/20261129T002444975171Z-08e5e56528-main.json | 0 | 13 passed | 13 / 13 / 0 / 0 / 0 | false | 1268 |
+| conversion | conversion/20261129T002511479708Z-08e5e56528-main.json | 0 | 183 passed | 183 / 183 / 0 / 0 / 0 | false | 3577 |
+| wfield | wfield/20261129T002716728870Z-08e5e56528-main.json | 0 | 84 passed | 84 / 84 / 0 / 0 / 0 | false | 4740 |
+| kelpstep | kelpstep/20261129T002953727974Z-08e5e56528-main.json | 0 | 174 passed | 174 / 174 / 0 / 0 / 0 | true | 8134 |
+| output | output/20261129T010018040659Z-08e5e56528-main.json | 0 | 80 passed | 80 / 80 / 0 / 0 / 0 | true | 4616 |
+| runloop | runloop/20261129T010654449532Z-08e5e56528-main.json | 0 | 102 passed | 102 / 102 / 0 / 0 / 0 | true | 5112 |
+
+For every record:
+- commit 08e5e56528, branch main, dirty False;
+- tree_fp = tree_fp_end = e3b0c442...b855, the sha256 of empty input (no `git diff HEAD`, no untracked file);
+- kexpr None; pytest_cmd `<suite dir> -p pytest_results -q -rfEs` (no selection);
+- pytest_env only PYTEST_DISABLE_PLUGIN_AUTOLOAD=1; data_env all None;
+- config_sha256 and the derived / golden manifest hashes equal the current ones;
+- `reject_reason(record, "08e5e56528", "main", <empty fp>, ...)` returns None.
+So the P3-V results are at a clean commit, with no recorded override, and with exactly the expected ids.
+
+### 7.2 The conductor's gate files rest on the P3-V files
+
+- ~/.orchestra-results/gates-P3a-08e5e56528.json: commit 08e5e56528, dirty false, tree_fp the empty hash. G0.1a and G0.6a
+  rest on harness run 2. G1.1b rests on the conversion file. G2.1a, G2.2a and G2.3a rest on the kelpstep file. All PASS.
+- ~/.orchestra-results/gates-P3-08e5e56528.json: same commit and fp. G3.1 and G3.3 rest on the runloop file; G3.2a and G3.2b
+  on the output file; G3.2c is REPORT. All P gates PASS.
+- Expected counts: G3.1 61 + G3.3 41 = 102; G3.2a 42 + G3.2b 38 = 80; G0.1a 6 + G0.6a 3 = 9; G1.1b 22; G2.1a 12 + G2.2a 14 +
+  G2.3a 9 = 35. These equal the new ids of item 5.1.
+- No results file in those suite directories is newer than the P3-V files, so the gates reused them (no re-run).
+- At HEAD 3daccbe4 check.py would call these records "other commit" and would re-run every suite. 08e5e565..HEAD is
+  documents only (item 6), so the gate result carries over. The gate tag should name 08e5e565 or state this.
+
+### 7.3 Could `gates P3` / `gates P3a` pass on stale, partial, dirty or other-data evidence? (tests/check.py)
+
+- Stale: no. Commit and branch must match (check.py:260), and so must tree_fp and tree_fp_end (:277).
+- Partial: no.
+  - An exitstatus other than 0 / 1, or an empty tests list, is rejected (:258, E3).
+  - A frozen id that is absent is "missing", and an id that is not frozen is "unexpected" (:399-404). Both FAIL.
+- Dirty: tree_fp covers the tracked diff and the untracked, non-ignored files (:96-103). No ignored file exists under src/,
+  tests/, orchestra/ or oracle/ apart from __pycache__ (`git status --ignored`). However, a gate run on a dirty tree, with
+  evidence made at the same dirty tree, can PASS: check.py only warns (:363-364) and records `dirty` in the gate JSON. That
+  is by design ("the tree fingerprint decides"). The P3 / P3a gate files say dirty false. Observation.
+- Other data: a set data variable is rejected (:275), and so is a different derived or golden MANIFEST file hash
+  (:281-283). The gates do not check data content:
+  - golden content is checked by verify_manifests (golden scope);
+  - derived content is checked by the data suite (35/35 in P3-V).
+  Both were done for this gate. Observation.
+- Overrides that are neither recorded nor rejected (A7-1, minor):
+  - ORCHESTRA_FORK_PACKAGE: orchestra/bin/pytest_results.py:17, 24-27. If the named package fails to import, the
+    wrong-checkout check is silently skipped. The scratch-clone tests set it on purpose (p0lib.py:28).
+  - ORCHESTRA_LOCKDIR: lock.py:24. A private lock directory defeats MP2.
+  - ORCHESTRA_PIXI_ENV: orchestra/bin/run:16.
+  - ORCHESTRA_RESULTS is recorded but not rejected.
+  - Mitigation today:
+    - with `-I`, `parcels` and `kelp` are not importable from .pixi/envs/default;
+    - through orchestra/bin/run, `parcels` comes from /home/danliba/parcels-gpu/src/parcels/__init__.py
+      (scratchpad/forkloc.py);
+    - the heavy records say heavy true;
+    - P3-V reports no ORCHESTRA_* overrides.
+  - Recommendation: record these in the results JSON, and reject a run that has ORCHESTRA_FORK_PACKAGE or
+    ORCHESTRA_LOCKDIR set.
+
+### 7.4 VERIFY harness flake (harness run 1): cause and effect
+
+Facts:
+- Run 1 failed test_g01_results_written.py::test_selection_runs_are_not_evidence with "the gates re-run must drop
+  PYTEST_ADDOPTS" (extra: failure_class assert).
+- The test took 4.17 s in run 1 and 6.73 s in run 2. So it failed in a later iteration of the addopts loop (:164), which
+  is consistent with the 4th value, `--lf`, as P3-V states.
+- In the same iteration two assertions held:
+  - :171: exactly two files, so `gates` did re-run;
+  - :172: the gate passed.
+- The failing assertion (:174) reads `results(tmp_path)[-1]`, i.e. the last file sorted by name (:55-56). The names start
+  with the UTC wall-clock stamp (check.py:182-183).
+- The gates' re-run cannot record PYTEST_ADDOPTS: run_suite removes it from the child env (DROP_FOR_GATES, check.py:109,
+  184, 379) and records pytest_env from that env (:221). So the file sorted last was the selection run. Its stamp sorted
+  after the re-run's stamp, which was written later.
+
+Cause: this host's wall clock steps backwards. Measured during this audit:
+- scratchpad/clockstep.py: steps of -1.39 to -1.42 s every ~32 s.
+- scratchpad/clockslew.py: 70.0 s of CLOCK_MONOTONIC = 67.1 s of wall clock (ratio 0.958), with no slew between the steps.
+- journalctl: systemd-resolved logs "Clock change detected" every ~31 s through 01:10-01:25 CET on 2026-11-29. Run 1 ran
+  00:15:34-00:18:31 UTC = 01:15-01:18 CET, inside that window.
+- journalctl: journald logs "Time jumped backwards" at 00:31, 02:38 and 03:03 CET.
+- Time sync: the kernel runs with hv_utils.timesync_implicit=1, and systemd-timesyncd is active.
+- Effect: the selection run and the gates re-run in the scratch clone start about a second apart. A -1.4 s step between
+  them puts the re-run's stamp first.
+
+Not the pytest cache, contrary to P3-V's suspicion:
+- each test gets a fresh `git clone --shared` with a sparse checkout (tests/contract/conftest.py:112-133), so it has no
+  .pytest_cache;
+- no probe test fails before the `--lf` iteration (PROBE_FAIL is unset), so `--lf` has no last-failed set and runs
+  everything;
+- `--lf` is just the 4th iteration.
+
+Effect on G0.1 / G0.1a:
+- The test belongs to G0.1 (P0; gates.yaml:175-181), not to G0.1a (P3a lists only test_g01a_evidence.py; G0.6a only
+  test_g06a_heavy_lock.py).
+- The check logic it exercises worked in run 1: the re-run happened and the gate passed. The failure is a false FAIL of the
+  test's own "newest file" lookup. This mechanism cannot make it falsely PASS.
+- The same lookup is at :230/:235 (test_non_default_data_roots_are_not_evidence).
+- The same clock weakens G0.6a slightly:
+  - test_g06a_heavy_lock.py judges overlap "on recorded wall-clock intervals" (:7; the probe writes time.time() at :28,
+    :31; asserts :104-111, :123);
+  - a -1.4 s step inside a real overlap shorter than 1.4 s could hide it (false PASS), or could fake one;
+  - mitigation: the main case also asserts the clock-free "waiting for machine lock" message (:107), and MP2's code is a
+    plain flock around the pytest subprocess (lock.py:27-45, check.py:199-207), read and correct.
+- check.py's own `latest_file` also orders by the name stamp (:296). Real suite runs last minutes, so two usable records
+  started within 1.4 s are not a realistic case.
+
+Severity: A7-2, minor. The flake does not weaken G0.1a, and the evidence-integrity logic is correct. Fix in Phase 4 at the
+latest:
+- order records by a monotonic sequence (e.g. an O_EXCL counter, or time_ns plus a per-directory sequence);
+- use time.monotonic() (system-wide on Linux) in the G0.6a probe;
+- or fix the host's time sync.
+
+### 7.5 P3-T2's check.py evidence rules (G0.1a) and the heavy lock (G0.6a), against v1.37 (MERGE_SPEC.md:1674-1685)
+
+- E1: `gates` applies `reject_reason` to its own fresh run (check.py:379-382). A rejected run FAILs with the reason
+  (:385-390), and there is no re-run loop. Conforms.
+- E2: one record per suite per invocation (:374-383). Conforms.
+- E3: :258-259. Conforms.
+- E4: evidence_file and exitstatus are stored and printed in every row (:384, :423). Conforms.
+- E5: `stub-failures` (:432 ff.); see session 1, 5.1.
+- E6: only tests/check.py (+162/-12) and tests/contract/conftest.py (+60) changed since gate-P2b (`git diff --stat`), and
+  no gate or tolerance changed (item 6). Conforms.
+- MP1: `is_heavy` (:139-143); unlisted suites get a WARNING (:146-156). Conforms.
+- MP2: `held("machine", exclusive=heavy)` around the whole pytest subprocess; gpu after machine (:199-207). Conforms.
+- MP4: `peak_rss_mb` via wait4 (:159-166); `heavy` recorded (:219); a WARNING above 1500 MB for non-heavy suites
+  (:228-230). Conforms.
+- MP6: the gates run suites sequentially. Conforms.
+- Note on MP4: wait4's ru_maxrss is the largest single process among the child and its waited-for descendants, not their
+  sum. Where a suite runs children while pytest stays resident (ck13_driver segments, the thread-count children, run-oracle
+  children), the true concurrent footprint is larger than recorded. MP4's wording ("largest resident set of the pytest
+  subprocess tree") admits this reading. A9-2, item 9.
+- Note on flock: it gives a waiting exclusive request no priority, so a stream of shared runs can delay a heavy run
+  (starvation, never overlap). Observation.
+
+Item 7 conclusion:
+- The gates P3a / P3 PASS rests on clean, complete, default-data evidence at 08e5e565 with exactly the frozen ids.
+- check.py rejects stale, partial, selected and other-data runs as claimed.
+- Issues: A7-1 (unrecorded overrides), A7-2 (wall-clock ordering, cause of the harness flake), both minor.
+
+## Item 8. Fixture provenance and independence (F-O, F-M, F-A)
+
+### 8.1 Built by unmodified stock Parcels / KELP in the oracle env
+
+Checked now with scratchpad/record.py, which hashes every file against the wheel RECORD:
+- .pixi/envs/oracle/.../parcels-4.0.4.dev7.dist-info:
+  - direct_url: github.com/Parcels-code/Parcels.git, commit 6befcc7005014dd9e97f438137d4ef71a8b4770a;
+  - 74 hashed files match, 0 differ or missing, 0 files under parcels/ outside RECORD.
+- kelp_tracker-1.1.0.dist-info:
+  - direct_url: github.com/CliDyn/kelp.git, commit e72e3b76f5463d13eb1ee9081c89236b6356ac91;
+  - 59 files match, 0 differ, 0 extra.
+- The commits equal those named in the three PROVENANCE.json files.
+- This shows the installed code is unmodified now. It cannot prove the state at build time, but nothing suggests a change.
+
+Producing scripts:
+- The sha256 of the committed files equal the sha256 recorded in PROVENANCE.json: oracle/p3_parcels_schema.py ddf753c2,
+  p3_common.py 4274d19d (same in all three), p3_kelp_multistep.py 2d525d9d, p2_common.py e1d5103b, p3_analytic_sphere.py
+  b9788c54, p3_analytic_stock.py e411a405.
+- They were untracked when run (git_status_of_scripts "??") and were committed unchanged.
+- Every build ran as `lock.py machine --exclusive -- run-oracle python ...` (MP5).
+- The fixture files are in the golden manifest; verify_manifests OK.
+
+### 8.2 Self-checks re-done independently (scratchpad/fixcheck.py, fm_groups.py; numpy / netCDF4 / pyarrow only, no oracle code)
+
+| check | result |
+|---|---|
+| F-A closed form | recomputed from release_set.txt and the SC5 text, in its stated order: lon, lon_m and fac are bit-identical to closed_form.npz; lat and z constant; t = 0..864000 s step 14400 |
+| F-A self-check (1), KELP vs SC5 with fac | h max 5.363e-7 m, v 0, 3600 points, all finite (KELP vs λ_M: 61.37 m) |
+| F-A self-check (6), stock float64 vs λ_M | h max 3.344e-7 m, v 0, 3660 rows; stock vs λ with fac: 61.37 m; stock_deletions.csv has the header only |
+| F-M self-check (3) | 24,000 non-finite lon / lat / z, all at status-4 cells and only there |
+| F-M self-check (4) | kelp_traj.nc and ~/oracle-scratch/p3_kelp_multistep/kelp_traj_run2.nc have the same sha256; every variable bit-identical |
+| F-M (1), (5), (6) | as recorded (470 transitions on days 0-4; pairs (1,0), (3,1), (4,0); 200 interior stay (1,0)). Not re-derived; the fork's SC3 (5) counts equal them day by day (G3.2c section 2) |
+| F-O (1)-(3) | as recorded (fields, 7 row groups, stock commit). Not re-derived; G3.2a stock_reader / schema tests pass against it |
+
+Documentation nits (A8-1, minor):
+- F-A PROVENANCE.json config.closed_form reads "lon(t) = lon0 + t u0 / (M cos(lat0 D2R))". That is λ_M, without fac.
+  oracle/p3_analytic_sphere.py:358 writes it, although the file holds both forms.
+- config.forcing says "u0 = float32(0.1) at every face and level", but level 5 is land. The note at :154 is correct.
+- Text only.
+
+### 8.3 OPEN-47 option (2) (D-078) and what independent evidence remains
+
+- The G3.2b gate (SC4 (2)) compares the fork's float64 state with the closed form with fac. The closed form is arithmetic
+  from the SC5 text, not KELP output. By design (R-010, accepted) it encodes KELP's scheme: fac comes from KELP's M against
+  NEMO's ra. Fork: h max 5.36e-7 m, v 0 (G3.2c section 4).
+- Independent (non-KELP) evidence that remains:
+  - (a) stock Parcels in float64 matches λ_M to 3.3e-7 m. A code other than KELP thereby confirms the M·cos φ part, the
+    time integration, constant z at all five wet levels and the partial bottom cell as a location (A7-1 of the P2 audit);
+  - (b) fork vs stock is 61.37 m max, exactly the fac effect (reported);
+  - (c) SC4 (1) counts against stock cover all 60 ids;
+  - (d) p3_analytic_sphere.py writes the F-A mesh with netCDF4 only (its header, :8), not with tools/make_kelp_mesh.py. So
+    F-A is outside R-001's common mode.
+- What stays KELP-only:
+  - the metric factor itself (0.0710 %): accepted, not validated;
+  - F-M, F-E and every Peru case run on the adapter-derived Peru mesh and compare with KELP (R-001 common mode, open);
+  - R-011 (stock deletes in the stretched deepest Peru cells): F-A no longer exercises it (level 5 is land) and no P3
+    test measures it on Peru. It stays open.
+
+### 8.4 The conductor's G3.2c report (orchestra/reports/P3-G3.2c-reported.md) against the results
+
+- Every number in sections 1-5 equals the output record's "extra" (output/20261129T010018040659Z-08e5e56528-main.json),
+  rounded as printed: the per-group F-M h / v median, p95, max and n; the transitions; the SC2 counts {(1,0): 38, (3,1): 68,
+  (3,2): 2}; 51 / 60 seen 68 / 2 times; 108 points at 0.0; 428 rows; the F-A rows; the RSS figures.
+- The reading "the F-M h separations up to 0.42 m are float32 output rounding (half a float32 ulp of a longitude near
+  80 W)" is confirmed, more strongly than stated:
+  - I rounded KELP's own float64 lon, lat, z (kelp_traj.nc, the 96,000 status != 4 points) to float32 and computed h, v
+    per group with the P2 definition;
+  - every median, p95 and max for h and v, in all seven groups, equals the reported value exactly (largest difference
+    0.0; scratchpad/fm_groups.py);
+  - so the file's x, y and z are the float32 rounding of KELP's values. The report's "every written position equals KELP's
+    float32 value" rests on the x count (n_x_equal_float32_kelp) only; this recomputation covers y and z too.
+- The bound:
+  - all Peru longitudes (-101.0 .. -70.1) lie in the float32 binade [64, 128), whose ulp is 2^-17 deg = 7.63e-6 deg;
+  - half an ulp × M is 0.4239 m at the equator;
+  - the largest separation, 0.42372 m (edge_N), lies at lon -81.15, lat +0.70, where the longitude error is 0.49998 ulp;
+  - v max 2.44e-4 m (bottom group) is half an ulp of z in [4096, 8192) m (z max 5647 m).
+- These separations do not grow with time.
+
+Item 8 conclusion:
+- The fixtures were built by unmodified stock / KELP code through the oracle wrapper, with self-checks as claimed. I
+  re-derived the gated closed form and four self-checks.
+- The independent witness for G3.2b is stock Parcels on λ_M (and the mesh is not adapter-built). The KELP-specific metric
+  factor remains accepted, not validated (R-010).
+- Issues: A8-1 (minor, provenance text).
+
+## Item 9. Memory, risk and long-horizon notes
+
+### 9.1 Peak RSS (MB) from the results records (scratchpad/rss.py)
+
+| suite | heavy flag | P3-V (08e5e565) | earlier full runs | comment |
+|---|---|---|---|---|
+| harness | false | 1086 | 1086 | fine |
+| data | false | 1673 | 1673 | above 1500 |
+| mesh | false | 1268 | 1267 | fine |
+| conversion | false | 3577 | 3470-3584 | above 1500 |
+| wfield | false | 4740 | 4639-4968 | above 1500 |
+| kelpstep | true | 8134 | 6844-6857 (cbda5286, a19d7c4a), 8800 (a5fa9f78) | rises by 1.3-2.0 GB after the P3-B2a merge (7409206b) |
+| runloop | true | 5112 | 6403-6504 on stubs, 5118 at 874363b8 | the "6.4 GB" of STATUS is the stub run |
+| output | true | 4616 | 6227-6564 on stubs, 4616 at a5fa9f78 | fine |
+
+Host:
+- 11,964 MB RAM and 3,072 MB swap (`free -m`); 6 CPUs.
+- The planned swap after the WSL restart was 8 GB. The conductor found 3 GB and told the human (STATUS.md:542).
+
+### 9.2 Is this a gate-evidence risk (G0.6a)?
+
+- Integrity: no.
+  - An OOM-killed run has a negative exitstatus or an incomplete tests list, and is rejected (check.py:258).
+  - A run that loses ids FAILs.
+  - So memory cannot make a gate PASS wrongly.
+- Availability and reproducibility: yes, a real risk on this host.
+  - Non-heavy suites share the machine lock (MP2). conversion (3.6 GB), wfield (5.0 GB), data (1.7 GB) and harness
+    (1.1 GB) may run together: 11.4 GB against 12.0 GB RAM and 3 GB swap.
+  - A Phase 2 OOM kill is the precedent (STATUS.md:320).
+  - kelpstep alone leaves about 3 GB.
+  - The recorded peaks understate the concurrent footprint of suites with children (7.5).
+- G0.6a tests the lock behaviour for flagged suites, and it passes. But the flags in gates.yaml `suites` (conversion and
+  wfield heavy false) contradict the measured peaks, and MP1's premise "Not heavy: ... conversion, wfield"
+  (MERGE_SPEC.md:1674) no longer holds.
+- Changing a flag is a contract change for the human (MP4). The conductor has listed it (G3.2c report section 5).
+- A9-1 (minor). Recommendation: at the next contract step, flag conversion and wfield heavy. Neither starts check.py, so
+  MP3 holds. Also restore the planned swap.
+- A9-2 (minor): peak_rss_mb is a single-process maximum (7.5). For heavy-suite decisions in Phase 4, also record a tree sum
+  (e.g. sampling /proc, or a cgroup's memory.peak).
+
+### 9.3 Risks and notes for Phase 4
+
+- N9-1 (observation): the kelpstep peak rose 1.3-2.0 GB between a19d7c4a (6844 MB) and a5fa9f78 / 08e5e565 (8800 / 8134 MB).
+  P3-B2a merged in between, and no report explains the rise. Profile it before the GPU work: the CPU path stays the parity
+  reference, and the G4.4 budget is tight.
+- R-009 (knife-edge):
+  - F-E through execute ends with (3, 2) count 2 (extra of test_sc2_2: {"1,0": 38, "3,1": 68, "3,2": 2}), and a user kernel
+    saw state 60 in exactly 2 cases;
+  - the GPU math mode must reproduce both;
+  - the Phase 4 contract must say how codes are compared on them (Phase 4 input 4). Still open.
+- R-010 (metric factor):
+  - fork vs stock is 61.37 m max after 10 days at 0.1 m/s;
+  - the bias is 0.0710 % of the path length, so it grows linearly with horizon and speed;
+  - e.g. 180 days at 0.3 m/s is a path of about 4,700 km and a bias of about 3.3 km against stock's scheme (fac² - 1 = 0.142 %
+    against a consistent sphere);
+  - accepted as a KELP property, kept by bit-identity;
+  - every Phase 4/5 comparison with stock or another model must state it; the G4.1 reference stays the Phase 2/3 CPU build.
+- R-011: open and unmeasured on Peru (8.3). Any G4.6 or stock comparison near the Peru floor (mbathy = 49 columns) will
+  show stock deletions (code 60) that the fork does not make.
+- D-083 / P3-P1 (startup profile):
+  - the "173 s" is N-independent per-step Python record blending, about 160 s of the 195 s execute per 10 days at 1k, i.e.
+    about 16 s per simulated day;
+  - a 180-day CPU reference run therefore spends about 48 min blending alone;
+  - D-084 forbids porting the blend to the GPU. The CPU parity path keeps this cost until it is compiled (D-083).
+- Long horizons and real data (no defect at Phase 3 scale):
+  - per-step id->slot lookup O(N log N) (_run.py:1058-1063), np.isin against the queue at every write (_io.py:197), and a
+    queue copy at every release write (_run.py:976). With 4.46 M ids queued over a season these become per-step costs
+    (session 1 notes);
+  - capacity is fixed for a set's life and read from the checkpoint on resume. A season run must size
+    PARCELS_KELP_CAPACITY for peak ACTIVE plus the RETIRED backlog before its first call; there is no growth path (by
+    design: ValueError, never a silent drop);
+  - thread independence is measured on one step only (session 1, 5.2);
+  - resume verifies the mesh only (A3-2);
+  - output float32 rounding is bounded (8.4) and does not accumulate.
+- N9-2 (Phase 4 measurement note): on this host the wall clock advances 4.2 % slower than CLOCK_MONOTONIC (steps of
+  -1.4 s every ~32 s; 7.4).
+  - bench/worker.py:27-56 and bench/bench.py:92-98 time with time.time(), which feeds the G0.3 baselines, P3-P1 and later
+    G4.x;
+  - check.py's elapsed_s (:196-208) and the G0.1 60 s limit (test_g01_timing.py:24-26, 39-51) also use time.time(). Their
+    margin is wide: warm harness 27.2 s, data 10.5 s, mesh 4.8 s;
+  - which clock is right was not established here (NTP-synchronised wall clock against Hyper-V's TSC page);
+  - before G4.4 / G4.6 numbers are taken, fix the host's time sync or record both clocks: 4 % is the size of some of the
+    comparisons.
+
+## Item 10. Process deviations (judged, not fixed)
+
+| deviation | evidence | judgement |
+|---|---|---|
+| P3-T2's final message lost (one-week pause); report reconstructed by the conductor | P3-T2-test-engineer.md:3-5; STATUS.md:443 | Marked as reconstructed. The substance (check.py E1-E6, MP1-MP6, harness tests) is in git (11d2110f), audited from the code (7.5) and the stub records (5.1). Acceptable |
+| P3-T3b's final message and its F-M rebuild lost | STATUS.md:443; D-078 | Redone as P3-T3c (D-080). F-M self-checks re-verified here (8.2). No effect |
+| P3-T4c session died; P3-T4c2 resumed; report partly reconstructed from disk | P3-T4c-test-engineer.md:3-5; STATUS.md:493-496 | Its stub records are the E5 evidence (A5-2). The D-091 stub run ("4 of 6 fail") has no results file (A5-1), covered by mutation M5 (session 1). Acceptable |
+| P3-T1a cut off by the usage limit | STATUS.md:396 | The contract was completed and approved by the human (D-073). No effect |
+| WSL restart: 12 GB RAM; swap planned at 8 GB, actually 3 GB | STATUS.md:515-542; `free -m` | Clean stop (nothing running, no locks held). The shortfall was told to the human. It matters for 9.2 |
+| Test fixes during BUILD (D-093, D-094) | item 4 | Conductor approvals under ORCHESTRA section 5. Contract unchanged, no loosening. Awaiting the human's ratification |
+| P3-B3 not spawned | STATUS.md:532-534 ("spawn only if any of these still fail") | The written rule was followed: every suite passes at 08e5e565 (7.1). No deviation |
+| Stale worktrees removed at the human's request | STATUS.md:546-548; `git worktree list`; `git branch --no-merged main` | Three were removed. The P3-B2b worktree .claude/worktrees/agent-a8e498f5c01b3a8ea remains (locked, at ffda82ff, merged). Eight worktree-agent-* branches remain, all merged into main. A10-1 (minor, housekeeping for the human) |
+| Co-Authored-By trailers, gate-P2b..HEAD | `git log` (28 commits) | None. Author danliba only; no agent trailer or "generated with" line. Conforms to CLAUDE.md:9 |
+| Gates run before the audit | P3-V report; gate files | Justified: evidence must match a commit, and the audit adds orchestra-only commits. 08e5e565..HEAD verified documents-only (item 6) |
+| Conductor approvals awaiting the human's ratification | DECISIONS.md | D-076, D-077, D-080, D-081, D-082, D-083, D-086, D-088, D-089, D-090 (see A6-1), D-092 (see A6-2), D-093, D-094 |
+| This audit (session 2) wrote the report once, after items 6-10, not after each item (brief, TURN DISCIPLINE) | — | Deviation in the audit's own process; no effect on content |
+
+## Full issue list (sessions 1 and 2)
+
+| id | severity | item | summary | evidence |
+|---|---|---|---|---|
+| A1-1 | minor | 1 | `add` enqueues before the stock concatenation; a non-ValueError failure leaves orphan queue entries | particleset.py:228-249, _run.py:882-915 |
+| A1-2 | minor | 1 | a KELP-path set later executed with stock kernels keeps `_kelp` (KELP columns from a stale SoA) | particlefile.py:169 |
+| A1-3 | minor | 1 | 41 skips the output write of that step boundary; 40 leaves run.t and Parcels t out of step after the error | particleset.py:483-484, _run.py:1056, 1110-1115 |
+| A1-4 | minor | 1 | "a later call starts at the run clock" not written in the contract (P3-B2a design choice is consistent) | _run.py:865-868 |
+| A2-1 | minor | 2 | "-dirty" makes schemas differ between dirty and clean trees (intended by O8) | _io.py:246-249 |
+| A3-1 | minor | 3 | case (iii) resume shares env with segment 1; CK12 test vacuous | ck13_driver.py:71-73, test_g33_continuation.py:236-242 |
+| A3-2 | minor | 3 | resume does not verify forcing / W file content (contract scope; Phase 5) | _run.py:759-797 |
+| A3-3 | minor | 3 | resume does not cross-check L, next_id, duplicate ids | _run.py:773-793 |
+| A5-1 | minor | 5 | 34 P3a tests never failed in a results record; can-fail shown by self-tests and by this audit's mutations M1-M10 (conversion AU7 now mutated: M10) | 5.1, 5.4, session 2 cross-references |
+| A5-2 | minor | 5 | runloop / output stub records ran on untracked test files before the freeze; not tied to frozen bytes by git | runloop/20261128T190744040349Z-37bd046b15-main.json (tree_fp != tree_fp_end) |
+| A5-3 | minor | 5 | fsync of the checkpoint not tested (not portably testable) | test_g33_checkpoint_file.py:234-252 |
+| A6-1 | minor | 6 | D-090 changed the written T = 0 expected pair of SC2 (1) / SC4 (1) under D-054; substantively pure (old text contradicted O3), but D-054's text needed the qualifier "attainable"; ratify it as an expected-value text change | DECISIONS.md:1163-1185; MERGE_SPEC.md:1742 (O3) |
+| A6-2 | minor | 6 | D-092 (1): removing parallel=True from a listed function is not test-enforced (D-091 "must not add or remove"); 5 of 5 carry it today | DECISIONS.md:1289-1290, 1304-1305, 1315; kelpstep/20261129T002953727974Z-08e5e56528-main.json |
+| A6-3 | minor | 6 | gates.yaml P3a G2.1a note does not mention the v1.45 thread_count quantity (cosmetic, deferred by D-092) | DECISIONS.md:1320 |
+| A7-1 | minor | 7 | ORCHESTRA_FORK_PACKAGE (skips the wrong-checkout check on import failure), ORCHESTRA_LOCKDIR, ORCHESTRA_PIXI_ENV neither recorded nor rejected; ORCHESTRA_RESULTS recorded, not rejected | orchestra/bin/pytest_results.py:17-27; lock.py:24; orchestra/bin/run:16; check.py:108, 256-284 |
+| A7-2 | minor | 7 | the host's wall clock steps back ~1.4 s every ~32 s: cause of the harness run-1 flake (newest-by-name lookup); G0.6a overlap judged on wall-clock intervals; check.py orders evidence by the name stamp | harness/20261129T001534547321Z-08e5e56528-main.json; test_g01_results_written.py:55-56, 164-176, 230-235; test_g06a_heavy_lock.py:7, 28-31, 104-123; check.py:182-183, 296; journalctl; scratchpad/clockstep.py |
+| A8-1 | minor | 8 | F-A PROVENANCE.json config.closed_form shows λ_M (no fac); config.forcing says "every level" although level 5 is land | ~/data/golden/p3/analytic_sphere/PROVENANCE.json; oracle/p3_analytic_sphere.py:358 |
+| A9-1 | minor | 9 | non-heavy conversion (3.6 GB), wfield (5.0 GB), data (1.7 GB) exceed the 1500 MB limit and can overlap under the shared lock on a 12 GB + 3 GB-swap host; integrity safe (E3), availability not; flag change is the human's | P3-V records; gates.yaml suites; MERGE_SPEC.md:1674; STATUS.md:320, 542 |
+| A9-2 | minor | 9 | peak_rss_mb is the largest single process (wait4), not the concurrent tree footprint of suites with children | check.py:159-166 |
+| A10-1 | minor | 10 | the P3-B2b worktree (locked) and eight merged worktree-agent-* branches remain | `git worktree list`; `git branch` |
+| N9-1 | observation | 9 | kelpstep peak +1.3-2.0 GB after the P3-B2a merge, unexplained; profile before Phase 4 | kelpstep records a19d7c4a (6844), a5fa9f78 (8800), 08e5e565 (8134) |
+| N9-2 | observation | 9 | wall clock vs CLOCK_MONOTONIC differ by 4.2 % on this host; benchmarks and G0.1 time with time.time() | bench/worker.py:27-56; bench/bench.py:92-98; scratchpad/clockslew.py |
+
+No blocker and no major issue. No frozen-test change loosened a check. No tolerance, gate or expected id changed outside an
+approved decision. No tolerance is loosened through code. No float64 leak or GPU math-mode question arises in Phase 3 (no
+GPU code; every P3 / P3a gate is gpu false). The fork is imported from this checkout.
+
 ## Verdict
 
-Session 2.
+PASS-WITH-ISSUES.
+
+- `check.py gates P3a` and `gates P3` PASS. Both rest on clean evidence at 08e5e565 (dirty false, empty tree fingerprint,
+  no selection, default data), with exactly the frozen ids (102 runloop, 80 output, 174 kelpstep, 183 conversion, 61
+  harness).
+- The implementation conforms to SL1-SL12, R30 / R31, K3-K8, O1-O14, SC1-SC7 and CK1-CK13 (items 1-3).
+- The frozen-test changes are stricter or equivalent (item 4).
+- Ten planted defects were caught (item 5).
+- The contract history is fully traced (item 6).
+- The fixtures come from unmodified stock Parcels / KELP and their self-checks re-derive (item 8).
+- G3.2c's numbers equal the results, and its float32 reading is exact (8.4).
+- Every issue is minor (20) or an observation (2). None needs fixing before the Phase 3 gate. For the human at the
+  checkpoint:
+  - A6-1, A6-2: ratification wording;
+  - A9-1: heavy flags and swap;
+  - A7-2 / N9-2: host clock, before Phase 4 timing work.

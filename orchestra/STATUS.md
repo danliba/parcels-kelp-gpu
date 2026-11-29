@@ -587,3 +587,20 @@ Next actions, in order:
   mutants caught. Item 4: no frozen-test change loosened a check (D-093 stricter for dt 7, D-094 stricter on
   capacity-from-file). Slip in P3-frozen-test-changes.md corrected. P3-G3.2c-reported.md written (conductor).
   Next: P3-AUD2 (items 6-10) -> make_report P3 -> PHASE-P3.md -> CHECKPOINT (gate).
+- P3-AUD2 done (300,784 tokens, 107 tool uses, 1285 s): verdict PASS-WITH-ISSUES, 0 blocker / 0 major, 20 minor, 2
+  observations. Harness flake cause: the WSL wall clock steps back about 1.4 s every about 32 s (A7-2), not the pytest cache.
+- make_report P3 -> PHASE-P3.generated.md; PHASE-P3.md written (proposed PASS-WITH-ISSUES).
+
+## CHECKPOINT — Phase 3 gate — WAITING FOR HUMAN
+Phase 3, step GATE/REPORT done. Nothing running.
+Evidence:
+- orchestra/reports/PHASE-P3.md, P3-AUDIT.md, P3-G3.2c-reported.md, P3-frozen-test-changes.md;
+- ~/.orchestra-results/gates-P3-08e5e56528.json and gates-P3a-08e5e56528.json.
+Asks:
+- the gate decision;
+- ratification of D-076, D-077, D-080-D-083, D-086, D-088-D-090, D-092-D-094;
+- heavy flags for data, conversion and wfield (contract);
+- swap 3 GB vs 8 GB;
+- the host clock before Phase 4;
+- removal of the P3-B2b worktree and the merged branches.
+Next after approval: tag gate-P3, then Phase 4 PLAN (design input list above, D-084, D-095).
