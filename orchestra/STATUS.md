@@ -1000,7 +1000,11 @@ Next after approval:
   - 6 NEW kelpstep failures = stale C6 endswith tests (DM5 device= at the end); resume line + AS2 digits test defects;
   - SB3 x2 not new (decode_land copy).
   - Plan:
-    1. P4-T4i test-engineer, RUNNING (brief orchestra/briefs/P4-T4i-test-engineer-stale-c6-tests.md);
+    1. P4-T4i test-engineer, DONE (30,288 tokens, 14 tool uses, 239 s).
+       - Committed 4be71dc2; 142 files frozen.
+       - KNOWN failure on main until the P4-I1a2 merge: test_g33_resume::test_saved_config_..._the_log_lines.
+       - main merged into the P4-I1a branch: a9819172.
+       - P4-I1a2 RUNNING in that worktree (brief orchestra/briefs/P4-I1a2-integration-resume-line-sb3.md).
     2. P4-I1a2 integration on the P4-I1a branch with main merged in (resume device=, the SB3 copy);
     3. conductor merge check (output, runloop, kelpstep);
     4. merge;
