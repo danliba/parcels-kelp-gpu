@@ -936,7 +936,13 @@ Next after approval:
     clarifications. RUNNING: P4-T4a3 architect (brief orchestra/briefs/P4-T4a3-architect-runpath-text.md).
 - P4-T4a3 DONE (53,644 tokens, 32 tool uses, 151 s; PASS). Report orchestra/reports/P4-T4a3-architect.md. D-120.
   YAML check OK: the parsed diff is run_path quantity only.
-- Waiting only for P4-T4b.
+- Waiting only for P4-T4b. At 17:26 it handed back an interim "placeholder" (183,828 tokens, 69 tool uses, 1,384 s so
+  far). It is waiting on its own `check.py stub-failures kelpstep` run and resumes after it. Not a report: the
+  conductor does not act on it.
+  - Files so far: 5 new P4a tests; edits to check.py, expected_ids (kelpstep, runloop), _out.py, test_g32a_schema.py,
+    test_g33_continuation.py. Not yet re-frozen.
+- HUMAN 2026-11-29: added the allow rule `Bash(systemd-run --user --scope -q -p MemoryMax=8960M -p MemorySwapMax=4G
+  orchestra/bin/run:*)`, so capped runs no longer prompt.
 - After P4-T4b and P4-T4a3:
   1. Conductor checks (stub AST / import, YAML).
   2. Re-freeze: P4-T4b's freeze must include the T4a2 MERGE_SPEC; re-freeze if T4a2 lands after it.
