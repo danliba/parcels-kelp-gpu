@@ -947,7 +947,10 @@ Next after approval:
 - Next:
   1. P4-T4d (G4.2-G4.5 gpu files + final freeze).
   2. CHECKPOINT for the human: test set, D-121 known failures, the DM7 gate placement in G2.3b.
-  3. BUILD: P4-B1, P4-B2 (opus), P4-I1.
+  3. BUILD (D-122):
+     - P4-I1 FIRST (or P4-I1a = _device.py + kelp_device / C6 / RD3, if split), with P4-B1 in parallel;
+     - after its merge the seven D-121 tests are real failures;
+     - then P4-B2 (opus, fused kernel) || P4-I1b; then P4-B3.
 - (history) At 17:26 P4-T4b handed back an interim "placeholder" (183,828 tokens, 69 tool uses, 1,384 s so
   far). It is waiting on its own `check.py stub-failures kelpstep` run and resumes after it. Not a report: the
   conductor does not act on it.

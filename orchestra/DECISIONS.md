@@ -1890,3 +1890,22 @@ P4-I1 must turn them green before VERIFY. Stated in every BUILD brief.
 - g31a x2; g33a x6.
 The P4 audit checks that each can fail.
 Recorded by: conductor, 2026-11-29.
+
+## D-122 2026-11-29 BUILD order: P4-I1 (kelp_device) first; the seven D-121 tests count as real failures after it (human)
+(1) Human: in BUILD, P4-I1 (the integration task that writes kelp_device) is scheduled FIRST, before the fused-kernel
+work (P4-B2), so main is fully green again as early as possible. This changes v1.66's proposed split, where P4-I1 ran
+"parallel with P4-B2": P4-B2 is spawned only after it merges.
+(2) Human: after P4-I1 merges, any failure of the seven D-121 (2) tests is a real failure (no known-failure
+allowance):
+- output/test_g32a_schema.py O7 x3 + O11 x2;
+- runloop/test_g33_continuation.py::test_ck12_scope_every_process_ran_on_this_host_and_build;
+- kelpstep/test_g23b_no_cuda_import.py::test_cx1_a_cpu_kelp_execute_never_imports_numba_cuda_and_the_c6_line_ends_with_device_cpu.
+(3) Conductor (scheduling only): DM6 makes an existing parcels.gpu.device._device bind every contract name at once,
+so the kelp_device path needs the whole of _device.py (resolve_device ... plan_device_memory, season_capacity,
+accessors). If P4-I1 is too large for one brief, it is split:
+- P4-I1a: _device.py + kelp_device in _io.py O7 (2), the C6 device= line, RD3 checkpoint build.device. This makes
+  the seven tests green; merged FIRST, and (2) applies from its merge;
+- P4-I1b: the rest of v1.66's P4-I1 (the GPU branch of _run.py, prefetcher, MX1, SB2, device resume, bench).
+P4-B1 (CPU RNG, small, numerics) may run in parallel with P4-I1 / I1a: it is not fused-kernel work and touches no
+shared file.
+Recorded by: conductor, 2026-11-29, from the human's instruction.
