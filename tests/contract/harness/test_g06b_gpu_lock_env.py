@@ -103,3 +103,15 @@ def test_gates_run_a_gpu_true_gate_under_the_gpu_lock_and_a_gpu_false_gate_witho
     g = check("gates", "PN")
     assert g.returncode == 0, g.stdout + g.stderr
     assert seen()[1:] == [{"value": None, "gpu_lock_blocked": False}], seen()
+
+
+def test_stub_failures_runs_a_gpu_true_suite_under_the_gpu_lock_and_a_gpu_false_suite_without(bed):
+    """`stub-failures <suite>` (P4-T4d): a suite named by a gpu: true gate runs with ORCHESTRA_GPU_LOCK=held (the scratch conftest
+    would otherwise fail at collection, class other, FREEZE REFUSED); a gpu: false suite runs without the variable."""
+    clone, check, seen, tmp_path = bed
+    p = check("stub-failures", "gpuenv")
+    assert p.returncode == 0, p.stdout + p.stderr
+    assert seen() == [{"value": "held", "gpu_lock_blocked": True}], seen()
+    p = check("stub-failures", "envprobe")
+    assert p.returncode == 0, p.stdout + p.stderr
+    assert seen()[1:] == [{"value": None, "gpu_lock_blocked": False}], seen()

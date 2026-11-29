@@ -653,7 +653,7 @@ def stub_failures(name: str) -> int:
     assert = AssertionError / pytest Failed raised in the test file, code = another exception whose innermost
     repository frame is under src/parcels/, other = everything else incl. collection errors). Exit non-zero iff any
     test is "other" (a test defect: the freeze is refused)."""
-    out, data, elapsed = run_suite(name, False, None, drop_env=DROP_FOR_GATES)
+    out, data, elapsed = run_suite(name, suite_is_gpu(name), None, drop_env=DROP_FOR_GATES)
     extra = data.get("extra") or {}
     classes: dict[str, list[tuple[str, dict]]] = {c: [] for c in FAILURE_CLASSES}
     passed = []

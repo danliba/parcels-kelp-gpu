@@ -162,6 +162,9 @@ def test_rd3_a_gpu_checkpoint_has_build_cuda_with_the_gpu_name_and_resumes_back_
 # ------------------------------------------------------------------------------------------------- RD5 (children)
 def _run_child(mode, out_dir, ckpt_in=None, device="cuda"):
     """scripts/gpu_resume_child.py through orchestra/bin/run in a fresh process; the parent's context is closed first (CX5)."""
+    if device == "cuda":                                                  # P4-T4d: the device choice is made in THIS process first, so a build without the
+        with G.env_vars(PARCELS_KELP_DEVICE="cuda"):                      # device module fails here with its own error (class stub), not as a child's rc != 0
+            assert di.resolve_device() == "cuda"
     G.release_parent_context()
     env = {k: v for k, v in os.environ.items() if not k.startswith("PARCELS_KELP_")}
     if device is not None:

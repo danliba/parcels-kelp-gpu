@@ -1909,3 +1909,21 @@ accessors). If P4-I1 is too large for one brief, it is split:
 P4-B1 (CPU RNG, small, numerics) may run in parallel with P4-I1 / I1a: it is not fused-kernel work and touches no
 shared file.
 Recorded by: conductor, 2026-11-29, from the human's instruction.
+
+## D-123 2026-11-29 P4-T4c / P4-T4d test changes; gpu contract notes queued for the architect (conductor)
+(1) check.py stub_failures() runs gpu: true suites under the gpu lock (`suite_is_gpu(name)`). It is a harness
+defect fix (CX4), with a new harness test (harness 72 ids). Approved.
+(2) tests/contract/gpu/test_g41_resume.py `_run_child` (committed in 455d2e4f, P4-T4c, before the gpu suite's full
+freeze): it now calls `resolve_device()` in the parent before a "cuda" child, so a stub error is classified "stub",
+not "assert". No expectation changed. Approved as a test-defect fix.
+(3) Accepted: the 17 gpu tests that pass on main are 6 test_g41_reference fixture checks (v1.66: "code under test:
+none") and 11 test_g41_parity_api signature checks against the contracted stubs. The auditor confirms they can fail.
+(4) Queued for an architect pass after P4-T4e (P4-T4f), each a D-054 clarification if it qualifies, else to the
+human:
+- RR4 two-call protocol;
+- a named reader hook for RT4 / RT6;
+- the RT4 reader-exception record number;
+- FK11 (2) py_func vs dispatcher;
+- FK11 (3) atomic recognition;
+- RG3 typed-IR coverage.
+Recorded by: conductor, 2026-11-29.
