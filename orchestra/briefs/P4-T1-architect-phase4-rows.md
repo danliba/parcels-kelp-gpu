@@ -130,3 +130,52 @@ Report: final message (the conductor saves orchestra/reports/P4-T1a-architect.md
 - D-054 clarifications;
 - what part B must do (part A only);
 - the BUILD split (part B).
+
+## Addendum for part B (human, 2026-11-29; added after P4-T1a started)
+Decided; write these as rules.
+A. A6-2 / D-091 (D-092 interpretation (1) is REVERSED by the human; to be recorded as D-101): removing parallel=True from a
+   function on the v1.45 PA1 allow-list must FAIL the AU1 test, exactly like adding parallel=True to an unlisted
+   function. Amend v1.45 PA1 / the AU1 row accordingly. Mark it as a TEST CHANGE for Phase 4: the test-engineer edits
+   tests/contract/kelpstep/test_g21a_math_mode.py, then re-freezes. List it in the gate map, the BUILD split and the gates.yaml
+   P3a G2.1a note (text). It is not an OPEN item.
+B. STATUS "Phase 4 design input list" items 9-13 (from the P3 audit):
+   9. N9-1: kelpstep memory rise profile before the GPU work (perf-runner first; schedule it in the BUILD split);
+   10. season-scale bookkeeping (run.lookup per step, np.isin on the queue per write, the queue copy per release write):
+       the GPU run-loop design must avoid O(N) host work per step (id-keyed device structures); row(s) + OPEN only if a
+       real choice;
+   11. capacity-sizing guidance for season runs (SL5/SL8/CK11, no growth path): a documented formula, tied to B6;
+   12. A1-2: execute refuses a kernel list that mixes the KELP path and the stock path on one set (ValueError at execute,
+       naming the set and the kernels); a contract row + test row;
+   13. A7-1: check.py records AND rejects ORCHESTRA_FORK_PACKAGE, ORCHESTRA_LOCKDIR, ORCHESTRA_PIXI_ENV (and rejects
+       ORCHESTRA_RESULTS) in gate evidence; a P4a carried-test row for the test-engineer. Changes inside orchestra/bin are the human's.
+   Item 14 (A3-2: hash forcing and W on resume) is Phase 5: mention it in the part's "deferred" list only.
+C. Item 13 (A7-1), human 2026-11-29: the record-and-reject must be done ENTIRELY in tests/check.py, so nothing in
+   orchestra/bin changes. The conductor's feasibility check: every override is visible to check.py.
+   - ORCHESTRA_FORK_PACKAGE, ORCHESTRA_LOCKDIR, ORCHESTRA_PIXI_ENV and ORCHESTRA_RESULTS are environment variables that
+     check.py inherits from orchestra/bin/run: record their values (or "unset") in every results JSON, and reject_reason
+     refuses a record where any is set.
+   - Independent checks that make the silent paths harmless:
+     - check.py verifies itself that `parcels` imports from <checkout>/src (pytest_results.py:24-27 skips this check
+       silently when the import fails);
+     - lock.LOCKDIR equals ~/.orchestra-locks (check.py already imports lock);
+     - sys.prefix equals <main>/.pixi/envs/default (orchestra/bin/run:16).
+   - The harness scratch-clone tests set ORCHESTRA_FORK_PACKAGE on purpose (tests/contract/p0lib.py:28). The row must
+     keep those inner runs working: they are not gate evidence, so rejection there only means "not evidence".
+   Write the row so. If you find any part truly impossible in check.py alone, say exactly which orchestra/bin file:line
+   must change and why, as an item for the human. Do not propose an orchestra/bin change otherwise.
+D. Design input 15 (human, 2026-11-29; decided, write as rules; DECISIONS D-103). Leave room for Phase 6 biology
+   (Ichthyop-style growth, lethal temperature, vertical migration, random dispersion). No biology is built in Phase 4.
+   (1) The fused step kernel (v1.48) has a hook for per-particle biology in the same pass. Define:
+       - where in the pass it runs (after the RK4 position update, before status / output?);
+       - what it may read and write;
+       - how it is compiled in or out, so Phase 4's parity path is unchanged (G4.1 / G4.3 unaffected when absent);
+       - how it draws random numbers (v1.15 keys; a component id range reserved for biology).
+   (2) Temperature as a tracer kept on the GPU and prefetched like U/V/W:
+       - extend v1.50's record buffers and prefetch;
+       - extend v1.31 TR1-TR5;
+       - plan the memory (v1.19 B3 counts T and S: 146 MB) in v1.51 auto-sizing, even if Phase 4 does not load T.
+   (3) Reserve about 24 bytes per particle for biology fields and RNG state within the <= 150-byte budget:
+       - update v1.49's per-particle byte table and the OPEN-49 framing;
+       - write it as a dated amendment of part A's rows, as the part-B marker allows.
+   Add a test or report row only where Phase 4 can check it, e.g. a no-op hook leaves G4.1 bit-identical, or the byte
+   table sums to <= 150 B.

@@ -1,12 +1,12 @@
 # STATUS (source of truth; conductor updates after every step)
-Phase: P4 (GPU port) · Step: 1 PLAN · Updated: 2026-11-29 (Phase 3 closed, gate-P3; current state at the end of this file)
+Phase: P4 (GPU port) · Step: 2 CONTRACT (approval pass) · Updated: 2026-11-29 (current state at the end of this file)
 
 ## Environment (checked 2026-11-20)
 - default env: Python 3.13.18, numba 0.68.1, numba.cuda available; RTX 2060 6 GB, driver 621.24
 - oracle env: stock parcels, kelp, oceantracker import from .pixi/envs/oracle (not the fork); OceanTracker unused (D-004)
 - Disk: / (ext4, ~/data) 951 GB free
-- Host memory (D-098, human 2026-11-29, final): free -g Mem 11 GiB / Swap 3 GiB (MemTotal 12,545,265,664 B, SwapTotal
-  3,221,225,472 B). Clock: WSL wall clock steps back ~1.4 s every ~32 s; Phase 4 rule = monotonic clock for all timing.
+- Host memory (D-098, D-102, D-105; re-recorded 2026-11-29 after the WSL restart): free -m Mem 11964 MiB / Swap 8192 MiB
+  (free -b MemTotal 12,545,265,664 B, SwapTotal 8,589,934,592 B; /dev/sdc partition 8G): swap is now the planned 8 GB. Clock: WSL wall clock steps back ~1.4 s every ~32 s; Phase 4 rule = monotonic clock for all timing.
 
 ## Data
 - ~/data/raw (read-only, verified 2026-11-20): PSY4V3R1_mesh_hgr.nc, PSY4V3R1_mesh_zgr.nc, {U,V,W,T,S}_2013-10.nc
@@ -485,6 +485,45 @@ REFERENCES & TESTS (P3-T2 check.py evidence + memory lock, P3-T3 fixtures, P3-T4
    D-095 (human, 2026-11-29): it is for review and benchmark comparison ONLY. No code or dependency from it goes into the
    fork; that includes PyTorch and CuPy. The D-084 prefetcher is our own code, with numba-cuda. A comparison run uses a
    separate environment.
+Items 9-14: human, 2026-11-29, from the P3 audit (orchestra/reports/P3-AUDIT.md).
+9. N9-1: profile the kelpstep memory rise BEFORE the GPU work. The peak went 6844 MB at a19d7c4a -> 8800 / 8134 MB at
+   a5fa9f78 / 08e5e565 (+1.3-2.0 GB after the P3-B2a merge), unexplained.
+   - Owner: perf-runner profile (no code change), then a fix task if needed.
+   - Do this early in Phase 4 BUILD, or before it if the contract step allows.
+10. Season-scale bookkeeping costs (audit item 9, "Long horizons and real data"). All three are O(N) or O(N log N) per
+   step or write, and become per-step costs with about 4.46 M ids queued over a season. Redesign them for the GPU run
+   loop (id-keyed device structures):
+   - per-step id -> slot lookup `run.lookup`, a searchsorted over all ids (_run.py:1058-1063);
+   - `np.isin` against the whole queue at every write (_io.py:197);
+   - a queue copy at every release write (_run.py:976).
+11. Capacity sizing guidance for season runs. Capacity is fixed for a set's life (SL5/SL8) and read from the checkpoint on
+   resume (CK11); there is no growth path (ValueError, never a silent drop). A season run must size
+   PARCELS_KELP_CAPACITY for peak ACTIVE plus the RETIRED backlog before its first call.
+   - Write user guidance: a formula from the release schedule, lifetime and the lazy free sweep (SL4).
+   - Tie it to B6 auto-sizing on the GPU.
+12. A1-2: refuse mixing KELP and stock kernels on one set. Today a set that ran on the KELP path and is later executed
+   with a stock kernel list keeps `_kelp`, and its output gets KELP columns from a stale SoA (particlefile.py:169; the
+   guard is per set, not per call).
+   - Contract rule: ValueError at execute, naming the set and the kernels.
+   - Architect (row) + integration (code) + test-engineer (test).
+13. A7-1: record AND reject the ORCHESTRA_* overrides in gate evidence:
+   - ORCHESTRA_FORK_PACKAGE: pytest_results.py:17, 24-27; a failed import silently skips the wrong-checkout check;
+     scratch-clone tests set it on purpose (p0lib.py:28);
+   - ORCHESTRA_LOCKDIR: lock.py:24; a private lock dir defeats MP2;
+   - ORCHESTRA_PIXI_ENV: orchestra/bin/run:16;
+   - ORCHESTRA_RESULTS: recorded, not rejected.
+   Owner: test-engineer, in check.py (record in the results JSON; reject_reason refuses them). Any change inside
+   orchestra/bin (pytest_results.py, lock.py, run) is the human's.
+14. A3-2 (PHASE 5): on resume, hash the forcing (U/V/T/S) and W files as well as the mesh. Today resume verifies the mesh
+   sha256 only (_run.py:759-797). Contract row in the Phase 5 contract step (CK11 extension); it needs a cheap file
+   identity rule for large forcing files.
+15. (human, 2026-11-29; D-103 to record) Room for Phase 6 biology in the GPU step (Ichthyop-style growth, lethal
+   temperature, vertical migration, random dispersion). NO biology is built in Phase 4.
+   (1) The fused step kernel is designed with a hook for per-particle biology in the same pass.
+   (2) Plan temperature as a tracer kept on the GPU and prefetched like U/V/W (extends v1.31 TR1-TR5 and the D-084
+       prefetch).
+   (3) Reserve about 24 bytes per particle for biology fields and RNG state, within the <= 150-byte budget
+       (interacts with OPEN-49 and v1.19 B2).
 - P3-T4a done (102 tests, 0 other; peak 6.4 GB on stubs!). D-086. Pending: P3-T1g architect text pass (SL8 (3) + P3-T4b questions) before P3-T4c. Running: P3-T4b.
 - D-087 recorded (Wyatt Sieminski fork pinned bc714add; Phase 4 input 8 updated). P3-T1g architect (SL8 (3) clarification) spawned. Running: P3-T4b, P3-T1g. Next: P3-T4c freeze after both.
 - P3-T1g done (D-088 approved by conductor, D-054). Follow-up for P3-T1h: tolerances.yaml:1525 slot_stability text (+ any P3-T4b questions). Running: P3-T4b.
@@ -632,3 +671,102 @@ recorded; monotonic-clock rule) recorded. Still pending: the human's ratificatio
   (brief orchestra/briefs/P4-T1-architect-phase4-rows.md); then P4-T1b; then STOP at the Phase 4 contract checkpoint.
 - Running: P4-I0 integration (worktree from f48fe017) and P4-T1a architect (Phase 4 contract part A, D-099 pending). Next: merge P4-I0 after the branch + manifest checks (bench has no contract suite); P4-T1b; then CHECKPOINT 1 (Phase 4 contract). Still open for the human: ratification of the Phase 3 conductor decisions.
 - P4-I0 MERGED (4ee5eaa3; 21,681 tokens): bench README env block per D-098, perf_counter timing, clock field. Running: P4-T1a.
+- HUMAN 2026-11-29:
+  - Phase 4 design inputs 9-14 added (P3 audit: N9-1, season bookkeeping costs, capacity guidance, A1-2, A7-1, A3-2 for
+    Phase 5);
+  - D-090 (A6-1) RATIFIED as an expected-value text change;
+  - swap is still 3 GB; the human fixes it at the next WSL restart. This corrects D-098 (1) "superseded / final".
+  DECISIONS entries for both (D-101, D-102) wait until P4-T1a returns: the architect is editing DECISIONS.md.
+  The bench/README "WSL settings final" wording needs a correction: re-record after the restart (next bench task).
+  The other Phase 3 conductor decisions are still awaiting ratification.
+  Part B of P4-T1 gets items 9-13 (brief addendum).
+- HUMAN 2026-11-29 ratification:
+  - ratified as they are: D-076, D-077, D-080-D-083, D-086, D-088, D-089, D-093, D-094;
+  - D-090 ratified as an expected-value change (SC2 (1) / SC4 (1) at T = 0, A6-1);
+  - D-092 ratified EXCEPT interpretation (1): removing parallel=True from an allow-listed function must also fail AU1
+    (D-091, A6-2). This is a Phase 4 contract test change (brief addendum A for P4-T1b).
+  To record as D-101 after P4-T1a returns, with D-102 (swap still 3 GB).
+- HUMAN 2026-11-29: item 13 (A7-1) is to be done entirely in tests/check.py; nothing in orchestra/bin changes.
+  - Conductor's feasibility check: yes. The four vars are inherited env; check.py can verify the parcels import location,
+    lock.LOCKDIR and sys.prefix itself.
+  - Caveat: the scratch-clone harness tests set ORCHESTRA_FORK_PACKAGE on purpose (p0lib.py:28).
+  - If any part proves impossible, report the exact orchestra/bin file:line to the human, who will have a separate
+    session change it.
+  - Brief addendum C written.
+- P4-T1a hit maxTurns 120 without a report (178,681 tokens, 159 tool uses, 1939 s).
+  - Written (uncommitted, kept): MERGE_SPEC Phase 4 part A (v1.46 OPEN-49..61, v1.47-v1.56, part-B marker), D-099
+    pending, src/parcels/gpu/rng/interfaces.py (imports OK, numba.cuda not loaded).
+  - Missing: the cuda/ and device/ interface stubs; the report.
+- D-101 and D-102 appended to DECISIONS (after D-099). OPEN-59 = D-101 (a) (new P4a test file accepted over addendum A's
+  file name). OPEN-60 = (a), human input 9: profile before any GPU BUILD spawn.
+- P4-T1a-resume spawned: the 2 stubs, the OPEN-59/60 status cells, change-log/D-099 completeness, report.
+  Then: conductor checks (stub imports, no numba.cuda at import, YAML untouched) -> P4-T1b (part B, addenda A-C) ->
+  CHECKPOINT 1.
+- HUMAN 2026-11-29: design input 15 (room for Phase 6 biology: a kernel hook, T as a prefetched GPU tracer, ~24 B per
+  particle for biology + RNG within 150 B; no biology in Phase 4). Brief addendum D for P4-T1b. D-103 to append after
+  P4-T1a-resume returns (it is editing DECISIONS).
+- P4-T1a-resume done (180,457 tokens). Part A complete:
+  - v1.46 OPEN-49..61, of which 59/60 are decided;
+  - v1.47-v1.56;
+  - stubs cuda/ (27 names), device/ (7), rng/ (3).
+  Conductor checks pass: imports, no numba.cuda at import, AST stub bodies, YAML/tests untouched. Report
+  orchestra/reports/P4-T1a-architect.md. The draft stays uncommitted until checkpoint 1 (Phase 3 precedent).
+- D-103 recorded (biology room, design input 15).
+- P4-T1b architect spawned (part B: marker items 9-13, addenda A-D, the resume's list).
+- P4-T1b done (83,887 tokens): part B v1.57-v1.66, gates P4/P4a + suite gpu, tolerances P4/P4a, stub extensions,
+  D-100 pending. Conductor checks pass (YAML parse, additions only + the G2.1a note, stubs, tests untouched). Report
+  orchestra/reports/P4-T1b-architect.md.
+
+## CHECKPOINT 1 (Phase 4 contract approval) — WAITING FOR HUMAN
+Phase 4, step 2 CONTRACT done (draft, uncommitted).
+Open for the human:
+- OPEN-49..58 and 61..66 (architect recommends (a) each); 59 and 60 decided;
+- D-099 and D-100 pending;
+- D-101 test location (new file test_g21b vs editing test_g21a);
+- OPEN-62 B2 reading;
+- conditional gates G3.3a / G0.1c;
+- A7-1 scratch mode;
+- the per_step reference gate-P2 == gate-P3 check.
+Nothing running.
+Next after approval:
+1. architect marks the draft approved;
+2. test-engineer re-freezes; conductor commits the contract and stubs;
+3. P4-P0 perf-runner (N9-1) FIRST;
+4. P4-T2 / T3 / T4 references and tests;
+5. BUILD.
+- HUMAN 2026-11-29: WSL restart for swap before approving checkpoint 1. The scratchpad was copied to
+  orchestra/archive/2026-11-29-scratchpad/ (uncommitted, 41 files):
+  - the conductor's check scripts (yamldiff_p4t0.py, stubcheck.py) and drafts (D-095, D-101-102, P3-A brief);
+  - P3-AUD1/2 scripts and logs (mutrun*.log, evidence.py, clockstep.py, fm_round.py, ...);
+  - suite outputs;
+  - mutants/*.vs-base.patch, the planted-defect diffs of the auditor's clones against the unmodified base clone
+    (M10 = au7_runner.py runtime patch; empty file).
+  The clone directories themselves (115 MB of repo copies) were not copied.
+- The Phase 4 contract draft is uncommitted in the repo (MERGE_SPEC, gates, tolerances, DECISIONS D-099/D-100,
+  stubs cuda/ device/ rng/, reports): on ext4, survives the restart. Nothing running.
+- After the restart:
+  1. re-record free -g / free -b in "Environment" (D-102);
+  2. git status: expect the draft + orchestra/archive untracked;
+  3. verify_manifests check: MERGE_SPEC/gates/tolerances mismatches are expected until the re-freeze.
+
+## Resume 2026-11-29 (after the WSL restart for swap)
+- Start checks: HEAD 97df77e2; git status = the Phase 4 draft (6 modified, cuda/ device/ rng/ stubs, P4-T1a/b reports)
+  + untracked orchestra/archive/, as left; verify_manifests: only the 3 expected contract mismatches; worktrees: main
+  only; machine.lock not held, nothing running. free -m: Mem 11964, Swap 8192 (D-105, closes D-102).
+- HUMAN 2026-11-29: Phase 4 contract APPROVED (D-104): OPEN-49..58, 61..66 (a); D-099, D-100; D-100 items 1-4 as
+  described; CR4 as drafted (a rounding-level code flip -> human, no automatic exemption).
+- Running: P4-T1c architect approval pass (brief orchestra/briefs/P4-T1c-architect-phase4-approved.md).
+- Ready: P4-T1d re-freeze brief; P4-P0 perf brief (orchestra/briefs/P4-P0-perf-runner-n91-profile.md).
+- Conductor created two detached profiling worktrees for P4-P0: /home/danliba/bench-runs/p4p0/wt-a19d7c4a and
+  wt-08e5e565 (removal is the human's after P4-P0).
+- P4-T1c done (250,157 tokens; report orchestra/reports/P4-T1c-architect.md). Conductor checks PASS: YAML parse,
+  parsed diff vs draft = text only (gates 15 notes, tolerances 45 quantity/reason/status), stub ASTs identical
+  ignoring docstrings, imports OK, no numba.cuda. Contract issue 1: approved options' row consequences unwritten
+  (B3 117.5 MB, M2 idea (2) scan twin, CK9/CK11, C6/O7 device=) -> P4-T1c2 architect spawned (MERGE_SPEC only;
+  carrying out OPEN-50/52/53/56/57 (a) as approved, no new question). Then P4-T1d re-freeze, commit, P4-P0.
+- P4-T1c2 done (100,488 tokens): B3, B4, M2, CK9, CK11 (1b), C6 written (D-106); diff confined to those rows.
+  OPEN-67 (O7 device metadata key; touches frozen G3.2a schema) -> HUMAN; not blocking freeze/commit/P4-P0; must be
+  settled before the P4-T4 freeze. Queued consistency fixes D-106 (4).
+- P4-T1d test-engineer re-freeze spawned. Then commit, then P4-P0.
+- (old plan line) P4-T1c returns -> conductor checks (YAML parse, parsed diff = marks only, stubs AST/import) -> P4-T1d re-freeze
+  -> commit contract + stubs + reports + archive -> P4-P0 alone on the machine (no parallel P4-T2: kelpstep peaks ~8 GB).

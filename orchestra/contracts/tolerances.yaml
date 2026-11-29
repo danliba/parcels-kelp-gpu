@@ -5,7 +5,9 @@
 # marks changed by P3-T1c; P3.G3.2b analytic_interior and P3.G3.2c text amended by P3-T1f, reason D-078, no number
 # changed; P3.G3.1 slot_stability and P3.G3.2b edge_counts_execute / analytic_interior text clarified by P3-T1h,
 # clarification (D-054), D-090, no number changed; P3a.G2.1a cpu_math_mode text amended and P3a.G2.1a thread_count
-# added by P3-T1i, contract version v1.45, reason D-091 (approved contract change, D-048), no existing number changed)
+# added by P3-T1i, contract version v1.45, reason D-091 (approved contract change, D-048), no existing number changed;
+# P4 entries added and P4 test names fixed, P4a added, by P4-T1b, D-100: contract v1, approved 2026-11-29 (D-104),
+# marks changed by P4-T1c, no existing number changed)
 #
 # Change log
 #   2026-11-20  contract v0 (Phase 0), P0-T0 architect. Reason: D-001 (G0.1 limit, G0.5 and G0.5b need numbers).
@@ -139,6 +141,29 @@
 #               exact, horizon one step (1200 s), same test file as cpu_math_mode. cpu_math_mode abs 0, rel 0,
 #               metric exact, horizon static unchanged. No other abs, rel, scale, threshold, metric, subset, horizon,
 #               exact_expected, nan_rule, test path, gate, suite or status changed.
+#   2026-11-29  contract v1 Phase 4 rows, part B, DRAFT, pending human (checkpoint 1, Phase 4), P4-T1b architect,
+#               reason MERGE_SPEC v1.57-v1.66 (part-B marker items 9-13; brief addenda A-D: D-101, D-103) and part A's
+#               "Tolerance proposals" (v1.48-v1.54, transcribed with their numbers unchanged); D-100 pending.
+#               Changes: P4 G4.1 / G4.2 test file names fixed (the six "# proposed name" comments replaced by "name
+#               fixed" marks; every path unchanged; suite `gpu`, gates.yaml P4); new P4 entries G4.1 w_at_seam_twin,
+#               record_upload, parity_api, edge_codes, find_elements, run_path, cpu_to_gpu_resume, gpu_to_cpu_resume,
+#               bio_hook_noop; G4.2 rng_cpu, rng_restart, gpu_restart_continuation, prefetch_determinism; new keys
+#               G4.3 (ptx_scan, source_scan, math_probes, time_blend, launch_shape), G4.4 (vram_peak,
+#               ledger_equals_plan, device_wide, soa_roundtrip, ledger_accounting, bytes_per_slot, byte_budget,
+#               plan_rules), G4.5 (launch_time, jit_reported, clock_scan), G4.6 and G4.7 (report_contents); new group
+#               P4a (G0.1b overrides, G0.6b gpu_lock_env / rss_tree, G2.1b parallel_allowlist, G2.3b mixed_paths /
+#               cpu_path_no_cuda, G3.1a host_bookkeeping; conditional G3.3a (OPEN-57) and G0.1c (OPEN-58)). The
+#               existing P4 entries per_step, day10, w_field, rerun_bit_identical, rng_hash_uniforms and rng_normals
+#               are unchanged except the comment on their tests line: no abs, rel, scale, threshold, metric, subset,
+#               horizon, exact_expected, reference, test path or status of any existing entry changed.
+#   2026-11-29  contract v1 Phase 4 rows, approved 2026-11-29 (D-104), P4-T1c architect, reason D-104 (the human
+#               approved P4-T1a / P4-T1b at checkpoint 1: OPEN-49..OPEN-58 and OPEN-61..OPEN-66 (a); the P4a entries
+#               G3.3a resume_cross_checks and G0.1c evidence_order exist). Changes, text only: every P4 / P4a
+#               "status: DRAFT, pending human (checkpoint 1, Phase 4) (P4-T1b, D-100)" -> "status: contract v1,
+#               approved 2026-11-29 (D-104) (P4-T1b, D-100)"; the block comments and "name fixed ... (draft, D-100"
+#               marks follow; the conditional wording of P4a G3.3a / G0.1c (block comment, quantity, status) removed;
+#               P4a.G3.1a's status says OPEN-66 (a) decided. No abs, rel, scale, threshold, metric, subset, horizon,
+#               exact_expected, nan_rule, reference, test path, gate or suite changed; no entry added or removed.
 #
 # Comparison rule (all entries unless stated otherwise):
 #   a = value under test, b = reference. Both widened to float64 (exact for float32 -> float64).
@@ -1250,13 +1275,18 @@ P2:
 # division and sqrt; standard libdevice transcendentals. Revisit only in tuning (Phase 8). (Header amended
 # 2026-11-21, P1-T1c: was "written for (A), to be confirmed before Phase 4 tests are frozen".) Separation
 # as defined in P2. Test file names are proposals (Phase 4 contract step fixes them with gates.yaml P4).
+# Fixed 2026-11-29 (P4-T1b architect, D-100; contract v1, approved 2026-11-29 (D-104)): the proposed paths are kept
+# as the names (suite `gpu`, tests/contract/gpu/, gates.yaml P4); entries added below each approved block are marked
+# "contract v1, approved 2026-11-29 (D-104)" (were DRAFT; marks changed 2026-11-29, P4-T1c, reason D-104); the
+# approved entries' numbers and texts are unchanged. GPU math mode as applied: MERGE_SPEC v1.48 FK8-FK11 (OPEN-51 (a),
+# OPEN-52 (a)), summarised in the "Part B (P4-T1b)" header.
 # ---------------------------------------------------------------------------------------------------------------
 
 P4:
 
   G4.1:
     per_step:
-      tests: tests/contract/gpu/test_g41_per_step.py   # proposed name
+      tests: tests/contract/gpu/test_g41_per_step.py   # name fixed 2026-11-29, P4-T1b (D-100, approved 2026-11-29 (D-104); path unchanged; gates.yaml P4)
       quantity: one RK4 step, fork GPU vs fork CPU (Phase 2 build), same float64 states as P2.G2.1 per_step
       reference: fork CPU build at the Phase 2 gate commit, same inputs
       subsets: [main, edge_surface, edge_bottom]
@@ -1271,7 +1301,7 @@ P4:
         more than 1e-6 m in one step.
       status: contract v1, approved 2026-11-21 (D-042)
     day10:
-      tests: tests/contract/gpu/test_g41_trajectory.py   # proposed name
+      tests: tests/contract/gpu/test_g41_trajectory.py   # name fixed 2026-11-29, P4-T1b (D-100, approved 2026-11-29 (D-104); path unchanged; gates.yaml P4)
       quantity: h, v and codes of the main set, fork GPU vs fork CPU, matched by time (MERGE_SPEC v1.16 T6)
       reference: fork CPU W10 run (10k, dt 1200 s, RK4, continuity + residual)
       subsets: [main]   # edge sets: codes gated, h and v reported, as P2.G2.1 trajectory_edge
@@ -1291,7 +1321,7 @@ P4:
         the median.
       status: contract v1, approved 2026-11-21 (D-042)
     w_field:
-      tests: tests/contract/gpu/test_g41_wfield.py   # proposed name
+      tests: tests/contract/gpu/test_g41_wfield.py   # name fixed 2026-11-29, P4-T1b (D-100, approved 2026-11-29 (D-104); path unchanged; gates.yaml P4)
       quantity: GPU w_from_continuity and surface_fix vs the CPU reference (P1.G1.4 inputs), float64
       reference: CPU w_from_continuity / surface_fix on fixture records {0, 10}
       subsets: [all]
@@ -1305,9 +1335,227 @@ P4:
         and IEEE division, are bit-identical on both devices; any difference shows contraction or reordering.
       status: contract v1, approved 2026-11-21 (D-042)
 
+    # ---- G4.1 entries added 2026-11-29 (P4-T1b architect, reason MERGE_SPEC v1.47-v1.65, D-100): contract v1,
+    # approved 2026-11-29 (D-104). Reference = fixture F-C (fork CPU build at tag gate-P3, MERGE_SPEC
+    # v1.58 CR1, v1.65; OPEN-63 (a)). Comparison rules for every P4.G4.1 entry: MERGE_SPEC v1.58 CR1-CR8 (per
+    # particle_id; trajectories by time value; codes exact everywhere, no margin exemption (R-009); NaN by bit
+    # pattern, MERGE_SPEC v1.40 SC6; the number of compared points recorded and equal to the expected number).
+    reference_content:
+      tests: tests/contract/gpu/test_g41_reference.py
+      quantity: >-
+        MERGE_SPEC v1.58 CR1, CR7, v1.65 F-C: F-C's PROVENANCE names tag gate-P3's commit and records self-check
+        (1) "per_step gate-P2 == gate-P3 bitwise" passed, and self-checks (2)-(4); every F-C file verifies against
+        the golden manifest; the static scan of the gpu suite's test files finds no call of the CPU
+        kelp_rk4_step and no PARCELS_KELP_DEVICE value other than "cuda" outside test_g41_resume.py's reported
+        GPU -> CPU case. Judged before any other G4.1 comparison.
+      reference: ~/data/golden/p4/cpu_ref/PROVENANCE.json, tests/golden/MANIFEST.sha256
+      dataset: F-C
+      subsets: [all]
+      abs: null
+      rel: null
+      horizon: static
+      metric: boolean (every item must hold)
+      exact_expected: n/a
+      nan_rule: n/a
+      reason: >-
+        As P2.G2.1 golden_content: the reference must be what G4.1 assumes (the CPU build that passed G2.1 and
+        G3, R-010) before anything is compared with it.
+      status: contract v1, approved 2026-11-29 (D-104) (P4-T1b, D-100)
+    w_at_seam_twin:
+      tests: tests/contract/gpu/test_g41_wfield.py
+      quantity: >-
+        MERGE_SPEC v1.47 DM3: the GPU w_at_seam twin vs the CPU w_at_seam (parcels.gpu.interfaces) for all four
+        WSource x WSurface pairs (CONTINUITY / FILE x RESIDUAL / FIXW), float64 (K+1, ny, nx), incl. exactly 0.0 at
+        k >= nlev; the dtype refusals of v1.5 W9 before any launch.
+      reference: CPU w_at_seam on the same inputs (P1 / P2a fixture records {0, 10}, the raw W10 W decoded by decode_land)
+      dataset: peru, W10
+      subsets: [all]
+      abs: 0.0
+      rel: 0.0
+      horizon: W10 records {0, 10}
+      metric: max (bit pattern)
+      exact_expected: true
+      nan_rule: no NaN expected (land decoded to 0.0); a non-finite value fails
+      reason: >-
+        As w_field (v1.17 M6 and its GPU extension to w_at_seam (continuity, fixw)): additions, products and one
+        division in the CPU's order with contraction off; the FILE branch is a sign flip and an exact widening. The
+        run path's W kernel is the same device code (record_upload).
+      status: contract v1, approved 2026-11-29 (D-104) (P4-T1b, D-100)
+    record_upload:
+      tests: tests/contract/gpu/test_g41_record_upload.py
+      quantity: >-
+        MERGE_SPEC v1.50 RT9 and v1.48 FK5: after load_record, float64(device u), float64(device v) and device w
+        (downloaded) vs the CPU build_record_velocity of the same record, every WSource x WSurface pair of the run
+        config; and every static uploaded by the GPU build_step_mesh downloaded vs the CPU array (dtype, shape,
+        bits).
+      reference: CPU build_record_velocity and CPU build_step_mesh (input builders, MERGE_SPEC v1.58 CR7)
+      dataset: peru, W10
+      subsets: [all]
+      abs: 0.0
+      rel: 0.0
+      horizon: W10 records {0, 10}; the statics once
+      metric: max (bit pattern)
+      exact_expected: true
+      nan_rule: no NaN expected; a non-finite value fails
+      reason: >-
+        u, v and the statics are copied, not computed; w is the W kernel, abs 0 by v1.17 M6. This entry gates the
+        run-path loader, which w_field (the stand-alone twins) does not reach (part A proposal, transcribed).
+      status: contract v1, approved 2026-11-29 (D-104) (P4-T1b, D-100)
+    parity_api:
+      tests: tests/contract/gpu/test_g41_parity_api.py
+      quantity: >-
+        MERGE_SPEC v1.47 DM2, DM3, v1.52 RG1: inspect.signature and dataclasses.fields of the five step names, the
+        W twins and the RNG twins equal between parcels.gpu.cuda.interfaces and parcels.gpu.step.interfaces /
+        parcels.gpu.interfaces / parcels.gpu.rng.interfaces; the GPU kelp_rk4_step's refusals equal the CPU's (a
+        float32 u in vel, a bad dt or time_dir, the _stage_vels refusals: ValueError, arrays bitwise unchanged);
+        v1.48 FK2's four-slot list (NOT_RELEASED, RETIRED-ALIVE, ALIVE with lat NaN, ALIVE): only the last moves,
+        the NaN slot ends (3, 1), elem -1, positions bitwise unchanged; states equal derive_parcels_state's.
+      dataset: synthetic; peru step mesh
+      subsets: [all]
+      abs: null
+      rel: null
+      horizon: one call
+      metric: boolean (every case must hold; arrays bitwise)
+      exact_expected: n/a
+      nan_rule: the planted NaN only
+      reason: interface parity and refusals are control flow and copied bytes.
+      status: contract v1, approved 2026-11-29 (D-104) (P4-T1b, D-100)
+    edge_codes:
+      tests: tests/contract/gpu/test_g41_edge_codes.py
+      quantity: >-
+        MERGE_SPEC v1.58 CR4 (R-009): the F-E edge cases (~/data/golden/p2/kelp_edge) through ParticleSet.execute
+        on the GPU build, 3 steps per case (as P3.G3.2b edge_counts_execute, incl. the user kernel that sees state
+        60): (1) per id kelp_status, failure_reason and Parcels state after each step; (2) the (status, reason)
+        counts, incl. (3, 2) == 2 and the user kernel's state-60 count == 2; (3) h and v of every particle after
+        each step. Reported: for the S3 cases the GPU vs CPU separation of the k4 stage point and of the end point
+        and the CPU end point's distance to the open edge.
+      reference: F-C edge/fe_execute.npz (CPU build at gate-P3, MERGE_SPEC v1.65)
+      dataset: peru, W10
+      subsets: [all]   # every F-E case
+      abs: 1.0e-6          # m, h and v, (3) only; codes and counts exact
+      rel: 0.0
+      horizon: each of the 3 steps of every case
+      metric: codes and counts exact (gated); max of h and v (gated); median, p95, bit-identical count reported
+      exact_expected: false (libdevice cos, MERGE_SPEC v1.17 M4); codes exact (true)
+      nan_rule: R31 cases as MERGE_SPEC v1.58 CR6 (bit patterns equal); any other non-finite position fails
+      reason: >-
+        Three steps from the same state are free of chaotic growth (the rounding seed of about 1e-12 m per step
+        grows by far less than a factor 10 in one hour), so per_step's 1e-6 m applies to every step and the
+        knife-edge S3 case (k4 stage about 3e-5 m inside, end about 7e-5 m outside the open edge, RISKS R-009)
+        keeps a margin of 30 to 70 times the bound and about 7 decades over the expected rounding: its codes must
+        be identical. A code flip is a defect or, if the separation at that step is <= 1e-6 m, a knife-edge case
+        for the human (CR4); it is never exempted here.
+      status: contract v1, approved 2026-11-29 (D-104) (P4-T1b, D-100)
+    find_elements:
+      tests: tests/contract/gpu/test_g41_find_elements.py
+      quantity: >-
+        MERGE_SPEC v1.48 FK6, v1.58 CR5: GPU find_elements vs CPU on (1) the F-S element centroids (gated exact),
+        (2) 10^5 random points of the crop (default_rng(20131001)): exact except points within 1e-9 degrees of an
+        element edge, which are counted and reported; (3) the mesh nodes: reported only (on edges by construction);
+        non-finite points give -1 on both.
+      reference: F-C search/find_elements.npz
+      dataset: peru (F-S mesh)
+      subsets: [all]
+      abs: 0
+      rel: 0
+      horizon: static
+      metric: exact on (1) and on (2) outside the 1e-9 degree band; band count and node differences reported
+      exact_expected: true for (1); (2) expected 0 differences outside the band
+      nan_rule: planted non-finite points only (-1 on both)
+      reason: >-
+        The search evaluates sin, cos, acos, asin (libdevice vs libm, M4): a point within a few ulps of an edge
+        may fall into the neighbouring element; 1e-9 degrees (about 0.1 mm) is 5 decades above an ulp of the
+        coordinates and 5 decades below a cell, so outside the band any difference is a transcription defect.
+      status: contract v1, approved 2026-11-29 (D-104) (P4-T1b, D-100)
+    run_path:
+      tests: tests/contract/gpu/test_g41_run_path.py
+      quantity: >-
+        GPU run-path bookkeeping (MERGE_SPEC v1.47 DM4, HD1, HD2, HD4; v1.49 DS2, DS3; v1.50 RT2, RT3, RT8): (1)
+        after execute, every host SoA column equals the downloaded device SoA bitwise at every slot (HD1); (2) a
+        1-day plain KELP run (outputdt 4 h): D2H count == execute_kelp calls (6) and none per step, with a
+        lifetime kernel one D2H per step plus one per call (HD2, from kelp_prefetch_stats); (3) DS2: after the
+        3-day release scenario the host slot_state and particle_id equal F-C slots/sl8_3day.npz bitwise and the
+        downloaded device slot_state equals the host's; (4) DS3 launch-list membership cases; (5) RT3: requested
+        record order equals F-C records/order.json for the cycle and backward runs; (6) RT8: kelp_record_builds
+        of a 3-day forward run == {r: 1}; (7) DM4: the CPU kelp_rk4_step and _blend_record monkeypatched to raise,
+        a 1-day GPU run completes; (8) RT2: no step without both bracket records resident (missing == 0).
+      reference: F-C slots/sl8_3day.npz, records/order.json; otherwise the stated counts
+      dataset: peru, W10
+      subsets: [all]
+      abs: 0
+      rel: 0
+      horizon: 1-day and 3-day runs as stated
+      metric: exact (bitwise arrays, integer counts, list equality)
+      exact_expected: true
+      nan_rule: n/a
+      reason: bookkeeping and copies with integers only; any difference is a logic error (as P3.G3.1).
+      status: contract v1, approved 2026-11-29 (D-104) (P4-T1b, D-100)
+    cpu_to_gpu_resume:
+      tests: tests/contract/gpu/test_g41_resume.py
+      quantity: >-
+        MERGE_SPEC v1.54 RD5: the CPU checkpoint F-C resume/ck_day5.npz (CK13 (i), step 360 of the W10 10k run)
+        resumed with PARCELS_KELP_DEVICE=cuda in a new process and run to day 10; h, v of the main set at t =
+        864000 s; codes of every set at every matched time after the resume; slot_state, particle_id, queue,
+        clock and next_id equal exactly at the resume.
+      reference: F-C traj/w10_10k.npz at the matched times after day 5 (the unbroken CPU run)
+      dataset: peru, W10
+      subsets: [main]   # edge sets: codes gated, h and v reported, as day10
+      thresholds:
+        horizontal_m: {median: 0.1, p95: 1.0, max: 10.0}
+        vertical_m: {median: 0.01, p95: 0.1, max: 1.0}
+      abs: see thresholds (per statistic)
+      rel: 0.0
+      horizon: restart at day 5 (step 360), gated at t = 864000 s; all matched times after day 5 reported
+      metric: median, p95, max each gated; codes identical at every matched time; bookkeeping exact
+      exact_expected: false (libdevice cos, MERGE_SPEC v1.17 M4, M7)
+      nan_rule: as MERGE_SPEC v1.58 CR6
+      reason: >-
+        The continuation after day 5 is a GPU run from a CPU state; five days of rounding-seeded growth instead of
+        day10's ten, so day10's approved thresholds apply unchanged and no new number is introduced (part A
+        proposal, transcribed).
+      status: contract v1, approved 2026-11-29 (D-104) (P4-T1b, D-100)
+    gpu_to_cpu_resume:
+      tests: tests/contract/gpu/test_g41_resume.py
+      quantity: >-
+        MERGE_SPEC v1.54 RD5 reversed: a GPU checkpoint at step 360 of the same run resumed on the CPU build
+        (PARCELS_KELP_DEVICE unset, new process) to day 10; h, v and codes vs F-C traj at t = 864000 s.
+      reference: F-C traj/w10_10k.npz
+      dataset: peru, W10
+      subsets: [main, edge_surface, edge_bottom]
+      abs: null
+      rel: null
+      horizon: day 5 to day 10
+      metric: reported only (median, p95, max of h and v; code agreement counts); the test passes iff the resume runs
+      exact_expected: n/a
+      nan_rule: as MERGE_SPEC v1.58 CR6 (reported)
+      reason: >-
+        The CPU build is the reference; a GPU state handed to it is covered by the same rounding argument;
+        reported to show the path works (part A proposal; the only CPU run inside the gpu suite, CR7).
+      status: contract v1, approved 2026-11-29 (D-104) (P4-T1b, D-100)
+    bio_hook_noop:
+      tests: tests/contract/gpu/test_g41_bio_hook.py
+      quantity: >-
+        MERGE_SPEC v1.62 BH4 (D-103): device_step with a no-op bio_hook (returns z, kelp_status, failure_reason
+        unchanged) vs device_step with bio_hook None: (1) one step from F-P start_h000; (2) 72 steps of the W10
+        10k set; every device column and the first-stage diagnostics per particle_id.
+      reference: the same computation with bio_hook None (same build, same process)
+      dataset: ~/data/golden/p2/kelp_step/start_h000.npz; peru, W10
+      subsets: [all]
+      abs: 0
+      rel: 0
+      horizon: one step; 72 steps
+      metric: exact (bit pattern; integers by value)
+      exact_expected: true
+      nan_rule: no NaN expected; a non-finite compared position fails
+      reason: >-
+        D-103: a no-op hook must leave G4.1 bit-identical. The hook only receives and returns values; the kernel
+        variant has the same operations in the same order (FK10 helpers), so any difference is a defect of the
+        factory (e.g. a changed register spill order cannot change IEEE results; a changed operation can).
+      status: contract v1, approved 2026-11-29 (D-104) (P4-T1b, D-100)
+
   G4.2:
     rerun_bit_identical:
-      tests: tests/contract/gpu/test_g42_rerun.py   # proposed name
+      tests: tests/contract/gpu/test_g42_rerun.py   # name fixed 2026-11-29, P4-T1b (D-100, approved 2026-11-29 (D-104); path unchanged; gates.yaml P4)
       quantity: >-
         two GPU runs with the same seed, the second with a seeded permutation of slots and launch order; all
         stored fields per particle_id after 72 steps (1 day)
@@ -1319,7 +1567,7 @@ P4:
       reason: ORCHESTRA G4.2; MERGE_SPEC v1.14 I1, v1.17 M5 (no float atomics, keys by id, not by slot).
       status: contract v1, approved 2026-11-21 (D-042)
     rng_hash_uniforms:
-      tests: tests/contract/gpu/test_g42_rng.py   # proposed name
+      tests: tests/contract/gpu/test_g42_rng.py   # name fixed 2026-11-29, P4-T1b (D-100, approved 2026-11-29 (D-104); path unchanged; gates.yaml P4)
       quantity: uint64 hash and u1, u2 for 10^6 key tuples (MERGE_SPEC v1.15 G1-G3, G5), GPU vs CPU vs KELP fixture
       abs: 0.0
       rel: 0.0
@@ -1329,7 +1577,7 @@ P4:
       reason: integer arithmetic and exact float64 conversions only (v1.15 G3).
       status: contract v1, approved 2026-11-21 (D-042)
     rng_normals:
-      tests: tests/contract/gpu/test_g42_rng.py   # proposed name
+      tests: tests/contract/gpu/test_g42_rng.py   # name fixed 2026-11-29, P4-T1b (D-100, approved 2026-11-29 (D-104); path unchanged; gates.yaml P4)
       quantity: g1, g2 (Box-Muller, MERGE_SPEC v1.15 G4) for the same 10^6 tuples, GPU vs CPU
       abs: 0.0
       rel: 1.8e-15          # 8 float64 eps, relative to |b|
@@ -1342,6 +1590,413 @@ P4:
         8 eps bounds the sum of their documented errors with margin; a wrong formula or a float32 step is many
         orders larger. The CPU fork vs KELP fixture comparison of the normals is exact (same libm).
       status: contract v1, approved 2026-11-21 (D-042)
+
+    # ---- G4.2 entries added 2026-11-29 (P4-T1b architect, reason MERGE_SPEC v1.52, v1.54, v1.50, v1.59; D-100):
+    # contract v1, approved 2026-11-29 (D-104). The 10^6 key tuples of rng_hash_uniforms /
+    # rng_normals are fixture F-R (~/data/golden/p4/kelp_rng, MERGE_SPEC v1.65). Bitwise = float64 by bit pattern.
+    rng_cpu:
+      tests: tests/contract/gpu/test_g42_rng.py
+      quantity: >-
+        MERGE_SPEC v1.52 RG2 (1): the CPU twin (parcels.gpu.rng) h, u1, u2, g1, g2 vs KELP for the F-R tuples
+      reference: F-R (KELP 1.1.0 e72e3b76 _philox_uint64, _uint64_to_two_uniforms, _normal_pair)
+      dataset: F-R
+      subsets: [all]
+      abs: 0.0
+      rel: 0.0
+      horizon: n/a
+      metric: max (hash as integers; floats by bit pattern)
+      exact_expected: true
+      nan_rule: no NaN possible (u1 > 0); a non-finite value fails
+      reason: >-
+        v1.15 G4 "CPU abs 0": the same algorithm, operand order and libm; a difference is a transcription defect
+        (part A proposal, transcribed).
+      status: contract v1, approved 2026-11-29 (D-104) (P4-T1b, D-100)
+    rng_restart:
+      tests: tests/contract/gpu/test_g42_rng.py
+      quantity: >-
+        MERGE_SPEC v1.59 RR2 (4), v1.15 G2, v1.52 RG6: GPU rng_hash of (20131001, 0, id, 361, c) for 10^4 ids and c
+        in {0, 1, 16}, computed in a new process, vs the in-process values; and the biology component 16 differs
+        from 0 and 1 for every id (v1.62 BH5).
+      dataset: synthetic keys
+      subsets: [all]
+      abs: 0
+      rel: 0
+      horizon: step 361
+      metric: exact (integers)
+      exact_expected: true
+      nan_rule: n/a
+      reason: >-
+        counter-based generator (no state): a restart cannot change a draw; a difference is hidden state.
+      status: contract v1, approved 2026-11-29 (D-104) (P4-T1b, D-100)
+    gpu_restart_continuation:
+      tests: tests/contract/gpu/test_g42_restart.py
+      quantity: >-
+        MERGE_SPEC v1.54 RD4, v1.59 RR3: CK13 (1)-(4) on the GPU build (run U and run C with
+        PARCELS_KELP_DEVICE=cuda, resume in a new process through orchestra/bin/run), cases (i) tc = day 5 (step
+        360), (ii) step 361, (iii) the SL8 scenario with one restart; and the test of the test (a stored lon
+        changed by one ulp in one slot makes (1) fail).
+      reference: run U (unbroken GPU run, same build and host)
+      dataset: peru, W10
+      subsets: [all]
+      abs: 0
+      rel: 0
+      horizon: to day 10 (cases i, ii); the SL8 window (case iii)
+      metric: CK13 (1)-(4) exact (bit pattern; NaN by pattern)
+      exact_expected: true
+      nan_rule: by bit pattern (MERGE_SPEC v1.40 SC6 (3))
+      reason: >-
+        M7: on one build and host the arithmetic is deterministic (M5, RT7) and the checkpoint stores float64
+        exactly (CK10), so a restart cannot change a bit; a difference is lost or extra state (part A proposal).
+      status: contract v1, approved 2026-11-29 (D-104) (P4-T1b, D-100)
+    prefetch_determinism:
+      tests: tests/contract/gpu/test_g42_prefetch.py
+      quantity: >-
+        MERGE_SPEC v1.50 RT6, RT7, v1.59 RR4: a 1-day W10 run (72 steps of 1200 s) four ways (default; reader
+        delayed 2 s per record; ring depth 3; pageable staging): lon, lat, z, codes, state per particle_id at the
+        end; the delayed run has late_count > 0.
+      reference: the default run
+      dataset: peru, W10
+      subsets: [all]
+      abs: 0
+      rel: 0
+      horizon: 72 steps
+      metric: exact (bit pattern)
+      exact_expected: true
+      nan_rule: no NaN expected
+      reason: timing must not reach the arithmetic (RT7); a difference is a synchronisation defect (part A proposal).
+      status: contract v1, approved 2026-11-29 (D-104) (P4-T1b, D-100)
+
+  # G4.3-G4.7 added 2026-11-29 (P4-T1b architect, reason ORCHESTRA G4.3-G4.6, MERGE_SPEC v1.48-v1.51, v1.55,
+  # v1.60-v1.62, OPEN-49 (a) (G4.7); D-100): contract v1, approved 2026-11-29 (D-104). The proposals of
+  # part A (v1.48-v1.51 "Tolerance proposals") are transcribed with their numbers unchanged.
+  G4.3:
+    ptx_scan:
+      tests: tests/contract/gpu/test_g43_ptx_scan.py
+      quantity: >-
+        MERGE_SPEC v1.48 FK9, FK11 (1), (2), (4), v1.52 RG3, RG7 (OPEN-52 (a)): for every (kernel, signature) of
+        device_kernels(), the scan twin's PTX (compile_scan_twin) holds only FK9's allowed floating-point
+        instructions; the production build's inspect_llvm() has no fast / contract / afn / reassoc flag, no
+        llvm.fma / llvm.fmuladd, no __nv_fast_* or float32 math call, and only FK11 (2)'s libdevice set; the RNG
+        hash kernel has no shr.s64 and no float instruction before the two cvt.rn.f64.u64; self-test on scratch
+        kernels (a plain a * b + c, fastmath=True) each reported.
+      dataset: source and compiled kernels (no data)
+      subsets: [all]
+      abs: 0
+      rel: 0
+      horizon: one build; every parity-path kernel x signature
+      metric: count of forbidden instructions and findings == 0 (exact); kernels and signatures scanned recorded
+      exact_expected: true
+      nan_rule: n/a
+      reason: >-
+        M1-M4 are rules, not quantities: one finding is a defect; exact count 0 (part A proposal). This is ORCHESTRA
+        G4.3's "static check lists every float64 op in device code; only contract-approved ones present".
+      status: contract v1, approved 2026-11-29 (D-104) (P4-T1b, D-100)
+    source_scan:
+      tests: tests/contract/gpu/test_g43_source_scan.py
+      quantity: >-
+        MERGE_SPEC v1.48 FK8, FK11 (3), v1.55 SU2, WF1, v1.47 HD3: in the modules of device_kernels() and the
+        helpers they import, every cuda.jit call has literal fastmath=False, lto=False, cache=True and no **; no
+        float atomics; no libdevice _rz / _ru / _rd / fast_ call; no float32 cast of a float64 value; math.<f> only
+        in the transcendental wrapper module; no torch / cupy import under src/ and none required by pixi.toml's
+        default environment; scratch plantings (fastmath=True, lto missing, **opts, math.cos outside the wrapper
+        module, import cupy) each reported.
+      dataset: source files (no data)
+      subsets: [all]
+      abs: 0
+      rel: 0
+      horizon: static
+      metric: count of findings == 0 (exact)
+      exact_expected: true
+      nan_rule: n/a
+      reason: rules on the source; one finding is a defect (as P3a.G2.1a cpu_math_mode).
+      status: contract v1, approved 2026-11-29 (D-104) (P4-T1b, D-100)
+    math_probes:
+      tests: tests/contract/gpu/test_g43_math_probes.py
+      quantity: >-
+        MERGE_SPEC v1.48 FK10, FK7: math_mode_probes(): every gated entry (key not starting with "report_") has
+        equal CPU and GPU float64 bit patterns: M2 a * b + c with the helpers (0.0; contracted -2^-60), M3 1.0/3.0,
+        sqrt(2.0), the widening of the float32 denormal 1e-40, the RK4 sum start, FK7's wrap / clamp / maximum /
+        searchsorted / floor edge inputs; report_m2_plain reported.
+      dataset: probe inputs (no data)
+      subsets: [all]
+      abs: 0
+      rel: 0
+      horizon: one call
+      metric: bitwise per gated probe (uint64)
+      exact_expected: true
+      nan_rule: NaN inputs compared by bit pattern
+      reason: >-
+        Each probe is a single operation or a short sequence whose IEEE result is unique (M2, M3, FK7); the only
+        non-unique functions (transcendentals) are reported, not gated (M4) (part A proposal).
+      status: contract v1, approved 2026-11-29 (D-104) (P4-T1b, D-100)
+    time_blend:
+      tests: tests/contract/gpu/test_g43_time_blend.py
+      quantity: >-
+        MERGE_SPEC v1.48 FK4: (1) step_scalars vs the CPU expressions (_alpha, _blend_record's modes, _payload_of,
+        _stage_vels' weights and modes) on every step of a 2-day W10 bracket sequence, forward and backward, stop
+        and cycle; (2) alpha = 0.37 between records 0 and 1: device_step's first-stage diagnostics u, v, w vs F-C
+        blend/start_h000_a037.npz at every particle whose start element agrees (count of disagreeing start
+        elements reported, expected 0); (3) alpha = 1e-13 and 1 - 1e-13 select A and B exactly.
+      reference: the CPU expressions (pure Python); F-C blend/start_h000_a037.npz
+      dataset: peru, W10; ~/data/golden/p2/kelp_step/start_h000.npz
+      subsets: [all]
+      abs: 0
+      rel: 0
+      horizon: the first stage of one step; every step of the 2-day sequences
+      metric: exact (floats by bit pattern, modes and indices by value)
+      exact_expected: true
+      nan_rule: no NaN expected
+      reason: >-
+        FK4 performs the CPU's roundings in the CPU's order and the first stage uses no transcendental before the
+        face reads, so any difference is an implementation defect; abs 0 is what D-084's design must meet (part A
+        proposal).
+      status: contract v1, approved 2026-11-29 (D-104) (P4-T1b, D-100)
+    launch_shape:
+      tests: tests/contract/gpu/test_g43_launch_shape.py
+      quantity: >-
+        MERGE_SPEC v1.48 FK1, v1.49 DS5: one step of the W10 10k set with block sizes 32 and 256, as 1 chunk and as
+        7 chunks, and with the launch list reversed: lon, lat, z (uint64 view), codes, elem, state per particle_id.
+      reference: block 128, MAX_CHUNK, ascending list
+      dataset: peru, W10
+      subsets: [all]
+      abs: 0
+      rel: 0
+      horizon: one step
+      metric: exact (bit pattern)
+      exact_expected: true
+      nan_rule: no NaN expected
+      reason: >-
+        M5: one thread per particle, no cross-thread arithmetic; a difference is a race or a reduction, not
+        rounding (as v1.45 TC4) (part A proposal).
+      status: contract v1, approved 2026-11-29 (D-104) (P4-T1b, D-100)
+
+  G4.4:
+    vram_peak:
+      tests: tests/contract/gpu/test_g44_vram.py
+      quantity: >-
+        MERGE_SPEC v1.51 AS4 (1), AS5, v1.60 GS1-GS2: the allocation ledger's peak_bytes of the G4.4 / G4.5
+        scenario run (2,000,000 particles, default plan capacity 2,500,000, depth 4), in its own child process,
+        from context creation to teardown.
+      dataset: peru, W10 (the GS1 scenario)
+      subsets: [all]
+      abs: 4500000000      # bytes (bound): peak_bytes <= 4,500,000,000 (B6, 4.5 GB of 10^9 B)
+      rel: null
+      horizon: the scenario run (1 simulated day)
+      metric: max (one number <= bound)
+      exact_expected: n/a
+      nan_rule: n/a
+      reason: >-
+        v1.19 B6's budget (75 % of the 6 GB card; the rest for the context, the JIT and the desktop under WSL);
+        the ledger measures exactly the part B6 budgets (OPEN-55 (a)) (part A proposal).
+      status: contract v1, approved 2026-11-29 (D-104) (P4-T1b, D-100)
+    ledger_equals_plan:
+      tests: tests/contract/gpu/test_g44_vram.py
+      quantity: ledger peak_bytes - plan total_bytes of the GS1 scenario run (MERGE_SPEC v1.51 AS1, AS4)
+      dataset: peru, W10 (the GS1 scenario)
+      subsets: [all]
+      abs: 0
+      rel: 0
+      horizon: the scenario run
+      metric: exact
+      exact_expected: true
+      nan_rule: n/a
+      reason: >-
+        The plan is the formula, the ledger the allocations; with requested bytes both are exact, so any
+        difference is an unplanned allocation (B2's +- 5 % becomes exact) (part A proposal).
+      status: contract v1, approved 2026-11-29 (D-104) (P4-T1b, D-100)
+    device_wide:
+      tests: tests/contract/gpu/test_g44_vram.py
+      quantity: >-
+        MERGE_SPEC v1.51 AS4 (2): baseline, peak used and peak used - baseline (cuMemGetInfo) of the GS1 run, and
+        the nvidia-smi outside baseline if the tool exists.
+      dataset: peru, W10 (the GS1 scenario)
+      subsets: [all]
+      abs: null
+      rel: null
+      horizon: the scenario run
+      metric: reported only (the test passes iff the samples exist)
+      exact_expected: n/a
+      nan_rule: n/a
+      reason: >-
+        Depends on the desktop and the driver under WSL; a gate would be flaky (OPEN-55 (a)); a gate may follow
+        first measurements (human) (part A proposal).
+      status: contract v1, approved 2026-11-29 (D-104) (P4-T1b, D-100)
+    soa_roundtrip:
+      tests: tests/contract/gpu/test_g44_soa.py
+      quantity: >-
+        MERGE_SPEC v1.49 DS6: one H2D + D2H of every column at every slot (capacity 10^5 and 2.5 M) incl. NaN,
+        -0.0, +-inf and denormal positions; subset copies of slots {0, capacity - 1} touch only those slots.
+      dataset: synthetic SoA
+      subsets: [all]
+      abs: 0
+      rel: 0
+      horizon: one round trip
+      metric: exact (float64 as uint64, integers by value)
+      exact_expected: true
+      nan_rule: planted values by bit pattern
+      reason: a copy is not arithmetic; any difference is a defect (part A proposal).
+      status: contract v1, approved 2026-11-29 (D-104) (P4-T1b, D-100)
+    ledger_accounting:
+      tests: tests/contract/gpu/test_g44_soa.py
+      quantity: >-
+        MERGE_SPEC v1.51 AS4 (1), v1.64 PB1, v1.49 DS1, v1.53 CX5: device_alloc of 1,000,000 B tagged "probe"
+        moves current_bytes by exactly 1,000,000 and back after del + cuda.synchronize(); allocate_device_soa(C)
+        books 43 * C B "soa" and 4 * C B "index"; current_bytes == 0 at the end of the session.
+      dataset: synthetic
+      subsets: [all]
+      abs: 0
+      rel: 0
+      horizon: one session
+      metric: exact (integers)
+      exact_expected: true
+      nan_rule: n/a
+      reason: requested bytes are integers; any difference is an allocation outside the ledger or a leak.
+      status: contract v1, approved 2026-11-29 (D-104) (P4-T1b, D-100)
+    bytes_per_slot:
+      tests: tests/contract/gpu/test_g44_plan.py
+      quantity: >-
+        MERGE_SPEC v1.49 DS7, v1.51 AS3: the default plan's bytes_per_slot (47 B in Phase 4, by field) and the
+        ledger's bytes per slot of the GS1 run; ledger == plan (exact); <= 140 gated (B2); <= 150 reported (input
+        7); a plan with an extra 100 B column fails naming the field.
+      dataset: dry plan; the GS1 scenario's ledger
+      subsets: [all]
+      abs: 140              # bytes per slot (bound, B2)
+      rel: 0
+      horizon: one plan and its allocations
+      metric: max (<= bound) and exact (ledger == plan)
+      exact_expected: true (47)
+      nan_rule: n/a
+      reason: >-
+        B2's number is a contracted budget, not a measurement with noise; with one allocation per column the
+        ledger is exact, so the +- 5 % of B2's test idea is met with 0 (part A proposal).
+      status: contract v1, approved 2026-11-29 (D-104) (P4-T1b, D-100)
+    byte_budget:
+      tests: tests/contract/gpu/test_g44_plan.py
+      quantity: >-
+        MERGE_SPEC v1.62 BH7 (D-103 (3), OPEN-62 (a)): sum(bytes_per_slot) + sum(reserved_per_slot) of the default
+        plan (47 + 68 + 24 = 139 B) <= 140 (B2) and <= 150 (input 7); a plan with the biology reservation
+        monkeypatched to 26 B raises ValueError naming "biology".
+      dataset: dry plan
+      subsets: [all]
+      abs: 140              # bytes per slot incl. reservations (bound; 150 also checked)
+      rel: 0
+      horizon: static
+      metric: max (<= both bounds)
+      exact_expected: true (139)
+      nan_rule: n/a
+      reason: >-
+        D-103: Phase 4 checks that the byte table with the Phase 5 and Phase 6 reservations sums to <= 150 B; B2
+        (140 B, gated) is the tighter of the two, so both are checked on the same number.
+      status: contract v1, approved 2026-11-29 (D-104) (P4-T1b, D-100)
+    plan_rules:
+      tests: tests/contract/gpu/test_g44_plan.py
+      quantity: >-
+        MERGE_SPEC v1.51 AS1-AS3, v1.62 BH6, v1.63 CS1-CS3: the AS1 numbers of the (2.5 M, Peru, static {},
+        CONTINUITY) plan (soa 107,500,000, index 10,000,000, ring 470,159,040); AS2's capacity source and depth rule
+        (budget monkeypatched to total(depth 4) - 1 -> depth 3; to total(depth 3) - 1 -> ValueError naming the
+        parts); PARCELS_KELP_CAPACITY=12500000 -> capacity_source "environment"; the dry plans with tracers
+        ("temp",) (record_bytes 146,633,760, ring 586,535,040) and ("temp", "salt"); the AS3 INFO line once per set;
+        season_capacity's CS1 examples (300 -> 375; 400 -> 500) and its refusals.
+      dataset: dry plans; one GPU set for the INFO line
+      subsets: [all]
+      abs: 0
+      rel: 0
+      horizon: static
+      metric: exact (integers, strings)
+      exact_expected: true
+      nan_rule: n/a
+      reason: integer formulas and control flow; any difference is a defect.
+      status: contract v1, approved 2026-11-29 (D-104) (P4-T1b, D-100)
+
+  G4.5:
+    launch_time:
+      tests: tests/contract/gpu/test_g45_launch_time.py
+      quantity: >-
+        MERGE_SPEC v1.60 LT1-LT2, v1.55 TM2 (OPEN-64 (a)): the largest CUDA-event time of every timed kernel launch
+        of the GS1 scenario run (each step chunk, each W kernel, each gather / scatter launch; a launch whose
+        dispatcher overload count changed is excluded and listed with its JIT time). Reported: per-step kernel
+        time (median, p95, max), the host cross-check per launch, particles per second of kernel time.
+      dataset: peru, W10 (the GS1 scenario)
+      subsets: [all]
+      abs: 0.5             # s (strict bound: max < 0.5)
+      rel: null
+      horizon: the scenario run (72 steps)
+      metric: max over timed launches (< bound)
+      exact_expected: n/a
+      nan_rule: n/a
+      reason: >-
+        ORCHESTRA G4.5 ("longest kernel launch < 0.5 s, excluding JIT compile, reported separately"): the bound
+        keeps every launch far below the Windows display-driver timeout under WSL2 (about 2 s) and the desktop
+        responsive; MAX_CHUNK (262,144 entries) bounds the work per launch, so the gate tests that the chunking
+        and the other kernels stay short at the plan's 2.0 M peak. CUDA events time the device work alone
+        (D-098 (2): no wall clock).
+      status: contract v1, approved 2026-11-29 (D-104) (P4-T1b, D-100)
+    jit_reported:
+      tests: tests/contract/gpu/test_g45_jit.py
+      quantity: >-
+        MERGE_SPEC v1.55 SU1-SU3, TM2: JIT time per kernel signature (perf_counter around the first launch), cold
+        (empty NUMBA_CACHE_DIR) and warm (same directory, new process); the cold run creates cache files; the warm
+        run's total JIT time is below the cold run's; both reported.
+      dataset: peru, W10 (1 step, 10 particles)
+      subsets: [all]
+      abs: null
+      rel: null
+      horizon: two processes
+      metric: boolean (cache files exist; warm < cold); times reported
+      exact_expected: n/a
+      nan_rule: n/a
+      reason: G4.5 reports JIT separately; SU1 makes "warm" a property of the cache, measured, not assumed.
+      status: contract v1, approved 2026-11-29 (D-104) (P4-T1b, D-100)
+    clock_scan:
+      tests: tests/contract/gpu/test_g45_clock_scan.py
+      quantity: >-
+        MERGE_SPEC v1.55 TM1, v1.60 LT3 (D-098 (2)): no difference of two time.time() / datetime.now() values in
+        src/parcels/gpu/**, src/parcels/kelp/** and bench/**; a scratch planting reported.
+      dataset: source files (no data)
+      subsets: [all]
+      abs: 0
+      rel: 0
+      horizon: static
+      metric: count of findings == 0 (exact)
+      exact_expected: true
+      nan_rule: n/a
+      reason: the WSL wall clock steps back about 1.4 s every about 32 s (N9-2); a duration from it is wrong by design.
+      status: contract v1, approved 2026-11-29 (D-104) (P4-T1b, D-100)
+
+  G4.6:
+    report_contents:
+      report: orchestra/perf/P4-G4.6-bench-case1.md
+      quantity: >-
+        MERGE_SPEC v1.61 BR1-BR5: benchmark case 1 (1k to 2M), contenders fork_gpu, fork_cpu, stock and KELP per
+        OPEN-65 (a), the Wyatt Sieminski fork at bc714add only after the human's environment checkpoint (WF3); the
+        BR3 fields per run, the BR4 environment block (driver, CUDA, numba-cuda, GPU name, VRAM, model ids, clock
+        perf_counter, host memory), startup cold / warm and the setup split (SU1-SU3), the CPU / GPU crossover N,
+        the accuracy line (BR5) with R-010 / R-011 statements.
+      abs: null
+      rel: null
+      horizon: case 1 (10 days, W10)
+      metric: report (judged by the conductor and the human)
+      exact_expected: n/a
+      reason: ORCHESTRA G4.6 "first speed number, benchmark case 1" and the Benchmark table's required fields.
+      status: contract v1, approved 2026-11-29 (D-104) (P4-T1b, D-100)
+
+  G4.7:
+    report_contents:
+      report: orchestra/perf/P4-G4.7-stress.md
+      quantity: >-
+        MERGE_SPEC v1.51 AS6, v1.61 BR6 (OPEN-49 (a)): 10,000,000 particles, PARCELS_KELP_CAPACITY=12500000, 2
+        simulated days, output every 4 h; the plan and depth chosen, ledger and device-wide peaks, bytes per
+        particle (planned, measured, against 140 and 150, with the reservations), time per simulated day, kernel
+        time per step, PrefetchStats, output bytes per particle per output step, host peak RSS of the tree, the
+        dry plans with T and T + S, batching status.
+      abs: null
+      rel: null
+      horizon: 2 simulated days
+      metric: report only
+      exact_expected: n/a
+      reason: >-
+        D-085 (6): a stress test, not a release decision (part A proposal "G4.7 stress").
+      status: contract v1, approved 2026-11-29 (D-104) (P4-T1b, D-100)
 
 # P4b: judged after the Phase 4 gate, before Phase 5 tests are frozen (D-027; contract v1, approved 2026-11-21, D-042).
 P4b:
@@ -2167,3 +2822,205 @@ P3a:
       nan_rule: n/a
       reason: front-end rules are control flow; the audit probe showed they hold, the test pins them.
       status: contract v1, approved 2026-11-22 (D-073)
+
+# ---------------------------------------------------------------------------------------------------------------
+# P4a: follow-ups and gpu: false rows judged with the Phase 4 gate (gates.yaml P4a). Added 2026-11-29 (P4-T1b
+# architect, reason MERGE_SPEC v1.63 (addenda A-C: D-101 PA1 removal, A1-2, A7-1, input 10), v1.53 CX1 / CX2 / CX4,
+# v1.56 A9-2 (host), OPEN-57 (a) / OPEN-58 (a), decided D-104); D-100. Every entry contract v1, approved 2026-11-29
+# (D-104) (was "DRAFT, pending human (checkpoint 1, Phase 4)", and the OPEN-57 / OPEN-58 entries were conditional;
+# changed 2026-11-29, P4-T1c, reason D-104). New gate ids keep the closed P0-P3a gates' membership. All CPU (gpu
+# false).
+# ---------------------------------------------------------------------------------------------------------------
+P4a:
+
+  G0.1b:
+    overrides:
+      tests: tests/contract/harness/test_g01b_overrides.py
+      quantity: >-
+        MERGE_SPEC v1.63 OV1-OV3 (P3-AUDIT A7-1, addendum C): (1) reject_reason imported from tests/check.py in
+        canonical mode (the four ORCHESTRA_FORK_PACKAGE / ORCHESTRA_LOCKDIR / ORCHESTRA_PIXI_ENV /
+        ORCHESTRA_RESULTS unset by monkeypatch): planted records with each variable set, with
+        self_checks.fork_from_checkout false, with lockdir_default or prefix_default false, and without
+        orchestra_env (older file) are each refused naming the item; a complete clean record is accepted; (2) one
+        scratch-clone `check.py suite` run (tests/contract/p0lib.py clone_env) records the four values and
+        self_checks (fork_from_checkout true), prints "mode: SCRATCH" and its nested `gates` still PASSes; (3) in
+        scratch mode a record with other override values is refused ("other overrides").
+      dataset: scratch suites and planted records (no data)
+      subsets: [all]
+      abs: null
+      rel: null
+      horizon: static
+      metric: boolean (every case must hold)
+      exact_expected: n/a
+      nan_rule: n/a
+      reason: >-
+        Harness behaviour is control flow; the cases are the audit's silent paths. One scratch run only, so the
+        harness stays within G0.1's 60 s budget (the other cases call reject_reason in process).
+      status: contract v1, approved 2026-11-29 (D-104) (P4-T1b, D-100)
+
+  G0.6b:
+    gpu_lock_env:
+      tests: tests/contract/harness/test_g06b_gpu_lock_env.py
+      quantity: >-
+        MERGE_SPEC v1.53 CX4 (P0-AUDIT L-8): check.py sets ORCHESTRA_GPU_LOCK=held in the pytest child's environment
+        iff it holds the gpu lock (`suite <x> --gpu`, and `gates` for a gpu: true gate); a scratch suite whose
+        conftest copies the GPU suites' collection check fails at collection naming ORCHESTRA_GPU_LOCK when run
+        without --gpu and passes with it. Scratch clone, scratch lock directory, no GPU hardware.
+      dataset: scratch suites (no data)
+      subsets: [all]
+      abs: null
+      rel: null
+      horizon: static
+      metric: boolean (every case must hold)
+      exact_expected: n/a
+      nan_rule: n/a
+      reason: lock behaviour is control flow (as P3a.G0.6a); file locks only, so the harness stays off the GPU lock (D-009).
+      status: contract v1, approved 2026-11-29 (D-104) (P4-T1b, D-100)
+    rss_tree:
+      tests: tests/contract/harness/test_g06b_rss_tree.py
+      quantity: >-
+        MERGE_SPEC v1.56 A9-2 (host; approved D-104, was "host proposal"): every results JSON has peak_rss_tree_mb (largest sum of VmRSS of
+        the pytest process and its live descendants, sampled from /proc every 0.5 s by time.monotonic, MB of 10^6
+        B); a scratch suite whose test starts two children of 300 MB each at once records peak_rss_tree_mb >= 600
+        while peak_rss_mb stays below 450; peak_rss_mb and MP4's WARNING unchanged.
+      dataset: scratch suites (no data)
+      subsets: [all]
+      abs: null
+      rel: null
+      horizon: one scratch run
+      metric: boolean (>= 600 and < 450 as stated)
+      exact_expected: n/a
+      nan_rule: n/a
+      reason: >-
+        A reported field (not a gate on any suite); the bounds of the test leave room for interpreter overhead
+        (300 MB each, sampled every 0.5 s while both live for at least 2 s).
+      status: contract v1, approved 2026-11-29 (D-104) (P4-T1b, D-100)
+
+  G2.1b:
+    parallel_allowlist:
+      tests: tests/contract/kelpstep/test_g21b_parallel_allowlist.py
+      quantity: >-
+        MERGE_SPEC v1.45 PA1 as amended 2026-11-29 (D-101; OPEN-59 (a)), v1.63 PA5: the scan of P3a.G2.1a
+        cpu_math_mode's scope and allow-list reports a listed function whose decorator does not carry the literal
+        parallel=True (absent, parallel=False, decorator removed) and a listed name that is not a def in its file;
+        on the merged code it reports nothing and records 5 of 5; scratch copies of _search.py with
+        parallel=True removed from _node_xyz_fill's decorator, with parallel=False there, and with the function
+        renamed, scanned under the original path, are each reported.
+      dataset: source files (no data)
+      subsets: [all]
+      abs: 0
+      rel: 0
+      horizon: static
+      metric: exact (count of findings on the merged code == 0; each planted case reported)
+      exact_expected: true
+      nan_rule: n/a
+      reason: >-
+        D-101 (human): removing parallel=True from a listed function must FAIL, exactly like adding it to an
+        unlisted one; a rule on the source, so no tolerance. A new file, so test_g21a_math_mode.py (P3a, frozen)
+        stays unedited (OPEN-59 (a), conductor 2026-11-29; confirmed by the human, D-104 (1)).
+      status: contract v1, approved 2026-11-29 (D-104) (P4-T1b, D-100); the rule itself is the human's (D-101)
+
+  G2.3b:
+    mixed_paths:
+      tests: tests/contract/kelpstep/test_g23b_mixed_paths.py
+      quantity: >-
+        MERGE_SPEC v1.63 MX1 (A1-2): a set executed one step on the KELP path and then with [AdvectionRK4_3D]
+        raises ValueError naming the set, the kernels and "MX1", before any change (the ParticleFile gains no row,
+        kelp_state bitwise unchanged, run clock unchanged); a set executed on the stock path and then with the
+        KELP kernel raises likewise; KELP then [KELP, user kernel] runs.
+      dataset: peru, W10 (10 particles, 1-2 steps)
+      subsets: [all]
+      abs: 0
+      rel: 0
+      horizon: 2 steps
+      metric: boolean (raised or not; arrays bitwise; message items present)
+      exact_expected: n/a
+      nan_rule: n/a
+      reason: front-end rule (control flow); the audit's stale-SoA output is what it prevents.
+      status: contract v1, approved 2026-11-29 (D-104) (P4-T1b, D-100); the rule itself is the human's (input 12)
+    cpu_path_no_cuda:
+      tests: tests/contract/kelpstep/test_g23b_no_cuda_import.py
+      quantity: >-
+        MERGE_SPEC v1.53 CX1, CX2, v1.47 DM1, DM5, DM6: (1) a fresh interpreter (PARCELS_KELP_DEVICE unset)
+        imports parcels, runs a 1-step CPU KELP-path execute of 10 particles on W10 and prints "numba.cuda" in
+        sys.modules: False; (2) importing parcels.gpu.device.interfaces, parcels.gpu.rng.interfaces and
+        parcels.gpu.cuda.interfaces (bound or not) leaves numba.cuda out of sys.modules; (3) a fresh interpreter
+        imports numba.cuda, replaces numba.cuda.cudadrv.devices.get_context by a raising function, then imports
+        parcels.gpu.cuda._step and every module of device_kernels(): the imports succeed (no context at import);
+        (4) resolve_device({}) == "cpu", {"PARCELS_KELP_DEVICE": "cuda"} == "cuda", "CUDA" and "" raise naming
+        the variable; a CPU run's C6 INFO line ends with device=cpu.
+      dataset: peru, W10 (10 particles, 1 step)
+      subsets: [all]
+      abs: null
+      rel: null
+      horizon: one step
+      metric: boolean (every case must hold)
+      exact_expected: n/a
+      nan_rule: n/a
+      reason: >-
+        P0-AUDIT L-8: a context opened outside the GPU lock by a gpu: false suite is the failure; these cases must
+        run in a gpu: false suite, so they are here and not in the gpu suite. Case (3) needs parcels.gpu.cuda._step
+        (BUILD P4-B2) and fails with NotImplementedError / ImportError until then (never skips).
+      status: contract v1, approved 2026-11-29 (D-104) (P4-T1b, D-100)
+
+  G3.1a:
+    host_bookkeeping:
+      tests: tests/contract/runloop/test_g31a_host_bookkeeping.py
+      quantity: >-
+        MERGE_SPEC v1.63 SB1-SB3 (input 10; OPEN-66 (a)): a CPU W10 run of 3 days with 10 particles active and
+        1,000,000 queued for release at day 9, no user kernel; numpy searchsorted, isin, sort, argsort, unique,
+        concatenate, copy and ndarray.copy wrapped to record, per step, the largest argument length of calls made
+        from parcels/kelp/** modules: between two release writes no call has an argument of length >= 1,000,000
+        (gated). Reported: the mean host time per non-release step at 10^4 and 10^6 queued, and their ratio.
+      dataset: peru, W10
+      subsets: [all]
+      abs: 0
+      rel: 0
+      horizon: 3 days (216 steps)
+      metric: exact (count of O(N) calls per non-release step == 0); times reported
+      exact_expected: true
+      nan_rule: n/a
+      reason: >-
+        A count is deterministic where a timing on a WSL host is not (N9-2); the reported ratio shows the effect
+        (1.0 expected; today the per-write isin and queue copy scale with the queue).
+      status: contract v1, approved 2026-11-29 (D-104) (P4-T1b, D-100); written for OPEN-66 (a), decided (a), human 2026-11-29 (D-104)
+
+  # G3.3a (OPEN-57 (a)) and G0.1c (OPEN-58 (a)): approved by the human 2026-11-29 (D-104 (3)); both entries exist and
+  # their test files are written (gates.yaml P4a). (Comment replaced 2026-11-29, P4-T1c, reason D-104; it made the two
+  # entries depend on the human's approval.)
+  G3.3a:
+    resume_cross_checks:
+      tests: tests/contract/runloop/test_g33a_resume_checks.py
+      quantity: >-
+        MERGE_SPEC v1.46 OPEN-57 (a) (P3-AUDIT A3-3), decided D-104: CK11 step (1b): scratch checkpoints with L !=
+        floor(86400 / abs(dt)), next_id <= the largest particle_id present, a duplicate id among non-FREE slots
+        and the queue, slot_state FREE with particle_id != -1 (and the converse), a soa member of the wrong length:
+        each raises ValueError naming the item; a correct checkpoint resumes.
+      dataset: peru, W10 (scratch checkpoint copies)
+      subsets: [all]
+      abs: null
+      rel: null
+      horizon: resume only
+      metric: boolean (raised or not; message items present)
+      exact_expected: n/a
+      nan_rule: n/a
+      reason: refusal tests; none of these can fail for a file the fork wrote correctly (OPEN-57).
+      status: contract v1, approved 2026-11-29 (D-104) (P4-T1b, D-100); OPEN-57 (a) decided (D-104 (3))
+
+  G0.1c:
+    evidence_order:
+      tests: tests/contract/harness/test_g01c_evidence_order.py
+      quantity: >-
+        MERGE_SPEC v1.46 OPEN-58 (a) (P3-AUDIT A7-2), decided D-104: two records written while time.time is
+        monkeypatched to step back are ordered by seq; a pre-seq record never wins over a seq'd one; seq is unique
+        under two concurrent writers (scratch results directory).
+      dataset: scratch results directory (no data)
+      subsets: [all]
+      abs: null
+      rel: null
+      horizon: static
+      metric: boolean (every case must hold)
+      exact_expected: n/a
+      nan_rule: n/a
+      reason: ordering is control flow; the WSL clock step (N9-2) is the planted case.
+      status: contract v1, approved 2026-11-29 (D-104) (P4-T1b, D-100); OPEN-58 (a) decided (D-104 (3))

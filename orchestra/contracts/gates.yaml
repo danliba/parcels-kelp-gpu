@@ -2,7 +2,9 @@
 # contract v1, approved 2026-11-22 (D-052), marks changed by P2-T1c; P2 notes amended by P2-T1d, reason D-053;
 # G2.2 note amended by P2-T1e, reason D-057 / D-058; P3, P3a and the `suites` key: contract v1, approved 2026-11-22
 # (D-073), marks changed by P3-T1c; G3.2c note amended by P3-T1f, reason D-078; `suites` flags of data, conversion
-# and wfield amended by P4-T0, reason D-097; G2.1a note amended by P4-T0, reason D-092)
+# and wfield amended by P4-T0, reason D-097; G2.1a note amended by P4-T0, reason D-092; P4, P4a and the `gpu` suite:
+# contract v1, approved 2026-11-29 (D-104), added by P4-T1b, D-100, marks changed by P4-T1c; G2.1a note sentence added
+# by P4-T1b, reason D-101)
 #
 # Read by tests/check.py `gates <phase>`. Per gate:
 #   kind:   P (pass/fail, decided by check.py from the latest results JSON of `suite` at the current commit)
@@ -91,6 +93,22 @@
 #               text only, reason D-092 (P3-AUDIT A6-3): the G2.1a note names the v1.45 thread_count quantity
 #               (tolerances.yaml P3a.G2.1a thread_count). MERGE_SPEC v1.37 MP1 text and change-log line follow. No
 #               gate, kind, test prefix, gpu flag, report path or other suite flag changed.
+#   2026-11-29  contract v1 Phase 4 rows, part B, DRAFT, pending human (checkpoint 1, Phase 4), P4-T1b architect,
+#               reason ORCHESTRA G4.1-G4.6, MERGE_SPEC v1.57-v1.66 (part-B marker items 10-13; brief addenda A-D:
+#               D-101, D-103), OPEN-49 (a) (G4.7); D-100 pending. Changes: new suite `gpu` under `suites` (heavy
+#               true); new groups P4a (G0.1b, G0.6b, G2.1b, G2.3b, G3.1a; conditional G3.3a (OPEN-57) and G0.1c
+#               (OPEN-58)) and P4 (G4.1-G4.5 kind P on suite gpu with gpu: true; G4.6 and G4.7 kind R with report
+#               paths; `gpu: true` on the R gates is information for the perf briefs, check.py ignores it for R).
+#               Text only: the P3a G2.1a note gains one sentence on D-101 (the removal check is P4a G2.1b). No existing
+#               gate, kind, suite, suite flag, test prefix, gpu flag or report path changed.
+#   2026-11-29  contract v1 Phase 4 rows, approved 2026-11-29 (D-104), P4-T1c architect, reason D-104 (the human
+#               approved P4-T1a / P4-T1b at checkpoint 1: OPEN-49..OPEN-58 and OPEN-61..OPEN-66 (a); G3.3a and
+#               G0.1c exist). Changes, comments and notes only: every P4 / P4a / `gpu` suite "DRAFT, pending human"
+#               and "Draft." mark -> "contract v1, approved 2026-11-29 (D-104)"; the conditional-gate wording of P4a
+#               (the header comment and the G3.3a and G0.1c notes: the two gates existed only on the human's approval
+#               and were to be deleted otherwise) removed; the P4 phase-gate rule no longer "proposed"; the G2.1a,
+#               G2.1b, G0.1b and G3.1a notes say D-104 (1) / D-104 (4) / OPEN-66 decided. No gate, kind, suite, suite flag, test prefix,
+#               gpu flag or report path changed; P4a still holds G0.1b, G0.6b, G2.1b, G2.3b, G3.1a, G3.3a, G0.1c.
 #
 # Memory policy and check.py evidence task (added 2026-11-22, P3-T1a, approved 2026-11-22 (D-073); MERGE_SPEC v1.37; the
 # test-engineer implements it in tests/check.py and tests/contract/conftest.py as the first Phase 3 task):
@@ -141,6 +159,9 @@
 # checkpoint / restart) and output (G3.2a, G3.2b: the Parquet file, status counts, R31). Naming of the P3a files:
 # test_g01a_*, test_g06a_* (harness), test_g11b_* (conversion), test_g21a_*, test_g22a_*, test_g23a_* (kelpstep);
 # "b" in g11b because conversion already has test_g11a_* (P2a G1.1a). Unchanged rule: the prefix is the gate.
+# Added 2026-11-29 (P4-T1b, D-100; contract v1, approved 2026-11-29 (D-104); MERGE_SPEC v1.66): gpu (G4.1-G4.5: the GPU build, needs the
+# gpu lock). Naming of the P4a files: test_g01b_*, test_g01c_*, test_g06b_* (harness), test_g21b_*, test_g23b_*
+# (kelpstep), test_g31a_*, test_g33a_* (runloop); "b" / "c" where the suite already has an "a" file of that gate.
 
 # suites: per-suite flags read by tests/check.py (MERGE_SPEC v1.37 MP1-MP4). Added 2026-11-22 (P3-T1a architect,
 # reason D-066 (5)); approved 2026-11-22 (D-073). Not a gate group. peak_rss_gb is the observed
@@ -178,6 +199,17 @@ suites:
     note: >-
       G3.2a, G3.2b. Runs execute with a ParticleFile on W10 and on the F-A synthetic mesh (F-M: 2000 particles over
       10 days), and starts run-oracle subprocesses for the stock reader check (v1.39 O10), never check.py (MP3).
+  # Phase 4 suite (added 2026-11-29, P4-T1b architect, reason MERGE_SPEC v1.37 MP1 / v1.53 CX4 / v1.66; D-100;
+  # contract v1, approved 2026-11-29 (D-104)).
+  gpu:
+    heavy: true
+    note: >-
+      G4.1-G4.5 (MERGE_SPEC v1.66). Creates CUDA contexts, so every gate on it has gpu: true and check.py holds the
+      machine lock (exclusive, heavy) and then the gpu lock (MP2, CX4); its conftest FAILs at collection unless
+      ORCHESTRA_GPU_LOCK=held (CX4). heavy: true before any measurement (MP1 decides by the measured peak; the
+      first record's peak_rss_mb sets the note): it loads the Peru mesh like kelpstep, runs the W10 10k set over
+      10 days and starts the GS1 child (2,000,000 particles) and resume children, never concurrently with its own
+      context (GS2, CX5). No test starts check.py (MP3).
 
 P0:
 
@@ -682,6 +714,11 @@ P3a:
       thread-count check TC1-TC4 (tolerances.yaml P3a.G2.1a thread_count: F-P start_h000, one step, bitwise equal
       at NUMBA_NUM_THREADS = 1 and at the default thread count, separate processes), in test_g21a_math_mode.py.
       Sentence added 2026-11-29, P4-T0, reason D-092 (P3-AUDIT A6-3).
+      D-101 (human, 2026-11-29) reverses D-092 interpretation (1): a PA1 function without parallel=True must now be
+      reported (v1.45 PA1 amended); that check is a Phase 4 TEST CHANGE in the new file
+      tests/contract/kelpstep/test_g21b_parallel_allowlist.py, gate P4a G2.1b (OPEN-59 (a), conductor 2026-11-29;
+      confirmed by the human, D-104 (1)), so test_g21a_math_mode.py and this gate's membership stay unchanged. Text
+      only, sentence added 2026-11-29, P4-T1b (D-100; contract v1, approved 2026-11-29 (D-104)), reason D-101.
 
   G2.2a:
     kind: P
@@ -703,3 +740,223 @@ P3a:
       Phase 2 audit A2-4 (v1.41 AU2): v1.24 K1 (one kernel object, direct call refused), K2 (kernel-list rules,
       both names in the message), K9 (fieldset.UVW / UV interpolators never called on the KELP path) and the PK3
       static scan (no kelp import in src/parcels). Approved 2026-11-22 (D-073).
+
+# P4a: follow-ups and gpu: false rows judged with the Phase 4 gate. Added 2026-11-29 (P4-T1b architect, reason
+# MERGE_SPEC v1.63 (brief addenda A-C: D-101, A1-2, A7-1, input 10), v1.53 CX1 / CX2 / CX4, v1.56 A9-2; OPEN-57 /
+# OPEN-58 (a), decided D-104); D-100; contract v1, approved 2026-11-29 (D-104). Tolerances: tolerances.yaml P4a. New
+# gate ids, so the closed P0-P3a gates keep their membership. All gpu false (the CX1 / CX2 cases must run in a suite
+# that never holds a context). Judged before P4 (G0.1b decides what is evidence). G3.3a (OPEN-57 (a)) and G0.1c
+# (OPEN-58 (a)) exist: the human approved both (D-104 (3)). (Comment amended 2026-11-29, P4-T1c, reason D-104: the
+# draft mark and the sentence that made G3.3a and G0.1c depend on the human's approval were replaced.)
+P4a:
+
+  G0.1b:
+    kind: P
+    suite: harness
+    gpu: false
+    tests:
+      - tests/contract/harness/test_g01b_overrides.py
+    note: >-
+      A7-1 (MERGE_SPEC v1.63 OV1-OV5; addendum C, human 2026-11-29): tests/check.py records ORCHESTRA_FORK_PACKAGE,
+      ORCHESTRA_LOCKDIR, ORCHESTRA_PIXI_ENV, ORCHESTRA_RESULTS and three self-checks (parcels found under
+      <checkout>/src by find_spec, lock.LOCKDIR == ~/.orchestra-locks, sys.prefix == <main>/.pixi/envs/default) in
+      every results JSON, and in canonical mode rejects any record with an override or a failed self-check; nested
+      scratch runs (clone_env sets all four) are SCRATCH mode, keep their PASS verdicts and are never evidence. No
+      orchestra/bin file changes; canonical and scratch mode, entirely in tests/check.py, as the human chose (D-104
+      (4)). Contract v1, approved 2026-11-29 (D-104).
+
+  G0.6b:
+    kind: P
+    suite: harness
+    gpu: false
+    tests:
+      - tests/contract/harness/test_g06b_gpu_lock_env.py
+      - tests/contract/harness/test_g06b_rss_tree.py
+    note: >-
+      CX4 (P0-AUDIT L-8): check.py exports ORCHESTRA_GPU_LOCK=held to the pytest child iff it holds the gpu lock; a
+      GPU suite's conftest fails at collection without it. A9-2 (host): results JSON gains peak_rss_tree_mb
+      (reported). File locks and scratch suites only; harness stays off the GPU lock (D-009). Contract v1, approved 2026-11-29 (D-104).
+
+  G2.1b:
+    kind: P
+    suite: kelpstep
+    gpu: false
+    tests:
+      - tests/contract/kelpstep/test_g21b_parallel_allowlist.py
+    note: >-
+      D-101 (human): v1.45 PA1 as amended 2026-11-29: removing parallel=True from one of the five allow-listed
+      functions (or setting it False, or removing the decorator) is reported, like adding it to an unlisted
+      function. A Phase 4 TEST CHANGE in a new file (OPEN-59 (a), conductor 2026-11-29; confirmed by the human,
+      D-104 (1)); test_g21a_math_mode.py (P3a G2.1a) stays unedited. 5 of 5 carry it today (P3-AUD2). Contract v1,
+      approved 2026-11-29 (D-104).
+
+  G2.3b:
+    kind: P
+    suite: kelpstep
+    gpu: false
+    tests:
+      - tests/contract/kelpstep/test_g23b_mixed_paths.py
+      - tests/contract/kelpstep/test_g23b_no_cuda_import.py
+    note: >-
+      A1-2 (input 12, human): a set keeps the path of its first execute; mixing KELP and stock kernel lists on one set
+      raises ValueError before any change (MERGE_SPEC v1.63 MX1). CX1 / CX2 / DM5 / DM6: the CPU path and the stub
+      and implementation imports never import numba.cuda or create a context (gpu false on purpose). Contract v1, approved 2026-11-29 (D-104).
+
+  G3.1a:
+    kind: P
+    suite: runloop
+    gpu: false
+    tests:
+      - tests/contract/runloop/test_g31a_host_bookkeeping.py
+    note: >-
+      Input 10 (human rule; OPEN-66 (a), decided D-104): no O(N) host work per step outside the sync points and
+      release writes (MERGE_SPEC v1.63 SB1-SB3), counted on the shared host code with 10^6 queued particles. Contract
+      v1, approved 2026-11-29 (D-104).
+
+  G3.3a:
+    kind: P
+    suite: runloop
+    gpu: false
+    tests:
+      - tests/contract/runloop/test_g33a_resume_checks.py
+    note: >-
+      OPEN-57 (a), decided by the human 2026-11-29 (D-104) (P3-AUDIT A3-3): CK11 step (1b) resume cross-checks.
+      Contract v1, approved 2026-11-29 (D-104); the gate exists (D-104 (3)). Note amended 2026-11-29, P4-T1c, reason
+      D-104: the conditional wording and the draft mark were replaced.
+
+  G0.1c:
+    kind: P
+    suite: harness
+    gpu: false
+    tests:
+      - tests/contract/harness/test_g01c_evidence_order.py
+    note: >-
+      OPEN-58 (a), decided by the human 2026-11-29 (D-104) (P3-AUDIT A7-2): evidence ordered by a seq field, not by
+      the wall-clock name stamp. Contract v1, approved 2026-11-29 (D-104); the gate exists (D-104 (3)). Note amended
+      2026-11-29, P4-T1c, reason D-104: the conditional wording and the draft mark were replaced.
+
+# P4: the Phase 4 gate (ORCHESTRA.md section 7, "Phase 4 - GPU port"). Added 2026-11-29 (P4-T1b architect, reason
+# ORCHESTRA G4.1-G4.6, MERGE_SPEC "Contract v1 (Phase 4 rows)" v1.46-v1.66, OPEN-49 (a) for G4.7); D-099 / D-100;
+# contract v1, approved 2026-11-29 (D-104) (was "DRAFT, pending human (checkpoint 1, Phase 4)"). Tolerances:
+# tolerances.yaml P4. Suite `gpu` (heavy, every P gate gpu true). Every KELP-path run sets w_source = continuity, w_surface = residual explicitly (v1.5 W8) and
+# PARCELS_KELP_DEVICE=cuda; references are fixture F-C (fork CPU build at tag gate-P3, MERGE_SPEC v1.65) and F-R (KELP
+# RNG); no CPU reference is computed inside the suite (v1.58 CR7). Expected ids: tests/contract/expected_ids/gpu.json
+# (test-engineer, at the freeze). Rule (as P3 / P3a; approved 2026-11-29, D-104; was "Proposed rule"): the Phase 4
+# gate passes iff `check.py gates P4a` and
+# `check.py gates P4` both PASS (P4a first) and the G4.6 and G4.7 reports are judged by the conductor and the human.
+# Also a Phase 4 frozen-test change outside these groups: runloop/test_g33_continuation.py's vacuous CK12 scope test
+# is replaced (MERGE_SPEC v1.54 RD6; P3 G3.3 membership unchanged).
+P4:
+
+  G4.1:
+    kind: P
+    suite: gpu
+    gpu: true
+    tests:
+      - tests/contract/gpu/test_g41_reference.py
+      - tests/contract/gpu/test_g41_per_step.py
+      - tests/contract/gpu/test_g41_trajectory.py
+      - tests/contract/gpu/test_g41_wfield.py
+      - tests/contract/gpu/test_g41_record_upload.py
+      - tests/contract/gpu/test_g41_parity_api.py
+      - tests/contract/gpu/test_g41_edge_codes.py
+      - tests/contract/gpu/test_g41_find_elements.py
+      - tests/contract/gpu/test_g41_run_path.py
+      - tests/contract/gpu/test_g41_resume.py
+      - tests/contract/gpu/test_g41_bio_hook.py
+    note: >-
+      GPU vs the frozen CPU build (F-C, tag gate-P3; R-010) under the GPU math mode (MERGE_SPEC v1.17, v1.48):
+      per_step on the 11 F-P states (abs 1e-6 m, codes exact), day10 on the W10 10k set (median / p95 / max, codes
+      exact at every matched time), W and record uploads bitwise, the F-E edge cases with exact codes (R-009,
+      v1.58 CR4: no margin exemption), find_elements, run-path bookkeeping, CPU -> GPU resume (day10 thresholds),
+      GPU -> CPU resume reported, and the no-op biology hook bitwise (D-103). Comparison rules MERGE_SPEC v1.58
+      CR1-CR8. Contract v1, approved 2026-11-29 (D-104).
+
+  G4.2:
+    kind: P
+    suite: gpu
+    gpu: true
+    tests:
+      - tests/contract/gpu/test_g42_rerun.py
+      - tests/contract/gpu/test_g42_rng.py
+      - tests/contract/gpu/test_g42_restart.py
+      - tests/contract/gpu/test_g42_prefetch.py
+    note: >-
+      Bit identity per particle id (MERGE_SPEC v1.59 RR1-RR4): a rerun in a new process with permuted slots; RNG
+      hash and uniforms CPU == GPU == KELP (F-R), normals within rel 1.8e-15, the CPU twin == KELP, restart keys;
+      GPU -> GPU restart (CK13 (1)-(4), v1.54 RD4); prefetch timing, ring depth and pinned / pageable staging do not
+      change a bit. Contract v1, approved 2026-11-29 (D-104).
+
+  G4.3:
+    kind: P
+    suite: gpu
+    gpu: true
+    tests:
+      - tests/contract/gpu/test_g43_ptx_scan.py
+      - tests/contract/gpu/test_g43_source_scan.py
+      - tests/contract/gpu/test_g43_math_probes.py
+      - tests/contract/gpu/test_g43_time_blend.py
+      - tests/contract/gpu/test_g43_launch_shape.py
+    note: >-
+      The static list of every float64 operation in device code (MERGE_SPEC v1.48 FK9, FK11: PTX of the scan twins,
+      LLVM IR of the production build, source rules; OPEN-51 (a), OPEN-52 (a)), the math-mode probes (M2, M3, FK7),
+      the in-kernel time blend bitwise (FK4, D-084) and launch-shape independence (FK1, M5). Contract v1, approved 2026-11-29 (D-104).
+
+  G4.4:
+    kind: P
+    suite: gpu
+    gpu: true
+    tests:
+      - tests/contract/gpu/test_g44_vram.py
+      - tests/contract/gpu/test_g44_soa.py
+      - tests/contract/gpu/test_g44_plan.py
+    note: >-
+      Peak VRAM within B6 on the 6 GB card (MERGE_SPEC v1.51 AS1-AS6, v1.60 GS1-GS2; OPEN-55 (a)): the allocation
+      ledger's peak <= 4.5e9 B and == the plan in the GS1 scenario (2,000,000 particles, capacity 2.5 M, depth 4,
+      own child process); device-wide figures reported; auto-sizing reports its choice (AS3 INFO line, plan rules);
+      bytes per slot <= 140 (47 in Phase 4) and, with the Phase 5 / Phase 6 reservations, 139 <= 140 <= 150 (D-103,
+      OPEN-62 (a)). Contract v1, approved 2026-11-29 (D-104).
+
+  G4.5:
+    kind: P
+    suite: gpu
+    gpu: true
+    tests:
+      - tests/contract/gpu/test_g45_launch_time.py
+      - tests/contract/gpu/test_g45_jit.py
+      - tests/contract/gpu/test_g45_clock_scan.py
+    note: >-
+      Longest kernel launch < 0.5 s by CUDA events (D-098 (2); MERGE_SPEC v1.60 LT1-LT3, v1.55 TM2; OPEN-64 (a): per
+      launch, MAX_CHUNK 262,144), launches that compiled excluded and reported with their JIT time; cold / warm JIT
+      reported; no wall-clock durations in the sources. Measured on the GS1 scenario run. Contract v1, approved 2026-11-29 (D-104).
+
+  G4.6:
+    kind: R
+    gpu: true
+    report: orchestra/perf/P4-G4.6-bench-case1.md
+    contenders:
+      - fork GPU build (PARCELS_KELP_DEVICE=cuda)
+      - fork CPU build
+      - stock Parcels, 1 core (oracle env; OPEN-65 (a) re-run points)
+      - KELP, all cores (oracle env; OPEN-65 (a) re-run points)
+      - optional, after the human's environment checkpoint (WF3), Wyatt Sieminski's Parcels-gpu fork at bc714add
+    case: benchmark case 1 (W10, dt 20 min, RK4 3-D, output every 4 h, 30 release points, 1k to 2M particles), Peru crop
+    note: >-
+      First speed number (MERGE_SPEC v1.61 BR1-BR5): per run the BR3 fields (setup split, JIT cold / warm, execute,
+      ns per particle-step, host RSS tree, VRAM ledger and device-wide peaks, kernel time per step, prefetch waits),
+      the CPU / GPU crossover N, the BR4 environment block (driver, CUDA, numba-cuda, GPU name, VRAM, model ids of the
+      agents, clock perf_counter), and the accuracy line vs KELP after 10 days (R-010, R-011 stated). Raw numbers:
+      orchestra/perf/P4-G4.6-bench-case1.json. gpu true: the perf-runner holds the machine lock exclusive, then the
+      gpu lock. Contract v1, approved 2026-11-29 (D-104).
+
+  G4.7:
+    kind: R
+    gpu: true
+    report: orchestra/perf/P4-G4.7-stress.md
+    case: 10,000,000 particles, PARCELS_KELP_CAPACITY=12500000, Peru W10, dt 20 min, 2 simulated days, output every 4 h
+    note: >-
+      OPEN-49 (a): the 10 M stress report of D-085 (6)-(7), not a change to G4.4 (MERGE_SPEC v1.51 AS6, v1.61 BR6):
+      time per simulated day, VRAM (ledger and device-wide), output bytes per particle per output step, bytes per
+      particle against 140 / 150 with the reservations, PrefetchStats, host peak RSS of the tree, batching status
+      (none built). Free disk and host memory are checked first; if short, the perf-runner stops for the human
+      (ORCHESTRA section 10 item 4). Raw numbers: orchestra/perf/P4-G4.7-stress.json. Contract v1, approved 2026-11-29 (D-104).

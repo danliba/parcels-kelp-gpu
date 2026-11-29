@@ -1395,3 +1395,199 @@ Known places to convert (Phase 4 tasks, each by its owner):
 - orchestra/bin/lock.py's printed wait time (human: orchestra/bin is protected).
 check.py's evidence ordering by the wall-clock file-name stamp (A7-2) goes to the Phase 4 contract step (architect).
 Approved by: human, 2026-11-29.
+
+## D-099 2026-11-29 Contract v1 Phase 4 rows, part A (architect, P4-T1a) -- pending human
+Context: ORCHESTRA section 7 Phase 4 (G4.1-G4.6); the human's decisions D-084, D-085 (inputs 6-7), D-095, D-098 (2),
+D-074 (3); STATUS "Phase 4 design input list"; PHASE-P3.md carried items 1-3 and 8; P3-AUDIT A1-4, A3-1, A3-3, A6-2,
+A7-2, A9-2, N9-1; P0-AUDIT L-8; brief orchestra/briefs/P4-T1-architect-phase4-rows.md part A (items 1-8).
+Facts found (read only): numba-cuda 0.30.4's `cuda.jit` passes NVVM only opt / fastmath (no fma option); NVVM
+contracts by default; LTO is on by default (nvJitLink present); libdevice has dadd_rn / dmul_rn / ddiv_rn / dsqrt_rn (no
+dsub_rn). M4's libdevice functions are inlined and contain explicit fma, so v1.17 M2's PTX test idea (2) cannot hold as
+written. v1.19 B3 counts W as float32, but the seam W is computed in float64 (M3 forbids rounding it).
+Decision (proposed, DRAFT): MERGE_SPEC part "Contract v1 (Phase 4 rows)", part A (v1.46-v1.56), written for the
+recommended option of each new OPEN item:
+(1) v1.46 OPEN-49..OPEN-61: B1/B2 vs the 10 M / 150 B inputs coexist without changing G4.4 (OPEN-49 (a): the 10 M run
+is a separate R report with PARCELS_KELP_CAPACITY set; 150 B follows from the gated 140 B); device selection by
+PARCELS_KELP_DEVICE, default cpu (OPEN-50); FMA contraction off by explicit rn intrinsics and lto=False (OPEN-51);
+G4.3's PTX proof on a "scan twin" with the transcendental wrappers as externs (OPEN-52); W computed on the device in
+float64, record 117.5 MB (OPEN-53, amends B3's number); host view synced on demand, user variables stay on the host
+(OPEN-54, answers OPEN-35's Phase 4 question); G4.4 gates the fork's allocation ledger, device-wide use reported
+(OPEN-55, A9-2); GPU restart cases in G4.2 / G4.1 (OPEN-56, CK12, A3-1); resume cross-checks (OPEN-57, A3-3);
+evidence ordering by a sequence field (OPEN-58, A7-2); report a PA1 function without parallel=True (OPEN-59, A6-2);
+profile N9-1 now, non-blocking (OPEN-60); mesh persistence not in Phase 4 (OPEN-61, input 2).
+(2) v1.47 device module (DM1-DM6) and host/device boundary (HD1-HD4); new stub files
+src/parcels/gpu/cuda/interfaces.py (numerics, implementation parcels.gpu.cuda._step), src/parcels/gpu/device/
+interfaces.py (integration, parcels.gpu.device._device), src/parcels/gpu/rng/interfaces.py (numerics, CPU RNG,
+parcels.gpu.rng._cpu); pure Python, no numba.cuda import at module import time.
+(3) v1.48 the fused step kernel (FK1-FK12): what one launch does, chunking for G4.5, per-particle time interpolation as
+the CPU's nested blend at every face value read (D-084; bit-identical stage values), statics computed on the host and
+uploaded bitwise, NumPy-semantics sites, the math mode applied (M1-M5) and the G4.3 float64 op list; tracer room TR4
+named: a second kernel.
+(4) v1.49 device SoA (DS1-DS7): 43 B per slot on the device (t_release host-only), a 4 B launch list built on the
+host, 47 B per slot in Phase 4 (at most 127 B with Phase 5's staging) against B2's 140 B and the 150 B target; no
+device compaction or sort in Phase 4.
+(5) v1.50 record transfer and prefetch (RT1-RT10): ring slots of the B4 depth, two in use plus one loading, a host
+reader thread without CUDA calls, H2D on a copy stream with events, a late prefetch waits and is counted.
+(6) v1.51 memory and auto-sizing (AS1-AS6) incl. the 10 M stress report row. (7) v1.52 RNG on the device (RG1-RG7).
+(8) v1.53 CUDA context and locks (CX1-CX6, L-8). (9) v1.54 restart across devices (RD1-RD6).
+(10) v1.55 the decided inputs as rules: clock (TM1-TM4, G4.5 by CUDA events), startup (SU1-SU3), the comparison fork
+(WF1-WF3). (11) v1.56 carried items and the part-B marker.
+Clarifications (D-054), written directly: v1.24 K3 last sentence (A1-4: a later execute call starts at the run clock);
+v1.37 MP1 "Heavy now" names runloop and output (stale wording, P4-T0 note). Dated pointers (no rule changed) in v1.17,
+v1.19, v1.27, v1.33 SL5, v1.34 CK12.
+No existing number, tolerance, gate, kind, suite, suite flag, gpu flag, test path, signature or `_CONTRACT_NAMES` list
+changed; tolerances.yaml and gates.yaml unchanged (part B writes P4).
+Addendum 2026-11-29 (P4-T1a-resume; the first session hit its turn limit before the stubs and the report):
+(12) Stub files written for v1.47: src/parcels/gpu/cuda/interfaces.py (27 names: the five step names, the W twins
+w_from_continuity / surface_fix / w_at_seam, the RNG twins rng_hash / rng_uniforms / rng_normals, StepScalars,
+step_scalars, DeviceSoA, allocate_device_soa, soa_to_device, soa_to_host, DeviceRecordSlot, allocate_record_slots,
+load_record, device_step, DeviceMemoryUsage, device_memory_usage, math_mode_probes, KernelInfo, device_kernels,
+compile_scan_twin) and src/parcels/gpu/device/interfaces.py (7 names: resolve_device, DeviceMemoryPlan,
+plan_device_memory, PrefetchStats, kelp_device_plan, kelp_device_memory, kelp_prefetch_stats); the rng stub (3 names)
+was written by the first session. Where v1.47's list is silent the stubs follow v1.48-v1.54 and mark their readings
+"stub reading, P4-T1a-resume" (launch-list upload inside soa_to_device, DS3; FILE staging returned by
+allocate_record_slots, RT1; device_step's diagnostics / block_size / max_chunk / timings keywords, FK1, FK2, TM2;
+math_mode_probes' "report_" key rule, FK10; resolve_device makes no CUDA call, DM5; plan_device_memory's
+capacity_request None / int rule and device fields, AS1-AS3; PrefetchStats field names, RT4-RT6, HD4). No name was
+added to or removed from v1.47's lists.
+(13) Human decisions taken during the session, recorded in the v1.46 resolution cells: OPEN-59 decided (a) (human,
+D-101, 2026-11-29): removing parallel=True from a PA1 function must fail; v1.45 PA1 amended accordingly (dated, reason
+D-101; a Phase 4 test change: a new P4a kelpstep test file as in (a), or the edit and re-freeze of
+test_g21a_math_mode.py as D-101 states; part B chooses). OPEN-60 decided (a) (human, 2026-11-29, STATUS Phase 4 input
+9) with one change: the N9-1 profile runs before any GPU BUILD task is spawned, not merely before the first merge.
+The v1.56 status cells of A6-2, N9-1 and PHASE-P3 8 follow. All other OPEN items stay pending.
+Approved by: pending human (checkpoint 1, Phase 4), except (13), which records the human's decisions (D-101;
+2026-11-29).
+
+## D-101 2026-11-29 Ratification of the Phase 3 conductor decisions (human)
+Ratified as they are:
+- D-076, D-077, D-080, D-081, D-082, D-083, D-086, D-088, D-089, D-093, D-094.
+
+D-090: ratified as a CHANGE TO AN EXPECTED VALUE, not a pure D-054 clarification. It changes the written T = 0 expected pair
+of MERGE_SPEC v1.40 SC2 (1) / SC4 (1), per P3-AUDIT A6-1.
+
+D-092: ratified EXCEPT interpretation (1), which is reversed. D-091 says allow-listed functions "must not add or remove"
+parallel=True (P3-AUDIT A6-2), so removing parallel=True from a function on the v1.45 PA1 allow-list must FAIL the AU1 test,
+like adding it to an unlisted function. Interpretations (2)-(4) of D-092 stand.
+
+Consequence: a Phase 4 contract TEST CHANGE.
+- The architect amends v1.45 PA1 / AU1 (P4-T1b, brief addendum A).
+- The test-engineer edits tests/contract/kelpstep/test_g21a_math_mode.py and re-freezes.
+- Today all 5 listed functions carry parallel=True (P3-AUD2), so the current code passes the stricter test.
+Approved by: human, 2026-11-29.
+
+## D-102 2026-11-29 Swap is still 3 GB; correction to D-098 (1) (human)
+Swap is still 3 GiB (SwapTotal 3,221,225,472 B), not the planned 8 GB. The human will fix it at the next WSL restart.
+D-098 (1)'s "the 8 GB swap planned earlier is superseded: 3 GiB is the setting" and "WSL settings final" are withdrawn.
+After the restart:
+- the conductor re-records `free -g` and `free -b` in STATUS "Environment";
+- the next bench task corrects bench/README.md (P4-I0 wrote "WSL settings final").
+RAM (MemTotal 12,545,265,664 B) is unchanged.
+Approved by: human, 2026-11-29.
+
+## D-103 2026-11-29 Phase 4 design input 15: room for Phase 6 biology in the GPU step (human)
+The GPU step leaves room for Phase 6 biology (Ichthyop-style growth, lethal temperature, vertical migration, random
+dispersion). No biology is built in Phase 4.
+(1) The fused step kernel is designed with a hook for per-particle biology in the same pass.
+(2) Temperature is planned as a tracer kept on the GPU and prefetched like U/V/W (extends v1.31 TR1-TR5 and the D-084
+    prefetch).
+(3) About 24 bytes per particle are reserved for biology fields and RNG state, within the <= 150-byte budget (D-085).
+The architect writes these as rules in Phase 4 part B (P4-T1b, brief addendum D). Phase 4 checks only what it can:
+- a no-op hook leaves G4.1 bit-identical;
+- the byte table sums to <= 150 B.
+Approved by: human, 2026-11-29.
+
+## D-100 2026-11-29 Contract v1 Phase 4 rows, part B (architect, P4-T1b) -- pending human
+(Placed after D-103 because it was written after it; the number D-100 was reserved for part B by the brief
+orchestra/briefs/P4-T1-architect-phase4-rows.md.)
+Context: MERGE_SPEC v1.56 part-B marker (items 9-13); brief orchestra/briefs/P4-T1-architect-phase4-rows.md part B and
+addenda A-D (human decisions, 2026-11-29); D-099 (part A, pending), D-101 (OPEN-59 (a)), D-103 (biology room); STATUS
+"Phase 4 design input list" items 9-15; ORCHESTRA sections 3, 6, 7. The conductor's instruction to P4-T1b accepted
+OPEN-59 (a) with a NEW P4a test file (test_g21a_math_mode.py not edited) and OPEN-60 (a) with the N9-1 profile as
+the first BUILD task, before any GPU BUILD task is spawned.
+Decision (proposed, DRAFT): MERGE_SPEC part "Contract v1 (Phase 4 rows)", part B (v1.57-v1.66), written for the
+recommended option of each new OPEN item; the GPU math mode of part A (fastmath off, FMA contraction off by explicit
+`_rn` libdevice intrinsics with lto=False proven on the scan twin's PTX, libdevice cos / sin / acos / asin / log the
+only last-bit CPU / GPU differences) is restated, not changed:
+(1) v1.57 OPEN-62..OPEN-66: the per-slot room split (OPEN-62 (a): 47 + 68 staging + 24 biology = 139 B <= 140 <= 150;
+B2's category lines read as a split of the gated 140 B total, since the SoA category is exceeded by 11 B once biology
+is allocated); F-C produced by the oracle-keeper at tag gate-P3 (OPEN-63 (a)); G4.5 gated per launch with MAX_CHUNK
+262,144 (OPEN-64 (a)); G4.6 re-runs stock and KELP at N = 1k and 100k only (OPEN-65 (a)); season bookkeeping by
+incremental host structures shared by both builds (OPEN-66 (a)).
+(2) v1.58 G4.1 comparison rules CR1-CR8: frozen CPU reference F-C (gate-P3; self-check gate-P2 == gate-P3 bitwise,
+else stop for the human), matching per particle_id, codes exact (R-009, no exemption), NaN rules, inputs.
+(3) v1.59 G4.2 RR1-RR4 (rerun identity per id, RNG CPU vs GPU, GPU restart, prefetch timing). (4) v1.60 the G4.4 /
+G4.5 scenario GS1 (2.0 M particles, capacity 2.5 M, depth 4, in its own child process for the ledger peak), GS2,
+launch timing LT1-LT3 (compiled launches excluded). (5) v1.61 G4.6 / G4.7 report contents BR1-BR6.
+(6) v1.62 biology room BH1-BH7 written as rules from D-103: the fused-kernel hook (`device_step(..., bio_hook=None)`,
+a no-op hook bit-identical), T (and S) as prefetched tracers allocated iff the plan names them, RNG component_ids
+16-31 for biology, the reservations in `DeviceMemoryPlan.reserved_per_slot`.
+(7) v1.63 carried items as rules (addenda B, C): MX1 (A1-2 mixing refusal), OV1-OV5 (A7-1 record and reject entirely
+in tests/check.py, with a canonical and a scratch mode so the frozen nested-run harness tests keep passing), SB1-SB3
+(no O(N) host work per step), CS1-CS3 (capacity formula and `season_capacity`), PA5 (D-101), N9 (profile first), the
+deferred list.
+(8) v1.64 part A's open points PB1-PB6 (ledger name `device_alloc`; overload count `kernel_overload_count`; ledger
+"reset" by a child process; FK12's "v1.50 RT2" reads RT1; run-path launch timings `LaunchStats` /
+`kelp_launch_stats`; biology names) and the eight stub readings SR1-SR8, confirmed.
+(9) v1.65 fixtures F-C and F-R with producers. (10) v1.66 test names, gate map, suites (new suite `gpu`, heavy) and
+the BUILD split: P4-P0 perf-runner (N9-1 profile, first), P4-T2 oracle-keeper, P4-T3 / P4-T4 test-engineer, P4-B1
+numerics (CPU RNG), P4-B2 numerics on opus (fused kernel), P4-I1 integration, P4-B3 integration end to end, P4-B4 if
+needed, P4-P1 perf-runner (G4.6, G4.7).
+(11) Dated amendments of part A rows ("2026-11-29, P4-T1b"): v1.46 OPEN-49 resolution cell, v1.45 PA1 (test file
+test_g21b_parallel_allowlist.py, gate P4a G2.1b), v1.48 FK12 (text fix), v1.49 byte table (three rows) and DS7, v1.50
+RT1, v1.51 AS1, AS4, v1.55 TM2, TM3, v1.56 status cells.
+(12) Stubs (pure Python, no numba.cuda import): parcels.gpu.cuda.interfaces + `device_alloc`, `kernel_overload_count`
+(29 names), `device_step` keyword `bio_hook`; parcels.gpu.device.interfaces + `tracers` keyword and two plan fields,
+`LaunchStats`, `kelp_launch_stats`, `season_capacity` (10 names); parcels.gpu.rng.interfaces + COMP_BIO_FIRST = 16,
+COMP_BIO_LAST = 31.
+(13) tolerances.yaml: P4 completed (proposal names fixed, new entries for G4.1-G4.7, existing entries unchanged) and
+group P4a; gates.yaml: groups P4 (G4.1-G4.5 P, suite gpu, gpu true; G4.6, G4.7 R with report paths) and P4a (G0.1b,
+G0.6b, G2.1b, G2.3b, G3.1a; G3.3a only if OPEN-57 (a), G0.1c only if OPEN-58 (a)); one D-101 sentence in the P3a
+G2.1a note.
+No existing number, tolerance, abs, rel, metric, horizon, subset, gate, kind, suite, suite flag, gpu flag, report path
+or test path changed; no test edited.
+For the human at checkpoint 1: D-101 says "the test-engineer edits test_g21a_math_mode.py"; the conductor chose a new
+file in the same suite (confirm); OPEN-62 (a)'s reading of B2's category lines; the conditional P4a gates (OPEN-57,
+OPEN-58); A7-1's scratch mode.
+Approved by: pending human (checkpoint 1, Phase 4).
+
+## D-104 2026-11-29 Phase 4 contract approved (human; checkpoint 1, Phase 4)
+The human approved the Phase 4 contract draft (P4-T1a part A, P4-T1b part B):
+- OPEN-49..OPEN-58 and OPEN-61..OPEN-66: each as the architect recommended, option (a). OPEN-59 and OPEN-60 were decided
+  earlier (D-101; STATUS Phase 4 input 9).
+- D-099 (part A) and D-100 (part B): approved.
+- The four items D-100 put to the human, as described:
+  (1) D-101's test change is a NEW P4a test file in the kelpstep suite, test_g21b_parallel_allowlist.py (gate P4a
+      G2.1b); test_g21a_math_mode.py is not edited;
+  (2) OPEN-62 (a)'s reading: B2's category lines are a split of the gated 140 B total (47 + 68 staging + 24 biology =
+      139 B <= 140 <= 150);
+  (3) the conditional P4a gates G3.3a (OPEN-57 (a)) and G0.1c (OPEN-58 (a)) exist, since both options are approved;
+  (4) A7-1 (OV1-OV5) with the canonical and the scratch mode, entirely in tests/check.py.
+- v1.58 CR4 as drafted: status codes compared exactly, no margin exemption. A code flip whose separation is at rounding
+  level (<= 1e-6 m, the R-009 knife-edge) goes to the human; there is no automatic exemption.
+Next: the architect marks the draft approved (P4-T1c), the test-engineer re-freezes, the conductor commits; the first
+task after the commit is P4-P0 (N9-1 kelpstep memory profile, perf-runner).
+Approved by: human, 2026-11-29.
+
+## D-105 2026-11-29 Swap is now 8 GiB (human; closes D-102)
+After the WSL restart: MemTotal 12,545,265,664 B (unchanged), SwapTotal 8,589,934,592 B (8 GiB, /dev/sdc partition).
+`free -g`: Mem 11, Swap 8. D-102's follow-ups: STATUS "Environment" re-recorded (conductor, done); bench/README.md's
+"WSL settings final" wording is corrected by the next bench task (integration-engineer), with these values.
+Recorded by: conductor, 2026-11-29, from the human's instruction ("re-record free -m for D-102").
+
+## D-106 2026-11-29 Approval passes P4-T1c / P4-T1c2 accepted; OPEN-67 to the human (conductor)
+(1) P4-T1c (architect) marked the Phase 4 draft approved (D-104). Conductor check: YAML text-only, stubs' code
+unchanged, imports OK.
+(2) P4-T1c2 (architect) wrote into their rows the amendments that the approved OPEN-50/52/53/56/57 (a) texts name:
+B3, B4 (OPEN-53 (a)'s own numbers, 117.5 MB / 470 MB), M2 idea (2), CK9, CK11 (1b), C6. They carry out D-104;
+they are not new contract decisions.
+(3) OPEN-67 (contract question, HUMAN): v1.39 O7. OPEN-50 (a) says the device is recorded in the output metadata and
+that part B lists the key, but no approved text names it. To decide: the key name, its place in O7 (2)'s list, and
+whether OUTPUT_METADATA_KEYS grows (this touches the frozen G3.2a / O11 schema tests).
+Not blocking: the freeze, the commit and P4-P0. It must be settled before the P4-T4 tests are frozen.
+(4) Queued for the same follow-up architect pass as OPEN-67's answer. These are consistency fixes that approved rows
+fully determine:
+- B3/B4 T+S figures per v1.50 RT1 / v1.62 BH6;
+- CK11's INFO line gains device= (v1.54 RD2);
+- v1.17 M4's check reads the LLVM IR (OPEN-52 (a), FK11 (2)).
+Recorded by: conductor, 2026-11-29.
