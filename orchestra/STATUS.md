@@ -480,6 +480,9 @@ REFERENCES & TESTS (P3-T2 check.py evidence + memory lock, P3-T3 fixtures, P3-T4
    PyTorch data prefetcher before designing the D-084 prefetch. Reference only: branches gpu-backend and gpu-cupy-port
    (the latter contains gpu_benchmarks/). Fetching or installing it is a Phase 4 task. It needs a human checkpoint if it needs a
    new environment or disk space (ORCHESTRA section 10 item 4).
+   D-095 (human, 2026-11-29): it is for review and benchmark comparison ONLY. No code or dependency from it goes into the
+   fork; that includes PyTorch and CuPy. The D-084 prefetcher is our own code, with numba-cuda. A comparison run uses a
+   separate environment.
 - P3-T4a done (102 tests, 0 other; peak 6.4 GB on stubs!). D-086. Pending: P3-T1g architect text pass (SL8 (3) + P3-T4b questions) before P3-T4c. Running: P3-T4b.
 - D-087 recorded (Wyatt Sieminski fork pinned bc714add; Phase 4 input 8 updated). P3-T1g architect (SL8 (3) clarification) spawned. Running: P3-T4b, P3-T1g. Next: P3-T4c freeze after both.
 - P3-T1g done (D-088 approved by conductor, D-054). Follow-up for P3-T1h: tolerances.yaml:1525 slot_stability text (+ any P3-T4b questions). Running: P3-T4b.
@@ -571,3 +574,12 @@ Next actions, in order:
 - Step 5 VERIFY: P3-V test-engineer (brief orchestra/briefs/P3-V-test-engineer-verify.md), all 8 suites on the clean head
   (commit below). Next: AUDIT (gate-auditor; include the frozen-test change item, D-076..D-094, the memory findings, the
   start_time choice) -> GATE.
+- P3-V done (53,128 tokens): all 8 suites pass at the clean 08e5e565 with full expected ids. One harness flake on run 1
+  (test_selection_runs_are_not_evidence, PYTEST_ADDOPTS --lf; run 2 61/61) goes to the audit. Memory warnings: data 1673,
+  conversion 3577, wfield 4740 MB.
+- Step 7 GATE (mechanical part) run at the clean 08e5e565 BEFORE the audit, because evidence must match HEAD:
+  - gates P3a: all PASS (gates-P3a-08e5e56528.json);
+  - gates P3: G3.1, G3.2a, G3.2b, G3.3 PASS; G3.2c REPORT (gates-P3-08e5e56528.json).
+- D-095 recorded (human: Wyatt's fork is review/comparison only; prefetcher in numba-cuda). No Phase 3 change.
+- Step 6 AUDIT: P3-AUD1 (gate-auditor, items 1-5) spawned on the brief orchestra/briefs/P3-A-gate-auditor.md (commit below).
+  Then P3-AUD2 (items 6-10). Meanwhile the conductor writes P3-G3.2c-reported.md.

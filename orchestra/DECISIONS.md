@@ -1341,3 +1341,19 @@ assertions (6-8, next_id 9, queue [6, 7, 8]) are correct and pass on P3-B2b (ffd
 Fix (test-engineer, P3-T4e): run the first segment with a capacity of at least 9, e.g. `_rl.run_env(tmp_path, 10)` as in the sibling
 test_the_high_water_mark_survives_a_restart. No other change. Then re-freeze. The contract is unchanged.
 Approved by: conductor (ORCHESTRA section 5, test change during BUILD); for the human's ratification.
+
+## D-095 2026-11-29 Clarification of D-087: Wyatt Sieminski's Parcels-gpu fork is review and benchmark comparison only (human)
+Wyatt Sieminski's Parcels-gpu fork (D-087: branch array-api, pinned bc714add) is used for two things only:
+- reading and review (including its PyTorch data prefetcher);
+- the G4.6 benchmark comparison.
+
+Rules:
+- No code and no dependency from it goes into the fork. That covers PyTorch, CuPy and any module, function or file copied
+  or adapted from it.
+- The D-084 prefetcher (next record prefetched in the background while the GPU computes) is built in our own code with
+  numba-cuda.
+- A comparison run needs its own environment, kept separate from the fork's default and oracle environments. Creating that
+  environment is still a human checkpoint (ORCHESTRA section 10 item 4, as D-087).
+
+Phase 4 input list items 1 and 8 are read with this rule. No Phase 3 change.
+Approved by: human, 2026-11-29.
