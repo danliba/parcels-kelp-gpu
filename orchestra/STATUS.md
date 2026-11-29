@@ -900,7 +900,19 @@ Next after approval:
   - freeze-ids for gpu: true takes the gpu lock (D-114 (3));
   - avoid `gates` runs that re-run heavy suites (D-114 (4));
   - OUTPUT_METADATA_KEYS: the architect's stub change + the test change in the same pass.
-- RUNNING: P4-T2 oracle-keeper (F-C part 7 at 15:5x, capped + exclusive lock).
+- P4-T2 DONE (195,498 tokens, 90 tool uses, 4,710 s; PASS). F-C + F-R approved as test data (D-115). Golden frozen
+  (112 files). Committed bae2d3ce.
+  - Key result: the CPU build equals KELP bit for bit; gate-P2 == gate-P3.
+  - RT3 build-order question -> P4-T4a.
+  - The p4t2 worktrees are kept until the human says.
+- RUNNING: P4-T4a architect (brief orchestra/briefs/P4-T4a-architect-stub-rt3.md): kelp_device in the io stub, RT3
+  build order (D-054 or new OPEN), runloop note.
+- Then:
+  1. P4-T4b test-engineer: gpu suite + P4a kelpstep/runloop files + RD6 + the _out.py keys + freeze-ids gpu lock
+     (D-114 (3)); stub failures; freeze.
+  2. Commit.
+  3. CHECKPOINT (frozen-test changes, any new OPEN).
+  4. BUILD.
 - Next:
   1. Conductor sanity check of F-C/F-R (D-043), then golden approval.
   2. Log P4-T3's frozen-test changes in DECISIONS.
