@@ -56,6 +56,7 @@ def env_block(contender):
         "fork_commit": sh(["git", "rev-parse", "HEAD"], cwd=REPO),
         "fork_dirty": bool(sh(["git", "status", "--porcelain", "--untracked-files=no"], cwd=REPO)),
         "machine_lock": "held exclusive via orchestra/bin/lock.py machine --exclusive for the worker command",
+        "clock": "perf_counter",
         "package_versions": "in worker.json fields 'versions' (merged below as worker.versions), per env",
     }
 
@@ -89,13 +90,13 @@ def run_one(contender, n, days, json_dir, wall_limit_s):
            str(BIN / CONTENDERS[contender]["launcher"]), "python", str(HERE / "worker.py"),
            "--contender", contender, "--release", rel_path, "--days", str(days), "--out-dir", str(out_dir)]
     print("[bench] cmd:", " ".join(cmd), flush=True)
-    t0 = time.time()
+    t0 = time.perf_counter()
     r0 = resource.getrusage(resource.RUSAGE_CHILDREN)
     with open(out_dir / "run.log", "w") as log:
         proc = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT, cwd=REPO, env=thread_env(contender),
                                 start_new_session=True)
         rc = proc.wait()
-    total = time.time() - t0
+    total = time.perf_counter() - t0
     r1 = resource.getrusage(resource.RUSAGE_CHILDREN)
     # ru_maxrss of RUSAGE_CHILDREN is the largest RSS of any single waited-for descendant (kB on Linux); the worker is the
     # only large process (numba threads and parcels both run in-process), so this is the peak RSS of the run process tree.
