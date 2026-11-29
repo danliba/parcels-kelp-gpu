@@ -15,6 +15,7 @@ import datetime
 import functools
 import hashlib
 import json
+import math
 import os
 import tempfile
 import subprocess
@@ -49,7 +50,7 @@ OUTPUT_REASON_ATTRS: Mapping[str, str] = {
 }
 OUTPUT_METADATA_KEYS: tuple[str, ...] = (
     "parcels_fork_commit", "kelp_output_version", "kelp_mesh_path", "kelp_mesh_source", "kelp_w_source",
-    "kelp_w_surface", "kelp_w_file", "kelp_on_exhausted", "kelp_dt_s", "kelp_t_run_start_s",
+    "kelp_w_surface", "kelp_w_file", "kelp_on_exhausted", "kelp_dt_s", "kelp_t_run_start_s", "kelp_device",
 )
 
 # SlotState / KelpStatus / FailureReason values (MERGE_SPEC v1.12, v1.13 ST6), as integers
@@ -219,6 +220,7 @@ def kelp_output_metadata(pset) -> dict[str, str]:
         "kelp_on_exhausted": str(cfg.on_exhausted),
         "kelp_dt_s": str(int(run.dt)),
         "kelp_t_run_start_s": repr(float(run.t_run_start)),
+        "kelp_device": str(run.device),
     }
     assert tuple(out) == OUTPUT_METADATA_KEYS
     return out
@@ -259,6 +261,21 @@ _SOA_DTYPES = {"particle_id": np.int64, "lon": np.float64, "lat": np.float64, "z
 _QUEUE_FIELDS: tuple[str, ...] = ("particle_id", "lon", "lat", "z", "t_release")
 _QUEUE_DTYPES = {"particle_id": np.int64, "lon": np.float64, "lat": np.float64, "z": np.float64, "t_release": np.float64}
 _POS_KEYS: tuple[str, ...] = ("x", "y", "z")
+
+
+def _build_provenance(device: str) -> dict:
+    """The checkpoint meta key ``build`` (MERGE_SPEC v1.54 RD3). Versions come from package metadata (no numba.cuda import)."""
+    from importlib import metadata
+
+    def version(name):
+        try:
+            return metadata.version(name)
+        except metadata.PackageNotFoundError:
+            return None
+
+    out = {"device": str(device), "numba": version("numba"), "numba_cuda": version("numba-cuda"), "gpu_name": None,
+           "driver": None, "cuda_runtime": None}
+    return out
 
 
 def _sha256_of(path: str) -> str:
@@ -328,6 +345,7 @@ def write_checkpoint(pset, path: str | PathLike, *, overwrite: bool = False) -> 
         "parcels_fork_commit": parcels_fork_commit(),
         "config": {"mesh_path": mesh_path, "w_source": str(cfg.w_source.value), "w_surface": str(cfg.w_surface.value),
                    "w_file": None if cfg.w_file is None else str(cfg.w_file), "on_exhausted": str(cfg.on_exhausted)},
+        "build": _build_provenance(run.device),
         "mesh_source": str(run.mesh_source),
         "mesh_sha256": _sha256_of(mesh_path),
         "mesh_size": int(os.path.getsize(mesh_path)),
@@ -431,6 +449,41 @@ def read_checkpoint(path: str | PathLike) -> KelpCheckpoint:
                               particle_data=pdata, pos64=pos64)
 
 
+def _check_checkpoint_consistency(ck) -> None:
+    """CK11 step (1b) (MERGE_SPEC v1.34, OPEN-57 (a)): the checkpoint is internally consistent; each failure is a ValueError
+    naming the item."""
+    c = ck.clock
+    L = int(math.floor(86400.0 / abs(float(c.dt))))
+    if int(c.lookahead_steps) != L:
+        raise ValueError(f"resume_from_checkpoint: the checkpoint's lookahead {int(c.lookahead_steps)} differs from "
+                         f"floor(86400.0 / abs(dt)) = {L} (dt = {float(c.dt)!r} s; MERGE_SPEC v1.34 CK11 (1b))")
+    s = ck.soa
+    state = np.asarray(s.slot_state)
+    pid = np.asarray(s.particle_id, dtype=np.int64)
+    free = state == _FREE
+    bad = np.flatnonzero(free != (pid == -1))
+    if bad.size:
+        j = int(bad[0])
+        raise ValueError(f"resume_from_checkpoint: slot_state and particle_id disagree at slot {j} (slot_state {int(state[j])}, "
+                         f"particle_id {int(pid[j])}): a slot is FREE iff its particle_id is -1 ({bad.size} slot(s); "
+                         f"MERGE_SPEC v1.34 CK11 (1b))")
+    slot_ids = pid[~free]
+    queue_ids = np.asarray(ck.queue.particle_id, dtype=np.int64)
+    both = np.concatenate([slot_ids, queue_ids])
+    if np.unique(both).size != both.size:
+        vals, counts = np.unique(both, return_counts=True)
+        raise ValueError(f"resume_from_checkpoint: particle_id {vals[counts > 1][:5].tolist()} occurs twice among the "
+                         f"non-FREE slots and the queue (MERGE_SPEC v1.34 CK11 (1b))")
+    data_ids = ck.particle_data.get("particle_id")
+    parts = [("the non-FREE slots", slot_ids), ("the queue", queue_ids)]
+    if data_ids is not None:
+        parts.append(("Parcels' data", np.asarray(data_ids, dtype=np.int64).reshape(-1)))
+    for what, ids in parts:
+        if ids.size and int(c.next_id) <= int(ids.max()):
+            raise ValueError(f"resume_from_checkpoint: next_id {int(c.next_id)} is not greater than the largest particle_id "
+                             f"{int(ids.max())} of {what} (MERGE_SPEC v1.34 CK11 (1b))")
+
+
 def resume_from_checkpoint(fieldset, pclass, path: str | PathLike, *, mesh_path: str | PathLike | None = None):
     """Resume from a checkpoint (MERGE_SPEC v1.34 CK11, OPEN-38 (a)): a new ParticleSet on the KELP path, whose next
     ``execute`` continues at step_next. The environment variables of v1.25 C1 are not read."""
@@ -438,6 +491,7 @@ def resume_from_checkpoint(fieldset, pclass, path: str | PathLike, *, mesh_path:
     from parcels.kelp.run._run import _resumed_run, resolve_run_config
 
     ck = read_checkpoint(path)                                                                  # (1)
+    _check_checkpoint_consistency(ck)                                                           # (1b)
     meta = ck.meta
     saved = [(str(v[0]), np.dtype(v[1]), v[2]) for v in meta["pclass_variables"]]               # (2)
     now = [(v.name, np.dtype(v.dtype), v.to_write) for v in pclass.variables]
