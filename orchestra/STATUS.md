@@ -990,6 +990,11 @@ Next after approval:
 - RUNNING in worktrees:
   - P4-I1a integration (brief orchestra/briefs/P4-I1a-integration-device-module.md);
   - P4-B1 numerics (brief orchestra/briefs/P4-B1-numerics-cpu-rng.md).
+- P4-B1 DONE and MERGED 7359557f (38,104 tokens, 9 tool uses, 70 s).
+  - rng file: 3 CPU tests pass, 7 GPU stub failures.
+  - Report orchestra/reports/P4-B1-numerics-engineer.md.
+  - Worktree .claude/worktrees/agent-acd819940035f6784 is left for removal (merged).
+- P4-I1a still RUNNING.
 - Merge check for each:
   1. `verify_manifests branch <b>` + check;
   2. the task suites;
