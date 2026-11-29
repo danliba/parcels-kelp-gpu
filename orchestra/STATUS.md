@@ -801,5 +801,14 @@ Next after approval:
      pixi itself. Disk: 933 GB free.
   4. GPU smoke test under the gpu lock only (device list, float64 vector add, no-op launch timing with CUDA events);
   5. P4-T2 / P4-T3 ...
+- 14:13 P4-P0 progress. The agent hit maxTurns 30 (34,330 tokens, 31 tool uses, 1331 s so far) with its own run still
+  going, and resumes by itself.
+  - Step 1 at a19d7c4a: cold run 8049.3 MB / 718.7 s and warm run 8072.7 MB / 417.3 s. Both exit 1, signature
+    21aa7130e2ab (known forcing_setup failures at that commit). Note: a19d7c4a's peak is now ~8.05 GB, not the 6844 MB
+    of the earlier dirty-main record.
+  - Running now: cold kelpstep at wt-08e5e565, inside the cap (cgroup memory.max 9395240960, swap.max 4 GiB, checked).
+  - Host: free 7.5 GB, swap 12 MB used.
+  - Steps 2-4 (per-file runs, memray, leak check) will not fit in 30 turns. When the agent hands back, re-issue the
+    rest as P4-P0b (step 2) and P4-P0c (steps 3-4) from its outputs, one heavy run at a time.
 - (old plan line) P4-T1c returns -> conductor checks (YAML parse, parsed diff = marks only, stubs AST/import) -> P4-T1d re-freeze
   -> commit contract + stubs + reports + archive -> P4-P0 alone on the machine (no parallel P4-T2: kelpstep peaks ~8 GB).
