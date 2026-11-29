@@ -995,6 +995,10 @@ Next after approval:
   - Report orchestra/reports/P4-B1-numerics-engineer.md.
   - Worktree .claude/worktrees/agent-acd819940035f6784 is left for removal (merged).
 - P4-I1a still RUNNING.
+- Briefs ready: P4-B2 (opus) and P4-I1b. Spawn both after the P4-I1a merge.
+- HUMAN 2026-11-29, added to the P4-B2 brief: test_rr2_5 (k2 = 2^63+1) must pass in a recorded gpu suite run once the
+  GPU RNG exists (P4-B1 checked it only in a scratch script). Merge check: the conductor confirms it in the results
+  JSON.
 - Merge check for each:
   1. `verify_manifests branch <b>` + check;
   2. the task suites;
