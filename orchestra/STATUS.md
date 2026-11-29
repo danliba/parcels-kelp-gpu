@@ -954,6 +954,9 @@ Next after approval:
   - 6 gpu contract notes queued for P4-T4f (D-123 (4)).
 - RUNNING: P4-T4e test-engineer: G4.4 / G4.5 gpu files (6) + the final stub-failures gpu + FINAL freeze. Brief
   orchestra/briefs/P4-T4e-test-engineer-gpu-g44-g45.md.
+- RESUME 2026-11-29 (new conductor session; previous ran out of context after 2cc89626): tree clean, worktrees main
+  only, no stash, no pytest running, no test_g44_* / test_g45_* files, last gpu results seq 16 (P4-T4d). So the first
+  P4-T4e dispatch never ran (no partial work, cost none). P4-T4e RE-DISPATCHED with the brief unchanged.
 - Next:
   1. P4-T4f architect (D-123 (4) notes + any from T4e; D-054 or human).
   2. CHECKPOINT for the human: test set, D-121 known failures, the DM7 gate placement in G2.3b.

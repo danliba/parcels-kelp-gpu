@@ -1927,3 +1927,22 @@ human:
 - FK11 (3) atomic recognition;
 - RG3 typed-IR coverage.
 Recorded by: conductor, 2026-11-29.
+
+## D-124 2026-11-29 P4-T4e test changes; six gpu contract questions added to P4-T4f (conductor)
+(1) tests/contract/gpu/_gs1_child.py was committed in P4-T4c. P4-T4e extended it:
+- it now also writes pid, the nvidia-smi baseline before context creation, the device-wide baseline after context
+  creation, and min free memory from a 0.25 s sampler thread;
+- reason: the P4.G4.4 device_wide tolerance needs a baseline and a peak, and the old JSON had neither;
+- no expectation changed.
+Approved as a test-defect fix, made before BUILD and before the final freeze.
+(2) The final gpu stub record is seq 17: 263 tests, stub 246, assert/code/other 0, and the 17 passes already accepted
+in D-123 (3). Final Phase 4 test freeze: 142 files.
+(3) P4-T4f also takes P4-T4e's six contract questions (report "Contract questions"):
+- DS7 / BH7 plan hook;
+- CS1 with dt < 0;
+- AS3 INFO format;
+- LT1 kernel names;
+- AS4 (2) sampling accessor;
+- WSL device_wide.
+Each is a D-054 clarification if it qualifies, else it goes to the human.
+Recorded by: conductor, 2026-11-29.
