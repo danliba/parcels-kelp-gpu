@@ -1,0 +1,52 @@
+/home/danliba/parcels-gpu/.pixi/envs/default/lib/python3.13/site-packages/numba_cuda/numba/cuda/dispatcher.py:748: NumbaPerformanceWarning: [1mGrid size 1 will likely result in GPU under-utilization due to low occupancy.[0m
+  warn(errors.NumbaPerformanceWarning(msg))
+cuda.is_available: True
+Found 1 CUDA devices
+id 0    NVIDIA GeForce RTX 2060                              [SUPPORTED]
+                      Compute Capability: 7.5
+                           PCI Device ID: 0
+                              PCI Bus ID: 1
+                                    UUID: GPU-4d1425ff-4e60-af26-1fc2-34323e092f2d
+                                Watchdog: Enabled
+             FP32/FP64 Performance Ratio: 32
+                            FP16 Support: Yes
+                            BF16 Support: No
+                             FP8 Support: No
+Summary:
+	1/1 devices are supported
+{
+  "numpy": "2.5.4",
+  "row_stack_is_vstack": true,
+  "parcels_gpu_cuda_file": "/home/danliba/parcels-gpu/src/parcels/gpu/cuda/__init__.py",
+  "device": {
+    "name": "NVIDIA GeForce RTX 2060",
+    "cc": [
+      7,
+      5
+    ],
+    "vram_total_mb": 6143.6875,
+    "vram_free_mb": 5095.0
+  },
+  "driver_version": [
+    13,
+    5
+  ],
+  "runtime_version": [
+    12,
+    9
+  ],
+  "vadd_f64": {
+    "n": 1048576,
+    "dtype": "float64",
+    "bit_identical": true,
+    "max_abs_diff": 0.0,
+    "first_call_incl_jit_s": 2.3649597370003903
+  },
+  "noop_launch_ms": {
+    "n": 200,
+    "median": 0.0033759999787434936,
+    "p95": 0.003871999913826585,
+    "min": 0.002240000059828162,
+    "max": 0.004095999989658594
+  }
+}

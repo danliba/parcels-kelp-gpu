@@ -872,7 +872,30 @@ Next after approval:
 - P4-T1f DONE (8,959 tokens; 96 files; manifests OK, conductor re-check OK). Contract committed 24951c37.
   - That commit message says "kelpstep_device"; it should say `kelp_device`. The files are correct; history is not
     rewritten.
-- RUNNING: P4-B0 numerics-engineer (shim, worktree; task suite kelpstep, alone on the machine). Conductor runs nothing
-  heavy meanwhile. Then: branch check + manifest check + kelpstep on merged main -> merge -> smoke test.
+- P4-B0 DONE (18,913 tokens, 10 tool uses, 670 s; kelpstep 174/174). Report orchestra/reports/P4-B0-numerics-engineer.md.
+  - Branch check (1 file, 0 outside engineering paths) and manifests OK.
+  - MERGED bd186d41 (--no-ff).
+  - The worktree .claude/worktrees/agent-ad6fac757355945e7 is left in place (agent worktree).
+- kelpstep on merged main bd186d41: 174/174, 607.7 s, peak 8531.9 MB (+4.5 % vs P4-P0's 8160.5; under the cap).
+  Results file kelpstep/20261129T142156798194Z-bd186d41aa-main.json.
+- GPU SMOKE TEST PASS (bd186d41; orchestra/perf/P4-smoke-gpu.{md,py,out}).
+  - Shim active.
+  - Device: RTX 2060, CC 7.5, 6144 MiB (5095 free), CUDA driver API 13.5, runtime 12.9.
+  - f64 vadd 1M bit-identical (first call incl. JIT 2.36 s).
+  - No-op launch (events): median 3.4 us, p95 3.9 us.
+  - No other NumPy 2.5 removal seen. P4-T2/T3 unblocked (D-110).
+- Created detached worktrees for F-C: /home/danliba/bench-runs/p4t2/wt-gate-P3 (5c5e1da4) and wt-gate-P2 (09fdff29).
+  The conductor removes them after P4-T2 (D-108 (3) precedent; ask if unsure).
+- Phase 4, step 3. RUNNING in parallel:
+  - P4-T2 oracle-keeper (F-R, then F-C; brief orchestra/briefs/P4-T2-oracle-keeper-fc-fr.md). Heavy runs are under the
+    exclusive machine lock + D-107 cap.
+  - P4-T3 test-engineer (check.py + P4a harness tests; brief orchestra/briefs/P4-T3-test-engineer-harness.md). Light;
+    its check.py runs queue behind P4-T2's exclusive lock.
+- Next:
+  1. Conductor sanity check of F-C/F-R (D-043), then golden approval.
+  2. Log P4-T3's frozen-test changes in DECISIONS.
+  3. Commit.
+  4. P4-T4 (architect stub + test-engineer pass for OUTPUT_METADATA_KEYS, gpu suite, P4a files) -> checkpoint ->
+     BUILD (P4-B1, P4-B2 on opus, P4-I1).
 - (old plan line) P4-T1c returns -> conductor checks (YAML parse, parsed diff = marks only, stubs AST/import) -> P4-T1d re-freeze
   -> commit contract + stubs + reports + archive -> P4-P0 alone on the machine (no parallel P4-T2: kelpstep peaks ~8 GB).
