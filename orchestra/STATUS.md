@@ -820,5 +820,20 @@ Next after approval:
   2. Then `git worktree remove` both p4p0 worktrees.
   3. GPU smoke test under the gpu lock (default env already has numba-cuda; no install).
   4. Then P4-T2 / P4-T3.
+- 14:50 P4-P0 DONE. The agent hit maxTurns 30 twice without a report. Report written by the conductor from the raw
+  outputs: orchestra/reports/P4-P0-perf-runner.md.
+  - Cost: 61,540 tokens, 61 tool uses, 3273 s.
+  - Warm runs: a19d7c4a 8072.7 MB, 08e5e565 8082.4 MB.
+  - Host headroom: free fell to 75 MiB and swap reached ~1 GB during kelpstep.
+  - The agent's step-2 runs (logs/s2-a19-*) are not used (D-109).
+- p4p0 worktrees removed (git worktree remove; only ignored caches). Raw logs remain in ~/bench-runs/p4p0/.
+- GPU smoke test (lock.py gpu, scratchpad gpu_smoke.py) FAILED at the first kernel compile.
+  - Device listing OK: RTX 2060, CC 7.5, SUPPORTED, driver 621.40, 6144 MiB, watchdog enabled, FP32/FP64 ratio 32.
+  - The float64 vector add raised AttributeError: numpy has no attribute 'row_stack', at
+    numba_cuda/numba/cuda/np/arrayobj.py:6860.
+  - Cause: default env numba-cuda 0.30.4 vs numpy 2.5.4. np.row_stack is removed in NumPy 2.5. No CUDA kernel can be
+    compiled in the default env.
+  - pixi.toml has no gpu env; the default env pins numpy only as >=2.3.0. There is no pip in the env to list versions.
+  - BLOCKER -> HUMAN (environment change; the conductor may not call pixi). The No-op launch timing did not run.
 - (old plan line) P4-T1c returns -> conductor checks (YAML parse, parsed diff = marks only, stubs AST/import) -> P4-T1d re-freeze
   -> commit contract + stubs + reports + archive -> P4-P0 alone on the machine (no parallel P4-T2: kelpstep peaks ~8 GB).
