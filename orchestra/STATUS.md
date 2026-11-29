@@ -934,6 +934,9 @@ Next after approval:
   - Stub check OK: `loads` is last, frozen, no numba.cuda at import.
   - Its 2 issues (the tolerances.yaml run_path text, the resume cold-load order) are conductor-approved D-054
     clarifications. RUNNING: P4-T4a3 architect (brief orchestra/briefs/P4-T4a3-architect-runpath-text.md).
+- P4-T4a3 DONE (53,644 tokens, 32 tool uses, 151 s; PASS). Report orchestra/reports/P4-T4a3-architect.md. D-120.
+  YAML check OK: the parsed diff is run_path quantity only.
+- Waiting only for P4-T4b.
 - After P4-T4b and P4-T4a3:
   1. Conductor checks (stub AST / import, YAML).
   2. Re-freeze: P4-T4b's freeze must include the T4a2 MERGE_SPEC; re-freeze if T4a2 lands after it.
