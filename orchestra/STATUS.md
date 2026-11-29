@@ -947,10 +947,15 @@ Next after approval:
   - Conductor classification (gpu seq 12): 125 tests; stub 103, assert 5 (test_g41_resume), code 0, other 0;
     17 pass on main (reference fixture checks 6, parity signatures 11).
   - check.py GAP: stub-failures never takes the gpu lock (seq 14: other 1). Fix -> P4-T4d.
-- RUNNING: P4-T4d test-engineer: check.py fix + G4.2 / G4.3 gpu files (9) + resume asserts explained. Brief
-  orchestra/briefs/P4-T4d-test-engineer-gpu-g42-g43.md.
+- P4-T4d DONE (246,813 tokens, 69 tool uses, 927 s; PASS). Report orchestra/reports/P4-T4d-test-engineer.md. D-123.
+  - stub-failures gpu (seq 16): 194 tests, stub 177, other 0, 17 explained passes.
+  - check.py gpu-lock fix; harness 72/72.
+  - Committed 8b9f831b, 133 files frozen.
+  - 6 gpu contract notes queued for P4-T4f (D-123 (4)).
+- RUNNING: P4-T4e test-engineer: G4.4 / G4.5 gpu files (6) + the final stub-failures gpu + FINAL freeze. Brief
+  orchestra/briefs/P4-T4e-test-engineer-gpu-g44-g45.md.
 - Next:
-  1. P4-T4e (G4.4 / G4.5 gpu files (6) + the final stub-failures gpu + freeze).
+  1. P4-T4f architect (D-123 (4) notes + any from T4e; D-054 or human).
   2. CHECKPOINT for the human: test set, D-121 known failures, the DM7 gate placement in G2.3b.
   3. BUILD (D-122):
      - P4-I1 FIRST (or P4-I1a = _device.py + kelp_device / C6 / RD3, if split), with P4-B1 in parallel;
