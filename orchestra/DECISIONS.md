@@ -1741,3 +1741,30 @@ suite exists).
 the exclusive lock. Briefs from now on: run `gates` only when the evidence exists, or say that a gates run may take
 ~40 min.
 Recorded by: conductor, 2026-11-29.
+
+## D-115 2026-11-29 P4-T2 fixtures F-C / F-R approved as test data; oracle-keeper's open points (conductor)
+(1) Approval (D-010 / D-043; conductor sanity check):
+- ~/data/golden/p4/cpu_ref: 18 data files + PROVENANCE, 39 MB. ~/data/golden/p4/kelp_rng: 6 + PROVENANCE, 77 MB.
+- Golden manifest frozen: 112 files, 26 of them p4. verify_manifests check: OK.
+- Every PROVENANCE self-check ok: true (34 F-C, 7 F-R). Spot sha256s match the report. Script sha256s match the
+  oracle/p4_*.py files.
+- traj shapes (61, 10000), all positions finite, kelp_status in {1, 4}. u1 in (2.6e-6, 1 - 2.9e-7).
+- Key result: per_step at gate-P2 == gate-P3 bitwise (CR1). The CPU build equals F-P and the p0 KELP trajectory bit
+  for bit (max 0.0 m, 0 code mismatches).
+(2) Test-data decisions (TEST-DATA RULE):
+- (a) F-C (6) random points: "the crop's lon / lat range" = the derived search mesh's node range (lon -101.04..-70.04,
+  lat -29.92..1.04), as built. The crop is the derived mesh, not the raw forcing box. 83,852 of 10^5 points fall
+  inside an element; the rest exercise "not found". No rebuild.
+- (b) Centroid = arithmetic mean of the four F-S corners. It is stored, so tests use the stored points. Accepted.
+- (c) traj row 0 = release positions with (kelp_status, failure_reason) = (4, 0), per SC1 / O3 at T = 0 (D-090).
+  Accepted.
+(3) Contract question, to the P4-T4a architect pass. The RT3 test idea compares against "`kelp_record_builds` keys in
+build order", but the accessor's contract (io/interfaces.py:280) returns keys ascending, so the build order cannot be
+read through it. F-C (8) records/order.json read the private `_io._run_of(pset).build_counts` insertion order (read
+only). The architect resolves this: a D-054 clarification if it qualifies (e.g. RT3's test uses F-C records/order.json
+as the CPU order), else it goes to the human.
+(4) Noted for the human (infra, v0.4 list): flock gives no fairness, so a stream of shared check.py runs starved
+P4-T2's exclusive machine-lock requests (waits up to 1,849 s). The guard over-blocked 2 commands (heredoc text naming
+a protected directory; lock.py plus a write in one call).
+(5) Worktrees /home/danliba/bench-runs/p4t2/wt-gate-P3 and wt-gate-P2 are kept until the human says to remove them.
+Recorded by: conductor, 2026-11-29.
