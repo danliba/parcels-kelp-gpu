@@ -927,6 +927,15 @@ Next after approval:
   - UNCOMMITTED (main checkout): io/interfaces.py, MERGE_SPEC (OPEN-68 pending), gates.yaml, DECISIONS D-116 + D-117.
     They are committed with P4-T4b's test changes after the re-freeze; the stub and _out.py must land together.
 - RUNNING: P4-T4b test-engineer (brief orchestra/briefs/P4-T4b-test-engineer-p4a-files.md).
+- HUMAN 2026-11-29: OPEN-68 = (b) (D-118). RUNNING in parallel: P4-T4a2 architect (brief
+  orchestra/briefs/P4-T4a2-architect-open68-b.md): MERGE_SPEC OPEN-68 / RT3 / RT6 / RT8 / SR8 / v1.65 (8) +
+  PrefetchStats.loads in the device stub. No tests/ overlap with P4-T4b.
+- After both:
+  1. Conductor checks (stub AST / import, YAML).
+  2. Re-freeze: P4-T4b's freeze must include the T4a2 MERGE_SPEC; re-freeze if T4a2 lands after it.
+  3. Commit everything.
+  4. P4-T4c (gpu conftest + G4.1 files).
+  5. P4-T4d (G4.2-G4.5 + final freeze).
 - Then:
   1. P4-T4b test-engineer: gpu suite + P4a kelpstep/runloop files + RD6 + the _out.py keys + freeze-ids gpu lock
      (D-114 (3)); stub failures; freeze.
