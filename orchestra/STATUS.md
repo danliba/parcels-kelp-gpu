@@ -583,3 +583,7 @@ Next actions, in order:
 - D-095 recorded (human: Wyatt's fork is review/comparison only; prefetcher in numba-cuda). No Phase 3 change.
 - Step 6 AUDIT: P3-AUD1 (gate-auditor, items 1-5) spawned on the brief orchestra/briefs/P3-A-gate-auditor.md (commit below).
   Then P3-AUD2 (items 6-10). Meanwhile the conductor writes P3-G3.2c-reported.md.
+- P3-AUD1 done (290,308 tokens, 106 tool uses, 1864 s): items 1-5, no blocker/major. 11 minor (A1-1..A5-3); 9/9 planted
+  mutants caught. Item 4: no frozen-test change loosened a check (D-093 stricter for dt 7, D-094 stricter on
+  capacity-from-file). Slip in P3-frozen-test-changes.md corrected. P3-G3.2c-reported.md written (conductor).
+  Next: P3-AUD2 (items 6-10) -> make_report P3 -> PHASE-P3.md -> CHECKPOINT (gate).

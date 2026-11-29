@@ -59,7 +59,7 @@ PARCELS_KELP_CAPACITY. Adding 3 particles while 6 of 6 slots are ACTIVE must the
 
 Classification: equivalent. Only the setup changed; every assert is the same.
 - The test still fails if the resume loses the saved capacity: a capacity recomputed as N0 = 6, or the default, raises at
-  the add.
+  the step-3 release write of the added particles (corrected after P3-AUD1; the first version said "at the add").
 - So the test now also checks, implicitly, that a saved capacity >= 9 is carried across the resume.
 - The SL5 overflow refusal itself is covered by the SL5 capacity tests; this test never covered it.
 
@@ -70,3 +70,16 @@ Not looser.
 Requested from the gate-auditor in the Phase 3 AUDIT brief:
 - it gets the diffs and the contract rows, not this file;
 - it must find and classify every test change from cbda5286 to the audited head, including any not listed here.
+
+## Auditor's result (P3-AUD1, orchestra/reports/P3-AUDIT.md item 4)
+The auditor found the same two changes, and no change to contracts, orchestra/bin or expected ids. It confirms that
+neither change loosened a check.
+
+Its labels differ from the conductor's, in the stricter direction:
+
+| change | conductor | auditor |
+|---|---|---|
+| D-093 | equivalent | equivalent for dt 2 / 1200 / -1200, stricter for dt 7 |
+| D-094 | equivalent | equivalent on the ids, stricter on capacity-from-file; confirmed by mutation M2 (a resume that recomputes capacity fails the new test) |
+
+The auditor also flagged one slip in this file, about where the error is raised. It is corrected above.
