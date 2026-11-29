@@ -34,6 +34,11 @@ Change log
   (the record load order of the set, setup loads first; MERGE_SPEC v1.50 RT3, RT6, RT8, v1.64 SR8). No default and
   frozen, as the other fields. No signature, other field, default, ``_CONTRACT_NAMES`` entry or binding-block statement
   changed.
+- 2026-11-29 P4-T4g architect, OPEN-70 (a), D-126 (human): new contract name ``read_record_host(ds, record, mesh,
+  config, staging) -> None``, the reader hook of MERGE_SPEC v1.50 RT4 (also named in RT6, v1.59 RR4), appended to
+  ``_CONTRACT_NAMES`` (so 11 names) and bound by DM6 like the others. It makes no CUDA call and this file imports
+  nothing new (its annotations are strings, ``from __future__ import annotations``), so DM6 / CX1 hold. No other
+  signature, field, default or binding-block statement changed.
 
 Import rule (v1.47 DM6, v1.53 CX1): neither this file nor ``parcels.gpu.device._device`` imports ``numba.cuda`` or
 ``parcels.gpu.cuda`` at module level; ``_device`` imports them lazily, inside functions that run only on the GPU path.
@@ -254,6 +259,37 @@ def season_capacity(release_times, lifetime: float, dt: float, margin: float = 0
     raise NotImplementedError
 
 
+def read_record_host(ds, record: int, mesh: parcels.kelp.interfaces.ConvertedMesh,
+                     config: parcels.kelp.run.interfaces.KelpRunConfig,
+                     staging: Mapping[str, numpy.ndarray]) -> None:
+    """The reader hook: read one forcing record into a host staging buffer (MERGE_SPEC v1.50 RT4, RT6, v1.59 RR4;
+    OPEN-70 (a), human 2026-11-29 (D-126); added 2026-11-29, P4-T4g, D-126). Pure host code: no CUDA call, no CUDA
+    import (v1.53 CX1, CX3), no allocation of the staging buffer (the main thread allocates it, RT4).
+
+    ds : the run's forcing dataset, the object the CPU path's record build receives (``_build_record``'s ``ds``).
+    record : int, the 0-based index of the fieldset's records (v1.16 T1) to read.
+    mesh : the run's ConvertedMesh (parcels.kelp.interfaces).
+    config : the run's KelpRunConfig (parcels.kelp.run.interfaces); its w_source / w_file decide whether file W is read.
+    staging : one of RT4's two host staging buffers, a mapping of key -> preallocated host float32 (K, ny, nx) array
+              (page-locked, or pageable after RT4's fallback): "u", "v", and "w_file" iff config.w_source is FILE. The
+              hook writes into these arrays in place and does not change the mapping.
+    Writes the values the CPU path reads for ``record`` with its own reader and indexing, before widening: "u", "v"
+    the values of ``face_velocities_from_sgrid(ds, record, mesh)`` as float32 (as stored, land 0, its refusals
+    applied), so that float64(staging["u"]) == ``build_record_velocity(ds, record, mesh, config).u`` bitwise (same for
+    v; RT9); "w_file" (FILE only) the values of ``read_tsw(config.w_file, "vovecrtz", record, mesh)`` (m/s, positive
+    UP, file convention), the ``w_file_up`` of ``load_record``. Units m/s. Returns None. Any read or refusal error
+    propagates unchanged; the reader thread re-raises it on the main thread naming the record (RT4).
+    Call rule (RT4): called only on the reader thread ``parcels-kelp-prefetch``, positionally in this parameter order,
+    for every forcing read of a GPU run (the setup cold loads idx_a then idx_b, RT6; a resume's cold loads, v1.54 RD2;
+    every requested record, RT3), and always through the module attribute
+    ``parcels.gpu.device._device.read_record_host`` looked up at every read (a call by its global name inside a
+    function of ``_device``, or an attribute access on the module object at the call; never a reference bound
+    earlier: not an import of the name into another module, not this interfaces module's bound name, not a default
+    argument, closure, saved local or ``functools.partial``). A monkeypatch of that module attribute therefore reaches
+    every read and sees ``record`` (RT4's and RR4's tests: a failure planted at record 3, a delay of 2 s per read)."""
+    raise NotImplementedError
+
+
 # ============================================================================================= implementation binding
 # MERGE_SPEC v1.8 "Implementation modules and binding" (rule), v1.27, v1.47 DM6 (this file). Added 2026-11-29
 # (P4-T1a-resume architect, D-099; contract v1, approved 2026-11-29 (D-104)). Part of the contract (architect); keep
@@ -267,6 +303,8 @@ _CONTRACT_NAMES = (
     "kelp_device_memory", "kelp_prefetch_stats",
     # next line added 2026-11-29, P4-T1b (v1.64 PB5, v1.63 CS3); approved D-104
     "LaunchStats", "kelp_launch_stats", "season_capacity",
+    # next line added 2026-11-29, P4-T4g, OPEN-70 (a), D-126 (v1.50 RT4, the reader hook)
+    "read_record_host",
 )
 _IMPLEMENTATION_MODULE = "parcels.gpu.device._device"
 

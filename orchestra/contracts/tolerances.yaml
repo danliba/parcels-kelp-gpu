@@ -8,7 +8,8 @@
 # added by P3-T1i, contract version v1.45, reason D-091 (approved contract change, D-048), no existing number changed;
 # P4 entries added and P4 test names fixed, P4a added, by P4-T1b, D-100: contract v1, approved 2026-11-29 (D-104),
 # marks changed by P4-T1c, no existing number changed; P4.G4.1 run_path quantity items (5), (6) text aligned by
-# P4-T4a3, clarification (D-054), D-118, no number changed)
+# P4-T4a3, clarification (D-054), D-118, no number changed; P4.G4.2 prefetch_determinism quantity and horizon text
+# amended by P4-T4g, OPEN-69 (a) / OPEN-70 (a), D-126, no number changed)
 #
 # Change log
 #   2026-11-20  contract v0 (Phase 0), P0-T0 architect. Reason: D-001 (G0.1 limit, G0.5 and G0.5b need numbers).
@@ -173,6 +174,13 @@
 #               with count 1); the old wording is kept in the entry as "was". No abs, rel, scale, threshold, metric,
 #               subset, horizon, exact_expected, nan_rule, reference, test path, gate, suite or status changed; no
 #               entry added or removed.
+#   2026-11-29  contract v1 amendment, P4-T4g architect, reason D-126 (the human decided MERGE_SPEC v1.57 OPEN-69 (a)
+#               and OPEN-70 (a)). Changes, text only: P4.G4.2 prefetch_determinism quantity (each run is two execute
+#               calls of 36 and 72 steps, 108 steps, one bracket change at t = 86400 s inside the second call; the
+#               delay is a wrapper of the reader hook parcels.gpu.device._device.read_record_host, MERGE_SPEC v1.50
+#               RT4) and horizon ("72 steps" -> "108 steps (two execute calls, 36 + 72)"); the old wording is kept in
+#               the entry as "was". No abs, rel, scale, threshold, metric, subset, exact_expected, nan_rule,
+#               reference, test path, gate, suite or status changed; no entry added or removed.
 #
 # Comparison rule (all entries unless stated otherwise):
 #   a = value under test, b = reference. Both widened to float64 (exact for float32 -> float64).
@@ -1667,15 +1675,22 @@ P4:
     prefetch_determinism:
       tests: tests/contract/gpu/test_g42_prefetch.py
       quantity: >-
-        MERGE_SPEC v1.50 RT6, RT7, v1.59 RR4: a 1-day W10 run (72 steps of 1200 s) four ways (default; reader
-        delayed 2 s per record; ring depth 3; pageable staging): lon, lat, z, codes, state per particle_id at the
-        end; the delayed run has late_count > 0.
+        MERGE_SPEC v1.50 RT4, RT6, RT7, v1.59 RR4: the W10 10k set, each run as two execute calls of 36 and 72
+        steps of 1200 s (108 steps, t = 0 to 129600 s; one bracket change, to (1, 2) at t = 86400 s, step 72,
+        inside the second call), four ways (default; reader delayed 2 s per record, by a wrapper of the reader
+        hook parcels.gpu.device._device.read_record_host; ring depth 3; pageable staging): lon, lat, z, codes,
+        state per particle_id at the end; the delayed run has late_count > 0. (Amended 2026-11-29, P4-T4g,
+        OPEN-69 (a), OPEN-70 (a), D-126, text only; was "MERGE_SPEC v1.50 RT6, RT7, v1.59 RR4: a 1-day W10 run
+        (72 steps of 1200 s) four ways (default; reader delayed 2 s per record; ring depth 3; pageable staging):
+        lon, lat, z, codes, state per particle_id at the end; the delayed run has late_count > 0.")
       reference: the default run
       dataset: peru, W10
       subsets: [all]
       abs: 0
       rel: 0
-      horizon: 72 steps
+      horizon: >-
+        108 steps (two execute calls, 36 + 72) (amended 2026-11-29, P4-T4g, OPEN-69 (a), D-126, text only; was
+        "72 steps")
       metric: exact (bit pattern)
       exact_expected: true
       nan_rule: no NaN expected

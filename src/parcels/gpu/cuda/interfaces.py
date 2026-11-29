@@ -29,6 +29,9 @@ Change log
 - 2026-11-29 P4-T1c architect, reason D-104 (the human approved the Phase 4 contract at checkpoint 1): the draft
   marks -> "contract v1, approved 2026-11-29 (D-104)". Docstrings and comments only; no signature, field, default,
   ``_CONTRACT_NAMES`` entry or binding-block statement changed.
+- 2026-11-29 P4-T4g architect, D-125 (a) (clarification (D-054), ratified D-126 (2)): the ``KernelInfo.py_func``
+  docstring takes MERGE_SPEC v1.48 FK11's clarified reading (the Python function or the production dispatcher).
+  Docstring only; no signature, field, default, ``_CONTRACT_NAMES`` entry or binding-block statement changed.
 
 Import rule (v1.47 DM6, v1.53 CX1, CX2): this file imports neither ``numba`` nor ``numba.cuda`` nor another package's
 implementation module (cross-references only under ``typing.TYPE_CHECKING``). ``parcels.gpu.cuda._step`` may import
@@ -521,7 +524,13 @@ class KernelInfo:
     """One parity-path kernel for the G4.3 static check (MERGE_SPEC v1.48 FK11 (1), v1.52 RG7, OPEN-52 (a)).
 
     name : str                     the kernel's name (e.g. "_kelp_step_kernel").
-    py_func : object               its Python function (the source the scan and the twin compile).
+    py_func : object               its Python function (the source the scan and the twin compile), or its production
+                                   Numba CUDA dispatcher (v1.47 DM6's ``py_func`` convention for Numba dispatchers).
+                                   FK11 (1) and (3) read the Python function (a dispatcher's ``.py_func``); FK11 (2)
+                                   reads the production dispatcher: ``py_func`` itself if it is a dispatcher, else the
+                                   attribute ``name`` of the Python function's module (docstring amended 2026-11-29,
+                                   P4-T4g, D-125 (a), ratified D-126 (2); was: "its Python function (the source the
+                                   scan and the twin compile).").
     signatures : tuple             every argument type signature it is launched with on the run path and the parity
                                    API (both record dtypes of DM2: float32 run path, float64 parity API).
     """

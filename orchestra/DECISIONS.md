@@ -1946,3 +1946,136 @@ in D-123 (3). Final Phase 4 test freeze: 142 files.
 - WSL device_wide.
 Each is a D-054 clarification if it qualifies, else it goes to the human.
 Recorded by: conductor, 2026-11-29.
+
+## D-125 2026-11-29 gpu contract notes of P4-T4d / P4-T4e: six clarifications (D-054), six OPEN items (architect, P4-T4f)
+The 12 notes queued by D-123 (4) and D-124 (3). Each was read against the frozen test that implements it. Class (A)
+items are clarifications under D-054: no number, tolerance, gate, expected test outcome, contract name or stub
+changes, and no frozen test changes. Each is written in MERGE_SPEC where it stands, marked "2026-11-29, P4-T4f,
+clarification (D-054), D-123 / D-124", with the old text unchanged before it. They are for the human's ratification.
+(a) v1.48 FK11 (note 4, FK11 (2) py_func): `KernelInfo.py_func` may be the production Numba CUDA dispatcher or its
+    Python function, as in DM6's binding convention (`py_func` for Numba dispatchers). FK11 (1) and (3) read the
+    Python function. FK11 (2) reads the production dispatcher: `py_func` itself, else the attribute `name` of the
+    function's module. The frozen tests accept both forms (test_g43_ptx_scan.py `_dispatcher`, test_g43_source_scan.py
+    `_device_modules`). The stub's docstring is not edited; it reads the same way.
+(b) v1.48 FK11 (3) (note 5, float atomics): the source scan sees no dtypes. The target of every `cuda.atomic.*` call
+    must be named as an integer counter, list or index (the frozen scan's tokens, _g43lib.py `ATOMIC_OK_TOKENS`). The
+    type-exact check is FK11 (1): `atom` / `red` on `.f64` / `.f32` is outside FK9's allowed list. The frozen test
+    test_g43_source_scan.py::test_fk11_3_... applies exactly this.
+(c) v1.63 CS1 (note 9, dt < 0): the formula holds with the signed dt. r_i counts steps in the run's direction, and the
+    lifetime is a positive duration. Mirrored releases (−k·86400 s, dt = −1200 s, lifetime 2 days) give C_min 300 and
+    C 375. The frozen test test_g44_plan.py::test_cs3_a_backward_run_with_negative_dt_gives_the_same_capacity checks
+    exactly this.
+(d) v1.51 AS3 (note 10, INFO line): the line holds capacity=, source=, depth=, total=, budget= and per_slot=. The
+    integers are decimal (a `,` or `_` separator is allowed), source is the capacity_source string, and the format of
+    per_slot is free. The frozen test test_g44_plan.py::test_as3_... checks the keys, the three integers with
+    separators removed, and the source string.
+(e) v1.60 LT1 (note 11, kernel names): `LaunchStats` kernel names are the `KernelInfo.name` of `device_kernels()`.
+    The step kernel is `_kelp_step_kernel`. The DS6 subset-transfer kernels' names contain gather or scatter, and the
+    W kernel's name is free. In GS1 the W kernel runs at every record load (RT5) and a subset transfer at the step-0
+    release write (HD2 (ii)). The frozen test test_g45_launch_time.py::test_lt1_every_kernel_family_is_timed_step_w_and_transfers
+    checks for at least 2 names besides the step kernel, one containing gather or scatter.
+(f) v1.51 AS5 (note 12, second part: WSL device_wide): under WSL2 the AS4 (2) figures may include use outside WSL.
+    They are reported only (P4.G4.4 device_wide, "the test passes iff the samples exist"). The check is that the
+    baseline, at least one run sample, the after-run sample and, where the tool exists, the nvidia-smi baseline exist.
+    The frozen test test_g44_vram.py::test_device_wide_the_baseline_peak_and_difference_are_reported checks exactly
+    this.
+Class (B), for the human. These are new rows of the v1.57 OPEN table, each with its options, recommendation,
+consequences and the frozen tests (file::test) that change under each option. Status open; the contract rows and
+tolerances.yaml are not edited:
+- OPEN-69 (note 1, RR4): the approved 72-step run from t = 0 never changes bracket, so "late_count > 0" cannot hold.
+  The frozen test uses 36 + 72 steps in two calls. Recommended (a): write the frozen test's protocol into RR4 and into
+  the P4.G4.2 prefetch_determinism quantity / horizon (72 -> 108 steps). No number changes.
+- OPEN-70 (note 2, RT4 / RT6 reader hook): recommended (a), a named reader hook in parcels.gpu.device, looked up at
+  each read. Finding, from reading the code only: the suite's fieldset is materialised in memory by `fillna(0.0)`
+  (p2lib.make_fieldset), so the frozen patch of xarray's `ImplicitToExplicitIndexingAdapter.get_duck_array` on the
+  reader thread is probably never reached. In that case test_g42_prefetch.py's delayed-run and reader-exception tests
+  fail for a correct implementation (they do not pass vacuously).
+- OPEN-71 (note 3, RT4 record 3): recommended (a), the test idea stands and checks the index, if OPEN-70 (a);
+  otherwise (b), the test idea reads as the frozen test ("record").
+- OPEN-72 (note 6, RG3 typed IR): the typed-IR part of the test idea is untested, a test gap. Recommended (b): drop
+  that part from RG3's test idea. Its consequences are gated bitwise by F-R (special keys in every position) and by
+  the PTX part. No test change.
+- OPEN-73 (note 8, DS7 / BH7 plan hook): recommended (a), write the frozen tests' convention (module-level byte and
+  reservation tables in parcels.gpu.device._device, read at each call). No stub or test change.
+- OPEN-74 (note 12, first part: AS4 (2) step-boundary sampling / accessor): recommended (a), AS4 (2)'s samples are
+  taken by the measuring process (baseline, a paced sampler thread, after the run). No new name and no test change.
+Not written (note 7): the restart cases (test_g42_restart.py) run at the GPU default capacity 2,500,000 because the
+test strips PARCELS_KELP_* from the child's environment. RD4 / RR3 fix the cases, not the capacity, and AS2 lets a test
+set PARCELS_KELP_CAPACITY. The contract asks nothing here; the run time is a scheduling matter for the conductor.
+MERGE_SPEC: one status sentence at the top, the change-log entry, the six clarifications and OPEN-69..OPEN-74. No
+tolerance, abs, rel, metric, horizon, gate, kind, suite flag, gpu flag, report path, test path, signature, dataclass
+field or `_CONTRACT_NAMES` list changed. gates.yaml, tolerances.yaml, src/ and tests/ not edited.
+Recorded by: architect (P4-T4f), 2026-11-29. Clarifications approved by the conductor under D-054 (brief P4-T4f);
+OPEN-69..OPEN-74 pending human.
+
+## D-126 2026-11-29 Human: OPEN-69..74 decided; D-121..D-125 ratified; DM7 in G2.3b (human)
+(1) OPEN-69 (a), OPEN-70 (a), OPEN-71 (a), OPEN-72 (b), OPEN-73 (a), OPEN-74 (a), all as the architect recommended
+(P4-T4f).
+(2) D-121, D-122, D-123, D-124, D-125 ratified.
+(3) The DM7 test's gate placement in G2.3b is confirmed.
+(4) Order (human): the architect writes the answers into the contract. Then the test-engineer makes the OPEN-70 / 71
+test changes, and the tests are re-frozen. Then commit, then BUILD in the D-122 order.
+(5) Conductor (roles only): the human's instruction gives "test and stub changes" to the test-engineer. The stub file
+src/parcels/gpu/device/interfaces.py is the architect's by role (ORCHESTRA section 3; the test-engineer may not write
+src/). So the architect makes the stub change (the named reader hook) in P4-T4g, and the test-engineer makes the test
+changes in P4-T4h.
+Recorded by: conductor, 2026-11-29, from the human's instruction.
+
+## D-127 2026-11-29 OPEN-69..74 written into the contract; the reader hook `read_record_host` (architect, P4-T4g)
+Writes D-126 (1). Every change is marked "2026-11-29, P4-T4g" with its OPEN item and D-126 where it stands. The old
+text is kept as "was", or left in place before the amendment.
+(1) The reader hook, for the test-engineer (P4-T4h). Exact name and signature, in src/parcels/gpu/device/interfaces.py:
+    `read_record_host(ds, record: int, mesh: ConvertedMesh, config: KelpRunConfig, staging: Mapping[str, numpy.ndarray]) -> None`
+    - Parameters are positional-or-keyword, with no defaults. The reader thread calls it positionally in this
+      order, so a wrapper sees the record index as its second positional argument (`args[1]`) or as `record`.
+    - Patch point: the module attribute `parcels.gpu.device._device.read_record_host`. The run path looks it up at
+      every read (MERGE_SPEC v1.50 RT4 (iii)). A patch of `parcels.gpu.device.interfaces.read_record_host` reaches
+      nothing, because the binding copies the object at import.
+    - Every forcing read of a GPU run is one call, on the thread `parcels-kelp-prefetch`. This covers the setup cold
+      loads idx_a then idx_b, a resume's cold loads, and every requested record. A delay planted in the hook
+      therefore also delays the setup cold loads.
+    - The re-raised reader exception is chained to the original. Its message contains `record <index>` in decimal,
+      e.g. `record 3` (RT4 (iv)).
+    - Record 3 is first read at the bracket change to (1, 2) at step 72 (t = 86400 s), inside the second call of
+      RR4's 36 + 72 protocol (RT4 (v)).
+    - Meaning: it writes in place into staging["u"], staging["v"] and, for FILE only, staging["w_file"]. These are
+      float32 (K, ny, nx) arrays holding the values the CPU path reads (u, v before widening; the file W of
+      `read_tsw`). It makes no CUDA call and imports no CUDA module, and any read error propagates unchanged.
+    - Stub: raises NotImplementedError. It is appended to `_CONTRACT_NAMES` (now 11 names) and bound by DM6. No new
+      import: the annotations are strings under `from __future__ import annotations`, so CX1 holds. The module
+      change log is updated. No other signature, field, default or binding statement changed.
+(2) OPEN-69 (a):
+    - v1.59 RR4: the four runs are two execute calls of 36 and 72 steps (108 steps), with one bracket change at
+      t = 86400 s inside the second call. The delayed run is the hook wrapped to sleep 2 s per call.
+    - v1.50 RT6's test idea and the v1.50 tolerance proposal row point to this protocol.
+    - tolerances.yaml P4.G4.2 prefetch_determinism: the quantity and horizon text changed ("72 steps" -> "108 steps
+      (two execute calls, 36 + 72)"), plus a header and change-log comment. abs 0, rel 0, metric, reference,
+      exact_expected, nan_rule, tests and status are unchanged.
+(3) OPEN-70 (a):
+    - v1.50 RT4 (i)-(iii): the hook's meaning, its calls, and the lookup rule.
+    - RT6 gains a sentence on the hook and an amended test idea.
+    - RR4 names the hook.
+    - The v1.47 interfaces table cell lists 11 names. It also adds `LaunchStats`, `kelp_launch_stats` and
+      `season_capacity`: P4-T1b added these to the stub but not to that cell.
+(4) OPEN-71 (a): v1.50 RT4 (iv), (v) and RT4's test idea. The failure is planted at record 3 through the hook, the
+    run follows RR4's protocol, and the message contains `record 3`.
+(5) OPEN-72 (b): v1.52 RG3's test idea drops the typed-IR part, with the reason stated (gated through F-R bitwise and
+    the PTX part; `inspect_types` is not a stable API). RG7's "as RG3" gains a pointer.
+(6) OPEN-73 (a): v1.49 DS7 and v1.62 BH7 now state where `parcels.gpu.device._device` holds its tables:
+    - the byte table is a module-level plain dict with the 10 DS7 fields; it is the only dict there with
+      `particle_id`, `lon` and `launch_list`;
+    - the reservations are a module-level plain dict {"output_staging": 68, "biology": 24}, or else a module-level
+      int `*BIOLOGY*` = 24 (exactly one of the two forms);
+    - `plan_device_memory` reads both at each call, and its refusals name the fields. No stub change.
+(7) OPEN-74 (a): v1.51 AS4 (2) is sampled by the measuring process: a baseline after context creation, a paced
+    sampler thread, and one sample after the run or at teardown. The setup-phase and step-boundary points are
+    dropped. There is no new name.
+(8) The OPEN-69..74 resolution cells, the MERGE_SPEC status sentence and a change-log entry.
+(9) Optional item, done (docstring only): src/parcels/gpu/cuda/interfaces.py `KernelInfo.py_func` takes the D-125 (a)
+    reading, and that module's change log is updated.
+Nothing else changed: no number, tolerance, abs, rel, metric, gate, kind, suite flag, gpu flag, report path or test
+path. Signatures and dataclass fields are unchanged except for the one new name. gates.yaml and tests/ were not
+edited.
+Next (D-126 (4)): P4-T4h (test-engineer) moves _g42lib.py `reader_hook` to the named attribute and makes the RT4
+test plant record 3 over RR4's protocol, then re-freezes.
+Recorded by: architect (P4-T4g), 2026-11-29. Approved content: D-126 (human).
