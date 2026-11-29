@@ -1642,3 +1642,23 @@ Result:
 -> N9-1 / OPEN-60 (a) CLOSED as a measurement artifact; steps 2-4 skipped. The elapsed-time "2.7x" was the same
 artifact: 08e5e565 cold now takes 595 s, not 1678 s.
 Recorded by: conductor, 2026-11-29.
+
+## D-110 2026-11-29 NumPy 2.5 compatibility shim in parcels.gpu.cuda (human)
+Finding: the GPU smoke test (D-108 (4)) failed at the first kernel compile. numba-cuda 0.30.4
+(numba_cuda/numba/cuda/np/arrayobj.py:6860) calls `np.row_stack`, which NumPy 2.5.4 has removed. Device listing was OK:
+RTX 2060, CC 7.5, driver 621.40.
+Human: (a), upgrading numba-cuda, is not available. 0.30.4 is the newest, and the NumPy 2.5 fix is only in the
+unreleased Numba 0.67.
+Decision (d):
+- In parcels.gpu.cuda, before numba.cuda is imported: if numpy has no `row_stack`, set `np.row_stack = np.vstack`.
+- The code carries a comment that the shim is to be removed when numba-cuda supports NumPy 2.5.
+- No environment change; NumPy stays 2.5.4.
+- The architect records it as a contract note.
+- Re-run the smoke test. If another NumPy 2.5 removal breaks compilation: report it and stop. The human then considers
+  (b): NumPy <= 2.4 with full CPU re-verification.
+- P4-T2 and P4-T3 wait until the smoke test passes.
+Conductor (contract question, so the architect writes it): v1.47 DM6 allows a package `__init__.py` only "empty or
+importing only .interfaces". The shim's natural place is src/parcels/gpu/cuda/__init__.py (runs before any submodule;
+imports numpy only, never numba.cuda, so CX1 / CX2 hold). DM6 needs a dated amendment for this one file.
+Owner of the code: numerics-engineer (parcels.gpu.cuda is a numerics package, DM1).
+Recorded by: conductor, 2026-11-29.

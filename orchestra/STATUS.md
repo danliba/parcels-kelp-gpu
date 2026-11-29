@@ -835,5 +835,18 @@ Next after approval:
     compiled in the default env.
   - pixi.toml has no gpu env; the default env pins numpy only as >=2.3.0. There is no pip in the env to list versions.
   - BLOCKER -> HUMAN (environment change; the conductor may not call pixi). The No-op launch timing did not run.
+- HUMAN 2026-11-29 (D-110): (d), a NumPy 2.5 shim in parcels.gpu.cuda (np.row_stack = np.vstack if missing); no env
+  change. If another NumPy 2.5 removal breaks the compile: report and stop (then (b), numpy <= 2.4). P4-T2/T3 WAIT for a
+  passing smoke test.
+- Plan:
+  1. P4-T1e architect: D-110 note + DM6 exception, OPEN-67 text, D-106 (4), D-107 (5), D-109. Brief
+     orchestra/briefs/P4-T1e-architect-numpy-shim-notes.md.
+  2. Conductor checks.
+  3. P4-T1f test-engineer re-freeze.
+  4. Commit.
+  5. P4-B0 numerics-engineer (src/parcels/gpu/cuda/__init__.py shim; task suite kelpstep, scans packages).
+  6. Merge.
+  7. Smoke test (imports parcels.gpu.cuda first).
+- RUNNING: P4-T1e architect.
 - (old plan line) P4-T1c returns -> conductor checks (YAML parse, parsed diff = marks only, stubs AST/import) -> P4-T1d re-freeze
   -> commit contract + stubs + reports + archive -> P4-P0 alone on the machine (no parallel P4-T2: kelpstep peaks ~8 GB).
