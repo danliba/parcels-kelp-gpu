@@ -110,6 +110,11 @@ def good_record():
     return {"commit": "c0", "branch": "b0", "kexpr": None, "dataset": "peru", "pytest_env": {}, "pytest_cmd": [],
             "data_env": {}, "tree_fp": "fp", "tree_fp_end": "fp", "config_sha256": {"x": "1"},
             "derived_manifest_sha256": "d", "golden_manifest_sha256": "g", "exitstatus": 0,
+            # A7-1 (OV1): the provenance fields a record written by this check.py carries (clean, or equal to this
+            # process's own overrides when the suite itself runs in scratch mode); P4-T3 frozen-test change
+            "orchestra_env": load_check_module().orchestra_env(),
+            "self_checks": {"fork_origin": str(REPO / "src" / "parcels" / "__init__.py"), "fork_from_checkout": True,
+                            "lockdir": "L", "lockdir_default": True, "prefix": "P", "prefix_default": True},
             "tests": [{"nodeid": "tests/contract/s/test_s.py::test_a", "outcome": "passed", "duration": 0.1}]}
 
 

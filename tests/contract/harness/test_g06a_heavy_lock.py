@@ -4,7 +4,7 @@ A suite is heavy iff gates.yaml's `suites` table lists it with `heavy: true` (MP
 exclusive (MP2), plain runs share it (G0.6 unchanged); every results JSON records `peak_rss_mb` and `heavy` (MP4);
 `gates` runs suites one after the other, each heavy one exclusive (MP6); no test file of a heavy suite starts check.py
 (MP3, static). Scratch suites and a scratch `suites` table in a scratch clone with scratch locks and results; the real
-locks are never touched. Overlap is judged on recorded wall-clock intervals."""
+locks are never touched. Overlap is judged on recorded time.monotonic intervals (system-wide on Linux; TM1, D-098 (2))."""
 import ast
 import json
 import subprocess
@@ -25,10 +25,10 @@ import os, time
 def test_hold():
     log = os.environ["LOCKPROBE_LOG"]
     with open(log, "a") as f:
-        f.write(f"{time.time():.4f} start @TAG@\\n")
+        f.write(f"{time.monotonic():.4f} start @TAG@\\n")
     time.sleep(float(os.environ.get("LOCKPROBE_SLEEP", "1")))
     with open(log, "a") as f:
-        f.write(f"{time.time():.4f} end @TAG@\\n")
+        f.write(f"{time.monotonic():.4f} end @TAG@\\n")
 '''
 
 
@@ -41,8 +41,8 @@ def events(log):
 
 
 def wait_for(log, kind, tag, timeout=60):
-    t0 = time.time()
-    while time.time() - t0 < timeout:
+    t0 = time.monotonic()
+    while time.monotonic() - t0 < timeout:
         if log.exists() and (kind, tag) in events(log):
             return
         time.sleep(0.05)
@@ -206,12 +206,12 @@ def static_planted_file_is_reported(tmp_path):
 
 def static_real_table_lists_every_suite_with_contracted_flags():
     """MP1: every suite directory is listed; harness and the plain suites are not heavy (G0.1 / G0.6 nest check.py
-    runs: MP3), kelpstep and the Phase 3 suites runloop and output are."""
+    runs: MP3), kelpstep and the Phase 3 suites runloop and output are, and, since D-097 (P4-T0), data, conversion and wfield."""
     suites = yaml.safe_load(CONTRACT.read_text())["suites"]
     dirs = {p.name for p in TESTS_ROOT.iterdir()
             if p.is_dir() and p.name not in ("expected_ids", "__pycache__") and any(p.glob("test_*.py"))}
     assert dirs <= set(suites), f"suite directories missing from gates.yaml `suites`: {sorted(dirs - set(suites))}"
-    for name in ("harness", "data", "mesh", "conversion", "wfield"):
+    for name in ("harness", "mesh"):                         # MP1 "Not heavy" (P4-T3: was also data, conversion, wfield)
         assert suites[name]["heavy"] is False, name
-    for name in ("kelpstep", "runloop", "output"):
+    for name in ("kelpstep", "runloop", "output", "data", "conversion", "wfield"):    # D-097: data, conversion, wfield
         assert suites[name]["heavy"] is True, name

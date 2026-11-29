@@ -18,12 +18,16 @@ SUITES = [("harness", 'not g01'), ("data", None), ("mesh", None)]
 
 
 def nested(name, kexpr, results_dir):
-    env = dict(os.environ, ORCHESTRA_RESULTS=str(results_dir), ORCHESTRA_P0_DATASET="piece")
+    # scratch locks too (P4-T3): `data` is a heavy suite since D-097 (exclusive machine lock), and this test runs inside a
+    # harness run that holds the machine lock shared, so a nested run on the real locks waits for its own parent forever
+    # (MP3); the nested runs never touch the real locks, as the G0.6 / G0.6a scratch clones do
+    env = dict(os.environ, ORCHESTRA_RESULTS=str(results_dir), ORCHESTRA_P0_DATASET="piece",
+               ORCHESTRA_LOCKDIR=str(results_dir.parent / "locks"))
     env.pop("ORCHESTRA_RESULTS_FILE", None)
     cmd = [sys.executable, "tests/check.py", "suite", name] + (["-k", kexpr] if kexpr else [])
-    t0 = time.time()
+    t0 = time.perf_counter()                                   # TM1 (D-098 (2)): a duration
     p = subprocess.run(cmd, cwd=REPO, env=env, capture_output=True, text=True, timeout=600)
-    wall = time.time() - t0
+    wall = time.perf_counter() - t0
     files = sorted((results_dir / name).glob("*.json"))
     assert files, f"no results JSON written for {name}:\n{p.stdout[-2000:]}\n{p.stderr[-2000:]}"
     data = json.loads(files[-1].read_text())

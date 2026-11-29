@@ -1718,3 +1718,26 @@ source citation of P2-AUDIT item 6 (historical) and the gates.yaml runloop note'
 else in gates.yaml changes; for the conductor).
 Recorded by: architect (P4-T1e2), 2026-11-29. Approved content: D-111 (human); clarifications under D-054,
 conductor-approved in the P4-T1e2 brief, for the human's ratification at the next checkpoint.
+
+## D-114 2026-11-29 P4-T3 frozen-test changes and the collect_ids ruling (conductor)
+Report: orchestra/reports/P4-T3-test-engineer.md. Re-frozen: tests/MANIFEST.sha256, 100 files.
+(1) Planned frozen-test changes (v1.66 P4-T3, TM1 / D-098 (2); A7-1). Approved:
+- test_g01_timing.py `nested()`: time.time -> perf_counter;
+- test_g06_locks.py (2 tests) and test_g06a_heavy_lock.py (3 tests): event stamps and wait_for -> monotonic;
+- test_g01a_evidence.py good_record(): adds orchestra_env and self_checks (canonical mode refuses records without
+  them, OV3).
+(2) Pre-existing defects fixed (test-side only; no expected outcome, tolerance or gate change). Approved:
+- test_g01_timing.py::test_suite_under_limit_warm[data]. Since D-097 made `data` heavy, the nested `check.py suite
+  data` waited for the exclusive machine lock held shared by its own parent harness run (MP3 deadlock, ~12 min, until
+  the 600 s timeout). The nested run now gets a scratch ORCHESTRA_LOCKDIR; it runs on the light piece dataset.
+- test_g06a_heavy_lock.py static table check: it asserted data / conversion / wfield NOT heavy. It now matches
+  gates.yaml after D-097 / MP1: harness and mesh light; kelpstep, runloop, output, data, conversion, wfield heavy.
+(3) Unrequested: check.py collect_ids / freeze-ids sets ORCHESTRA_GPU_LOCK=held for its collect-only child without
+holding the gpu lock. CX4 says the variable is set "while it holds the gpu lock". Ruling: the conductor does not
+reinterpret CX4. P4-T4 changes freeze-ids for a gpu: true suite to take the gpu lock (`held("gpu")`) around the
+collect-only child, so the existing contract text holds. No contract change. Until then the setting is unused (no gpu
+suite exists).
+(4) Noted: `check.py gates P4a` with missing evidence re-runs heavy suites (kelpstep ~9 min, runloop ~28 min) under
+the exclusive lock. Briefs from now on: run `gates` only when the evidence exists, or say that a gates run may take
+~40 min.
+Recorded by: conductor, 2026-11-29.

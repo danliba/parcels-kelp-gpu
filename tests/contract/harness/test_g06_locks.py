@@ -1,4 +1,4 @@
-"""G0.6: locks work. Two concurrent `check.py suite <x> --gpu` runs serialise; a benchmark (exclusive machine lock)
+"""G0.6: locks work. Two concurrent `check.py suite <x> --gpu` runs serialise (intervals recorded with time.monotonic, TM1); a benchmark (exclusive machine lock)
 waits for a running suite, and a suite waits for a running benchmark. Pure file locks, no GPU needed. Everything runs in
 a scratch clone with a scratch ORCHESTRA_LOCKDIR / ORCHESTRA_RESULTS (the real locks are never touched)."""
 import subprocess
@@ -15,14 +15,14 @@ def test_hold():
     log = os.environ["LOCKPROBE_LOG"]
     tag = os.environ["LOCKPROBE_TAG"]
     with open(log, "a") as f:
-        f.write(f"{time.time():.4f} start {tag}\\n")
+        f.write(f"{time.monotonic():.4f} start {tag}\\n")
     time.sleep(float(os.environ.get("LOCKPROBE_SLEEP", "2")))
     with open(log, "a") as f:
-        f.write(f"{time.time():.4f} end {tag}\\n")
+        f.write(f"{time.monotonic():.4f} end {tag}\\n")
 '''
 BENCH = ("import os,sys,time; log=sys.argv[1]; "
-         "open(log,'a').write(f'{time.time():.4f} start bench\\n'); time.sleep(float(sys.argv[2])); "
-         "open(log,'a').write(f'{time.time():.4f} end bench\\n')")
+         "open(log,'a').write(f'{time.monotonic():.4f} start bench\\n'); time.sleep(float(sys.argv[2])); "
+         "open(log,'a').write(f'{time.monotonic():.4f} end bench\\n')")
 
 
 def events(log):
@@ -34,8 +34,8 @@ def events(log):
 
 
 def wait_for(log, kind, tag, timeout=60):
-    t0 = time.time()
-    while time.time() - t0 < timeout:
+    t0 = time.monotonic()
+    while time.monotonic() - t0 < timeout:
         if log.exists() and (kind, tag) in events(log):
             return
         time.sleep(0.05)

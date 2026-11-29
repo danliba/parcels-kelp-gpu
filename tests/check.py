@@ -48,6 +48,21 @@ invocation (E2), applies `reject_reason` to a fresh run too (E1), rejects incomp
 tests: E3) and stores `evidence_file` and `exitstatus` in every row (E4). `stub-failures <suite>` runs the suite once
 and classifies each failure as stub / assert / code / other (E5; exit status non-zero iff any is "other").
 
+Phase 4 harness rules (MERGE_SPEC v1.63 OV1-OV5 (A7-1), v1.53 CX4, v1.56 A9-2 (host), OPEN-58 (a), v1.55 TM1; P4-T3):
+every results JSON also records `orchestra_env` (ORCHESTRA_FORK_PACKAGE / _LOCKDIR / _PIXI_ENV / _RESULTS as set in
+check.py's own environment, else null), `self_checks` (fork_origin, fork_from_checkout, lockdir, lockdir_default,
+prefix, prefix_default) and `mode`. check.py is in CANONICAL mode iff none of the four variables is set and its own
+lockdir and prefix are the defaults (~/.orchestra-locks, <main>/.pixi/envs/default); else in SCRATCH mode (the harness's
+nested scratch-clone runs). Every `suite` / `gates` output starts with "[check] mode: ..."; only canonical verdicts are
+gate evidence. `reject_reason` in canonical mode refuses a record with an override set, a failed self-check or without
+the fields; in scratch mode a record whose `orchestra_env` differs from this process's. Under `--gpu` (and for a gpu: true
+gate) the pytest child gets ORCHESTRA_GPU_LOCK=held; without it the variable is removed from the child's environment.
+`peak_rss_tree_mb` is the largest sum of VmRSS over the pytest process and its live descendants, sampled every 0.5 s
+(time.monotonic); `peak_rss_mb` is unchanged. Every record has `seq` (int, allocated under a flock on the results
+directory as 1 + the largest seq present, also the zero-padded file-name prefix); "newest" is the largest seq, a record
+without seq ordering before every seq'd one and among themselves by name; the wall-clock stamp is only a label.
+Durations (`elapsed_s`, `lock_wait_s`) use time.perf_counter, never time.time (TM1).
+
 Results always go to ~/.orchestra-results/ (override: $ORCHESTRA_RESULTS), outside every checkout, so the
 conductor sees runs from the main checkout and every worktree in one place.
 """
@@ -55,11 +70,14 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import fcntl
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -68,6 +86,7 @@ MAIN = Path(os.environ.get("ORCHESTRA_MAIN", HERE))
 RESULTS = Path(os.environ.get("ORCHESTRA_RESULTS", Path.home() / ".orchestra-results"))
 BIN = HERE / "orchestra" / "bin"
 sys.path.insert(0, str(BIN))
+import lock as lock_mod  # noqa: E402
 from lock import held  # noqa: E402
 
 
@@ -156,14 +175,130 @@ def warn_unlisted_suites(suites: dict | None = None) -> None:
                   f"(treated as not heavy)", flush=True)
 
 
-def call_measured(cmd: list, cwd: Path, env: dict) -> tuple[int, float]:
-    """Run cmd; return (exit code, peak resident set of the process tree in MB of 1e6 B). wait4's rusage of the child
-    covers the child and its waited-for descendants (a per-run value, unlike RUSAGE_CHILDREN's running maximum)."""
+def _proc_tree_rss_mb(root: int) -> float:
+    """Sum of VmRSS (MB of 1e6 B) over process `root` and its live descendants, read from /proc."""
+    children: dict[int, list[int]] = {}
+    for d in os.listdir("/proc"):
+        if not d.isdigit():
+            continue
+        try:
+            with open(f"/proc/{d}/stat") as f:
+                st = f.read()
+            children.setdefault(int(st[st.rindex(")") + 2:].split()[1]), []).append(int(d))
+        except (OSError, ValueError, IndexError):
+            continue
+    todo, total_kb = [root], 0
+    while todo:
+        pid = todo.pop()
+        todo.extend(children.get(pid, ()))
+        try:
+            with open(f"/proc/{pid}/status") as f:
+                for line in f:
+                    if line.startswith("VmRSS:"):
+                        total_kb += int(line.split()[1])
+                        break
+        except (OSError, ValueError):
+            continue
+    return total_kb * 1024 / 1e6
+
+
+class TreeSampler(threading.Thread):
+    """A9-2 (host): samples the process tree's summed VmRSS every `interval` s (paced by time.monotonic, TM1)."""
+
+    def __init__(self, root: int, interval: float = 0.5):
+        super().__init__(daemon=True)
+        self.root, self.interval, self.peak = root, interval, 0.0
+        self._stop_ev = threading.Event()
+
+    def run(self):
+        nxt = time.monotonic()
+        while True:
+            self.peak = max(self.peak, _proc_tree_rss_mb(self.root))
+            nxt += self.interval
+            if self._stop_ev.wait(max(0.0, nxt - time.monotonic())):
+                return
+
+    def finish(self) -> float:
+        self._stop_ev.set()
+        self.join(5)
+        return self.peak
+
+
+def call_measured(cmd: list, cwd: Path, env: dict) -> tuple[int, float, float]:
+    """Run cmd; return (exit code, peak resident set of the largest single process of the tree in MB of 1e6 B, peak of
+    the summed resident sets of the live tree in MB). wait4's rusage of the child covers the child and its waited-for
+    descendants (a per-run value, unlike RUSAGE_CHILDREN's running maximum); the tree figure is sampled (A9-2)."""
     proc = subprocess.Popen(cmd, cwd=cwd, env=env)
+    sampler = TreeSampler(proc.pid)
+    sampler.start()
     _, status, ru = os.wait4(proc.pid, 0)
+    tree_mb = sampler.finish()
     rc = os.waitstatus_to_exitcode(status)
     proc.returncode = rc
-    return rc, ru.ru_maxrss * 1024 / 1e6
+    return rc, ru.ru_maxrss * 1024 / 1e6, tree_mb
+
+
+# ---------------------------------------------------------------- A7-1: overrides, canonical / scratch mode (OV1-OV5)
+
+OVERRIDE_VARS = ("ORCHESTRA_FORK_PACKAGE", "ORCHESTRA_LOCKDIR", "ORCHESTRA_PIXI_ENV", "ORCHESTRA_RESULTS")
+
+
+def orchestra_env(environ=None) -> dict:
+    """OV1: the four override variables as set in check.py's own environment (value or None)."""
+    environ = os.environ if environ is None else environ
+    return {k: environ.get(k) for k in OVERRIDE_VARS}
+
+
+def _resolved(p) -> Path:
+    return Path(p).resolve()
+
+
+def lockdir_default() -> bool:
+    """OV1: lock.LOCKDIR (the attribute of the module this file imported, OV4) is ~/.orchestra-locks."""
+    return _resolved(lock_mod.LOCKDIR) == _resolved(Path.home() / ".orchestra-locks")
+
+
+def prefix_default() -> bool:
+    """OV1: this interpreter's sys.prefix is <ORCHESTRA_MAIN>/.pixi/envs/default."""
+    return _resolved(sys.prefix) == _resolved(MAIN / ".pixi" / "envs" / "default")
+
+
+def fork_origin(env: dict) -> str:
+    """OV1: where `parcels` would be imported from, by find_spec in a child of this interpreter with the suite's
+    environment (find_spec locates a top-level package without executing it). "" if not found."""
+    code = "import importlib.util as u; s = u.find_spec('parcels'); print(s.origin if s and s.origin else '')"
+    try:
+        p = subprocess.run([sys.executable, "-c", code], cwd=HERE, env=env, capture_output=True, text=True, timeout=120)
+    except (OSError, subprocess.SubprocessError):
+        return ""
+    lines = p.stdout.strip().splitlines()
+    return lines[-1] if p.returncode == 0 and lines else ""
+
+
+def self_checks(env: dict) -> dict:
+    """OV1: the self-check block of a results JSON."""
+    origin = fork_origin(env)
+    src = _resolved(HERE / "src")
+    return {"fork_origin": origin,
+            "fork_from_checkout": bool(origin) and src in _resolved(origin).parents,
+            "lockdir": str(lock_mod.LOCKDIR), "lockdir_default": lockdir_default(),
+            "prefix": sys.prefix, "prefix_default": prefix_default()}
+
+
+def current_mode() -> tuple[str, list[str]]:
+    """OV2: ("canonical", []) or ("scratch", [why, ...]) for this process, evaluated at call time."""
+    why = [f"{k} set" for k in OVERRIDE_VARS if os.environ.get(k) is not None]
+    if not lockdir_default():
+        why.append("lockdir_default false")
+    if not prefix_default():
+        why.append("prefix_default false")
+    return ("scratch" if why else "canonical"), why
+
+
+def mode_line() -> str:
+    mode, why = current_mode()
+    return "[check] mode: canonical" if mode == "canonical" \
+        else f"[check] mode: SCRATCH (not gate evidence): {', '.join(why)}"
 
 
 def suite_target(name: str) -> Path:
@@ -175,13 +310,55 @@ def suite_target(name: str) -> Path:
     return target
 
 
+SEQ_WIDTH = 10
+SEQ_NAME = re.compile(r"^(\d{%d})-" % SEQ_WIDTH)
+
+
+def next_seq(suite_dir: Path) -> int:
+    """OPEN-58 (a): 1 + the largest seq present (the counter file $RESULTS/.seq and the file-name prefixes in
+    `suite_dir`), allocated and stored under an exclusive flock on $RESULTS/.seq.lock, so concurrent writers get
+    distinct values."""
+    RESULTS.mkdir(parents=True, exist_ok=True)
+    with open(RESULTS / ".seq.lock", "a+") as lf:
+        fcntl.flock(lf, fcntl.LOCK_EX)
+        try:
+            top = 0
+            try:
+                top = int((RESULTS / ".seq").read_text().strip() or 0)
+            except (OSError, ValueError):
+                pass
+            if suite_dir.is_dir():
+                for p in suite_dir.iterdir():
+                    m = SEQ_NAME.match(p.name)
+                    if m:
+                        top = max(top, int(m.group(1)))
+            seq = top + 1
+            (RESULTS / ".seq").write_text(f"{seq}\n")
+            return seq
+        finally:
+            fcntl.flock(lf, fcntl.LOCK_UN)
+
+
+def seq_of(r: dict) -> int | None:
+    s = r.get("seq")
+    return s if isinstance(s, int) and not isinstance(s, bool) else None
+
+
+def evidence_order_key(r: dict, name: str) -> tuple:
+    """Ascending order of results records: records without seq first (among themselves by name), then by seq (name
+    breaks ties)."""
+    s = seq_of(r)
+    return (0, 0, name) if s is None else (1, s, name)
+
+
 def run_suite(name: str, gpu: bool, kexpr: str | None, drop_env: tuple[str, ...] = ()) -> tuple[Path, dict, float]:
     target = suite_target(name)
     commit, branch, dirty = commit_info()
     fp0 = tree_fingerprint()
-    stamp = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
-    out = RESULTS / name / f"{stamp}-{commit}{'-dirty' if dirty else ''}-{branch}.json"
-    env = {k: v for k, v in os.environ.items() if k not in drop_env}
+    stamp = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")        # a label only (TM4)
+    seq = next_seq(RESULTS / name)
+    out = RESULTS / name / f"{seq:0{SEQ_WIDTH}d}-{stamp}-{commit}{'-dirty' if dirty else ''}-{branch}.json"
+    env = {k: v for k, v in os.environ.items() if k not in drop_env and k != "ORCHESTRA_GPU_LOCK"}
     env.update(ORCHESTRA_RESULTS_FILE=str(out),
                PYTHONPATH=f"{BIN}{os.pathsep}{os.environ.get('PYTHONPATH', '')}")
     # The contract suites need no third-party pytest plugin; autoloading the environment's (anyio, hypothesis, nbval,
@@ -193,19 +370,22 @@ def run_suite(name: str, gpu: bool, kexpr: str | None, drop_env: tuple[str, ...]
     suites = load_suites()
     heavy = is_heavy(name, suites)
     warn_unlisted_suites(suites)
-    t0 = time.time()
+    mode, mode_why = current_mode()
+    checks = self_checks(env)
+    t0 = time.perf_counter()                                # TM1: durations by perf_counter
     lock_wait = 0.0
-    t = time.time()
+    t = time.perf_counter()
     with held("machine", exclusive=heavy):                  # MP2: heavy suites exclusive; lock order machine, gpu
-        lock_wait += time.time() - t
+        lock_wait += time.perf_counter() - t
         if gpu:
-            t = time.time()
+            t = time.perf_counter()
             with held("gpu"):
-                lock_wait += time.time() - t
-                rc, peak_mb = call_measured(cmd, HERE, env)
+                lock_wait += time.perf_counter() - t
+                env["ORCHESTRA_GPU_LOCK"] = "held"          # CX4: only while the gpu lock is held
+                rc, peak_mb, tree_mb = call_measured(cmd, HERE, env)
         else:
-            rc, peak_mb = call_measured(cmd, HERE, env)
-    elapsed = time.time() - t0
+            rc, peak_mb, tree_mb = call_measured(cmd, HERE, env)
+    elapsed = time.perf_counter() - t0
     data = json.loads(out.read_text()) if out.exists() else {"exitstatus": rc, "tests": []}
     extra = Path(str(out) + ".extra")
     if extra.exists():
@@ -216,7 +396,9 @@ def run_suite(name: str, gpu: bool, kexpr: str | None, drop_env: tuple[str, ...]
         extra.unlink()
     dataset_env = env.get("ORCHESTRA_P0_DATASET")
     data.update({"suite": name, "commit": commit, "branch": branch, "dirty": dirty,
-                 "gpu": gpu, "heavy": heavy, "peak_rss_mb": round(peak_mb, 1), "elapsed_s": round(elapsed, 2), "lock_wait_s": round(lock_wait, 3),
+                 "gpu": gpu, "heavy": heavy, "peak_rss_mb": round(peak_mb, 1), "peak_rss_tree_mb": round(tree_mb, 1),
+                 "seq": seq, "mode": mode, "mode_reasons": mode_why,
+                 "orchestra_env": orchestra_env(), "self_checks": checks, "elapsed_s": round(elapsed, 2), "lock_wait_s": round(lock_wait, 3),
                  "kexpr": kexpr, "dataset_env": dataset_env, "dataset": dataset_env or DEFAULT_DATASET,
                  "pytest_env": {k: v for k, v in sorted(env.items()) if k.startswith("PYTEST_")},
                  "pytest_cmd": cmd[3:],
@@ -260,9 +442,21 @@ def reject_reason(r: dict, commit: str, branch: str, fp: str, cfg: dict, man: di
     if r.get("commit") != commit or r.get("branch") != branch:
         return "other commit or branch"
     for key in ("kexpr", "dataset", "pytest_env", "data_env", "tree_fp", "tree_fp_end", "config_sha256",
-                "derived_manifest_sha256", "golden_manifest_sha256"):
+                "derived_manifest_sha256", "golden_manifest_sha256", "orchestra_env", "self_checks"):
         if key not in r:
             return f"field {key} missing (older file)"
+    oe, sc = r["orchestra_env"], r["self_checks"]
+    if not isinstance(oe, dict) or not isinstance(sc, dict):
+        return "orchestra_env or self_checks malformed"
+    if current_mode()[0] == "canonical":                                 # OV3
+        used = [k for k in OVERRIDE_VARS if oe.get(k) is not None]
+        if used:
+            return f"override variable set in the run: {', '.join(used)} (A7-1)"
+        for item in ("fork_from_checkout", "lockdir_default", "prefix_default"):
+            if sc.get(item) is not True:
+                return f"self-check {item} is not true (A7-1)"
+    elif oe != orchestra_env():
+        return "other overrides (orchestra_env differs from this process's, A7-1)"
     if r["kexpr"]:
         return "made with -k"
     if r["dataset"] != DEFAULT_DATASET:
@@ -293,11 +487,15 @@ def latest_file(suite: str, commit: str, branch: str) -> tuple[dict, Path] | Non
     if not d.exists():
         return None
     fp, cfg, man = tree_fingerprint(), config_hashes(), manifest_hashes()
-    for p in sorted(d.glob("*.json"), reverse=True):
+    recs = []
+    for p in d.glob("*.json"):
         try:
             r = json.loads(p.read_text())
         except ValueError:
             continue
+        if isinstance(r, dict):
+            recs.append((evidence_order_key(r, p.name), r, p))
+    for _, r, p in sorted(recs, key=lambda x: x[0], reverse=True):       # OPEN-58 (a): newest = largest seq
         if reject_reason(r, commit, branch, fp, cfg, man) is None:
             return r, p
     return None
@@ -314,6 +512,9 @@ def collect_ids(name: str) -> list[str]:
     env = {k: v for k, v in os.environ.items() if k not in DROP_FOR_GATES}
     env.update(PYTHONPATH=f"{BIN}{os.pathsep}{os.environ.get('PYTHONPATH', '')}")
     env.setdefault("PYTEST_DISABLE_PLUGIN_AUTOLOAD", "1")
+    # CX4: a GPU suite's conftest fails at collection without ORCHESTRA_GPU_LOCK=held. A collect-only run runs no test and
+    # creates no context (CX2), so freeze-ids sets it for this one subprocess without holding the lock.
+    env["ORCHESTRA_GPU_LOCK"] = "held"
     p = subprocess.run([sys.executable, "-m", "pytest", str(suite_target(name)), "--collect-only", "-q"],
                        cwd=HERE, env=env, capture_output=True, text=True)
     if p.returncode != 0:
@@ -360,6 +561,7 @@ def gates(phase: str) -> int:
     if not phase_gates:
         sys.exit(f"check.py: no gates for {phase} in orchestra/contracts/gates.yaml")
     commit, branch, dirty = commit_info()
+    mode, mode_why = current_mode()
     if dirty:
         print("[gates] WARNING: working tree has uncommitted changes; evidence is matched by tree fingerprint")
     rows, all_pass = [], True
@@ -413,7 +615,8 @@ def gates(phase: str) -> int:
                      "unexpected": unexpected, "expected_count": len(expected or []), **ev_info})
     RESULTS.mkdir(parents=True, exist_ok=True)
     out = RESULTS / f"gates-{phase}-{commit}.json"
-    out.write_text(json.dumps({"phase": phase, "commit": commit, "branch": branch, "dirty": dirty,
+    out.write_text(json.dumps({"phase": phase, "commit": commit, "branch": branch, "dirty": dirty, "mode": mode,
+                               "mode_reasons": mode_why,
                                "tree_fp": tree_fingerprint(), "gates": rows}, indent=1))
     for r in rows:
         extra = (f"  failing={r['failing']} missing={r['missing']} unexpected={r['unexpected']}"
@@ -490,6 +693,8 @@ def main() -> int:
     sf = sub.add_parser("stub-failures")
     sf.add_argument("name")
     a = ap.parse_args()
+    if a.cmd in ("suite", "gates"):
+        print(mode_line(), flush=True)                          # OV2: first line of every suite / gates output
     if a.cmd == "stub-failures":
         return stub_failures(a.name)
     if a.cmd == "freeze-ids":
