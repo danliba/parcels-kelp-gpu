@@ -957,6 +957,43 @@ Next after approval:
 - RESUME 2026-11-29 (new conductor session; previous ran out of context after 2cc89626): tree clean, worktrees main
   only, no stash, no pytest running, no test_g44_* / test_g45_* files, last gpu results seq 16 (P4-T4d). So the first
   P4-T4e dispatch never ran (no partial work, cost none). P4-T4e RE-DISPATCHED with the brief unchanged.
+- P4-T4e DONE (172,903 tokens, 53 tool uses, 858 s; PASS). Report orchestra/reports/P4-T4e-test-engineer.md.
+  - 6 new files, 69 tests.
+  - stub-failures gpu seq 17: 263 tests, stub 246, assert 0, code 0, other 0, 17 known passes.
+  - FINAL Phase 4 test freeze: 142 files, manifests OK.
+  - _gs1_child.py extension approved (D-124).
+  - Committed be7ad1e5 (tests); report, D-124 and the P4-T4f brief in 96093379.
+- Phase 4, step 3. RUNNING: P4-T4f architect on 12 gpu contract notes (D-123 (4) + D-124 (3)).
+  - Brief: orchestra/briefs/P4-T4f-architect-gpu-test-notes.md.
+  - Class (A) items become D-054 clarifications, logged as D-125.
+  - Class (B) items become OPEN-69+ for the human.
+- P4-T4f DONE (246,510 tokens, 79 tool uses, 683 s). Report orchestra/reports/P4-T4f-architect.md.
+  - D-125 (a)-(f): conductor-approved D-054 clarifications.
+  - OPEN-69..74 for the human.
+  - Contract draft (MERGE_SPEC, DECISIONS) UNCOMMITTED until the checkpoint. The expected tests-manifest mismatch
+    on MERGE_SPEC stays until the re-freeze.
+
+## CHECKPOINT (Phase 4, before BUILD) — WAITING FOR HUMAN
+- Phase 4, step 3 done.
+- Open questions:
+  - OPEN-69..74. OPEN-70 is the key one: the frozen prefetch patch point is likely unreachable, so 2 gpu tests would
+    fail on a correct build.
+  - Ratify D-121..D-125.
+  - The DM7 test's gate placement (G2.3b).
+- Blockers: the human's answers.
+- Next action after the answers:
+  1. Architect folds in the answers.
+  2. If OPEN-70 / OPEN-71 = (a), test-engineer changes and stub change.
+  3. Re-freeze.
+  4. Commit.
+  5. BUILD in the D-122 order (P4-I1 / I1a first; P4-B1 in parallel).
+- Old plan items:
+  1. Conductor checks on P4-T4f.
+  2. Re-freeze the MERGE_SPEC hash (test-engineer).
+  3. Commit.
+  4. CHECKPOINT for the human: the test set, the D-121 known failures, the DM7 gate placement, OPEN-69+ and D-125
+     to ratify.
+  5. BUILD in the D-122 order (P4-I1 / I1a first, P4-B1 in parallel).
 - Next:
   1. P4-T4f architect (D-123 (4) notes + any from T4e; D-054 or human).
   2. CHECKPOINT for the human: test set, D-121 known failures, the DM7 gate placement in G2.3b.
