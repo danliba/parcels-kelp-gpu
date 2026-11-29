@@ -1,10 +1,12 @@
 # STATUS (source of truth; conductor updates after every step)
-Phase: P2b (G0.3 baselines, G0.4p probes) · Step: PLAN · Updated: 2026-11-22
+Phase: P4 (GPU port) · Step: 1 PLAN · Updated: 2026-11-29 (Phase 3 closed, gate-P3; current state at the end of this file)
 
 ## Environment (checked 2026-11-20)
 - default env: Python 3.13.18, numba 0.68.1, numba.cuda available; RTX 2060 6 GB, driver 621.24
 - oracle env: stock parcels, kelp, oceantracker import from .pixi/envs/oracle (not the fork); OceanTracker unused (D-004)
 - Disk: / (ext4, ~/data) 951 GB free
+- Host memory (D-098, human 2026-11-29, final): free -g Mem 11 GiB / Swap 3 GiB (MemTotal 12,545,265,664 B, SwapTotal
+  3,221,225,472 B). Clock: WSL wall clock steps back ~1.4 s every ~32 s; Phase 4 rule = monotonic clock for all timing.
 
 ## Data
 - ~/data/raw (read-only, verified 2026-11-20): PSY4V3R1_mesh_hgr.nc, PSY4V3R1_mesh_zgr.nc, {U,V,W,T,S}_2013-10.nc
@@ -604,3 +606,20 @@ Asks:
 - the host clock before Phase 4;
 - removal of the P3-B2b worktree and the merged branches.
 Next after approval: tag gate-P3, then Phase 4 PLAN (design input list above, D-084, D-095).
+
+## Phase 3 closed (D-096)
+The human approved PASS-WITH-ISSUES; tag gate-P3 at 5c5e1da4. The worktree and 8 merged branches were removed, and
+5 leftover polling shells were stopped. D-097 (heavy flags for data, conversion and wfield) and D-098 (host memory
+recorded; monotonic-clock rule) recorded. Still pending: the human's ratification of the Phase 3 conductor decisions
+(asked again).
+
+## Phase 4 session log (same conductor session as Phase 3; the human said to start Phase 4 planning)
+- Step 1 PLAN. Running:
+  - P4-T0 architect (D-097 heavy flags + A6-3 note; brief orchestra/briefs/P4-T0-architect-heavy-flags.md);
+  - Explore survey of the GPU-port starting point (code, contract rows, gates/tolerances P4, environment).
+- Then:
+  - P4-T0b test-engineer re-freeze;
+  - P4-I0 integration-engineer: bench/README env block (D-098 values) and monotonic timing in bench/;
+  - P4-T1 architect: Phase 4 contract draft from the design input list (items 1-8, D-084, D-085, D-087, D-095,
+    D-098 (2)), the audit's carried items and A7-2 evidence ordering;
+  - STOP at the Phase 4 contract checkpoint.

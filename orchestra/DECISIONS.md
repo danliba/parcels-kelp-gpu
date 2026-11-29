@@ -1357,3 +1357,41 @@ Rules:
 
 Phase 4 input list items 1 and 8 are read with this rule. No Phase 3 change.
 Approved by: human, 2026-11-29.
+
+## D-096 2026-11-29 Phase 3 gate: PASS-WITH-ISSUES (human)
+The human approved the Phase 3 gate as PASS-WITH-ISSUES, with the report orchestra/reports/PHASE-P3.md and the audit
+P3-AUDIT.md (0 blocker, 0 major, 20 minor, 2 observations).
+- Tag gate-P3 at 5c5e1da4. The gates ran at 08e5e565, the code and test head.
+- Cleanup (human, item 5): the P3-B2b worktree was unlocked and removed. The 8 merged worktree-agent-* branches were deleted
+  with `git branch -d` (merged only). Only main remains.
+- 5 leftover polling shells (conductor session children, `sleep 20` loops) were stopped:
+  - 1 was P3-B2b's, waiting for an output line that never came;
+  - 4 were P3-V's `while pgrep -f "check.py suite kelpstep"` loops. They could never exit because pgrep -f matched the
+    loop's own command line (the P2b carried item 4 pattern).
+Ratification of the conductor's Phase 3 decisions (D-076, D-077, D-080-D-083, D-086, D-088-D-090, D-092-D-094) was
+not stated in the approval message: still pending.
+Approved by: human, 2026-11-29.
+
+## D-097 2026-11-29 Memory: data, conversion and wfield become heavy suites (human; contract change, gates.yaml)
+After audit A9-1 (P3-V peaks: data 1673 MB, conversion 3577 MB, wfield 4740 MB, all above the 1500 MB non-heavy limit, MP1-MP4),
+the human decided to set `suites.<name>.heavy: true` for data, conversion and wfield in gates.yaml. The architect writes the
+change (task P4-T0), and the test-engineer re-freezes. No other check, tolerance, gate, test prefix or limit changes.
+Approved by: human, 2026-11-29.
+
+## D-098 2026-11-29 Host memory recorded; Phase 4 rule: monotonic clock for all timing (human)
+(1) The WSL memory and swap are set (no further change). Current values (`free -g`): Mem total 11 GiB, Swap total 3 GiB.
+Exact (`free -b`): MemTotal 12,545,265,664 B, SwapTotal 3,221,225,472 B. They are recorded in the bench environment block
+(bench/README.md, task P4-I0, integration-engineer) and in STATUS "Environment". The 8 GB swap planned earlier is
+superseded: 3 GiB is the setting.
+(2) Clock (audit A7-2, N9-2: the WSL wall clock steps back about 1.4 s every about 32 s and runs 4.2 % off the monotonic
+clock). Phase 4 rule: all timing and benchmarks use a monotonic clock (`time.perf_counter` for durations,
+`time.monotonic` for cross-process ordering or intervals); never wall-clock time (`time.time`, `datetime.now`) for a
+duration or an interval.
+Wall-clock stamps stay allowed only as labels: results file names, CK9's created_utc.
+Known places to convert (Phase 4 tasks, each by its owner):
+- bench/worker.py and bench/bench.py (integration-engineer, P4-I0);
+- tests/check.py elapsed and lock-wait timing, and the harness tests test_g01_timing, test_g06_locks and
+  test_g06a_heavy_lock (test-engineer; a frozen-test change, logged and re-frozen);
+- orchestra/bin/lock.py's printed wait time (human: orchestra/bin is protected).
+check.py's evidence ordering by the wall-clock file-name stamp (A7-2) goes to the Phase 4 contract step (architect).
+Approved by: human, 2026-11-29.

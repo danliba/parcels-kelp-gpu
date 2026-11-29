@@ -1,4 +1,4 @@
-# Phase 3 — run loop, output, checkpoint/restart (G3.1-G3.3) and P3a: proposed PASS-WITH-ISSUES
+# Phase 3 — run loop, output, checkpoint/restart (G3.1-G3.3) and P3a: PASS-WITH-ISSUES (human, D-096; tag gate-P3)
 
 Date: 2026-11-29.
 Agents: architect ×9 sessions, test-engineer ×8, oracle-keeper ×4, perf-runner, numerics-engineer, integration-engineer
