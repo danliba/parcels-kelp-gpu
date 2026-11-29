@@ -1,0 +1,12 @@
+diff -ru '--exclude=__pycache__' '--exclude=.numba_cache' /tmp/claude-1000/-home-danliba-parcels-gpu/6e1daeff-4d2c-4f41-8358-089a6cc877d7/scratchpad/base/src/parcels/_core/kernel.py /tmp/claude-1000/-home-danliba-parcels-gpu/6e1daeff-4d2c-4f41-8358-089a6cc877d7/scratchpad/m_kelp_twice/src/parcels/_core/kernel.py
+--- /tmp/claude-1000/-home-danliba-parcels-gpu/6e1daeff-4d2c-4f41-8358-089a6cc877d7/scratchpad/base/src/parcels/_core/kernel.py	2026-11-29 01:15:20.000000000 +0100
++++ /tmp/claude-1000/-home-danliba-parcels-gpu/6e1daeff-4d2c-4f41-8358-089a6cc877d7/scratchpad/m_kelp_twice/src/parcels/_core/kernel.py	2026-11-29 03:04:10.765130688 +0100
+@@ -62,7 +62,7 @@
+     n = sum(1 for f in kernels if f is AdvectionRK4_3D_KELP)
+     if n == 0:
+         return False
+-    if n > 1:
++    if False:
+         raise ValueError("AdvectionRK4_3D_KELP appears more than once in the kernel list; it must appear exactly once, first")
+     if kernels[0] is not AdvectionRK4_3D_KELP:
+         raise ValueError("AdvectionRK4_3D_KELP must be the first kernel of the list (the KELP path runs the KELP step first)")

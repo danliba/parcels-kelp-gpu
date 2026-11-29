@@ -1,0 +1,5 @@
+........................................................................ [ 85%]
+............                                                             [100%]
+84 passed in 147.88s (0:02:27)
+[check] WARNING: suite wfield is not heavy but peaked at 4740 MB (> 1500 MB); a flag change is a contract change (gates.yaml `suites`)
+[check] suite wfield: 84/84 passed in 153.9 s -> /home/danliba/.orchestra-results/wfield/20261129T002716728870Z-08e5e56528-main.json

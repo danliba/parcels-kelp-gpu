@@ -5,8 +5,9 @@ Phase: P4 (GPU port) · Step: 2 CONTRACT (approval pass) · Updated: 2026-11-29 
 - default env: Python 3.13.18, numba 0.68.1, numba.cuda available; RTX 2060 6 GB, driver 621.24
 - oracle env: stock parcels, kelp, oceantracker import from .pixi/envs/oracle (not the fork); OceanTracker unused (D-004)
 - Disk: / (ext4, ~/data) 951 GB free
-- Host memory (D-098, D-102, D-105; re-recorded 2026-11-29 after the WSL restart): free -m Mem 11964 MiB / Swap 8192 MiB
-  (free -b MemTotal 12,545,265,664 B, SwapTotal 8,589,934,592 B; /dev/sdc partition 8G): swap is now the planned 8 GB. Clock: WSL wall clock steps back ~1.4 s every ~32 s; Phase 4 rule = monotonic clock for all timing.
+- Host memory (D-098, D-102, D-105, D-107; re-recorded 2026-11-29 13:48 after the freeze): free -m Mem 9948 MiB / Swap 8192 MiB
+  (free -b MemTotal 10,431,340,544 B, SwapTotal 8,589,934,592 B; /dev/sdc partition 8G). WSL is 10 GB RAM + 8 GiB swap.
+  Heavy suites (kelpstep peak ~8.1-8.8 GB) run one at a time, under a systemd-run memory cap (D-107 (4)). Clock: WSL wall clock steps back ~1.4 s every ~32 s; Phase 4 rule = monotonic clock for all timing.
 
 ## Data
 - ~/data/raw (read-only, verified 2026-11-20): PSY4V3R1_mesh_hgr.nc, PSY4V3R1_mesh_zgr.nc, {U,V,W,T,S}_2013-10.nc
@@ -767,6 +768,35 @@ Next after approval:
 - P4-T1c2 done (100,488 tokens): B3, B4, M2, CK9, CK11 (1b), C6 written (D-106); diff confined to those rows.
   OPEN-67 (O7 device metadata key; touches frozen G3.2a schema) -> HUMAN; not blocking freeze/commit/P4-P0; must be
   settled before the P4-T4 freeze. Queued consistency fixes D-106 (4).
-- P4-T1d test-engineer re-freeze spawned. Then commit, then P4-P0.
+- P4-T1d re-freeze done (11,226 tokens; 96 files, manifests OK). CONTRACT COMMITTED 765739b5 (manifests OK).
+  orchestra/archive/ left UNCOMMITTED (human's copy; commit only if the human says so).
+- Phase 4, step 3/4. RUNNING: P4-P0 perf-runner (N9-1 profile; brief orchestra/briefs/P4-P0-perf-runner-n91-profile.md),
+  alone on the machine (conductor runs nothing heavy until it returns; several kelpstep suite runs, ~1-2 h).
+- Open for the human: OPEN-67 (D-106 (3)).
+- Next after P4-P0: save report + Cost; if a leak in reused run-loop code -> integration fix task before P4-B2. Then
+  P4-T2 oracle-keeper (F-C, F-R) || P4-T3 test-engineer (harness: A7-1, CX4, peak_rss_tree, seq) -> architect pass
+  for OPEN-67 answer + D-106 (4) -> P4-T4 (gpu suite + P4a files) -> freeze -> BUILD (P4-B1, P4-B2 on opus, P4-I1).
+
+## Resume 2026-11-29 13:48 (after the host freeze, D-107)
+- HUMAN: PC froze (likely memory); WSL now 10 GB RAM + 8 GiB swap. free -m Mem 9948 / Swap 8192 (Environment updated).
+- What was running: only P4-P0 (perf-runner), in step 1 (first cold kelpstep at wt-a19d7c4a, ~41 %, log 13:29). Its
+  partial output was moved to ~/bench-runs/p4p0/interrupted-20261129-1329/ (log + half-filled .numba_cache). No results
+  or attempts were written. No architect pass or smoke test was running (P4-T1c2/T1d done, 765739b5).
+- Checks: machine.lock free (flock -n), no gpu.lock, no git *.lock; worktrees = main + the 2 p4p0 (still needed, not
+  stale); no .claude/worktrees; git fsck clean; verify_manifests check OK; HEAD 765739b5.
+- P4-P0 brief addendum R: restart from step 1, one heavy run at a time under a systemd-run memory cap (MemoryMax 8960M,
+  swap 4G; tested: kills with 137), vmstat sampler, stop if available < 8500 MiB.
+- Phase 4, step 3/4. RUNNING: P4-P0 perf-runner re-run (brief + addendum R). Conductor runs nothing heavy meanwhile.
+- Open for the human: OPEN-67 (D-106 (3)). Uncommitted: STATUS, DECISIONS D-107, P4-P0 brief addendum, orchestra/archive/.
+- Next: as in the previous section's "Next after P4-P0".
+- HUMAN 2026-11-29 (D-108): OPEN-67 = (a), `kelp_device` at the end of O7 (2)'s list; the frozen-test change is logged and
+  re-frozen in the P4-T4 pass (architect writes the text in the queued pass with D-106 (4) and D-107 (5)). Commit approved,
+  incl. orchestra/archive/; orchestra/ commits are free for this session. P4-P0 worktrees may be removed after its report.
+- After P4-P0 reports, in this order:
+  1. save the report and its Cost line;
+  2. `git worktree remove` both p4p0 worktrees;
+  3. install the pixi gpu env (ask the human first if it needs more than ~5 GB of disk);
+  4. GPU smoke test under the gpu lock only (device list, float64 vector add, no-op launch timing with CUDA events);
+  5. P4-T2 / P4-T3 ...
 - (old plan line) P4-T1c returns -> conductor checks (YAML parse, parsed diff = marks only, stubs AST/import) -> P4-T1d re-freeze
   -> commit contract + stubs + reports + archive -> P4-P0 alone on the machine (no parallel P4-T2: kelpstep peaks ~8 GB).

@@ -1591,3 +1591,37 @@ fully determine:
 - CK11's INFO line gains device= (v1.54 RD2);
 - v1.17 M4's check reads the LLVM IR (OPEN-52 (a), FK11 (2)).
 Recorded by: conductor, 2026-11-29.
+
+## D-107 2026-11-29 Host froze during P4-P0; WSL now 10 GB RAM + 8 GiB swap; P4-P0 re-run under a memory cap (human, conductor)
+(1) Human: the PC froze (likely memory) during P4-P0. It was in step 1, the first (cold) kelpstep baseline at
+a19d7c4a, about 41 % through (log ends "....FFFF" at 13:29 CET). No results JSON or attempts entry was written. No
+other agent was running: P4-T1c2 and P4-T1d had finished and been committed in 765739b5.
+(2) New host (human): WSL memory is 10 GB, swap 8 GiB. `free -m`: Mem 9948, Swap 8192. `free -b`: MemTotal
+10,431,340,544 B, SwapTotal 8,589,934,592 B (/dev/sdc partition 8G). This replaces D-105's MemTotal (12,545,265,664 B).
+(3) Clean-up (conductor, nothing deleted): the partial log and the half-filled .numba_cache of wt-a19d7c4a were moved to
+/home/danliba/bench-runs/p4p0/interrupted-20261129-1329/, so the re-run starts cold. Locks: machine.lock was not
+held (flock test), there was no gpu.lock, and there were no git *.lock files. Worktrees: none stale. The two p4p0
+worktrees are still in use for P4-P0 (removal is the human's). git fsck clean; verify_manifests check OK.
+(4) Re-run (conductor, test-data safety choice; no code, tolerance or gate change): P4-P0 restarts from step 1. It runs
+one heavy run at a time, each under `systemd-run --user --scope -p MemoryMax=8960M -p MemorySwapMax=4G` (tested: a
+process over its cap is killed with exit 137, not a host freeze). A free -m / vmstat sampler log runs alongside. If a run
+reaches the cap, its RSS is a lower bound and the step is reported, not retried larger.
+(5) Follow-ups:
+- bench README host values: the next bench task (integration-engineer), with these values instead of D-105's.
+- MERGE_SPEC's narrative "11 GiB + 3 GiB swap (D-098 (1))" in OPEN-49 (b), OPEN-60 and the AS intro: a
+  clarification (D-054) for the queued architect pass (D-106 (4)). No gated number depends on host RAM.
+- Heavy suites (kelpstep ~8.1-8.8 GB peak) now leave little headroom on this host. They run strictly one at a time,
+  and no other agent runs heavy work beside them.
+Recorded by: conductor, 2026-11-29, from the human's instruction.
+
+## D-108 2026-11-29 OPEN-67 decided; commits; P4-P0 worktrees; GPU env + smoke test after P4-P0 (human)
+(1) OPEN-67: option (a). The device metadata key is `kelp_device`, added at the END of v1.39 O7 (2)'s list. The change
+to the frozen G3.2a / O11 schema test (OUTPUT_METADATA_KEYS) is logged and re-frozen in the P4-T4 pass. The architect
+writes the contract text in the queued follow-up pass, together with D-106 (4) and D-107 (5).
+(2) Commits: the human approved the D-107 commit (STATUS, DECISIONS, P4-P0 brief) and committing orchestra/archive/. For
+the rest of this session the conductor may commit orchestra/ files without asking.
+(3) The conductor may remove the two P4-P0 worktrees (`git worktree remove`) after P4-P0 reports.
+(4) After P4-P0 reports (not during it): install the pixi gpu environment, then run a GPU smoke test under the gpu lock
+only: device listing, a float64 vector add, and no-op launch timing with CUDA events. Ask the human first if the
+install needs more than about 5 GB of disk.
+Recorded by: conductor, 2026-11-29.

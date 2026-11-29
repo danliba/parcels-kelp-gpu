@@ -1,0 +1,21 @@
+........................................................................ [ 41%]
+........................................................................ [ 82%]
+..............................                                           [100%]
+=============================== warnings summary ===============================
+tests/contract/kelpstep/test_g21a_math_mode.py::test_m2_probe_a_times_b_plus_c_is_not_contracted_numba_and_numpy
+tests/contract/kelpstep/test_g21a_math_mode.py::test_m2_probe_a_times_b_plus_c_is_not_contracted_numba_and_numpy
+  /home/danliba/parcels-gpu/.pixi/envs/default/lib/python3.13/site-packages/numba/core/typed_passes.py:338: NumbaPerformanceWarning: [1m
+  The keyword argument 'parallel=True' was specified but no transformation for parallel execution was possible.
+  
+  To find out why, try turning on parallel diagnostics, see https://numba.readthedocs.io/en/stable/user/parallel.html#diagnostics for help.
+  [1m
+  File "tests/contract/kelpstep/test_g21a_math_mode.py", line 391:[0m
+  [1m
+  [1m    def probe(x, y, z):
+  [0m    [1m^[0m[0m
+  [0m
+    warnings.warn(errors.NumbaPerformanceWarning(msg,
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+174 passed, 2 warnings in 1734.42s (0:28:54)
+[check] suite kelpstep: 174/174 passed in 1678.5 s -> /home/danliba/.orchestra-results/kelpstep/20261129T002953727974Z-08e5e56528-main.json

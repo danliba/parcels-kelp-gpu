@@ -1,0 +1,12 @@
+diff -ru '--exclude=__pycache__' '--exclude=.numba_cache' /tmp/claude-1000/-home-danliba-parcels-gpu/6e1daeff-4d2c-4f41-8358-089a6cc877d7/scratchpad/base/src/parcels/kelp/io/_io.py /tmp/claude-1000/-home-danliba-parcels-gpu/6e1daeff-4d2c-4f41-8358-089a6cc877d7/scratchpad/m_nonatomic/src/parcels/kelp/io/_io.py
+--- /tmp/claude-1000/-home-danliba-parcels-gpu/6e1daeff-4d2c-4f41-8358-089a6cc877d7/scratchpad/base/src/parcels/kelp/io/_io.py	2026-11-29 01:15:20.000000000 +0100
++++ /tmp/claude-1000/-home-danliba-parcels-gpu/6e1daeff-4d2c-4f41-8358-089a6cc877d7/scratchpad/m_nonatomic/src/parcels/kelp/io/_io.py	2026-11-29 02:56:28.980607699 +0100
+@@ -337,6 +337,8 @@
+     }
+     members_out = {"meta": np.array(json.dumps(meta)), **members}
+ 
++    np.savez(target, **members_out)
++    return target
+     directory = os.path.dirname(os.path.abspath(target))
+     fd, tmp = tempfile.mkstemp(prefix=".kelp-checkpoint-", suffix=".tmp", dir=directory)
+     try:

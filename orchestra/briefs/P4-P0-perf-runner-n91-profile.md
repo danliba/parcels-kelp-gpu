@@ -55,6 +55,25 @@ src/ and tests/ of both worktrees (read only, to name allocation sites).
 **Out of scope.** Any change to src/, tests/, bench/, orchestra/bin/, the worktrees' files; removing worktrees or
 files; the fix itself (a later integration task if a leak in reused run-loop code is found); GPU.
 
+**Addendum R (re-run after the host freeze, 2026-11-29, D-107). Overrides anything above it conflicts with.**
+- The first attempt froze the host during step 1 (first cold kelpstep run at a19d7c4a, about 41 %). Its partial output is
+  in /home/danliba/bench-runs/p4p0/interrupted-20261129-1329/. Do not use it, do not move it back, start from step 1.
+  wt-a19d7c4a now has no .numba_cache (cold). Leave wt-08e5e565 as it is (it never had a cache).
+- The host is now 9948 MiB RAM (MemTotal 10,431,340,544 B) + 8 GiB swap, not 11964 MiB. Record `free -m` before and after
+  every heavy run (steps 1-3) in your raw log.
+- One heavy run at a time, never two at once, never in the background. Run every step 1-3 command (check.py,
+  `/usr/bin/time -v ... pytest`, memray) inside a memory cap with this exact prefix:
+  `systemd-run --user --scope -q -p MemoryMax=8960M -p MemorySwapMax=4G <command>`
+  e.g. `cd /home/danliba/bench-runs/p4p0/wt-a19d7c4a && systemd-run --user --scope -q -p MemoryMax=8960M -p MemorySwapMax=4G orchestra/bin/run python tests/check.py suite kelpstep --task P4-P0`.
+  Exit 137 (or "Killed") means the cap was hit. Record it as "CAPPED" with the last sampler line, do not retry with a
+  larger cap, and go on to the next run. A peak RSS at or above about 8900 MB is a lower bound: mark it so.
+- Memory sampler: before each heavy run, start
+  `timeout 14400 stdbuf -oL vmstat -S M -t 15 > /home/danliba/bench-runs/p4p0/vmstat-<commit>-<step>-<n>.log 2>&1 &`
+  and stop it after the run with `pkill -f "vmstat -S M -t 15"` (job numbers do not survive between Bash calls). Report the minimum "free" and the maximum
+  "swpd" from each log.
+- If `free -m` shows "available" below 8500 MiB before a heavy run (something else is using memory), stop and report
+  instead of running.
+
 **Report.** Final message (ORCHESTRA section 8 template; conductor saves orchestra/reports/P4-P0-perf-runner.md):
 the baseline table (commit, run, tests, peak MB, elapsed s), the per-file table, the top allocation sites at the
 high-water mark per commit, the sites behind the rise, the verdict (leak / transient / data / test-side) with

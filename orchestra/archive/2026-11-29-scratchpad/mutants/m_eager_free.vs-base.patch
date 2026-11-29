@@ -1,0 +1,13 @@
+diff -ru '--exclude=__pycache__' '--exclude=.numba_cache' /tmp/claude-1000/-home-danliba-parcels-gpu/6e1daeff-4d2c-4f41-8358-089a6cc877d7/scratchpad/base/src/parcels/kelp/run/_run.py /tmp/claude-1000/-home-danliba-parcels-gpu/6e1daeff-4d2c-4f41-8358-089a6cc877d7/scratchpad/m_eager_free/src/parcels/kelp/run/_run.py
+--- /tmp/claude-1000/-home-danliba-parcels-gpu/6e1daeff-4d2c-4f41-8358-089a6cc877d7/scratchpad/base/src/parcels/kelp/run/_run.py	2026-11-29 01:15:20.000000000 +0100
++++ /tmp/claude-1000/-home-danliba-parcels-gpu/6e1daeff-4d2c-4f41-8358-089a6cc877d7/scratchpad/m_eager_free/src/parcels/kelp/run/_run.py	2026-11-29 02:56:29.434244817 +0100
+@@ -1106,6 +1106,9 @@
+                 data[name][vis] = src[sl]
+             if deleted.any():                                                   # U6
+                 soa.slot_state[sl[deleted]] = SlotState.RETIRED
++                from parcels.kelp.io import _io as _io2
++                _io2.free_retired(soa)
++                run.rebuild_map()
+         # StopExecution 40: a particle cannot fall behind the global clock (SL12)
+         st = data["state"]
+         stop40 = np.flatnonzero(st == StatusCode.StopExecution)

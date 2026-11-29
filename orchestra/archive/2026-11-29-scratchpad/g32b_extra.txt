@@ -1,0 +1,323 @@
+== tests/contract/output/test_g32b_analytic.py::test_sc4_1_counts_fork_equals_stock_row_count_at_every_write_and_deletion_logs_are_empty
+{
+ "n_writes": 61
+}
+== tests/contract/output/test_g32b_analytic.py::test_sc4_2_horizontal_fork_float64_state_vs_closed_form_with_fac
+{
+ "h.median": 1.1812245884939085e-07,
+ "h.p95": 4.564120201984107e-07,
+ "h.max": 5.363225422533514e-07,
+ "h.n": 3660
+}
+== tests/contract/output/test_g32b_analytic.py::test_sc4_2_vertical_fork_float64_state_vs_closed_form
+{
+ "v.median": 0.0,
+ "v.p95": 0.0,
+ "v.max": 0.0,
+ "v.n": 3660
+}
+== tests/contract/output/test_g32b_analytic.py::test_sc4_reported_a_stock_float64_vs_lambda_m
+{
+ "stock_vs_lambda_m.h.median": 5.2337642967865685e-08,
+ "stock_vs_lambda_m.h.p95": 2.853347707271e-07,
+ "stock_vs_lambda_m.h.max": 3.344246237554182e-07,
+ "stock_vs_lambda_m.h.n": 3660,
+ "stock_vs_lambda_m.v.median": 0.0,
+ "stock_vs_lambda_m.v.p95": 0.0,
+ "stock_vs_lambda_m.v.max": 0.0,
+ "stock_vs_lambda_m.v.n": 3660
+}
+== tests/contract/output/test_g32b_analytic.py::test_sc4_reported_b_fork_vs_stock_is_kelps_metric_factor
+{
+ "fork_vs_stock.h.median": 30.6829825057244,
+ "fork_vs_stock.h.p95": 58.29766728541776,
+ "fork_vs_stock.h.max": 61.36596556359764,
+ "fork_vs_stock.h.n": 3660,
+ "fork_vs_stock.v.median": 0.0,
+ "fork_vs_stock.v.p95": 0.0,
+ "fork_vs_stock.v.max": 0.0,
+ "fork_vs_stock.v.n": 3660
+}
+== tests/contract/output/test_g32b_analytic.py::test_sc4_reported_c_kelp_vs_the_closed_form
+{
+ "kelp_traj_readable": true,
+ "kelp_vs_closed_form.h.median": 1.1986261354728532e-07,
+ "kelp_vs_closed_form.h.p95": 4.5679620540059583e-07,
+ "kelp_vs_closed_form.h.max": 5.363225422533514e-07,
+ "kelp_vs_closed_form.h.n": 3600,
+ "kelp_vs_closed_form.v.median": 0.0,
+ "kelp_vs_closed_form.v.p95": 0.0,
+ "kelp_vs_closed_form.v.max": 0.0,
+ "kelp_vs_closed_form.v.n": 3600
+}
+== tests/contract/output/test_g32b_edge_counts.py::test_sc2_2_counts_per_pair_and_time_equal_the_fixture
+{
+ "counts_final": {
+  "1,0": 38,
+  "3,1": 68,
+  "3,2": 2
+ }
+}
+== tests/contract/output/test_g32b_edge_counts.py::test_sc2_3_final_state_equals_fe_index_3_within_1e6_m
+{
+ "max_h_m": 0.0,
+ "max_v_m": 0.0,
+ "n_points": 108
+}
+== tests/contract/output/test_g32b_edge_counts.py::test_sc2_4_a_user_kernel_sees_state_51_and_60_in_the_failing_step_only
+{
+ "n_state_51": 68,
+ "n_state_60": 2
+}
+== tests/contract/output/test_g32b_edge_counts.py::test_sc6_every_file_position_is_finite_and_the_points_are_counted
+{
+ "n_rows": 428
+}
+== tests/contract/output/test_g32b_multistep_counts.py::test_sc3_2_counts_per_pair_and_time_equal_kelp_for_every_group
+{
+ "edge_S.n": 200,
+ "edge_N.n": 200,
+ "edge_W.n": 200,
+ "coast.n": 500,
+ "bottom.n": 400,
+ "surface.n": 300,
+ "interior.n": 200
+}
+== tests/contract/output/test_g32b_multistep_counts.py::test_sc6_positions_finite_and_compared_points_counted_reported_separations
+{
+ "n_points": 96000,
+ "edge_S.h": {
+  "median": 0.1979099001332824,
+  "p95": 0.3530587870587316,
+  "max": 0.38093042778891706,
+  "n": 9600
+ },
+ "edge_S.v": {
+  "median": 1.5731304472410557e-06,
+  "p95": 1.261371089356088e-05,
+  "max": 1.5240550965245347e-05,
+  "n": 9600
+ },
+ "edge_S.n_x_equal_float32_kelp": 9600,
+ "edge_N.h": {
+  "median": 0.21900460586055967,
+  "p95": 0.40017362988055355,
+  "max": 0.42372202038449697,
+  "n": 9600
+ },
+ "edge_N.v": {
+  "median": 2.742652043252747e-06,
+  "p95": 1.3932100955571514e-05,
+  "max": 1.5245365318605764e-05,
+  "n": 9600
+ },
+ "edge_N.n_x_equal_float32_kelp": 9600,
+ "edge_W.h": {
+  "median": 0.2089815492237268,
+  "p95": 0.38750505459532736,
+  "max": 0.4212594040075162,
+  "n": 9600
+ },
+ "edge_W.v": {
+  "median": 1.550847073872319e-06,
+  "p95": 1.243472411260882e-05,
+  "max": 1.52505968458172e-05,
+  "n": 9600
+ },
+ "edge_W.n_x_equal_float32_kelp": 9600,
+ "coast.h": {
+  "median": 0.2106802838625637,
+  "p95": 0.3952862872349517,
+  "max": 0.4236030884739479,
+  "n": 24000
+ },
+ "coast.v": {
+  "median": 8.919838068166541e-08,
+  "p95": 4.3524426747154615e-07,
+  "max": 3.229921318848028e-06,
+  "n": 24000
+ },
+ "coast.n_x_equal_float32_kelp": 24000,
+ "bottom.h": {
+  "median": 0.21083762153163932,
+  "p95": 0.38775287664494235,
+  "max": 0.4236229401374538,
+  "n": 19200
+ },
+ "bottom.v": {
+  "median": 7.153362321332679e-05,
+  "p95": 0.00020730182768602387,
+  "max": 0.0002441097967675887,
+  "n": 19200
+ },
+ "bottom.n_x_equal_float32_kelp": 19200,
+ "surface.h": {
+  "median": 0.20834778789000674,
+  "p95": 0.3857650814166075,
+  "max": 0.4236198075920523,
+  "n": 14400
+ },
+ "surface.v": {
+  "median": 9.699886477365638e-09,
+  "p95": 2.7079685122055605e-08,
+  "max": 2.3630029399868135e-07,
+  "n": 14400
+ },
+ "surface.n_x_equal_float32_kelp": 14400,
+ "interior.h": {
+  "median": 0.2092493229665054,
+  "p95": 0.38737039017613073,
+  "max": 0.42337174000731964,
+  "n": 9600
+ },
+ "interior.v": {
+  "median": 7.580980820875993e-06,
+  "p95": 1.4483004409271415e-05,
+  "max": 1.5258498820003297e-05,
+  "n": 9600
+ },
+ "interior.n_x_equal_float32_kelp": 9600
+}
+== tests/contract/output/test_g32b_multistep_counts.py::test_sc3_5_alive_to_outside_transitions_per_day_and_group_reported
+{
+ "transitions.day0.edge_S": {
+  "fork": 32,
+  "kelp": 32
+ },
+ "transitions.day0.edge_N": {
+  "fork": 27,
+  "kelp": 27
+ },
+ "transitions.day0.edge_W": {
+  "fork": 31,
+  "kelp": 31
+ },
+ "transitions.day0.coast": {
+  "fork": 1,
+  "kelp": 1
+ },
+ "transitions.day0.bottom": {
+  "fork": 0,
+  "kelp": 0
+ },
+ "transitions.day0.surface": {
+  "fork": 2,
+  "kelp": 2
+ },
+ "transitions.day0.interior": {
+  "fork": 0,
+  "kelp": 0
+ },
+ "transitions.day1.edge_S": {
+  "fork": 33,
+  "kelp": 33
+ },
+ "transitions.day1.edge_N": {
+  "fork": 25,
+  "kelp": 25
+ },
+ "transitions.day1.edge_W": {
+  "fork": 30,
+  "kelp": 30
+ },
+ "transitions.day1.coast": {
+  "fork": 0,
+  "kelp": 0
+ },
+ "transitions.day1.bottom": {
+  "fork": 0,
+  "kelp": 0
+ },
+ "transitions.day1.surface": {
+  "fork": 2,
+  "kelp": 2
+ },
+ "transitions.day1.interior": {
+  "fork": 0,
+  "kelp": 0
+ },
+ "transitions.day2.edge_S": {
+  "fork": 30,
+  "kelp": 30
+ },
+ "transitions.day2.edge_N": {
+  "fork": 31,
+  "kelp": 31
+ },
+ "transitions.day2.edge_W": {
+  "fork": 33,
+  "kelp": 33
+ },
+ "transitions.day2.coast": {
+  "fork": 1,
+  "kelp": 1
+ },
+ "transitions.day2.bottom": {
+  "fork": 0,
+  "kelp": 0
+ },
+ "transitions.day2.surface": {
+  "fork": 6,
+  "kelp": 6
+ },
+ "transitions.day2.interior": {
+  "fork": 0,
+  "kelp": 0
+ },
+ "transitions.day3.edge_S": {
+  "fork": 29,
+  "kelp": 29
+ },
+ "transitions.day3.edge_N": {
+  "fork": 32,
+  "kelp": 32
+ },
+ "transitions.day3.edge_W": {
+  "fork": 30,
+  "kelp": 30
+ },
+ "transitions.day3.coast": {
+  "fork": 1,
+  "kelp": 1
+ },
+ "transitions.day3.bottom": {
+  "fork": 0,
+  "kelp": 0
+ },
+ "transitions.day3.surface": {
+  "fork": 2,
+  "kelp": 2
+ },
+ "transitions.day3.interior": {
+  "fork": 0,
+  "kelp": 0
+ },
+ "transitions.day4.edge_S": {
+  "fork": 33,
+  "kelp": 33
+ },
+ "transitions.day4.edge_N": {
+  "fork": 26,
+  "kelp": 26
+ },
+ "transitions.day4.edge_W": {
+  "fork": 31,
+  "kelp": 31
+ },
+ "transitions.day4.coast": {
+  "fork": 0,
+  "kelp": 0
+ },
+ "transitions.day4.bottom": {
+  "fork": 0,
+  "kelp": 0
+ },
+ "transitions.day4.surface": {
+  "fork": 2,
+  "kelp": 2
+ },
+ "transitions.day4.interior": {
+  "fork": 0,
+  "kelp": 0
+ }
+}

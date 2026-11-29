@@ -1,0 +1,16 @@
+diff -ru '--exclude=__pycache__' '--exclude=.numba_cache' /tmp/claude-1000/-home-danliba-parcels-gpu/6e1daeff-4d2c-4f41-8358-089a6cc877d7/scratchpad/base/src/parcels/kelp/run/_run.py /tmp/claude-1000/-home-danliba-parcels-gpu/6e1daeff-4d2c-4f41-8358-089a6cc877d7/scratchpad/m_resume_capacity/src/parcels/kelp/run/_run.py
+--- /tmp/claude-1000/-home-danliba-parcels-gpu/6e1daeff-4d2c-4f41-8358-089a6cc877d7/scratchpad/base/src/parcels/kelp/run/_run.py	2026-11-29 01:15:20.000000000 +0100
++++ /tmp/claude-1000/-home-danliba-parcels-gpu/6e1daeff-4d2c-4f41-8358-089a6cc877d7/scratchpad/m_resume_capacity/src/parcels/kelp/run/_run.py	2026-11-29 02:56:28.745020276 +0100
+@@ -782,7 +782,11 @@
+     run.t_run_start, run.t = float(c.t_run_start), float(c.t)
+     run.next_id, run.lookahead = int(c.next_id), int(c.lookahead_steps)
+     s = ck.soa
+-    run.soa = KelpParticleSoA(**{f: np.array(getattr(s, f), copy=True) for f in KelpParticleSoA.__dataclass_fields__})
++    _cap = _io.resolve_capacity(max(1, int(np.count_nonzero(s.particle_id >= 0))))
++    run.soa = allocate_soa(_cap)
++    _m = min(_cap, s.particle_id.shape[0])
++    for _f in KelpParticleSoA.__dataclass_fields__:
++        getattr(run.soa, _f)[:_m] = getattr(s, _f)[:_m]
+     q = ck.queue
+     ids = np.array(q.particle_id, dtype=np.int64)
+     steps = _exact_steps(np.asarray(q.t_release, dtype=np.float64), run.t_run_start, run.dt, ids)

@@ -1,0 +1,12 @@
+diff -ru '--exclude=__pycache__' '--exclude=.numba_cache' /tmp/claude-1000/-home-danliba-parcels-gpu/6e1daeff-4d2c-4f41-8358-089a6cc877d7/scratchpad/base/src/parcels/gpu/step/_cgrid.py /tmp/claude-1000/-home-danliba-parcels-gpu/6e1daeff-4d2c-4f41-8358-089a6cc877d7/scratchpad/m_au1_plant/src/parcels/gpu/step/_cgrid.py
+--- /tmp/claude-1000/-home-danliba-parcels-gpu/6e1daeff-4d2c-4f41-8358-089a6cc877d7/scratchpad/base/src/parcels/gpu/step/_cgrid.py	2026-11-29 01:15:20.000000000 +0100
++++ /tmp/claude-1000/-home-danliba-parcels-gpu/6e1daeff-4d2c-4f41-8358-089a6cc877d7/scratchpad/m_au1_plant/src/parcels/gpu/step/_cgrid.py	2026-11-29 02:56:29.242169668 +0100
+@@ -55,7 +55,7 @@
+ # keeps the interpolated field divergence-free where the face fluxes are, and
+ # zero-normal-flow through land faces.
+ # ---------------------------------------------------------------------------
+-@njit(cache=True)
++@njit(parallel=True, cache=True)
+ def _nemo_cgrid_e3face(zw, kb_f, e3_f, f, k):
+     """Thickness of face ``f`` at level ``k``: the reference layer, or the
+     face's one partial level ``kb_f[f]`` (zps) with thickness ``e3_f[f]``."""

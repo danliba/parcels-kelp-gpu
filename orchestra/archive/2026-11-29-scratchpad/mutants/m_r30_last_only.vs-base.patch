@@ -1,0 +1,12 @@
+diff -ru '--exclude=__pycache__' '--exclude=.numba_cache' /tmp/claude-1000/-home-danliba-parcels-gpu/6e1daeff-4d2c-4f41-8358-089a6cc877d7/scratchpad/base/src/parcels/kelp/io/_io.py /tmp/claude-1000/-home-danliba-parcels-gpu/6e1daeff-4d2c-4f41-8358-089a6cc877d7/scratchpad/m_r30_last_only/src/parcels/kelp/io/_io.py
+--- /tmp/claude-1000/-home-danliba-parcels-gpu/6e1daeff-4d2c-4f41-8358-089a6cc877d7/scratchpad/base/src/parcels/kelp/io/_io.py	2026-11-29 01:15:20.000000000 +0100
++++ /tmp/claude-1000/-home-danliba-parcels-gpu/6e1daeff-4d2c-4f41-8358-089a6cc877d7/scratchpad/m_r30_last_only/src/parcels/kelp/io/_io.py	2026-11-29 02:56:28.620125650 +0100
+@@ -117,7 +117,7 @@
+     if ft.shape[0] < 2:
+         return
+     spacing = np.diff(ft)
+-    bad = [(k, float(spacing[k])) for k in range(spacing.shape[0])
++    bad = [(k, float(spacing[k])) for k in range(spacing.shape[0] - 1, spacing.shape[0])
+            if not (float(spacing[k]) == float(np.floor(spacing[k]))) or not (float(spacing[k]) % a == 0.0)]
+     if bad:
+         shown = ", ".join(f"k = {k}: file_times[{k + 1}] - file_times[{k}] = {sp!r} s" for k, sp in bad[:5])

@@ -1,0 +1,12 @@
+diff -ru '--exclude=__pycache__' '--exclude=.numba_cache' /tmp/claude-1000/-home-danliba-parcels-gpu/6e1daeff-4d2c-4f41-8358-089a6cc877d7/scratchpad/base/src/parcels/gpu/step/_cpu.py /tmp/claude-1000/-home-danliba-parcels-gpu/6e1daeff-4d2c-4f41-8358-089a6cc877d7/scratchpad/m_timedir_accept/src/parcels/gpu/step/_cpu.py
+--- /tmp/claude-1000/-home-danliba-parcels-gpu/6e1daeff-4d2c-4f41-8358-089a6cc877d7/scratchpad/base/src/parcels/gpu/step/_cpu.py	2026-11-29 01:15:20.000000000 +0100
++++ /tmp/claude-1000/-home-danliba-parcels-gpu/6e1daeff-4d2c-4f41-8358-089a6cc877d7/scratchpad/m_timedir_accept/src/parcels/gpu/step/_cpu.py	2026-11-29 03:04:10.526049886 +0100
+@@ -411,7 +411,7 @@
+         raise ValueError(f"kelp_rk4_step: dt must be a number, got {dt!r}") from None
+     if not (np.isfinite(dt_f) and dt_f > 0.0 and dt_f == np.floor(dt_f)):
+         raise ValueError(f"kelp_rk4_step: dt must be a positive integer number of seconds (v1.16 T3), got {dt!r}")
+-    if float(time_dir) not in (1.0, -1.0):
++    if False:
+         raise ValueError(f"kelp_rk4_step: time_dir must be +1.0 or -1.0, got {time_dir!r}")
+     return st, dt_f, float(time_dir)
+ 

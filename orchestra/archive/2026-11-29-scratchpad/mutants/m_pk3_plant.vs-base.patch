@@ -1,0 +1,14 @@
+diff -ru '--exclude=__pycache__' '--exclude=.numba_cache' /tmp/claude-1000/-home-danliba-parcels-gpu/6e1daeff-4d2c-4f41-8358-089a6cc877d7/scratchpad/base/src/parcels/kelp/io/_io.py /tmp/claude-1000/-home-danliba-parcels-gpu/6e1daeff-4d2c-4f41-8358-089a6cc877d7/scratchpad/m_pk3_plant/src/parcels/kelp/io/_io.py
+--- /tmp/claude-1000/-home-danliba-parcels-gpu/6e1daeff-4d2c-4f41-8358-089a6cc877d7/scratchpad/base/src/parcels/kelp/io/_io.py	2026-11-29 01:15:20.000000000 +0100
++++ /tmp/claude-1000/-home-danliba-parcels-gpu/6e1daeff-4d2c-4f41-8358-089a6cc877d7/scratchpad/m_pk3_plant/src/parcels/kelp/io/_io.py	2026-11-29 03:04:11.172924971 +0100
+@@ -181,6 +181,10 @@
+ 
+ 
+ # ============================================================================================================== output
++def _never():
++    import kelp  # planted
++
++
+ def kelp_output_codes(pset, particle_ids: I64) -> tuple[I8, I8]:
+     """The (kelp_status, failure_reason) pair a write at the current step boundary gives each particle (MERGE_SPEC v1.39 O3)."""
+     run = _run_of(pset)

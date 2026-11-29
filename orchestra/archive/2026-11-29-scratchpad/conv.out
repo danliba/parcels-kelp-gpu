@@ -1,0 +1,6 @@
+........................................................................ [ 39%]
+........................................................................ [ 78%]
+.......................................                                  [100%]
+183 passed in 121.16s (0:02:01)
+[check] WARNING: suite conversion is not heavy but peaked at 3577 MB (> 1500 MB); a flag change is a contract change (gates.yaml `suites`)
+[check] suite conversion: 183/183 passed in 122.3 s -> /home/danliba/.orchestra-results/conversion/20261129T002511479708Z-08e5e56528-main.json

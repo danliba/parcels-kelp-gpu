@@ -1,0 +1,13 @@
+diff -ru '--exclude=__pycache__' '--exclude=.numba_cache' /tmp/claude-1000/-home-danliba-parcels-gpu/6e1daeff-4d2c-4f41-8358-089a6cc877d7/scratchpad/base/src/parcels/_core/particlefile.py /tmp/claude-1000/-home-danliba-parcels-gpu/6e1daeff-4d2c-4f41-8358-089a6cc877d7/scratchpad/m_writer_drops_outside/src/parcels/_core/particlefile.py
+--- /tmp/claude-1000/-home-danliba-parcels-gpu/6e1daeff-4d2c-4f41-8358-089a6cc877d7/scratchpad/base/src/parcels/_core/particlefile.py	2026-11-29 01:15:20.000000000 +0100
++++ /tmp/claude-1000/-home-danliba-parcels-gpu/6e1daeff-4d2c-4f41-8358-089a6cc877d7/scratchpad/m_writer_drops_outside/src/parcels/_core/particlefile.py	2026-11-29 02:56:29.695007457 +0100
+@@ -202,6 +202,9 @@
+             from parcels.kelp.io import interfaces as kio
+ 
+             status, reason = kio.kelp_output_codes(pset, np.asarray(particle_data["particle_id"][indices_to_write]))
++            _keep = status != 3
++            columns = {k: v.filter(pa.array(_keep)) for k, v in columns.items()}
++            status, reason = status[_keep], reason[_keep]
+             columns[kio.OUTPUT_STATUS_COLUMN] = pa.array(status)
+             columns[kio.OUTPUT_REASON_COLUMN] = pa.array(reason)
+         self._writer.write_table(pa.table(columns))
