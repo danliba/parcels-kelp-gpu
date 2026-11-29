@@ -848,5 +848,11 @@ Next after approval:
   6. Merge.
   7. Smoke test (imports parcels.gpu.cuda first).
 - RUNNING: P4-T1e architect.
+- HUMAN 2026-11-29 (D-111): the kelpstep suite entry goes from 3.3 GB to the measured ~8.2 GB (descriptive; heavy stays
+  true).
+  - It is done in P4-T1e2 (brief orchestra/briefs/P4-T1e2-architect-kelpstep-peak.md), spawned right after P4-T1e
+    returns and before the P4-T1f re-freeze (brief updated: 2 mismatches expected).
+  - The DECISIONS D-111 edit is uncommitted. Commit it with the architect's work, so no half-written append from the
+    running architect gets committed.
 - (old plan line) P4-T1c returns -> conductor checks (YAML parse, parsed diff = marks only, stubs AST/import) -> P4-T1d re-freeze
   -> commit contract + stubs + reports + archive -> P4-P0 alone on the machine (no parallel P4-T2: kelpstep peaks ~8 GB).
