@@ -891,6 +891,16 @@ Next after approval:
     exclusive machine lock + D-107 cap.
   - P4-T3 test-engineer (check.py + P4a harness tests; brief orchestra/briefs/P4-T3-test-engineer-harness.md). Light;
     its check.py runs queue behind P4-T2's exclusive lock.
+- P4-T3 DONE (149,385 tokens, 76 tool uses, 4,487 s; PASS). Report orchestra/reports/P4-T3-test-engineer.md.
+  - gates P4a: G0.1b, G0.6b, G0.1c PASS; the 4 other P4a gates are missing files (P4-T4).
+  - Harness 71/71 canonical; re-frozen 100 files.
+  - Frozen-test changes + collect_ids ruling logged in D-114.
+  - Committed 92a91ee5.
+- For the P4-T4 brief:
+  - freeze-ids for gpu: true takes the gpu lock (D-114 (3));
+  - avoid `gates` runs that re-run heavy suites (D-114 (4));
+  - OUTPUT_METADATA_KEYS: the architect's stub change + the test change in the same pass.
+- RUNNING: P4-T2 oracle-keeper (F-C part 7 at 15:5x, capped + exclusive lock).
 - Next:
   1. Conductor sanity check of F-C/F-R (D-043), then golden approval.
   2. Log P4-T3's frozen-test changes in DECISIONS.
