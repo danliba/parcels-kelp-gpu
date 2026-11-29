@@ -1027,6 +1027,20 @@ Next after approval:
     - P4-B2a (opus) RUNNING: brief orchestra/briefs/P4-B2a-numerics-step-kernel-parity.md;
     - then P4-B2b (W + RNG twins) || P4-B2c (device run API).
   - Keep worktree agent-a23082beecf8cf862 until B2a has copied the helpers.
+- P4-B2a STOPPED at the turn limit (262,016 tokens, 111 tool uses, 2,610 s), but committed 5 commits (ff4bf0c9).
+  - per_step 24/24, find_elements 5/5, parity 12/16.
+  - Report orchestra/reports/P4-B2a-numerics-engineer.md.
+  - D-131: P4-B2a2 (opus) RUNNING on that branch: the fastmath self-test, HD3, the math_probes order dependence, and
+    the report.
+- P4-I1b RETURNED (381,630 tokens, 127 tool uses, 4,344 s). Commit 597903e1, branch check OK.
+  - Report orchestra/reports/P4-I1b-integration-engineer.md.
+  - Conductor re-running kelpstep / runloop / output / conversion / wfield at the clean commit (background). Merge if
+    all pass, with only cx2 expected to fail in kelpstep.
+- Next:
+  1. merge P4-I1b;
+  2. P4-B2a2 merge check, then merge B2a + B2a2;
+  3. P4-B2b || P4-B2c briefs and spawns;
+  4. P4-B3.
 - Worktrees still in place: agent-a1dd3815507bb09c5 (P4-I1a, merged via 2a45bf93) and agent-a759ccd028e4ca543
   (merged). Both removable under the D-117 rule.
        - Worktree removed (D-117 rule): .claude/worktrees/agent-acd819940035f6784 (P4-B1, merged 7359557f, clean). Its
