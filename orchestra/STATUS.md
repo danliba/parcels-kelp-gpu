@@ -795,7 +795,10 @@ Next after approval:
 - After P4-P0 reports, in this order:
   1. save the report and its Cost line;
   2. `git worktree remove` both p4p0 worktrees;
-  3. install the pixi gpu env (ask the human first if it needs more than ~5 GB of disk);
+  3. install the pixi gpu env (ask the human first if it needs more than ~5 GB of disk). Finding (read-only, 2026-11-29):
+     pixi.toml has no separate `gpu` environment. The `gpu` feature is part of `default`, which is already installed
+     (2.4 GB: numba-cuda 0.30.4, nvidia cu12 12.9 wheels, 430 MB). So no install is expected; the conductor does not call
+     pixi itself. Disk: 933 GB free.
   4. GPU smoke test under the gpu lock only (device list, float64 vector add, no-op launch timing with CUDA events);
   5. P4-T2 / P4-T3 ...
 - (old plan line) P4-T1c returns -> conductor checks (YAML parse, parsed diff = marks only, stubs AST/import) -> P4-T1d re-freeze
