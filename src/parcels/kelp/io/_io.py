@@ -195,7 +195,7 @@ def kelp_output_codes(pset, particle_ids: I64) -> tuple[I8, I8]:
     live[has] = (soa.slot_state[slots[has]] == _PENDING) | (soa.slot_state[slots[has]] == _ACTIVE)
     status[live] = soa.kelp_status[slots[live]]
     reason[live] = soa.failure_reason[slots[live]]
-    queued = np.isin(ids, run.queue["id"]) & ~has
+    queued = run.is_queued(ids) & ~has                                      # SB2 (2): the per-particle queue flag
     status[queued] = _NOT_RELEASED
     reason[queued] = 0
     unknown = ~(live | queued)
@@ -275,6 +275,26 @@ def _build_provenance(device: str) -> dict:
 
     out = {"device": str(device), "numba": version("numba"), "numba_cuda": version("numba-cuda"), "gpu_name": None,
            "driver": None, "cuda_runtime": None}
+    if device == "cuda":                              # a GPU set: the context exists already (K3), so numba.cuda is in use
+        from numba import cuda
+
+        name = cuda.get_current_device().name
+        out["gpu_name"] = name.decode() if isinstance(name, bytes) else str(name)
+        try:
+            out["driver"] = ".".join(str(a) for a in cuda.driver.driver.get_version())
+        except Exception:                                                                       # noqa: BLE001
+            pass
+        try:
+            out["cuda_runtime"] = ".".join(str(a) for a in cuda.runtime.get_version())
+        except Exception:                                                                       # noqa: BLE001
+            pass
+        try:                                          # the NVIDIA driver release, where nvidia-smi exists (else the API version)
+            smi = subprocess.run(["nvidia-smi", "--query-gpu=driver_version", "--format=csv,noheader"], capture_output=True,
+                                 text=True, timeout=30)
+            if smi.returncode == 0 and smi.stdout.strip():
+                out["driver"] = smi.stdout.strip().splitlines()[0].strip()
+        except Exception:                                                                       # noqa: BLE001
+            pass
     return out
 
 
@@ -310,6 +330,8 @@ def write_checkpoint(pset, path: str | PathLike, *, overwrite: bool = False) -> 
     if pos64 is None or any(k not in pos64 for k in _POS_KEYS):
         raise ValueError("write_checkpoint: the set has no float64 release positions (_pos64, MERGE_SPEC v1.24 K8)")
 
+    if run.gpu is not None:                           # RD1 (HD2 (v)): D2H of every column of every slot into the host mirror first
+        run.gpu.d2h(run.soa, "checkpoint")
     clock = kelp_run_clock(pset)
     q = kelp_release_queue(pset)
     soa = run.soa

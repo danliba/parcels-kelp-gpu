@@ -577,10 +577,33 @@ class _KelpRun:
         self._row_of_id = None           # dense id -> Parcels row map (or None when ids are too sparse)
         self._row_pending: list = []     # (ids, slots) of release writes since the cache was built
         self.device = "cpu"              # resolve_device() at K3 (1) / at resume (MERGE_SPEC v1.47 DM5, v1.54 RD2)
+        self.gpu = None                  # the _GpuSet of a set with device "cuda" (parcels.gpu.device._device)
+        self.pending_slots = np.empty(0, dtype=np.int64)    # GPU path: PENDING slots and their release steps, step ascending
+        self.pending_steps = np.empty(0, dtype=np.int64)
+        self.queued = np.zeros(0, dtype=bool)               # SB2 (2): queued[id] is True iff the particle is in the queue
         self.log_lines: list = []
         self.cache: dict = {}
         self.n_record_builds = 0
         self.build_counts: dict = {}
+
+    def mark_queued(self, ids: np.ndarray, value: bool) -> None:
+        """SB2 (2): the per-particle queue flag, set at queue push and cleared at pop (no ``np.isin`` against the queue)."""
+        ids = np.asarray(ids, dtype=np.int64)
+        if ids.shape[0] == 0:
+            return
+        top = int(ids.max())
+        if top >= self.queued.shape[0]:
+            grown = np.zeros(max(top + 1, 2 * self.queued.shape[0]), dtype=bool)
+            grown[:self.queued.shape[0]] = self.queued
+            self.queued = grown
+        self.queued[ids] = value
+
+    def is_queued(self, ids: np.ndarray) -> np.ndarray:
+        ids = np.asarray(ids, dtype=np.int64)
+        out = np.zeros(ids.shape, dtype=bool)
+        ok = (ids >= 0) & (ids < self.queued.shape[0])
+        out[ok] = self.queued[ids[ok]]
+        return out
 
     def rebuild_map(self) -> None:
         ids = self.soa.particle_id
@@ -733,14 +756,48 @@ def _record_times(fieldset, ds) -> F64:
 
 
 def _resolve_run_device() -> str:
-    """K3 (1) / RD2: the build of the run (``resolve_device``). The GPU branch of the run path is P4-I1b."""
+    """K3 (1) / RD2: the build of the run (``resolve_device``). "cuda": a usable device is required (DM5, no silent fallback);
+    the CUDA context is created here, on the calling thread (CX3)."""
     from parcels.gpu.device import interfaces as di
 
     device = di.resolve_device()
-    if device != "cpu":
-        raise NotImplementedError(f"{di.DEVICE_ENV}={device!r}: the GPU branch of the KELP run path is not built yet "
-                                  f"(task P4-I1b); only the CPU build runs")
+    if device == "cuda":
+        from parcels.gpu.device import _device
+
+        _device.check_cuda_usable()
     return device
+
+
+def _build_gpu(run: _KelpRun, host_step_mesh, capacity_request: int | None):
+    """DM4 / RD2: the plan (a refused plan raises before any allocation) and the device allocations of a GPU set; returns the
+    ``_GpuSet``, not yet uploaded: ``run.soa`` is allocated with the plan's capacity, then ``_finish_gpu`` uploads it."""
+    from parcels.gpu.device import _device
+
+    return _device.setup_gpu_set(mesh=run.mesh, host_step_mesh=host_step_mesh, config=run.config, ds=run.ds,
+                                 file_times=run.file_times, capacity_request=capacity_request, build_counts=run.build_counts,
+                                 t_run_start=run.t_run_start, dt=run.dt)
+
+
+def _finish_gpu(run: _KelpRun, gpu) -> None:
+    """Attach the built GPU set to the run, upload the host mirror and queue the plan's INFO line (AS3, once per set)."""
+    from parcels.gpu.device import _device
+
+    run.gpu = gpu
+    run.step_mesh = gpu.step_mesh
+    run.pending_slots, run.pending_steps = _pending_from_mirror(run)
+    gpu.upload_setup(run.soa)
+    run.log_lines.append(_device.plan_info_line(gpu.plan))
+
+
+def _pending_from_mirror(run: _KelpRun):
+    """The PENDING slots of the host mirror with their release steps, ascending (the GPU path's activation list)."""
+    soa = run.soa
+    slots = np.flatnonzero(soa.slot_state == SlotState.PENDING).astype(np.int64)
+    if slots.shape[0] == 0:
+        return slots, np.empty(0, dtype=np.int64)
+    steps = np.rint(_release_steps(soa, slots, run.t_run_start, run.dt)).astype(np.int64)
+    order = np.argsort(steps, kind="stable")
+    return slots[order], steps[order]
 
 
 def _setup(kernel, pset) -> _KelpRun:
@@ -791,21 +848,29 @@ def _setup(kernel, pset) -> _KelpRun:
     _io.check_step_grid(file_times, t_run_start, dt)
     # (7) release times on step boundaries (T5)
     steps = _exact_steps(t_rel, t_run_start, dt, ids)
-    capacity = _io.resolve_capacity(n)                                       # SL5, read once here
     run.t_run_start = t_run_start
     run.t = t_run_start
+    run.config, run.mesh_source = config, mesh_source
+    run.mesh, run.step_mesh, run.d, run.H, run.ds, run.file_times = mesh, step_mesh, d, H, ds, file_times
+    gpu = None
+    if run.device == "cuda":                                                 # DM4: the plan decides the capacity (AS2)
+        gpu = _build_gpu(run, step_mesh, None)
+        capacity = gpu.plan.capacity
+    else:
+        capacity = _io.resolve_capacity(n)                                   # SL5, read once here
     run.soa = allocate_soa(capacity)
     run.queue = _sorted_queue(ids, np.asarray(pos64["x"], np.float64), np.asarray(pos64["y"], np.float64),
                               np.asarray(pos64["z"], np.float64), t_rel, steps)
+    run.mark_queued(run.queue["id"], True)
     run.next_id = int(ids.max()) + 1 if n else 0
-    run.config, run.mesh_source = config, mesh_source
-    run.mesh, run.step_mesh, run.d, run.H, run.ds, run.file_times = mesh, step_mesh, d, H, ds, file_times
 
     if reason_line is not None:
         run.log_lines.append(reason_line)
     run.log_lines.append(f"KELP path: mesh_path={config.mesh_path} w_source={config.w_source.value} "
                          f"w_surface={config.w_surface.value} on_exhausted={config.on_exhausted} mesh_source={mesh_source} "
                          f"device={run.device}")
+    if gpu is not None:
+        _finish_gpu(run, gpu)
     return run
 
 
@@ -845,10 +910,20 @@ def _resumed_run(fieldset, ck, config, mesh_source: str, path) -> _KelpRun:
     run.config, run.mesh_source = config, mesh_source
     run.mesh, run.step_mesh, run.d, run.H, run.ds, run.file_times = mesh, step_mesh, d, H, ds, file_times
     run.rebuild_map()
+    run.mark_queued(run.queue["id"], True)
+    gpu = None
+    if run.device == "cuda":                                                  # RD2: plan with the stored capacity, no env read
+        cap = int(run.soa.capacity)
+        try:
+            gpu = _build_gpu(run, step_mesh, cap)
+        except ValueError as exc:
+            raise ValueError(f"{exc}; resume of a checkpoint with capacity {cap} on the 'cuda' device (MERGE_SPEC v1.54 RD2)") from exc
     run.log_lines.append(f"KELP path: mesh_path={config.mesh_path} w_source={config.w_source.value} "
                          f"w_surface={config.w_surface.value} on_exhausted={config.on_exhausted} mesh_source={mesh_source} "
                          f"device={run.device}")
     run.log_lines.append(f"KELP path: resumed from checkpoint {os.fspath(path)} at step {c.step_next} device={run.device}")
+    if gpu is not None:
+        _finish_gpu(run, gpu)
     return run
 
 
@@ -913,6 +988,8 @@ def kelp_prepare(pset, kernel, start_time: float, end_time: float, runtime, sign
     fresh = run is None
     if fresh:
         run = _setup(kernel, pset)
+    elif run.gpu is not None:
+        run.gpu.check_thread()                        # CX3: a GPU set's later execute calls come from the thread that set it up
     dt = run.dt
     cur = float(pset._data["dt"][0])
     if cur != dt:
@@ -966,6 +1043,7 @@ def kelp_enqueue_added(pset, other) -> int:
         np.concatenate((q["z"], np.asarray(pos["z"], np.float64))),
         np.concatenate((q["t"], t)),
         np.concatenate((q["step"], steps)))
+    run.mark_queued(new_ids, True)
     run.next_id = max(run.next_id, int(new_ids.max()) + 1)
     return offset
 
@@ -1004,9 +1082,10 @@ def _bits(a: np.ndarray) -> np.ndarray:
     return a.view(np.dtype(f"u{a.dtype.itemsize}"))
 
 
-def _release_write(run: _KelpRun, step_i: int) -> None:
+def _release_write(run: _KelpRun, step_i: int):
     """K5 (0) / SL2-SL5: every queued particle with release_step - step_i <= L goes into a FREE slot, in queue order; the
-    lazy sweep (SL4) first if the FREE slots do not suffice."""
+    lazy sweep (SL4) first if the FREE slots do not suffice. Returns None if nothing was written, else (the slots written, their
+    release steps, the slots swept FREE): the GPU path uploads exactly those (HD2 (ii))."""
     from parcels.kelp.io import _io
 
     q = run.queue
@@ -1033,12 +1112,17 @@ def _release_write(run: _KelpRun, step_i: int) -> None:
             raise ValueError(f"release write at step {step_i}: {k} particles due, {n_free} FREE slots ({n_retired} "
                              f"RETIRED, {n_active} ACTIVE, {n_pending} PENDING), capacity {soa.capacity}: the SoA is too "
                              f"small; raise PARCELS_KELP_CAPACITY (MERGE_SPEC v1.33 SL5; never a silent drop)")
-        _io.free_retired(soa)
+        swept = _io.free_retired(soa)
+    else:
+        swept = np.empty(0, dtype=np.int64)
     slots = release_into_soa(soa, q["lon"][:k], q["lat"][:k], q["z"][:k], q["t"][:k], first_id=0)
     soa.particle_id[slots] = q["id"][:k]
     run._row_pending.append((np.array(q["id"][:k], dtype=np.int64), np.array(slots, dtype=np.int64)))
+    rel_steps = np.array(steps_q[:k], dtype=np.int64)
+    run.mark_queued(q["id"][:k], False)                                       # SB2 (2): popped from the queue
     run.queue = {key: v[k:] for key, v in q.items()}                          # views: no copy per release write (SB2 (3))
     run.rebuild_map()
+    return slots, rel_steps, swept
 
 
 def _one_step(run: _KelpRun, step_i: int) -> None:
@@ -1081,17 +1165,105 @@ def _one_step(run: _KelpRun, step_i: int) -> None:
     soa.state[live] = derive_parcels_state(before[live], soa.kelp_status[live], soa.failure_reason[live])
 
 
-def execute_kelp(kernel, pset, endtime: float):
-    """``Kernel.execute`` of the KELP path (MERGE_SPEC v1.24 K3, K5, K6, v1.30, v1.33 SL11, SL12)."""
-    from parcels._core.kernel import ErrorsToThrow
-    from parcels._core.statuscodes import StatusCode
-    from parcels._core.warnings import FieldEvalWarning
+def _one_step_gpu(run: _KelpRun, step_i: int) -> None:
+    """K5 (0)-(4) on the GPU path (MERGE_SPEC v1.47 DM4, HD2): the release write, the sweep and the activation on the host mirror,
+    each followed by the H2D of the touched slots; the time bracket and its scalars (the in-kernel blend, D-084); both bracket
+    records resident (RT2, RT6); one launch of the fused step kernel on the compute stream. Nothing is downloaded."""
+    gpu, soa, cfg = run.gpu, run.soa, run.config
+    out = _release_write(run, step_i)
+    if out is not None:
+        slots, steps, swept = out
+        sweep_only = np.setdiff1d(swept, slots)
+        if sweep_only.shape[0]:
+            gpu.h2d(soa, "sweep", sweep_only)
+        gpu.h2d(soa, "release", slots)
+        gpu.count_launch_list()
+        run.pending_slots = np.concatenate((run.pending_slots, np.asarray(slots, dtype=np.int64)))
+        run.pending_steps = np.concatenate((run.pending_steps, steps))
+        if run.pending_steps.shape[0] > 1 and (np.diff(run.pending_steps) < 0).any():     # the queue order keeps it sorted
+            order = np.argsort(run.pending_steps, kind="stable")
+            run.pending_slots, run.pending_steps = run.pending_slots[order], run.pending_steps[order]
+    n_due = int(np.searchsorted(run.pending_steps, step_i, side="right")) if run.pending_steps.shape[0] else 0
+    if n_due:                                           # K5 (1) activation: PENDING -> ACTIVE, NOT_RELEASED -> ALIVE
+        due = run.pending_slots[:n_due]
+        run.pending_slots, run.pending_steps = run.pending_slots[n_due:], run.pending_steps[n_due:]
+        soa.slot_state[due] = SlotState.ACTIVE
+        soa.kelp_status[due] = KelpStatus.ALIVE
+        gpu.h2d(soa, "activation", due, ["kelp_status", "slot_state"])
+    t = run.t_run_start + step_i * run.dt
+    direction = 1 if run.dt > 0 else -1
+    bracket = resolve_time_bracket(t, run.file_times, cfg.on_exhausted, direction)
+    if bracket is None:
+        raise ValueError(f"step {step_i} at t = {t!r} s lies outside the forcing records (MERGE_SPEC v1.12 S13)")
+    payload = _payload_of(bracket, direction)
+    scalars = gpu.ci.step_scalars(bracket, payload, abs(run.dt), run.time_dir)
+    slot_a, slot_b = gpu.prepare_step(step_i, bracket.idx_a, bracket.idx_b)
+    gpu.launch_step(step_i, slot_a, slot_b, scalars)
 
+
+def _finish_plain_call(run: _KelpRun, pset, step0: int, n_done: int) -> None:
+    """HD2 (vi) after the D2H of a GPU call without user kernels: K5 (5) for the last step of the call (the Parcels-visible x, y,
+    z), the Parcels clock t += dt for every step a particle was ACTIVE (the CPU's per-step ``advance_parcels_t``, done in one
+    pass) and the final state (K5 (9): EndofLoop for the live particles)."""
+    from parcels._core.statuscodes import StatusCode
+
+    soa, data = run.soa, pset._data
+    ids = np.asarray(data["particle_id"])
+    slots = _row_slots(run, ids)
+    have = slots >= 0
+    act = np.zeros(ids.shape[0], dtype=bool)
+    act[have] = soa.slot_state[slots[have]] == SlotState.ACTIVE
+    vis = np.flatnonzero(act)
+    if vis.shape[0] == 0:
+        return
+    sl = slots[vis]
+    for name, src in (("x", soa.lon), ("y", soa.lat), ("z", soa.z)):
+        data[name][vis] = src[sl]
+    first = np.maximum(step0, np.rint((soa.t_release[sl] - run.t_run_start) / run.dt)).astype(np.int64)
+    count = (step0 + n_done) - first                                      # steps in this call at which the slot was ACTIVE
+    t_old = np.asarray(data["t"][vis], dtype=np.float64)
+    dtv = np.asarray(data["dt"][vis], dtype=np.float64)
+    exact = (np.all(t_old == np.rint(t_old)) and np.all(dtv == np.rint(dtv))
+             and float(np.max(np.abs(t_old)) + np.max(np.abs(dtv)) * n_done) < 2.0 ** 52)
+    if exact:                                                             # integer-valued: t + k dt equals k repeated additions
+        data["t"][vis] = t_old + count * dtv
+    else:                                                                 # the CPU's repeated float additions, by step count
+        t_new = t_old.copy()
+        for c in np.unique(count):
+            sel = np.flatnonzero(count == c)
+            for _ in range(int(c)):
+                t_new[sel] = t_new[sel] + dtv[sel]
+        data["t"][vis] = t_new
+    data["state"][vis] = StatusCode.EndofLoop
+
+
+def execute_kelp(kernel, pset, endtime: float):
+    """``Kernel.execute`` of the KELP path (MERGE_SPEC v1.24 K3, K5, K6, v1.30, v1.33 SL11, SL12). On a GPU set (device "cuda") the
+    reader thread of the prefetcher runs for the duration of the call (RT4), and the call ends with the D2H of HD2 (vi)."""
     run = vars(pset).get("_kelp")
     if run is None:                                  # Kernel.execute called without ParticleSet.execute
         run = _setup(kernel, pset)
         pset._kelp = run
+    gpu = run.gpu
+    if gpu is None:
+        return _execute_kelp(kernel, pset, endtime, run)
+    gpu.begin_execute()                              # CX3: raises RuntimeError from a thread other than the set's
+    try:
+        return _execute_kelp(kernel, pset, endtime, run)
+    finally:
+        gpu.end_execute()
+
+
+_USER_D2H_COLUMNS = ["lon", "lat", "z", "kelp_status", "failure_reason", "state"]       # HD2 (iv)
+
+
+def _execute_kelp(kernel, pset, endtime: float, run):
+    from parcels._core.kernel import ErrorsToThrow
+    from parcels._core.statuscodes import StatusCode
+    from parcels._core.warnings import FieldEvalWarning
+
     soa, data = run.soa, pset._data
+    gpu = run.gpu
     user_kernels = kernel._kernels[1:]
     dt = run.dt
     if float(data["dt"][0]) != dt:
@@ -1102,6 +1274,9 @@ def execute_kelp(kernel, pset, endtime: float):
 
     data["state"][:] = StatusCode.Success
     step0 = int(round((run.t - run.t_run_start) / dt))
+    plain_gpu = gpu is not None and not user_kernels       # HD2: no user kernel, so nothing on the host reads the device per step
+    done = 0
+    result = pset
 
     def advance_parcels_t(st):
         ids2 = np.asarray(data["particle_id"])
@@ -1116,8 +1291,14 @@ def execute_kelp(kernel, pset, endtime: float):
     for n in range(n_steps):
         if len(pset) == 0:
             break
-        _one_step(run, step0 + n)
+        if gpu is not None:
+            _one_step_gpu(run, step0 + n)
+        else:
+            _one_step(run, step0 + n)
         run.t = run.t_run_start + (step0 + n + 1) * dt
+        done += 1
+        if plain_gpu:
+            continue
 
         ids = np.asarray(data["particle_id"])
         slots = _row_slots(run, ids)
@@ -1128,6 +1309,8 @@ def execute_kelp(kernel, pset, endtime: float):
         if vis.shape[0] == 0:
             continue
         sl = slots[vis]
+        if gpu is not None:                                                     # HD2 (iv): the ACTIVE slots, before K5 (5)
+            gpu.d2h(soa, "user_kernel", sl, _USER_D2H_COLUMNS)
         # (5) Parcels-visible arrays, by particle_id
         for name, src in (("x", soa.lon), ("y", soa.lat), ("z", soa.z)):
             data[name][vis] = src[sl]
@@ -1154,22 +1337,31 @@ def execute_kelp(kernel, pset, endtime: float):
             deleted = data["state"][vis] == StatusCode.Delete
             keep = ~deleted
             # (7) U2: direct writes (bit for bit differences), U3: dx, dy, dz
+            touched = np.zeros(vis.shape[0], dtype=bool)
             for name, arr in (("x", soa.lon), ("y", soa.lat), ("z", soa.z)):
                 vis_now = data[name][vis]
                 changed = (_bits(vis_now) != _bits(written[name])) & keep
                 if changed.any():
                     arr[sl[changed]] = vis_now[changed].astype(np.float64)
+                    touched |= changed
             for dname, arr in (("dx", soa.lon), ("dy", soa.lat), ("dz", soa.z)):
                 if dname in data:
                     inc = np.asarray(data[dname][vis], dtype=np.float64)
                     nz = (inc != 0) & keep
                     if nz.any():
                         arr[sl[nz]] = arr[sl[nz]] + inc[nz]
+                        touched |= nz
                     data[dname][vis] = 0
             for name, src in (("x", soa.lon), ("y", soa.lat), ("z", soa.z)):
                 data[name][vis] = src[sl]
             if deleted.any():                                                   # U6
                 soa.slot_state[sl[deleted]] = SlotState.RETIRED
+            if gpu is not None:                                                 # HD2 (iv): exactly what v1.30 changed
+                upload = touched | deleted
+                if upload.any():
+                    gpu.h2d(soa, "user_kernel", sl[upload], ["lon", "lat", "z"] + (["slot_state"] if deleted.any() else []))
+                    if deleted.any():
+                        gpu.count_launch_list()
         # StopExecution 40: a particle cannot fall behind the global clock (SL12)
         st = data["state"]
         stop40 = np.flatnonzero(st == StatusCode.StopExecution)
@@ -1186,7 +1378,8 @@ def execute_kelp(kernel, pset, endtime: float):
             st = data["state"]
         if np.any(st == StatusCode.StopAllExecution):
             advance_parcels_t(st)
-            return StatusCode.StopAllExecution
+            result = StatusCode.StopAllExecution
+            break
         for error_code, error_func in ErrorsToThrow.items():
             if np.any(st == error_code):
                 inds = st == error_code
@@ -1200,7 +1393,11 @@ def execute_kelp(kernel, pset, endtime: float):
             st[upd] = StatusCode.EndofLoop
         else:
             st[:] = StatusCode.Success
-    return pset
+    if gpu is not None:
+        gpu.d2h(soa, "execute_return")                                          # HD2 (vi): every column of every slot
+        if plain_gpu and done:
+            _finish_plain_call(run, pset, step0, done)
+    return result
 
 
 def _mask(n: int, idx: np.ndarray) -> np.ndarray:
@@ -1215,6 +1412,8 @@ def kelp_state(pset) -> KelpParticleSoA:
     run = vars(pset).get("_kelp")
     if run is None:
         raise ValueError("this ParticleSet has not run on the KELP path (no KELP SoA yet)")
+    if run.gpu is not None:                           # HD2 (v): D2H of every column of every slot into the host mirror
+        run.gpu.d2h(run.soa, "state")
     return run.soa
 
 

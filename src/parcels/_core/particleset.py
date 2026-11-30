@@ -415,7 +415,10 @@ class ParticleSet:
         if isinstance(kernels, types.FunctionType):
             kernels = [kernels]
 
-        self._kernel = Kernel(kernels, self)
+        kernel = Kernel(kernels, self)
+        _check_path_not_mixed(self, kernel)                  # MERGE_SPEC v1.63 MX1: before anything of the set changes
+        self._kernel = kernel
+        self._execute_path = "kelp" if kernel._kelp_path else "stock"
 
         if output_file is not None:
             output_file.set_metadata(self.fieldset.gridset[0].mesh)
@@ -500,6 +503,20 @@ class ParticleSet:
 
         if verbose_progress:
             pbar.close()
+
+
+def _check_path_not_mixed(pset, kernel) -> None:
+    """MX1 (MERGE_SPEC v1.63, A1-2): a set's path (KELP or stock) is fixed by its first ``execute``. Raises ValueError, naming the
+    set, the refused kernel list, the path the set is on and the rule, before any particle, slot, clock, queue or file changes."""
+    on = "kelp" if vars(pset).get("_kelp") is not None else vars(pset).get("_execute_path")
+    now = "kelp" if kernel._kelp_path else "stock"
+    if on is None or on == now:
+        return
+    names = ", ".join(getattr(f, "__name__", repr(f)) for f in kernel._kernels)
+    raise ValueError(
+        f"{type(pset).__name__} of {len(pset)} particles has run on the {on.upper()} path ({on}) and cannot execute the "
+        f"{now} kernel list [{names}]: a set's path is fixed by its first execute (MERGE_SPEC v1.63 MX1)"
+    )
 
 
 def _copy_pos64(pset):

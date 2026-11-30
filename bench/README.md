@@ -14,7 +14,7 @@ Files: `bench.py` (driver: `run`, `sweep`), `worker.py` (one run inside the cont
 | `parcels_stock` | oracle, `orchestra/bin/run-oracle` | NUMBA/OMP/MKL/OPENBLAS = 1 | as `oracle/golden_parcels.py` (`AdvectionRK4_3D` + delete-on-error kernel) |
 | `kelp` | oracle, `orchestra/bin/run-oracle` | NUMBA_NUM_THREADS = nproc (6) | as `oracle/golden_kelp.py` (`run_tracking`, output_freq 12) |
 | `fork_cpu` | default env, `orchestra/bin/run` | defaults (not forced) | as `tests/contract/kelpstep/scripts/golden_parcels_kelp.py` (`AdvectionRK4_3D_KELP` + delete-on-error); wired, smoke-tested, NOT swept by G0.3 |
-| `fork_gpu` | none | | not available until Phase 4; the driver refuses it |
+| `fork_gpu` | default env, `orchestra/bin/run`; `PARCELS_KELP_DEVICE=cuda` (set by bench.py, with `PARCELS_KELP_CAPACITY` = ceil(1.25 N) for N > 2.0 M; default capacity 2.5 M otherwise) | defaults | `AdvectionRK4_3D_KELP` as fork_cpu, on the GPU build (P4-I1b); worker command under the machine lock (exclusive), then the gpu lock (CX4) |
 
 ## Commands for the perf-runner (P2b-T8)
 
@@ -77,3 +77,17 @@ replaced by the first sweep points): stock Parcels keeps per-particle arrays plu
 particle, so 1M gives about 3.5-4.5 GB (ok) and 2M about 5-7 GB (likely to exceed or thrash the ~7 GB limit);
 KELP streams output, roughly 0.2-0.5 KB per particle, so even 2M should fit (about 2-2.5 GB); fork_cpu starts at 3.4 GB, so
 about 1M or more is at risk. The sweep records an OOM / kill and moves on. Run the sweep with nothing else on the machine.
+
+## fork_gpu (G4.6, MERGE_SPEC v1.61 BR2-BR4; P4-I1b)
+
+Run `bench.py run --contender fork_gpu --n N --json-dir D [--days 1] [--jit-cache cold|warm]` through the run wrapper, and
+`bench.py crossover --json-dir D` for the CPU / GPU crossover N (smallest N where fork_gpu `execute_s` is below fork_cpu's and below KELP's).
+`--jit-cache cold` uses an empty numba cache directory, `warm` a persistent one (run once first): separate processes (SU1).
+
+Extra JSON fields (all durations perf_counter): `k3_setup_s`, `setup_split_s` {config, mesh_conversion, host_step_mesh, plan, allocations,
+static_upload} (the functions are wrapped in the worker), `jit_s`, `first_record_s` (host wait of step 0: both cold loads incl. the W kernel),
+`execute_s` (whole call incl. K3, JIT, parquet writes, as the other contenders), `output_s` (ParticleFile.write timed), `execute_loop_s` and
+`ns_per_particle_step_loop` (execute minus K3, first record and JIT), `kernel_time`, `copy_stream`, `prefetch`, `ledger`, `device_wide`
+(baseline after context creation, minimum of a 0.25 s paced sampler, after-run, nvidia-smi before the context), `plan`,
+`listed_not_evaluated_fraction` (at the END of the run, not a per-step mean). `environment.gpu` holds the BR4 GPU block and
+`environment.agents` the Phase 4 BUILD tasks (task, agent, model class from the brief headings; `model_id` is null because no task report records one).
