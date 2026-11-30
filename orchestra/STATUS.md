@@ -1285,3 +1285,4 @@ Also pending from before: ratify D-132..D-141.
   OPEN-84 (D-149, for the human; recommend (a) GPU-vs-GPU blend reference).
 - CHECKPOINT: WAITING FOR HUMAN on OPEN-83 (__nv_fabs) and OPEN-84 (fk4_2 reference). Then architect + test-engineer in
   the main checkout, re-freeze, gpu suite, gates P4a, gates P4.
+- HUMAN: OPEN-83 (a), OPEN-84 (a) (D-150). P4-T6a architect RUNNING; then P4-T6b test-engineer (main checkout), re-freeze, gpu suite, gates P4a, gates P4.

@@ -2450,3 +2450,12 @@ Recommendation: (a): it tests FK4's actual claim exactly, keeps abs 0, and the G
 by per_step / trajectory (FK8, M7). Architect: FK4 test idea (2) + time_blend quantity / reference text; test-engineer:
 test_fk4_2; re-freeze (in the main checkout). KNOWN failure until decided.
 Recorded by: conductor, 2026-11-30.
+
+## D-150 2026-11-30 OPEN-83 and OPEN-84 answered (human)
+- OPEN-84 (a): FK4 test idea (2) / P4.G4.3 time_blend compare device_step with its in-kernel BLEND against the GPU's own
+  parity kelp_rk4_step on the CPU-blended field (vel = _blend_record(A, B, 0.37)), bit for bit, tolerance 0. The
+  GPU-vs-CPU cos difference (FK8, M7) stays covered by per_step and trajectory.
+- OPEN-83 (a): __nv_fabs is added to the FK11 (2) allowed libdevice set and to M4's list (exact function).
+- Apply (architect: contract text; test-engineer: test_fk4_2 and _g43lib ALLOWED_LIBDEVICE, in the main checkout),
+  re-freeze, then the gpu suite on main, then gates P4a and gates P4.
+Approved by: human, 2026-11-30.
