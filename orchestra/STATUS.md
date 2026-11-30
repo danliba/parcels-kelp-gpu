@@ -1173,3 +1173,10 @@ Next after approval:
 - P4-B2b || P4-B2c RUNNING (opus, own worktrees, base f6ddfb4a = 04caeea8 + briefs). Both touch _step.py (different names);
   merge B2b first, then B2c with main merged in if needed.
 - Next: merge checks for B2b / B2c; then P4-B3 (brief orchestra/briefs/P4-B3-integration-gpu-end-to-end.md).
+- P4-B2b RETURNED (230,881 tokens, 108 tool uses, 2,412 s); report orchestra/reports/P4-B2b-numerics-engineer.md.
+  Bitwise correct in -k runs; recorded gpu seq 57 broken by a context cascade from P4-I1b's _device.py; test_rr2_5 not
+  yet met. MERGE HELD (D-134). OPEN-77 raised (w_file_up float64 refusal: frozen test vs contract W9).
+- P4-I1c RUNNING (integration, sonnet): ensure_live_context before every integration context use.
+- Plan: I1c returns -> merge I1c -> conductor combined check of B2b on main (temp worktree, one gpu run) -> merge B2b
+  -> B2c (running) merge check -> P4-B2d (numerics: kernel reload after close for all kernels; OPEN-77 (a) if approved)
+  -> P4-B3.
