@@ -1,6 +1,6 @@
 # P4-B2c2 — numerics-engineer (OPUS, high) — finish P4-B2c on top of B2b; kernel reload after a close for every kernel (D-135)
 
-**Status: DRAFT until P4-I1c and P4-B2b are merged; the spawn message names the main commit.**
+**Status: READY (2026-11-30).** Base: main bc42f74d (P4-I1c a5289c55 and P4-B2b merged; gpu seq 61 = 129/263, the baseline to beat).
 
 **Where (D-129 procedure).** In your own worktree (it starts from main, which then has P4-I1c and P4-B2b), FIRST run
 `git merge --no-ff worktree-agent-a0a375e3168a2b940` (P4-B2c's commit e5449c9b: new _devrun.py, _step.py binding).

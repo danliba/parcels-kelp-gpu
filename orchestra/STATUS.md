@@ -1189,3 +1189,6 @@ Next after approval:
   `--gpu` (fixed in the B2c2 / B3 briefs).
 - B2b combined check RUNNING: branch check/p4-b2b (main a5289c55 + B2b merge 7f483a9e) in a scratchpad worktree; one gpu
   run (task P4-B2b). If test_rr2_5, wfield (except OPEN-77), rng pass and nothing from seq 60 regresses: ff main to it.
+- P4-B2b MERGED bc42f74d (via check/p4-b2b). gpu seq 61 (clean 7f483a9e): 129/263, 0 context errors, test_rr2_5 PASSED
+  (human requirement met), wfield 14/14, rng 10/10. Branch check/p4-b2b and its scratchpad worktree are left (no deletes).
+- P4-B2c2 RUNNING (opus) from bc42f74d.
