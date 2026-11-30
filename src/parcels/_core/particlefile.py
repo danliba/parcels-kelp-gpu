@@ -204,7 +204,12 @@ class ParticleFile:
             status, reason = kio.kelp_output_codes(pset, np.asarray(particle_data["particle_id"][indices_to_write]))
             columns[kio.OUTPUT_STATUS_COLUMN] = pa.array(status)
             columns[kio.OUTPUT_REASON_COLUMN] = pa.array(reason)
-        self._writer.write_table(pa.table(columns))
+        table = pa.table(columns)
+        # one row group per write (MERGE_SPEC O1): pyarrow splits above its 1 Mi-row default; an empty write is unchanged
+        if table.num_rows > 0:
+            self._writer.write_table(table, row_group_size=table.num_rows)
+        else:
+            self._writer.write_table(table)
 
     def close(self):
         if self._writer is not None:
