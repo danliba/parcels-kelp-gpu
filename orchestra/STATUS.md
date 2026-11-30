@@ -1180,3 +1180,7 @@ Next after approval:
 - Plan: I1c returns -> merge I1c -> conductor combined check of B2b on main (temp worktree, one gpu run) -> merge B2b
   -> B2c (running) merge check -> P4-B2d (numerics: kernel reload after close for all kernels; OPEN-77 (a) if approved)
   -> P4-B3.
+- P4-B2c STOPPED at the turn limit, no report (230,826 tokens, 105 tool uses, 2,564 s); commit e5449c9b; gpu seq 56
+  156/263. Stop note orchestra/reports/P4-B2c-numerics-engineer.md. D-135: P4-B2c2 (opus) after I1c + B2b merge,
+  absorbs P4-B2d. Brief drafted: orchestra/briefs/P4-B2c2-numerics-run-api-finish.md.
+- Waiting on P4-I1c.

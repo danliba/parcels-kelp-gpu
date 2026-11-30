@@ -2214,3 +2214,14 @@ and equals the CPU"), re-freeze, and the GPU w_at_seam then accepts float64 w_fi
 (b) Alternatively the architect amends W9 / DM3 to make the GPU stricter than the CPU. Until decided: KNOWN deviation,
 B2b's refusal stays.
 Recorded by: conductor, 2026-11-30.
+
+## D-135 2026-11-30 P4-B2c stopped at the turn limit; continuation P4-B2c2 absorbs P4-B2d (conductor, D-132)
+P4-B2c (opus) hit its 100-turn limit with no report (230,826 tokens, 105 tool uses, 2,564 s). It committed e5449c9b
+(_devrun.py + the _step.py binding); its full gpu run seq 56 at that commit: 156 passed / 107 failed (seq 46: 102 / 161),
+with record_upload, resume, restart, edge_codes and bio_hook now fully passing. Stop note:
+orchestra/reports/P4-B2c-numerics-engineer.md.
+Continuation P4-B2c2 (opus, ORCHESTRA section 3 fused-kernel task; brief orchestra/briefs/P4-B2c2-numerics-run-api-finish.md)
+starts after P4-I1c and P4-B2b are merged, merges the B2c branch (D-129 procedure), binds load_record's W to B2b's
+device functions, and applies the kernel reload after a close to every kernel. That item was planned as P4-B2d (D-134
+(2)); folding it into B2c2 avoids a third concurrent edit of the same files.
+Recorded by: conductor, 2026-11-30.
