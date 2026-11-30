@@ -2459,3 +2459,64 @@ Recorded by: conductor, 2026-11-30.
 - Apply (architect: contract text; test-engineer: test_fk4_2 and _g43lib ALLOWED_LIBDEVICE, in the main checkout),
   re-freeze, then the gpu suite on main, then gates P4a and gates P4.
 Approved by: human, 2026-11-30.
+
+## D-151 2026-11-30 OPEN-83 (a) and OPEN-84 (a) written into the contract (architect, P4-T6a, reason D-150)
+Brief orchestra/briefs/P4-T6a-architect-open83-84.md. Text changes only; every change marked "2026-11-30, P4-T6a, D-150"
+with its OPEN item, the old text kept as "was". No number, tolerance, abs, rel, tolerances.yaml metric / horizon field,
+subset, exact_expected, gate, kind, suite, suite / heavy / gpu flag, report path, test path, signature, dataclass field
+or `_CONTRACT_NAMES` list changed. tests/, src/ and gates.yaml not edited. Line numbers below are after the edit.
+(1) OPEN-84 (a), MERGE_SPEC v1.48 FK4 test idea (2) (orchestra/contracts/MERGE_SPEC.md:2483). Exact wording for the
+  test-engineer (test_g43_time_blend.py::test_fk4_2):
+  "(2) α = 0.37 between W10 records 0 and 1: the first-stage diagnostics (u, v, w) of `device_step` with the in-kernel
+  BLEND equal the GPU's own parity `kelp_rk4_step` with `vel = _blend_record(A, B, 0.37)` (the CPU-blended field) bit
+  for bit, at every particle; start state p2 start_h000.npz"
+  with the details in the row: the parity call is `parcels.gpu.cuda.interfaces.kelp_rk4_step` (v1.47 DM2) with
+  vel_next = record 1 (B), forward, dt and dt_to_next read from F-C blend/start_h000_a037.npz (1200 s, 86400 s), the
+  arguments F-C (2) was made with; `device_step` gets the same α (0.37, from F-C), dt and bracket; no start-element
+  filter (both sides run the same GPU search and C-grid geometry from the same start state; the only differing
+  operation is the time blend); `_blend_record` (parcels.kelp.run._run) runs in the gpu suite as an input builder
+  (v1.58 CR7), not a reference; F-C's u, v, w are not compared (they differ from the GPU's in the last bits through
+  FK8's cos, covered by P4.G4.1 per_step / trajectory, M7). abs 0, rel 0, exact unchanged.
+  Was: "(2) α = 0.37 between W10 records 0 and 1: the first-stage diagnostics (u, v, w) of `device_step` equal the CPU
+  `kelp_rk4_step` with `vel = _blend_record(A, B, 0.37)` bit for bit at every particle whose start element agrees
+  (count of disagreeing start elements reported, expected 0)". The OPEN-79 (b) note at the end of the cell keeps its
+  text and gains: "F-C now supplies only α, dt and dt_to_next; its u, v, w are read by no comparison of (2) or (3)".
+  F-C blend/start_h000_a037.npz is used for alpha, dt, dt_to_next only (not "not at all": these are the scalars the
+  fixture was produced with, so the test stays tied to the frozen case); the file and its manifest entry are unchanged.
+  Consistency edits for OPEN-84 (a):
+  - v1.48 tolerance proposal row P4.G4.3 time_blend (MERGE_SPEC.md:2499): dated notes in horizon (every particle of
+    p2 start_h000.npz, no start-element filter), metric (device_step with BLEND vs the GPU parity step on
+    `_blend_record(A, B, 0.37)`) and reason (the face reads need no transcendental, but the diagnostics' C-grid geometry
+    uses cos (FK8), P4-B4: 1 ulp at 190 of 10,000 latitudes; so the reference is the GPU's own parity step, abs 0 kept).
+    The old reason ("the first stage uses no transcendental before the face reads") is kept and corrected by the note.
+  - v1.65 F-C (2) (MERGE_SPEC.md:2931): appended note: FK4 (2), (3) read only alpha, dt, dt_to_next from the file; its
+    u, v, w are not compared; "start element agrees" is no longer a filter of (2); file unchanged.
+  - v1.58 CR7 (MERGE_SPEC.md:2799): `_blend_record` added, as a dated clarification, to the allowed CPU input builders
+    of the gpu suite (it builds the blended RecordVelocity input of the GPU parity call). Not named in the brief;
+    needed because CR7's list did not name it and test_fk4_2 must now call it. CR7's static scan (no call of
+    parcels.gpu.step.interfaces.kelp_rk4_step) is unaffected.
+  - tolerances.yaml P4.G4.3 time_blend (orchestra/contracts/tolerances.yaml:1799-1818, 1829-1837): quantity gains an
+    "Amended" note with the (2) wording above and the old (2) as "was"; reference was "the CPU expressions (pure
+    Python); F-C blend/start_h000_a037.npz", now "(1) the CPU expressions (pure Python); (2) the GPU parity
+    kelp_rk4_step (parcels.gpu.cuda.interfaces) on vel = _blend_record(record 0, record 1, 0.37), the CPU-blended
+    field"; dataset was "peru, W10; ~/data/golden/p2/kelp_step/start_h000.npz", now adds "F-C
+    blend/start_h000_a037.npz for alpha, dt, dt_to_next only"; reason gains the FK8 / P4-B4 note. abs 0, rel 0,
+    horizon, metric "exact", exact_expected true unchanged. Header (:12-14) and change log (:196-204) lines added.
+(2) OPEN-83 (a): `__nv_fabs` added to v1.48 FK11 (2)'s allowed libdevice set (MERGE_SPEC.md:2490; now 12 functions,
+  was the 11 without it) with the note "exact: it clears the sign bit, no rounding, so it equals the CPU's abs bit for
+  bit; Python `abs()` on a float64 in the kernels lowers to it (D-148); FK9's allowed PTX list already holds
+  `abs.f64`"; and to v1.17 M4's list (MERGE_SPEC.md:1391, appended to the Contract cell: exact, not a transcendental,
+  no last-bit difference, M7 and the P4 tolerances unchanged; M8's record is D-150 / D-151). For the test-engineer:
+  tests/contract/gpu/_g43lib.py `ALLOWED_LIBDEVICE` (:83-84) gains "__nv_fabs".
+(3) Clarification (D-054), queued by D-144 (2): v1.48 FK10's test idea (MERGE_SPEC.md:2489) "the source scan of FK11
+  (2)" now reads "the source scan of FK11 (3)", was kept. No test effect.
+(4) v1.57 rows OPEN-83 and OPEN-84 (MERGE_SPEC.md:2781-2782), each "decided (a), human 2026-11-30 (D-150)"; status
+  sentence at the top (MERGE_SPEC.md:93-98); change-log entry (MERGE_SPEC.md:563-583).
+Checked, consistent, not edited: v1.66 gate map row G4.3 time_blend (inputs "W10; F-P start_h000; F-C blend" hold);
+the part-B GPU math mode paragraph (the blend's face values are bit-identical CPU vs GPU; fabs is not a
+transcendental); FK8; FK9; M7; M8; tolerances.yaml P4.G4.3 ptx_scan (names "FK11 (2)'s libdevice set" by pointer).
+Not added: a v1.57 row for OPEN-82 (D-145 / D-146; a test-helper regex defect with no contract text; the brief names
+only OPEN-83 / OPEN-84).
+Next (D-150): test-engineer: test_fk4_2 per (1), `ALLOWED_LIBDEVICE` per (2), re-freeze in the main checkout; then the
+gpu suite on main, then gates P4a and gates P4.
+Recorded by: architect (P4-T6a), 2026-11-30.

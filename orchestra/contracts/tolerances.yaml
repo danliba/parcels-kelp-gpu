@@ -10,7 +10,8 @@
 # marks changed by P4-T1c, no existing number changed; P4.G4.1 run_path quantity items (5), (6) text aligned by
 # P4-T4a3, clarification (D-054), D-118, no number changed; P4.G4.2 prefetch_determinism quantity and horizon text
 # amended by P4-T4g, OPEN-69 (a) / OPEN-70 (a), D-126, no number changed; P4.G4.3 time_blend quantity text clarified
-# by P4-T5a, OPEN-79 (b), D-142, no number changed)
+# by P4-T5a, OPEN-79 (b), D-142, no number changed; P4.G4.3 time_blend quantity, reference, dataset and reason text
+# amended by P4-T6a, OPEN-84 (a), D-150, no number changed)
 #
 # Change log
 #   2026-11-20  contract v0 (Phase 0), P0-T0 architect. Reason: D-001 (G0.1 limit, G0.5 and G0.5b need numbers).
@@ -192,6 +193,15 @@
 #               P4.G4.5 launch_time checked and not edited (their "GS1 scenario", "2,000,000 particles" and "72
 #               steps" hold as written). No abs, rel, scale, threshold, metric, subset, horizon, exact_expected,
 #               nan_rule, reference, dataset, test path, gate, suite or status changed; no entry added or removed.
+#   2026-11-30  contract v1 amendment, P4-T6a architect, reason D-150 (the human decided MERGE_SPEC v1.57 OPEN-84 (a)
+#               and OPEN-83 (a)). Changes, text only, P4.G4.3 time_blend: quantity item (2) (device_step's
+#               first-stage diagnostics with the in-kernel BLEND vs the GPU's own parity kelp_rk4_step with
+#               vel = _blend_record(A, B, 0.37), at every particle; F-C blend/start_h000_a037.npz supplies only alpha,
+#               dt, dt_to_next), reference (that GPU parity step), dataset (F-C named for the scalars) and reason
+#               (cos(lat * DEG2RAD), FK8, enters the first-stage geometry; P4-B4); the old wording is kept in the
+#               entry as "was". OPEN-83 (a) (__nv_fabs in MERGE_SPEC v1.48 FK11 (2)'s libdevice set): P4.G4.3
+#               ptx_scan refers to that set by pointer, not edited. No abs, rel, scale, threshold, metric, subset,
+#               horizon, exact_expected, nan_rule, test path, gate, suite or status changed; no entry added or removed.
 #
 # Comparison rule (all entries unless stated otherwise):
 #   a = value under test, b = reference. Both widened to float64 (exact for float32 -> float64).
@@ -1786,8 +1796,26 @@ P4:
         (1200 s), dt_to_next (86400 s) and the start-position first-stage diagnostics u, v, w (m/s), matched by
         row (particle_id = row index); its lon / lat / z / elem / kelp_status / failure_reason are after-step
         values and are not a start state. MERGE_SPEC v1.65 F-C (2). No golden data change.)
-      reference: the CPU expressions (pure Python); F-C blend/start_h000_a037.npz
-      dataset: peru, W10; ~/data/golden/p2/kelp_step/start_h000.npz
+        (Amended 2026-11-30, P4-T6a, D-150, OPEN-84 (a), text only: (2) reads "alpha = 0.37 between W10 records 0
+        and 1: the first-stage diagnostics (u, v, w) of device_step with the in-kernel BLEND equal the GPU's own
+        parity kelp_rk4_step with vel = _blend_record(A, B, 0.37) (the CPU-blended field) bit for bit, at every
+        particle; start state p2 start_h000.npz". The parity call is parcels.gpu.cuda.interfaces.kelp_rk4_step
+        with vel_next = record 1, forward, dt and dt_to_next from F-C (1200 s, 86400 s); device_step gets the same
+        alpha, dt and bracket. No start-element filter (both sides run the GPU search on the same start state).
+        F-C blend/start_h000_a037.npz supplies only alpha, dt and dt_to_next; its u, v, w are not compared.
+        MERGE_SPEC v1.48 FK4 test (2), v1.65 F-C (2). Was: "(2) alpha = 0.37 between records 0 and 1:
+        device_step's first-stage diagnostics u, v, w vs F-C blend/start_h000_a037.npz at every particle whose
+        start element agrees (count of disagreeing start elements reported, expected 0)" and, in the 2026-11-30
+        P4-T5a clarification, "F-C ... supplies only alpha (0.37), dt (1200 s), dt_to_next (86400 s) and the
+        start-position first-stage diagnostics u, v, w".)
+      reference: >-
+        (1) the CPU expressions (pure Python); (2) the GPU parity kelp_rk4_step (parcels.gpu.cuda.interfaces) on
+        vel = _blend_record(record 0, record 1, 0.37), the CPU-blended field (amended 2026-11-30, P4-T6a, D-150,
+        OPEN-84 (a), text only; was "the CPU expressions (pure Python); F-C blend/start_h000_a037.npz")
+      dataset: >-
+        peru, W10; ~/data/golden/p2/kelp_step/start_h000.npz; F-C blend/start_h000_a037.npz for alpha, dt,
+        dt_to_next only (amended 2026-11-30, P4-T6a, D-150, OPEN-84 (a), text only; was "peru, W10;
+        ~/data/golden/p2/kelp_step/start_h000.npz")
       subsets: [all]
       abs: 0
       rel: 0
@@ -1798,7 +1826,15 @@ P4:
       reason: >-
         FK4 performs the CPU's roundings in the CPU's order and the first stage uses no transcendental before the
         face reads, so any difference is an implementation defect; abs 0 is what D-084's design must meet (part A
-        proposal).
+        proposal). (Amended 2026-11-30, P4-T6a, D-150, OPEN-84 (a), text only: the face reads need no
+        transcendental, but the first-stage diagnostics do: the C-grid interpolation's geometry evaluates
+        cos(lat * DEG2RAD) (libdevice __nv_cos on the GPU, glibc on the CPU, MERGE_SPEC v1.48 FK8), 1 ulp apart at
+        190 of 10,000 start latitudes (P4-B4), so device_step vs the CPU differs in the last bits at a few
+        particles for a correct build; that difference is covered by P4.G4.1 per_step and the trajectory entries
+        (M7). The reference of (2) is therefore the GPU's own parity step on the CPU-blended field, which shares
+        that geometry; the time blend is then the only difference, FK4's face values are bit-identical to
+        _blend_record's (P4-B4 measured 0 differences at 10,000), and abs 0 stays: any difference is an
+        implementation defect of the blend.)
       status: contract v1, approved 2026-11-29 (D-104) (P4-T1b, D-100)
     launch_shape:
       tests: tests/contract/gpu/test_g43_launch_shape.py
