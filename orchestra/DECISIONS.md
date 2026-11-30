@@ -2155,3 +2155,14 @@ P4-B2a (opus) hit its 100-turn limit with no report: 262,016 tokens, 111 tool us
 Continuation P4-B2a2 (opus) builds on that branch (D-129 procedure): it fixes or explains (1)-(3) and writes the report
 for B2a. B2a is merged after B2a2's merge check. B2b and B2c start after that merge.
 Recorded by: conductor, 2026-11-30.
+
+## D-132 2026-11-30 Unattended through Phase 4 BUILD, up to (not including) VERIFY (human)
+The human is away ~8 h. Work unattended as under D-075:
+- merge P4-I1b if only test_cx2 fails; merge P4-B2a + P4-B2a2 after their merge check;
+- then P4-B2b and P4-B2c; then P4-B3 if both merge;
+- anything that needs the human (a frozen test that seems wrong, a contract question) is recorded as an OPEN with
+  evidence and a recommendation; work that does not depend on it continues;
+- no edits to frozen tests or contract numbers; heavy suites one at a time under the memory cap;
+- no VERIFY, no gate;
+- one summary in STATUS: what merged, what is open, the G4.1 results so far.
+Approved by: human, 2026-11-30.

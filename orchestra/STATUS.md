@@ -1158,3 +1158,8 @@ Next after approval:
 - Briefs DRAFTED (spawn after the B2a + B2a2 merge): orchestra/briefs/P4-B2b-numerics-w-rng-twins.md,
   orchestra/briefs/P4-B2c-numerics-device-run-api.md.
 - Waiting on: the conductor's four suites (P4-I1b), P4-B2a2.
+- P4-B2a2 interim hand-back (not a report): 152,755 tokens, 78 tool uses, 876 s so far. It is waiting on its own
+  background run and resumes after it. Branch worktree-agent-a926934ba83e5bafc: merge d4add377 done; an uncommitted
+  _probes.py edit. The conductor does not act on it.
+- HUMAN 2026-11-30: away ~8 h; unattended under D-132 (merges I1b, B2a+B2a2, then B2b || B2c, then B3; OPENs with
+  evidence; no VERIFY / gate; one summary in STATUS at the end).
