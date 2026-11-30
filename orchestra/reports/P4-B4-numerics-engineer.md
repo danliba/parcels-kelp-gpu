@@ -1,7 +1,7 @@
 # P4-B4 — numerics-engineer (opus) — time_blend fk4_2 last-bit mismatch (D-145)
 
 No code changed, no commit; worktree agent-ad9baee15278ad6e9 clean at 8d03d5cf.
-Cost: recorded in STATUS when the usage arrives.
+Cost: 146,749 tokens, 80 tool uses, 1,357 s.
 
 ## Result
 Neither the GPU blend path nor the CPU / F-C blend departs from FK4: the in-kernel time blend is bit-identical to
