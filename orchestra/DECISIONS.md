@@ -2390,3 +2390,9 @@ forbidden quoted call would pass FK11 (2) unreported. Recommendation: (a) test-e
 production kernels may already call a quoted libdevice function outside the allowed set, which would turn FK11 (2) red;
 that would be a real finding.
 Recorded by: conductor, 2026-11-30.
+
+## D-146 2026-11-30 OPEN-82 answered (human)
+OPEN-82 (a) approved: widen the libdevice symbol regex in tests/contract/gpu/_g43lib.py ir_findings (:99) to
+`@"?(__nv_\w+)"?`, drop the quote stripping in test_g43_ptx_scan.py test_fk11_4 (:171-172), re-freeze. If
+test_fk11_2 (the production IR scan) then fails, it is a real finding: report which kernel makes which call.
+Approved by: human, 2026-11-30.

@@ -1273,3 +1273,4 @@ Also pending from before: ratify D-132..D-141.
 - D-145: time_blend fk4_2 now fails bit-exactness (real finding) -> P4-B4 (opus) RUNNING; OPEN-82 (_g43lib quoted
   libdevice symbols) for the human.
 - Conductor gpu suite on main 14548697 RUNNING (task conductor-P4-post-freeze). Then gates P4a; gates P4 after P4-B4 / OPEN-82.
+- HUMAN: OPEN-82 approved (D-146). P4-T5c test-engineer RUNNING in a worktree (regex widen + re-freeze).
