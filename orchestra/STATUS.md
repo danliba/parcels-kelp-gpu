@@ -1281,3 +1281,7 @@ Also pending from before: ratify D-132..D-141.
 - P4-T5c DONE (28,260 tokens, 21 tool uses, 1,006 s), merged; manifests OK. Real finding: _kelp_step_kernel calls
   __nv_fabs -> OPEN-83 (D-148, for the human; recommend (a) add it to the FK11 (2) set).
 - Waiting: P4-B4 (time_blend bits), the human on OPEN-83. Then gates P4a and gates P4 at the final commit.
+- P4-B4 RETURNED (no code change): fk4_2 mismatch = FK8 cos (__nv_cos vs glibc, 1 ulp at 190 latitudes), blend exact ->
+  OPEN-84 (D-149, for the human; recommend (a) GPU-vs-GPU blend reference).
+- CHECKPOINT: WAITING FOR HUMAN on OPEN-83 (__nv_fabs) and OPEN-84 (fk4_2 reference). Then architect + test-engineer in
+  the main checkout, re-freeze, gpu suite, gates P4a, gates P4.

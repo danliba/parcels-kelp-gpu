@@ -2433,3 +2433,20 @@ the CPU), then the scan passes unchanged.
 Recommendation: (a): smallest change, no numerics risk, and it states what the kernel really calls. KNOWN failure
 (test_fk11_2) until decided.
 Recorded by: conductor, 2026-11-30.
+
+## D-149 2026-11-30 P4-B4: the fk4_2 mismatch is FK8's cos, not the blend; OPEN-84 (conductor)
+P4-B4 (opus; report orchestra/reports/P4-B4-numerics-engineer.md) showed the GPU in-kernel blend is bit-identical to
+_blend_record (0 differences vs the GPU parity step on the CPU-blended field) and the CPU reproduces F-C exactly. The
+whole mismatch is cos(lat * DEG2RAD): GPU libdevice __nv_cos (FK8) vs CPU glibc, 1 ulp apart at 190 of 10,000
+latitudes, which feeds the C-grid geometry of the diagnostics (_kernels.py:800 vs _cgrid.py:136). FK8 / M7 accept this
+difference. No code change.
+OPEN-84 (for the human; frozen test + contract test idea, G4.3 time_blend) — FK4 test idea (2) (MERGE_SPEC :2457) and
+tolerances.yaml P4.G4.3 time_blend (exact) expect device_step's first-stage diagnostics to equal the CPU / F-C bit for
+bit; under FK8 that cannot hold for any correct build (the geometry uses cos). Options: (a) test idea (2) compares
+device_step with the in-kernel BLEND against the GPU parity kelp_rk4_step with vel = _blend_record(A, B, 0.37), bit for
+bit (isolates the blend, which is what FK4 is about; measured 0 differences); (b) compare to F-C only where the GPU cos
+equals the CPU cos (190 of 10,000 excluded); (c) the diagnostics get the per_step tolerance.
+Recommendation: (a): it tests FK4's actual claim exactly, keeps abs 0, and the GPU-vs-CPU geometry difference stays covered
+by per_step / trajectory (FK8, M7). Architect: FK4 test idea (2) + time_blend quantity / reference text; test-engineer:
+test_fk4_2; re-freeze (in the main checkout). KNOWN failure until decided.
+Recorded by: conductor, 2026-11-30.
