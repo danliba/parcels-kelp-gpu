@@ -1155,3 +1155,6 @@ Next after approval:
   - runloop, output, conversion, wfield: RUNNING (conductor, background, one at a time, memory cap).
 - P4-B2a2 RE-SPAWNED (opus, new worktree; merges worktree-agent-ae419400a1d75e883 = ff4bf0c9 first), same brief.
 - Next: merge P4-I1b if the four suites pass; then P4-B2a2 merge check; then P4-B2b || P4-B2c briefs; then P4-B3.
+- Briefs DRAFTED (spawn after the B2a + B2a2 merge): orchestra/briefs/P4-B2b-numerics-w-rng-twins.md,
+  orchestra/briefs/P4-B2c-numerics-device-run-api.md.
+- Waiting on: the conductor's four suites (P4-I1b), P4-B2a2.
