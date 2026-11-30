@@ -277,7 +277,9 @@ def _build_provenance(device: str) -> dict:
            "driver": None, "cuda_runtime": None}
     if device == "cuda":                              # a GPU set: the context exists already (K3), so numba.cuda is in use
         from numba import cuda
+        from parcels.gpu.cuda._context import ensure_live_context
 
+        ensure_live_context()                         # D-134
         name = cuda.get_current_device().name
         out["gpu_name"] = name.decode() if isinstance(name, bytes) else str(name)
         try:

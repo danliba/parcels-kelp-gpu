@@ -163,7 +163,9 @@ def plan_device_memory(capacity_request: int | None, record_shape: tuple[int, in
     if device_free is not None:                                     # GPU path only: read the current context (lazy)
         import parcels.gpu.cuda  # noqa: F401  (NumPy compatibility shim, DM7)
         from numba import cuda
+        from parcels.gpu.cuda._context import ensure_live_context
 
+        ensure_live_context()                                       # D-134: repair a context destroyed by numba.cuda.close()
         dev = cuda.get_current_device()
         name = dev.name.decode() if isinstance(dev.name, bytes) else str(dev.name)
         dev_total = int(cuda.current_context().get_memory_info().total)
@@ -308,7 +310,9 @@ def check_cuda_usable() -> None:
     try:
         import parcels.gpu.cuda  # noqa: F401  (NumPy compatibility shim, DM7)
         from numba import cuda
+        from parcels.gpu.cuda._context import ensure_live_context
 
+        ensure_live_context()                                       # D-134
         cuda.current_context()
     except Exception as exc:                                                  # noqa: BLE001
         raise ValueError(f"{DEVICE_ENV}='cuda' but no usable CUDA device or driver: {type(exc).__name__}: {exc} "
@@ -386,11 +390,13 @@ def setup_gpu_set(*, mesh, host_step_mesh, config, ds, file_times, capacity_requ
     does not fit."""
     import parcels.gpu.cuda  # noqa: F401  (NumPy compatibility shim, DM7)
     from numba import cuda
+    from parcels.gpu.cuda._context import ensure_live_context
     from parcels.gpu import interfaces as gi
     from parcels.gpu.cuda import interfaces as ci
 
     K = int(np.asarray(mesh.e3t).shape[0])
     ny, nx = (int(a) for a in np.asarray(mesh.nlev).shape)
+    ensure_live_context()                                                     # D-134
     free = int(cuda.current_context().get_memory_info().free)                 # creates the context on this (the main) thread
     static = static_bytes_of(host_step_mesh)
     plan = plan_device_memory(capacity_request, (K, ny, nx), static, config.w_source, budget=BUDGET_BYTES, device_free=free)
