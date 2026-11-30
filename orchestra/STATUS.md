@@ -1336,3 +1336,12 @@ FESOM2 plan yet; Phase 4 work unchanged.
   5. GATE judgement + PHASE-P4 report -> human checkpoint.
 - P4-V1 VERIFY RUNNING (test-engineer). P4-P1 perf brief drafted (after VERIFY).
 - HUMAN: WF3 environment approved (D-153). P4-W1 (read pins, no install) next; install only when no heavy run is active; >15 GB disk -> ask.
+
+## 2026-12-01 VERIFY done; perf next (conductor)
+- P4-W1 done (report orchestra/reports/P4-W1-integration-engineer.md, D-154): pins read, env proposed, est. 12-13 GB (<15 GB).
+- P4-V1 VERIFY done: data 35/35, mesh 13/13, conversion 183/183, wfield 84/84, output 80/80 (seq 79-83); no failures,
+  no skips. Report orchestra/reports/P4-V1-test-engineer.md.
+- Phase: P4. Step: BUILD perf reports (G4.6 / G4.7 REPORT gates). Open tasks: P4-P1 (RUNNING next), P4-W2 (env install
+  + wyatt_gpu adapter, after the main G4.6 contenders, no heavy run active), P4-P1b, AUDIT, GATE, PHASE report.
+- Blockers: none. G4.7 AS6 precheck may stop for the human (disk/host).
+- Next action: spawn P4-P1 (perf-runner) per orchestra/briefs/P4-P1-perf-runner-g46-g47.md; no tracked edits while it runs.

@@ -1,6 +1,6 @@
 # P4-W1 — integration-engineer — Wyatt Sieminski's fork at bc714add: pins and environment proposal (reading only)
 
-Cost: recorded when the usage arrives.
+Cost: 56,193 tokens, 20 tool uses, 141 s.
 Clone /home/danliba/parcels-wyatt (bc714add, array-api, 173 MB); proposal /home/danliba/parcels-wyatt-env/pixi.toml
 (written, not installed). Nothing installed, nothing of the fork run, nothing in the repo.
 
