@@ -1163,3 +1163,4 @@ Next after approval:
   _probes.py edit. The conductor does not act on it.
 - HUMAN 2026-11-30: away ~8 h; unattended under D-132 (merges I1b, B2a+B2a2, then B2b || B2c, then B3; OPENs with
   evidence; no VERIFY / gate; one summary in STATUS at the end).
+- P4-B3 brief DRAFTED: orchestra/briefs/P4-B3-integration-gpu-end-to-end.md.
