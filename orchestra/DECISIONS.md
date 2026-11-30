@@ -2415,3 +2415,21 @@ in separate processes; 2M only if the 1M VRAM peak is <= 4.5 GB (6 GB card, PyTo
 AdvectionRK4_3D (tests/test_gpu_curvilinear.py, tests/test_array_api_end_to_end.py), so case 1 is expected to run like
 for like. Before any install, the dependency pins are confirmed by reading the repository at bc714add (WF2, read only).
 Recorded by: conductor, 2026-11-30.
+
+## D-148 2026-11-30 P4-T5c merged; OPEN-83: __nv_fabs in the step kernel (conductor)
+P4-T5c (OPEN-82 (a)) merged; check OK. The widened IR scan reports one real finding (test_fk11_2): _kelp_step_kernel calls
+libdevice __nv_fabs, which the old regex missed because numba quotes the symbol. Source: Python abs() on float64 in
+src/parcels/gpu/cuda/_kernels.py (e.g. :290 wrap/clamp test, :571 AREA_TOL, :823-846 the quadratic solve), which
+numba-cuda lowers to __nv_fabs. Note: verify_manifests.py `freeze` acts on the main checkout even from a worktree
+(test-engineer tasks that re-freeze should run in the main checkout).
+OPEN-83 (for the human; contract FK11 (2) / M4 allowed libdevice set) — __nv_fabs is not in FK11 (2)'s set
+(tests/contract/gpu/_g43lib.py:83-84: cos, sin, acos, asin, log, fmod, floor, dmul_rn, dadd_rn, ddiv_rn, dsqrt_rn).
+fabs is exact (IEEE 754: clears the sign bit; no rounding), so it equals the CPU's abs bit for bit and cannot cause a
+GPU-CPU difference; per_step and trajectories are bit-identical with it.
+Options: (a) architect adds __nv_fabs to the FK11 (2) set (and M4's list of libdevice functions on the parity path, as an
+exact function), test-engineer adds it to ALLOWED_LIBDEVICE, re-freeze; (b) numerics replaces every float64 abs() on the
+parity path with a sign-bit clear (bit cast) or `x if x >= 0.0 else -x` (careful: -0.0 and NaN must stay bit-identical to
+the CPU), then the scan passes unchanged.
+Recommendation: (a): smallest change, no numerics risk, and it states what the kernel really calls. KNOWN failure
+(test_fk11_2) until decided.
+Recorded by: conductor, 2026-11-30.

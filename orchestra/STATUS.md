@@ -1278,3 +1278,6 @@ Also pending from before: ratify D-132..D-141.
 - Conductor gpu suite on main (seq 74, clean 14548697): 262/263; only test_fk4_2 fails (P4-B4). test_g45_jit su1 passes
   (OPEN-80 fix confirmed). All other OPEN fixes confirmed (ptx_scan, source_scan hd3, wfield, g44_soa, vram, launch_time).
 - gates P4a held until the P4-T5c merge (it adds a test commit; gates take evidence at the current commit).
+- P4-T5c DONE (28,260 tokens, 21 tool uses, 1,006 s), merged; manifests OK. Real finding: _kelp_step_kernel calls
+  __nv_fabs -> OPEN-83 (D-148, for the human; recommend (a) add it to the FK11 (2) set).
+- Waiting: P4-B4 (time_blend bits), the human on OPEN-83. Then gates P4a and gates P4 at the final commit.
