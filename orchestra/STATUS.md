@@ -1267,3 +1267,4 @@ Also pending from before: ratify D-132..D-141.
   with INFRA.sha256; verify_manifests check OK (conductor re-checked). test_g45_jit may run again. P4-B2d's base
   (2c6bd9bb) predates 0f79d9b6: merge, no rebase needed. (Logged in DECISIONS after P4-T5a has appended D-143.)
 - Plan: gpu suite on main now runs in full (no -k), after the re-freeze and the P4-B2d merge; then gates P4a, gates P4.
+- P4-B2d RETURNED: 4183f43a, scratch bit-identical (8 cases); merge HELD until after the P4-T5b re-freeze.
