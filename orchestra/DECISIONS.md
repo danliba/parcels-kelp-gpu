@@ -2373,3 +2373,20 @@ Recorded by: architect (P4-T5a), 2026-11-30.
 clarification (D-054); queued for the architect's next pass, no effect on tests.
 (3) P4-B2d (GPU w_at_seam accepts float64 w_file_up, 4183f43a) merges after P4-T5b's re-freeze.
 Recorded by: conductor, 2026-11-30.
+
+## D-145 2026-11-30 After the P4-T5b re-freeze: time_blend fk4_2 mismatch -> P4-B4; OPEN-82 (conductor)
+P4-T5b applied OPEN-75/76/77/78/79/81 and re-froze (48bddf92; 142 files; MANIFEST sha256 64a35ac3...). P4-B2d merged
+14548697. Two findings:
+(1) test_g43_time_blend.py::test_fk4_2, now starting from the correct state, fails bit-exactness: GPU first-stage u / v / w
+at alpha 0.37 differ from F-C in the last bits at 50 / 96 / 92 of 10,000 particles (max rel 5.1e-15). FK4 promises
+bit-identity with abs 0. This was hidden by the OPEN-79 test defect. P4-B4 (numerics, opus; ORCHESTRA section 3
+escalation; brief orchestra/briefs/P4-B4-numerics-time-blend-bits.md) finds whether the GPU or the reference departs
+from FK4; a reference / contract issue comes back to the human.
+(2) OPEN-82 (for the human; frozen test helper, G4.3 ptx_scan) — tests/contract/gpu/_g43lib.py ir_findings matches
+libdevice symbols with `@(__nv_\w+)`, which misses numba's quoted form `@"__nv_fast_cosf"`. P4-T5b made the FK11 (4)
+self-test strip the quotes, but the production IR scan (test_fk11_2) still cannot see a quoted libdevice symbol, so a
+forbidden quoted call would pass FK11 (2) unreported. Recommendation: (a) test-engineer widens the regex in _g43lib to
+`@"?(__nv_\w+)"?` (and drops the quote stripping in the self-test), re-freeze; then the gpu suite on main. Risk: the
+production kernels may already call a quoted libdevice function outside the allowed set, which would turn FK11 (2) red;
+that would be a real finding.
+Recorded by: conductor, 2026-11-30.

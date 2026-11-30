@@ -1268,3 +1268,8 @@ Also pending from before: ratify D-132..D-141.
   (2c6bd9bb) predates 0f79d9b6: merge, no rebase needed. (Logged in DECISIONS after P4-T5a has appended D-143.)
 - Plan: gpu suite on main now runs in full (no -k), after the re-freeze and the P4-B2d merge; then gates P4a, gates P4.
 - P4-B2d RETURNED: 4183f43a, scratch bit-identical (8 cases); merge HELD until after the P4-T5b re-freeze.
+- P4-T5a DONE (141,491 tokens, 81 tool uses, 402 s), contract committed 52bbf87f (D-143). D-144: OPEN-80 done (0f79d9b6).
+- P4-T5b DONE (69,111 tokens, 43 tool uses, 796 s): tests committed + re-frozen 48bddf92. P4-B2d MERGED 14548697.
+- D-145: time_blend fk4_2 now fails bit-exactness (real finding) -> P4-B4 (opus) RUNNING; OPEN-82 (_g43lib quoted
+  libdevice symbols) for the human.
+- Conductor gpu suite on main 14548697 RUNNING (task conductor-P4-post-freeze). Then gates P4a; gates P4 after P4-B4 / OPEN-82.
