@@ -2241,3 +2241,14 @@ code. Recommendation: (a) test-engineer changes that test to `del dsoa; gc.colle
 (or _free takes a list it clears), then re-freeze. KNOWN failure until then.
 (3) The fk4_2 / F-C blend fixture claim goes to the oracle-keeper for a read-only check (P4-T2v) before any OPEN.
 Recorded by: conductor, 2026-11-30.
+
+## D-137 2026-11-30 OPEN-79: the time_blend fk4_2 test starts from after-step positions (conductor, D-132)
+P4-T2v (oracle-keeper, read-only; report orchestra/reports/P4-T2v-oracle-keeper.md) confirmed P4-B2c2's claim:
+F-C blend/start_h000_a037.npz holds after-step lon/lat/z/elem (oracle/p4_cpu_reference.py:207-217) but start-position
+u/v/w diagnostics; tests/contract/gpu/test_g43_time_blend.py:144-164 steps from the after-step positions and compares to
+start-position diagnostics, so test_fk4_2 fails on a correct build (test_fk4_3 uses the same wrong start state, GPU vs GPU).
+OPEN-79 (for the human; frozen test + approved golden fixture, G4.3 time_blend). Recommendation: (b) test-engineer
+changes the test to take the start state from the p2 fixture start_h000.npz (from which F-C was made) and F-C only for
+alpha / dt / u / v / w; no golden data change; re-freeze. (a) is the alternative (new *0 fields in F-C by the
+oracle-keeper + test change; touches approved golden data). KNOWN failure until decided.
+Recorded by: conductor, 2026-11-30.

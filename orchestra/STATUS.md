@@ -1196,3 +1196,4 @@ Next after approval:
 - P4-B2c2 RETURNED (218,641 tokens, 122 tool uses, 2,799 s): no valid full run (seq 65 segfault at d3803c10); HEAD
   3eb6a3ee unrun. Report orchestra/reports/P4-B2c2-numerics-engineer.md. D-136: conductor gpu run at 3eb6a3ee RUNNING;
   OPEN-78 (g44_soa _free test defect) raised; P4-T2v oracle-keeper (read-only) verifying the time_blend fixture claim.
+- P4-T2v RETURNED (oracle-keeper, read-only): fixture claim confirmed -> OPEN-79 (D-137).
