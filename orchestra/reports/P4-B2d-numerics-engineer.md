@@ -1,7 +1,7 @@
 # P4-B2d — numerics-engineer — the GPU w_at_seam accepts a float64 w_file_up (OPEN-77 (a), D-142)
 
 Branch worktree-agent-a16eaca282885da9e, commit 4183f43a (base 2c6bd9bb); only src/parcels/gpu/cuda/_wdev.py changed.
-Cost: recorded in STATUS when the usage arrives.
+Cost: 47,352 tokens, 24 tool uses, 352 s.
 
 Conductor note: merge HELD until P4-T5b's test change and re-freeze (its one expected failure is the frozen float64
 refusal assertion), then checked together in the full gpu run on main.
