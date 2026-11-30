@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import numpy as np
 
+from . import _context
 from . import _kernels as _K
 from . import _ledger
 
@@ -94,6 +95,8 @@ def launch_step(kernel, n, args, block_size=None, max_chunk=None, stream=None, t
     if bs < 1 or mc < 1:
         raise ValueError(f"block_size and max_chunk must be >= 1, got {bs}, {mc}")
     st = stream if stream is not None else cuda.default_stream()
+    if n > 0:
+        kernel = _context.live_kernel(kernel)           # reload after a numba.cuda.close() (D-134 (2))
     off = 0
     while off < n:
         cnt = min(mc, n - off)
@@ -158,7 +161,7 @@ def find_elements(mesh, lon, lat):
     dlat = upload(lat_a[idx], "parity")
     dout = _ledger.device_alloc((idx.size,), np.int64, "parity")
     bs = _K.BLOCK_SIZE
-    _K._find_elements_kernel[(idx.size + bs - 1) // bs, bs](dlon, dlat, dout, *dev.search_args())
+    _context.live_kernel(_K._find_elements_kernel)[(idx.size + bs - 1) // bs, bs](dlon, dlat, dout, *dev.search_args())
     out[idx] = dout.copy_to_host()
     return out
 
