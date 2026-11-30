@@ -2166,3 +2166,27 @@ The human is away ~8 h. Work unattended as under D-075:
 - no VERIFY, no gate;
 - one summary in STATUS: what merged, what is open, the G4.1 results so far.
 Approved by: human, 2026-11-30.
+
+## D-133 2026-11-30 P4-B2a2 merge; two frozen-test defects raised as OPEN-75 / OPEN-76 (conductor, D-132)
+Merge check of worktree-agent-a926934ba83e5bafc (87b53277, incl. P4-B2a ff4bf0c9): verify_manifests branch + check OK;
+gpu suite seq 46 (clean): every failure is owned by P4-I1b (now merged), P4-B2b, P4-B2c, or one of the two defects below;
+per_step 24/24 bit-identical, find_elements 5/5, math_probes 6/6 in suite order; kelpstep test_g23b_no_cuda_import 16/16
+(test_cx2 passes). Merged. Report orchestra/reports/P4-B2a2-numerics-engineer.md.
+OPEN-75 (for the human; frozen test, G4.3) — tests/contract/gpu/test_g43_ptx_scan.py::test_fk11_4_self_test_fastmath_true_
+is_reported_by_the_ir_scan fails on a correct build. With numba-cuda 0.30.4, `fastmath=True` puts no fast-math flags in the
+LLVM IR (no CUDA fast-math rewrite pass; fastmath only sets NVVM options and float32 libdevice substitutions), so the
+planted float64 `a * b + c` kernel has the same IR as with fastmath=False. Evidence: report item 1 (offline compile diff).
+Recommendation: (a) test-engineer changes the planted kernel to one whose IR shows fastmath (a float32 math.cos -> fast
+libdevice call) or reads the NVVM options / PTX of the planted kernel; the FK11 (2) row text should then say what the IR
+scan can detect on this toolchain (architect, clarification). Until then it is a KNOWN failure, not a numerics defect.
+OPEN-76 (for the human; frozen conftest, HD3) — tests/contract/gpu/test_g43_source_scan.py::test_hd3_a_numpy_argument_to_
+a_kernel_is_an_error_in_this_suite_and_the_warning_switch_is_not_off fails on a correct build: numba prefixes warning
+text with an ANSI highlight (ESC[1m), and the warnings filter regex (conftest.py:62, HD3_FILTER = "error:Host array used
+in CUDA kernel:Warning") is matched with re.match at the start, so it never matches. Evidence: report item 2 (seq 41 log).
+Consequence: HD3 is not enforced anywhere in the gpu suite today (a kernel given a host array only warns).
+Recommendation: (a) test-engineer changes the filter to "error:.*Host array used in CUDA kernel:Warning" (or the suite
+environment sets NUMBA_DISABLE_ERROR_MESSAGE_HIGHLIGHTING=1), then re-freezes; KNOWN failure until then.
+Note (no decision needed): the gpu test plumbing (_gpulib.release_parent_context) assumes a fresh context after
+numba.cuda.close(); on this stack that is false. P4-B2a2 repaired it in product code (_context.ensure_live_context);
+a test whose first GPU action after a close bypasses the fork API would still fail. Watch for it in P4-B3.
+Recorded by: conductor, 2026-11-30.
