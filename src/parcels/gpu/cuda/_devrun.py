@@ -230,6 +230,15 @@ def load_record(slot, record, u, v, mesh, source, surface, stream, w_file_up=Non
     if shape != (dev.K, dev.ny, dev.nx) or tuple(slot.w.shape) != (dev.K + 1, dev.ny, dev.nx):
         raise ValueError(f"load_record: the slot's shape {shape} does not match the step mesh "
                          f"{(dev.K, dev.ny, dev.nx)}")
+    from . import _wdev
+
+    bad, bad_fix = _wdev.check_record_statics(mesh.converted, dev)       # host only, cached per step mesh
+    if bad:
+        raise ValueError(f"load_record: the uploaded step statics do not reproduce the converted mesh's W inputs "
+                         f"({bad}); the device W would not equal the CPU W (RT9)")
+    fixw = surface is gi.WSurface.FIXW
+    if fixw and bad_fix:
+        raise ValueError(f"load_record: w_surface FIXW refused: {bad_fix} (the CPU surface_fix refuses it too)")
     cuda = _cuda()
     # RT5, on the copy stream: wait until the last step reading this slot is done, then the copies, W, ready
     slot.released.wait(stream)
@@ -240,44 +249,26 @@ def load_record(slot, record, u, v, mesh, source, surface, stream, w_file_up=Non
         w_staging.copy_to_device(w_file_up, stream=stream)
     copied = cuda.event(timing=False)
     copied.record(stream)                                # the host staging buffers may be reused after this event
-    _record_w(slot, mesh, source, surface, stream, u, v, w_file_up, w_staging)
+    _record_w(slot, dev, source, fixw, stream, w_staging)
     slot.ready.record(stream)
     return copied
 
 
-def _record_w(slot, mesh, source, surface, stream, u, v, w_file_up, w_staging):
+def _record_w(slot, dev, source, fixw, stream, w_staging):
     """The W of one loaded record into ``slot.w`` on ``stream`` (MERGE_SPEC v1.50 RT5, RT9; v1.47 DM3).
 
-    THE BINDING POINT OF THE W DEVICE FUNCTION (P4-B2b). The contract's W is computed on the device by the W kernel of
-    DM3 (one thread per (j, i) column, reading the device ``slot.u`` / ``slot.v`` (float32, widened exactly), or the
-    file W in ``w_staging``, with the run's ``source`` / ``surface``; v1.5 order with the FK10 helpers). That kernel is
-    written by P4-B2b in parallel; at the merge this body is replaced by its launch on ``stream``, e.g.
-    ``launch_w_kernel(slot.u, slot.v, w_staging, statics, source, surface, slot.w, stream)``, and the host arguments
-    ``u``, ``v``, ``w_file_up`` are no longer read.
-
-    Until then (pre-merge placeholder): W is computed on the host with the CPU's own Phase 1 functions (the reference
-    of RT9: face_fluxes, w_from_continuity, w_at_seam with interface_depth / column_depth of the derived mesh) from
-    the same float32 inputs widened exactly, and copied H2D into ``slot.w`` on ``stream`` (a copy, no arithmetic on
-    the device). Bitwise equal to the CPU record by construction."""
+    THE BINDING POINT OF THE W DEVICE FUNCTION, bound to P4-B2b's column functions (``_wdev``): one launch of
+    ``_wdev._w_record_kernel`` on the copy stream, one thread per (j, i) column, reading only the slot's float32 u, v
+    (widened exactly), the FILE staging array and the uploaded step statics (no allocation, so the ledger stays equal
+    to the plan, AS1 / AS4): CONTINUITY = ``w_continuity_record_column`` (the face fluxes formed where read, then the
+    level arithmetic shared with ``w_continuity_column``) + ``w_mask_column``; FILE = ``w_file_column``; FIXW then
+    ``surface_fix_record_column_inplace`` (the per-level arithmetic shared with ``surface_fix_column_inplace``, d and H
+    of interface_depth / column_depth formed where read). The host arrays u, v, w_file_up are not read here."""
     from parcels.gpu import interfaces as gi
-    from parcels.kelp import interfaces as ki
 
-    m = mesh.converted
-    dev = _P.device_statics(mesh)
-    dh = getattr(dev, "_b2c_seam_dh", None)
-    if dh is None:
-        dh = (gi.interface_depth(m.zw, m.nlev, m.e3b), gi.column_depth(m.zw, m.nlev, m.e3b))
-        dev._b2c_seam_dh = dh
-    d, H = dh
-    if source is gi.WSource.CONTINUITY:
-        fu, fv = ki.face_fluxes(u.astype(np.float64), v.astype(np.float64), m)
-        wc = gi.w_from_continuity(fu, fv, m.area, m.nlev)
-        w = gi.w_at_seam(wc, None, source, surface, d, H, m.nlev)
-    else:
-        w = gi.w_at_seam(None, w_file_up.copy(), source, surface, d, H, m.nlev)
-    w = np.ascontiguousarray(w, dtype=np.float64)
-    slot.w.copy_to_device(w, stream=stream)              # pageable source: staged before return
-    slot._w_host_keepalive = w
+    from . import _wdev
+
+    _wdev.launch_record_w(dev, slot, w_staging, source is gi.WSource.FILE, fixw, stream)
 
 
 # =========================================================================================== the step (FK1-FK4)

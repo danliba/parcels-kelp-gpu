@@ -44,9 +44,11 @@ float64 operation through the ``_rn`` helpers (FK10), in the CPU's order (``parc
 - ``surface_fix_column`` / ``surface_fix_column_inplace``: correction[k] = ((H - d[k]) / H) * w[0] at k <= nlev of
   a wet column, else 0.0; w_fixed = w - correction at wet columns, 0.0 on land.
 
-The run path (``load_record``, P4-B2c) calls the same column functions inside its W kernel (DM3 last sentence): e.g.
-``w_continuity_column(j, i, flux_u, flux_v, area, nlev, w)`` then, for FIXW, ``surface_fix_column_inplace(j, i, w, d,
-H, nlev)``; or ``w_file_column`` then ``surface_fix_column_inplace``. ``nlev`` is int32 on the device (the host
+The run path (``load_record``, P4-B2c / P4-B2c2) launches ``_w_record_kernel`` (DM3 last sentence), which calls the
+same column code without allocating anything: ``w_continuity_record_column`` (face fluxes formed where read from the
+slot's float32 u, v and the step statics, then ``_continuity_level``, shared with ``w_continuity_column``) +
+``w_mask_column``, or ``w_file_column``; then for FIXW ``surface_fix_record_column_inplace`` (``_fix_point``, shared
+with ``surface_fix_column_inplace``; d, H formed from zw, e3b, nlev where read). ``nlev`` is int32 on the device (the host
 clips it to [-1, K+1] first, which keeps every comparison k < nlev / k >= nlev / k <= nlev / nlev > 0 of k in 0..K).
 
 Importing this module compiles nothing and creates no CUDA context (v1.53 CX2).
@@ -70,6 +72,25 @@ BLOCK_SIZE = 128
 
 # ================================================================================ column device functions
 @cuda.jit(device=True, fastmath=False, lto=False, cache=True)
+def _continuity_level(kk, k, c, fu, fv, fu_w, fv_s, j, i, nl):
+    """One level of the continuity integral (shared by both continuity columns): the divergence of level k from the
+    face fluxes of the column (fu, fv) and of its west / south neighbours (fu_w, fv_s, read only if i >= 1 / j >= 1),
+    masked by k < nlev, added to the reverse cumulative sum c (kk = K - 1 - k); returns the new c."""
+    dv = add(fu, fv)                                        # div = flux_u + flux_v
+    if i >= 1:
+        dv = sub(dv, fu_w)                                  # div[:, :, 1:] -= flux_u[:, :, :-1]
+    if j >= 1:
+        dv = sub(dv, fv_s)                                  # div[:, 1:, :] -= flux_v[:, :-1, :]
+    m = 0.0
+    if k < nl:
+        m = 1.0
+    dv = mul(dv, m)                                         # div *= (k < nlev)  (bool -> 1.0 / 0.0)
+    if kk == 0:
+        return dv                                           # np.cumsum(div[::-1])[0] = div[K-1]
+    return add(c, dv)                                       # c[k] = c[k+1] + div[k]
+
+
+@cuda.jit(device=True, fastmath=False, lto=False, cache=True)
 def w_continuity_column(j, i, flux_u, flux_v, area, nlev, w):
     """KELP's continuity W of column (j, i) into w[:, j, i] (v1.5 W2; _wfield.w_from_continuity)."""
     K = flux_u.shape[0]
@@ -78,19 +99,49 @@ def w_continuity_column(j, i, flux_u, flux_v, area, nlev, w):
     c = 0.0
     for kk in range(K):
         k = K - 1 - kk
-        dv = add(flux_u[k, j, i], flux_v[k, j, i])          # div = flux_u + flux_v
+        fu_w = 0.0
+        fv_s = 0.0
         if i >= 1:
-            dv = sub(dv, flux_u[k, j, i - 1])               # div[:, :, 1:] -= flux_u[:, :, :-1]
+            fu_w = flux_u[k, j, i - 1]
         if j >= 1:
-            dv = sub(dv, flux_v[k, j - 1, i])               # div[:, 1:, :] -= flux_v[:, :-1, :]
-        m = 0.0
-        if k < nl:
-            m = 1.0
-        dv = mul(dv, m)                                     # div *= (k < nlev)  (bool -> 1.0 / 0.0)
-        if kk == 0:
-            c = dv                                          # np.cumsum(div[::-1])[0] = div[K-1]
-        else:
-            c = add(c, dv)                                  # c[k] = c[k+1] + div[k]
+            fv_s = flux_v[k, j - 1, i]
+        c = _continuity_level(kk, k, c, flux_u[k, j, i], flux_v[k, j, i], fu_w, fv_s, j, i, nl)
+        w[k, j, i] = div(c, a)                              # one division per point
+    w[K, j, i] = 0.0
+
+
+@cuda.jit(device=True, fastmath=False, lto=False, cache=True)
+def _face_flux(x, e_h, kb, e3_part, zw, k, j, i):
+    """face_fluxes at (k, j, i) from a stored float32 record value (exact widening): (x * e_h) * e3, where e3 is the
+    face thickness rebuilt from the step statics, e3 = zw[k+1] - zw[k] (np.diff, the reference layer) except at the
+    partial level kb[j, i], where it is e3_part[j, i] (_cpu._partial_level; equality with ConvertedMesh.e3u / e3v is
+    checked on the host before the first launch, ``check_record_statics``)."""
+    e3 = sub(zw[k + 1], zw[k])
+    if k == kb[j, i]:
+        e3 = e3_part[j, i]
+    return mul(mul(M_F64(x[k, j, i]), e_h[j, i]), e3)
+
+
+@cuda.jit(device=True, fastmath=False, lto=False, cache=True)
+def w_continuity_record_column(j, i, u, v, e2u, e1v, kbu, e3u, kbv, e3v, zw, area, nlev, w):
+    """w_continuity_column of a loaded record: the face fluxes (face_fluxes, v1.5 W2) are formed where they are read
+    from the slot's float32 u, v and the step statics (no flux array is allocated), then the same level arithmetic
+    (``_continuity_level``) and the one division per point."""
+    K = u.shape[0]
+    nl = nlev[j, i]
+    a = area[j, i]
+    c = 0.0
+    for kk in range(K):
+        k = K - 1 - kk
+        fu_w = 0.0
+        fv_s = 0.0
+        if i >= 1:
+            fu_w = _face_flux(u, e2u, kbu, e3u, zw, k, j, i - 1)
+        if j >= 1:
+            fv_s = _face_flux(v, e1v, kbv, e3v, zw, k, j - 1, i)
+        fu = _face_flux(u, e2u, kbu, e3u, zw, k, j, i)
+        fv = _face_flux(v, e1v, kbv, e3v, zw, k, j, i)
+        c = _continuity_level(kk, k, c, fu, fv, fu_w, fv_s, j, i, nl)
         w[k, j, i] = div(c, a)                              # one division per point
     w[K, j, i] = 0.0
 
@@ -164,12 +215,38 @@ def surface_fix_column_inplace(j, i, w, d, H, nlev):
         Hs = H[j, i]
     for k in range(K1):
         if wet:
-            c = 0.0
-            if k <= nl:
-                c = _fix_correction(Hs, d[k, j, i], w0)
-            w[k, j, i] = sub(w[k, j, i], c)
+            w[k, j, i] = _fix_point(w[k, j, i], k, nl, Hs, d[k, j, i], w0)
         else:
             w[k, j, i] = 0.0
+
+
+@cuda.jit(device=True, fastmath=False, lto=False, cache=True)
+def _fix_point(wk, k, nl, Hs, dk, w0):
+    """w - correction at level k of a wet column (shared by both in-place surface fixes)."""
+    c = 0.0
+    if k <= nl:
+        c = _fix_correction(Hs, dk, w0)
+    return sub(wk, c)
+
+
+@cuda.jit(device=True, fastmath=False, lto=False, cache=True)
+def surface_fix_record_column_inplace(j, i, w, zw, e3b, nlev):
+    """surface_fix_column_inplace with d and H of the column formed from the step statics where they are read
+    (no d / H array is allocated): H = column_depth = zw[nlev - 1] + e3b (one addition, wet columns), d[k] =
+    interface_depth = zw[k] for k < nlev, H at k >= nlev (v1.5 W6)."""
+    K1 = w.shape[0]
+    nl = nlev[j, i]
+    if nl <= 0:
+        for k in range(K1):
+            w[k, j, i] = 0.0
+        return
+    w0 = w[0, j, i]
+    Hs = add(zw[nl - 1], e3b[j, i])
+    for k in range(K1):
+        dk = Hs
+        if k < nl:
+            dk = zw[k]
+        w[k, j, i] = _fix_point(w[k, j, i], k, nl, Hs, dk, w0)
 
 
 # ================================================================================ kernels (one thread per column)
@@ -217,6 +294,27 @@ def _w_seam_file_kernel(w_up, d, H, nlev, fixw, w):
         surface_fix_column_inplace(j, i, w, d, H, nlev)
 
 
+@cuda.jit(fastmath=False, lto=False, cache=True)
+def _w_record_kernel(u, v, w_up, e2u, e1v, area, zw, e3b, kbu, e3u, kbv, e3v, nlev, from_file, fixw, w):
+    """The W kernel of ``load_record`` (MERGE_SPEC v1.50 RT5, RT9; v1.47 DM3 last sentence): one thread per (j, i)
+    column; the GPU ``w_at_seam`` of a loaded record into the ring slot's w, with the column functions above:
+    CONTINUITY = w_continuity_record_column + w_mask_column, FILE = w_file_column (w_up = the FILE staging array),
+    then for FIXW the surface fix. Reads only the slot, the staging array and the uploaded step statics."""
+    t = cuda.grid(1)
+    nx = area.shape[1]
+    if t >= area.shape[0] * nx:
+        return
+    j = t // nx
+    i = t % nx
+    if from_file != 0:
+        w_file_column(j, i, w_up, nlev, w)
+    else:
+        w_continuity_record_column(j, i, u, v, e2u, e1v, kbu, e3u, kbv, e3v, zw, area, nlev, w)
+        w_mask_column(j, i, w, nlev, w)
+    if fixw != 0:
+        surface_fix_record_column_inplace(j, i, w, zw, e3b, nlev)
+
+
 # ================================================================================ signatures (FK11 (1))
 def _arr(dt, nd):
     from numba import types as nt
@@ -233,6 +331,9 @@ def kernel_signatures():
         "_w_surface_fix_kernel": ((a3, a3, a2, n2, a3, a3),),
         "_w_seam_continuity_kernel": ((a3, a3, a2, n2, i8, a3),),
         "_w_seam_file_kernel": ((_arr(f4, 3), a3, a2, n2, i8, a3),),
+        # u, v, w_up (slot / staging, float32), e2u, e1v, area, zw, e3b, kbu, e3u, kbv, e3v, nlev, from_file, fixw, w
+        "_w_record_kernel": ((_arr(f4, 3), _arr(f4, 3), _arr(f4, 3), a2, a2, a2, _arr(f8, 1), a2, n2, a2, n2, a2, n2,
+                              i8, i8, a3),),
     }
 
 
@@ -411,3 +512,80 @@ class _ShapeOnly:
     def __init__(self, shape):
         self.shape = tuple(shape)
         self.ndim = len(self.shape)
+
+
+# ================================================================================ the W of a loaded record (RT5, RT9)
+def check_record_statics(converted, dev):
+    """(problem, fixw_problem), each "" if none: whether the uploaded step statics that ``_w_record_kernel`` reads
+    reproduce, bit for bit, the converted-mesh arrays of the CPU W (face_fluxes, w_from_continuity, w_at_seam with
+    interface_depth / column_depth): nlev_raster == nlev (in 0..K), e2u_f / e1v_f / area_f == e2u / e1v / area,
+    zw, the rebuilt face thicknesses == e3u / e3v, e3b_f == e3b at wet columns; and, for FIXW, the CPU surface fix's
+    refusals (d[0] == 0.0 and H > 0 at wet columns). Host only, once per step mesh (cached on ``dev``)."""
+    cached = getattr(dev, "_w_record_check", None)
+    if cached is not None:
+        return cached
+    h, K, ny, nx = dev.host, dev.K, dev.ny, dev.nx
+
+    def same(a, b):
+        a, b = np.ascontiguousarray(a), np.ascontiguousarray(b)
+        return a.shape == b.shape and a.dtype == b.dtype and a.tobytes() == b.tobytes()
+
+    bad = []
+    nlev = np.asarray(converted.nlev)
+    if nlev.shape != (ny, nx) or not np.issubdtype(nlev.dtype, np.integer):
+        bad.append(f"nlev {nlev.dtype} {nlev.shape}")
+        nlev = h["nlev_raster"].reshape(ny, nx)
+    elif not np.array_equal(h["nlev_raster"].reshape(ny, nx), nlev):
+        bad.append("nlev_raster != ConvertedMesh.nlev")
+    elif nlev.size and (int(nlev.min()) < 0 or int(nlev.max()) > K):
+        bad.append("nlev outside 0..K")
+    zw = h["zw"]
+    if not same(np.asarray(converted.zw).astype(np.float64), zw):
+        bad.append("zw")
+    for name, key in (("e2u", "e2u_f"), ("e1v", "e1v_f"), ("area", "area_f")):
+        a = np.asarray(getattr(converted, name))
+        if a.shape != (ny, nx) or not same(a.astype(np.float64).reshape(-1), h[key]):
+            bad.append(name)
+    ref = np.diff(zw)
+    for name, kb_key, th_key in (("e3u", "kbu_f", "e3u_f"), ("e3v", "kbv_f", "e3v_f")):
+        full = np.asarray(getattr(converted, name))
+        if full.shape != (K, ny, nx):
+            bad.append(f"{name} shape {full.shape}")
+            continue
+        rebuilt = np.repeat(ref[:, None], ny * nx, axis=1)
+        kb = h[kb_key]
+        c = np.flatnonzero(kb >= 0)
+        rebuilt[kb[c].astype(np.int64), c] = h[th_key][c]
+        if not same(rebuilt, full.astype(np.float64).reshape(K, ny * nx)):
+            bad.append(f"{name} (reference layer + partial level)")
+    wet = nlev.reshape(-1) > 0
+    e3b = np.asarray(converted.e3b).astype(np.float64).reshape(-1)
+    if e3b.shape != (ny * nx,) or not same(h["e3b_f"][wet], e3b[wet]):
+        bad.append("e3b at wet columns")
+    fix = ""
+    if wet.any():
+        nl = nlev.reshape(-1)[wet].astype(np.int64)
+        H = zw[nl - 1] + e3b[wet]
+        if zw[0] != 0.0:
+            fix = "d[0] != 0.0 at the wet columns (zw[0] != 0)"
+        elif not (H > 0.0).all():
+            fix = "H must be > 0 at wet columns"
+    out = ("; ".join(bad), fix)
+    dev._w_record_check = out
+    return out
+
+
+def launch_record_w(dev, slot, w_staging, from_file, fixw, stream):
+    """Issue ``_w_record_kernel`` on ``stream``: the W of the record in ``slot`` (u, v, or the FILE staging array)
+    into ``slot.w``. No allocation: the statics are viewed as (ny, nx) (no copy) and the slot's u stands for the
+    unread w_up of CONTINUITY."""
+    a, ny, nx = dev.arrays, dev.ny, dev.nx
+
+    def s2(name):
+        return a[name].reshape(ny, nx)
+
+    w_up = w_staging if from_file else slot.u
+    blocks = (ny * nx + BLOCK_SIZE - 1) // BLOCK_SIZE
+    live_kernel(_w_record_kernel)[blocks, BLOCK_SIZE, stream](
+        slot.u, slot.v, w_up, s2("e2u_f"), s2("e1v_f"), s2("area_f"), a["zw"], s2("e3b_f"), s2("kbu_f"), s2("e3u_f"),
+        s2("kbv_f"), s2("e3v_f"), s2("nlev_raster"), 1 if from_file else 0, 1 if fixw else 0, slot.w)
