@@ -1144,3 +1144,14 @@ Next after approval:
      BUILD (P4-B1, P4-B2 on opus, P4-I1).
 - (old plan line) P4-T1c returns -> conductor checks (YAML parse, parsed diff = marks only, stubs AST/import) -> P4-T1d re-freeze
   -> commit contract + stubs + reports + archive -> P4-P0 alone on the machine (no parallel P4-T2: kelpstep peaks ~8 GB).
+
+## Resume 2026-11-30 (fresh conductor session after a machine shutdown)
+- Shutdown ended every agent and process; no check.py / pytest process is left. P4-B2a2 (old instance) left no commits;
+  its worktree agent-a3faf88f9f2ffed16 is still at ff4bf0c9, clean.
+- HUMAN 2026-11-30: re-run the P4-I1b five-suite check at 597903e1, merge if only test_cx2 fails; re-spawn P4-B2a2 from
+  ff4bf0c9 per its brief; then continue.
+- P4-I1b check at clean 597903e1 (worktree agent-ae2a964a562b9db82, clean):
+  - kelpstep: done before the shutdown, seq 35, clean, full: 217 passed, 1 failed = test_cx2 only (expected, P4-B2).
+  - runloop, output, conversion, wfield: RUNNING (conductor, background, one at a time, memory cap).
+- P4-B2a2 RE-SPAWNED (opus, new worktree; merges worktree-agent-ae419400a1d75e883 = ff4bf0c9 first), same brief.
+- Next: merge P4-I1b if the four suites pass; then P4-B2a2 merge check; then P4-B2b || P4-B2c briefs; then P4-B3.
