@@ -401,6 +401,15 @@ def plan_info_line(plan: DeviceMemoryPlan) -> str:
             f"total={plan.total_bytes} budget={plan.budget_bytes} per_slot={sum(plan.bytes_per_slot.values())}")
 
 
+TRANSFER_CHUNK = 262_144                                       # slots per subset-transfer launch (the step kernel's chunk, LT2)
+
+
+def _transfer_chunks(slots):
+    """The ascending slot subset ``slots`` cut into pieces of at most TRANSFER_CHUNK (one timed transfer each, LT1)."""
+    slots = np.asarray(slots)
+    return [slots[i:i + TRANSFER_CHUNK] for i in range(0, slots.shape[0], TRANSFER_CHUNK)]
+
+
 class _GpuSet:
     """The GPU state of one KELP-path ParticleSet (``run.gpu``): device SoA, record ring, streams, transfers, prefetcher, launch
     timings. Every CUDA call is made from the thread that built it (CX3); the reader thread only fills host staging buffers."""
@@ -555,13 +564,11 @@ class _GpuSet:
             return
         arg_cols = None if columns is None else list(cols)
 
-        def call():
-            self.ci.soa_to_device(self.dsoa, soa, slots, arg_cols)
-
         if slots is None:
-            call()
+            self.ci.soa_to_device(self.dsoa, soa, None, arg_cols)
         else:
-            self._timed_transfer("scatter", n, call)
+            for part in _transfer_chunks(slots):               # one timed launch per chunk (LT1: a 2 M-slot subset is not one launch)
+                self._timed_transfer("scatter", int(len(part)), lambda part=part: self.ci.soa_to_device(self.dsoa, soa, part, arg_cols))
         self._count(f"h2d:{point}", n * sum(COLUMN_BYTES[c] for c in cols))
 
     def count_launch_list(self) -> None:
@@ -578,13 +585,11 @@ class _GpuSet:
             return
         arg_cols = None if columns is None else list(cols)
 
-        def call():
-            self.ci.soa_to_host(self.dsoa, soa, slots, arg_cols)
-
         if slots is None:
-            call()
+            self.ci.soa_to_host(self.dsoa, soa, None, arg_cols)
         else:
-            self._timed_transfer("gather", n, call)
+            for part in _transfer_chunks(slots):
+                self._timed_transfer("gather", int(len(part)), lambda part=part: self.ci.soa_to_host(self.dsoa, soa, part, arg_cols))
         self._count(f"d2h:{point}", n * sum(COLUMN_BYTES[c] for c in cols))
         self._resolve_launches(False)
 
