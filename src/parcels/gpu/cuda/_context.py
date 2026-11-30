@@ -53,6 +53,7 @@ def ensure_live_context(devnum: int = 0) -> bool:
 
 # ================================================================================ kernel reload after a close (D-134 (2))
 _BOUND: dict = {}
+_RETIRED: list = []          # loaded functions / ObjectCode of closed contexts, kept alive on purpose (host memory only)
 
 
 def live_kernel(disp):
@@ -77,12 +78,17 @@ def live_kernel(disp):
             lib = getattr(ov, "_codelibrary", None)
             cache = getattr(lib, "_cufunc_cache", None)
             if cache:
+                # never finalized: the closed context's reset() has already unloaded their modules, and the module
+                # finalizer of a dropped function would queue a second cuLibraryUnload of that handle, which
+                # segfaults when the old context's deallocation queue is flushed (gpu seq 65)
+                _RETIRED.append(dict(cache))
                 cache.clear()
             cubins = getattr(lib, "_cubin_cache", None)
             for cc, oc in list((cubins or {}).items()):
                 kind = getattr(oc, "code_type", None)
                 make = getattr(type(oc), f"from_{kind}", None) if isinstance(kind, str) else None
                 if make is not None:
+                    _RETIRED.append(oc)             # same reason: the old ObjectCode is never finalized
                     cubins[cc] = make(oc.code, name=oc.name, symbol_mapping=oc.symbol_mapping)
         try:
             _BOUND[id(disp)] = weakref.ref(ctx)
