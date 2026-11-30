@@ -29,6 +29,7 @@ def ensure_live_context(devnum: int = 0) -> bool:
     Returns True if a context was re-activated, False if nothing had to be done."""
     if "numba.cuda" not in sys.modules:
         return False
+    install_reset_hook()
     from numba.cuda.cudadrv.driver import Context, driver
 
     with _LOCK:
@@ -49,6 +50,76 @@ def ensure_live_context(devnum: int = 0) -> bool:
             return False
         dev.primary_context = Context(weakref.proxy(dev), handle)
         return True
+
+
+# ============================================================ deferred deallocations of a closed context (P4-B2c3, D-138)
+# numba binds every deferred free to the queue of the context the resource was created in: a stream's or event's finalizer
+# holds ``context.deallocations``, a device or pinned allocation's finalizer ``context.memory_manager.deallocations``, a
+# module's finalizer ``context.deallocations``. ``Context.reset`` (numba.cuda.close()) flushes both queues, then
+# ``cuDevicePrimaryCtxReset`` destroys every resource of the context, but the queues stay reachable through the finalizers
+# of objects that are still alive (a ParticleSet's ``run.gpu`` streams, pinned staging and device SoA, a test's cached
+# device arrays, ...). When such an object dies later, its finalizer appends a handle of the DESTROYED context to the old
+# queue, and once that queue holds more than CUDA_DEALLOCS_COUNT items (or its byte threshold) it is flushed in whatever
+# context is current: cuStreamDestroy / cuEventDestroy / cuLibraryUnload of a freed driver object segfaults (gpu seq 65:
+# _stream_finalizer -> add_item -> clear), and cuMemFree / cuMemFreeHost of an old address frees whatever the NEW
+# context has allocated at that address since (the next copy or launch then fails with CUDA_ERROR_UNKNOWN /
+# ILLEGAL_ADDRESS, and the context is lost for every later test).
+# ``install_reset_hook`` wraps ``numba ... driver.Context.reset`` once per process: after the original reset (which still
+# flushes the queues while the context is alive) both queues of that context are retired, i.e. emptied and made to drop
+# every later item. Nothing is leaked on the device: the driver has already destroyed those resources with the context.
+_HOOK = {"installed": False}
+
+
+def _drop_deallocation(*args, **kwargs) -> None:
+    """``add_item`` of a retired queue: the resource died with its context (cuDevicePrimaryCtxReset); nothing to free."""
+    return None
+
+
+def retire_deallocations(ctx) -> int:
+    """Retire the deferred-deallocation queues of the numba context ``ctx`` (after its reset): the queued items are dropped
+    and every later ``add_item`` is ignored. Returns the number of items dropped. Idempotent."""
+    dropped = 0
+    queues = (getattr(ctx, "deallocations", None), getattr(getattr(ctx, "memory_manager", None), "deallocations", None))
+    for q in queues:
+        if q is None or getattr(q, "_parcels_retired", False):
+            continue
+        q.add_item = _drop_deallocation         # instance attribute: shadows _PendingDeallocs.add_item for this queue only
+        cons = getattr(q, "_cons", None)
+        if cons is not None:
+            dropped += len(cons)
+            cons.clear()
+        q._size = 0
+        q._parcels_retired = True
+    return dropped
+
+
+def install_reset_hook() -> bool:
+    """Wrap numba's ``Context.reset`` so that a closed context's deferred-deallocation queues are retired (see above).
+    Imports numba.cuda's driver module only if numba.cuda is already imported. Returns True if the hook is in place."""
+    if _HOOK["installed"]:
+        return True
+    if "numba.cuda" not in sys.modules:
+        return False
+    from numba.cuda.cudadrv import driver as drv
+
+    with _LOCK:
+        orig = drv.Context.reset
+        if getattr(orig, "_parcels_retires_deallocations", False):
+            _HOOK["installed"] = True
+            return True
+
+        def reset(self):
+            try:
+                return orig(self)
+            finally:
+                retire_deallocations(self)
+
+        reset._parcels_retires_deallocations = True
+        reset.__wrapped__ = orig
+        reset.__doc__ = orig.__doc__
+        drv.Context.reset = reset
+        _HOOK["installed"] = True
+    return True
 
 
 # ================================================================================ kernel reload after a close (D-134 (2))
