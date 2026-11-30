@@ -1335,3 +1335,4 @@ FESOM2 plan yet; Phase 4 work unchanged.
   4. AUDIT (gate-auditor);
   5. GATE judgement + PHASE-P4 report -> human checkpoint.
 - P4-V1 VERIFY RUNNING (test-engineer). P4-P1 perf brief drafted (after VERIFY).
+- HUMAN: WF3 environment approved (D-153). P4-W1 (read pins, no install) next; install only when no heavy run is active; >15 GB disk -> ask.

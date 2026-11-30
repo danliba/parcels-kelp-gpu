@@ -2533,3 +2533,14 @@ behind one backend interface (Phase 5 input item 5). Conductor reading note: the
 (nemo_cgrid3d_step), with NEMO-specific interpolation, vertical and reader, and a quad-only copy of KELP's general search;
 the RK4 / time-blend skeleton and everything around it are grid-agnostic. No Phase 4 change.
 Approved by: human, 2026-11-30.
+
+## D-153 2026-11-30 WF3 environment approved (human; plan D-147)
+Set up a separate environment for Wyatt Sieminski's fork at bc714add as planned (D-147): outside the repo, PyTorch with
+CUDA 12.x, no CuPy. Its dependency pins are read at bc714add first. The install runs only when no heavy suite or perf run
+is active (it needs RAM). If it needs more than 15 GB of disk: stop and ask the human. It runs as P4-P1b after the main
+G4.6 contenders, sizes as proposed (smoke 1k x 1 day vs stock; 10k, 100k, 1M x 10 days, cold and warm; 2M only if the 1M
+VRAM peak <= 4.5 GB). Conductor plan: P4-W1 (integration-engineer, now, light): clone at bc714add outside the repo, read
+the pins and test layout, propose the environment file and a disk estimate, no install; P4-W2 (integration-engineer,
+after the main G4.6 contenders): create the environment, bench adapter contender `wyatt_gpu` in bench/ (no fork code
+copied, WF1 / WF2), 1k smoke; P4-P1b (perf-runner): the sizes above.
+Approved by: human, 2026-11-30 (plan and steps: conductor).
