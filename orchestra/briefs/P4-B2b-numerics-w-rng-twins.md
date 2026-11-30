@@ -1,6 +1,6 @@
 # P4-B2b — numerics-engineer (OPUS, high) — the W twins and the RNG twins on the device (D-130)
 
-**Status: DRAFT.** Spawn only after P4-B2a + P4-B2a2 are merged into main; the conductor names that main commit in the
+**Status: READY (2026-11-30).** Base: main 04caeea8 (P4-I1b, P4-B2a + P4-B2a2 merged). Known failures on a correct build: OPEN-75 (test_fk11_4 fastmath self-test) and OPEN-76 (HD3 filter), D-133; do not try to fix them. Baseline gpu suite: seq 46 (orchestra/reports/P4-B2a2-numerics-engineer.md). Was: spawn after the merge; commit named in the
 spawn message.
 
 **Why this brief is narrow.** P4-B2 ran out of turns reading the contract (D-130). Read ONLY the line ranges below, in
