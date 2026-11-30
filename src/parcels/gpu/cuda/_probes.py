@@ -114,7 +114,9 @@ def run_probes() -> dict:
     dzw = _ledger.device_alloc(zw.shape, zw.dtype, "probe")
     dzw.copy_to_device(zw)
     dout = _ledger.device_alloc((len(keys),), np.float64, "probe")
-    _math_probe_kernel[1, 1](dx, d32, dzw, dout)
+    from . import _context
+
+    _context.live_kernel(_math_probe_kernel)[1, 1](dx, d32, dzw, dout)     # reload after a close (D-134 (2))
     gpu = dout.copy_to_host()
     cpu = _cpu_values(x)
     assert len(cpu) == len(keys) == gpu.shape[0]
