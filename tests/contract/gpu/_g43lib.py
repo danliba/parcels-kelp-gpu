@@ -96,7 +96,7 @@ def ir_findings(ir: str) -> list[str]:
             out.append(f"fast-math flag '{m.group(1)}' (line {n}): {s[:100]}")
     for m in re.finditer(r"llvm\.(fma|fmuladd)\b[\w.]*", ir):
         out.append(f"{m.group(0)}")
-    syms = sorted(set(re.findall(r"@(__nv_\w+)", ir)))
+    syms = sorted(set(re.findall(r'@"?(__nv_\w+)"?', ir)))
     for s in syms:
         if s not in ALLOWED_LIBDEVICE:
             out.append(f"libdevice symbol {s} is not in FK11 (2)'s set")

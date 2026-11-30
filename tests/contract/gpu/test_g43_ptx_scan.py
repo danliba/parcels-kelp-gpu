@@ -10,7 +10,6 @@
     can fail. The typed-IR part of RG3 (inspect_types of the CPU / device hash) is not tested here.
 """
 import importlib
-import re
 
 import numpy as np
 import pytest
@@ -167,8 +166,7 @@ def test_fk11_4_self_test_fastmath_true_is_reported_by_the_ir_scan():
     ir = k.inspect_llvm(k.signatures[0])
     ir = "\n".join(ir.values()) if isinstance(ir, dict) else ir
     assert "__nv_fast_cosf" in ir, "the planted fastmath=True float32 cos must show the fast libdevice call"
-    # numba writes the symbol quoted (call float @"__nv_fast_cosf"); _g43lib.ir_findings' regex reads @(__nv_\w+), so the quotes are removed first
-    bad = S.ir_findings(re.sub(r'@"([^"]+)"', r"@\1", ir))
+    bad = S.ir_findings(ir)
     assert bad and any("__nv_fast" in b or "fast" in b or "contract" in b or "fma" in b for b in bad), f"fastmath=True planted must be reported: {bad[:3]}"
     k2 = cuda.jit(sig4, fastmath=False, lto=False)(helpers)
     ir2 = k2.inspect_llvm(k2.signatures[0])
