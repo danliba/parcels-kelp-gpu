@@ -2290,3 +2290,10 @@ retires slots, e.g. the lifetime kernel deletes only even particle ids at age >=
 per-step sync still occur; the peak stays 2,000,000), then test-engineer updates _gs1_child.py; (b) the tests accept
 "one timed launch per executed step" (36). (a) keeps the 72-step timing sample the gate wants. KNOWN until decided.
 Recorded by: conductor, 2026-11-30.
+
+## D-141 2026-11-30 P4-B3 + P4-B3b merged; BUILD done up to the human's OPENs (conductor, D-132)
+Merge check at clean c7ce8900 (P4-B3 2cf61261 + B3b): output 80/80, runloop 116/116, kelpstep 218/218, gpu 255/263;
+the 8 gpu failures are OPEN-75, -76, -78, -79, -80 (su1 cold-cache) and -81 (lt1 72 steps, tm3 x2), all frozen-test,
+harness or contract items waiting for the human. verify_manifests branch + check OK. Merged. Per D-132 no VERIFY and no
+gate run; Phase 4 BUILD stops here until the human answers OPEN-75..81.
+Recorded by: conductor, 2026-11-30.
