@@ -1334,3 +1334,4 @@ FESOM2 plan yet; Phase 4 work unchanged.
   3. ask the human for the WF3 environment approval (D-147; gates P4 passed);
   4. AUDIT (gate-auditor);
   5. GATE judgement + PHASE-P4 report -> human checkpoint.
+- P4-V1 VERIFY RUNNING (test-engineer). P4-P1 perf brief drafted (after VERIFY).
