@@ -1,7 +1,19 @@
 # P4-B3 — integration-engineer (sonnet, high) — end to end on the GPU (v1.66 P4-B3)
 
-**Status: DRAFT.** Spawn only after P4-I1b, P4-B2a/B2a2, P4-B2b and P4-B2c are merged; the conductor names that main
-commit in the spawn message.
+**Status: READY (2026-11-30).** Base: main 34cc7f68 (everything merged: P4-I1b, I1c, B2a/B2a2, B2b, B2c/B2c2/B2c3).
+
+**State at the base (gpu seq 67, 251/263; orchestra/reports/P4-B2c3-numerics-engineer.md).** Most end-to-end files
+already pass (trajectory 11/0, edge_codes 7/0, run_path 12/0, resume 12/0, rerun 7/0, restart 8/0, prefetch 10/0).
+The 8 integration failures left are YOUR focus (causes from P4-B2c2's report, not re-checked):
+- test_g44_vram::test_gs1_... (the GS1 child releases 1,048,576 ids at step 0 instead of 2,000,000);
+- test_g44_vram::test_ledger_equals_plan_... (ledger peak 610,713,468 vs plan 612,664,732: the run path allocates
+  1,951,264 B less than planned; integration's static_bytes_of / upload);
+- test_g45_jit::test_su1_... (the cold run creates no cache files), test_su3_... (JIT keys name the step kernel only);
+- test_g45_launch_time::test_lt1_... x2 (_soa_scatter_kernel 1.18 s > 0.5 s; fewer than 72 timed steps) and test_tm3_... x2.
+If a cause turns out to be in parcels.gpu.cuda (e.g. the scatter kernel itself), stop on it with evidence (see Goal).
+Known failures on a correct build, do not touch: OPEN-75 (ptx_scan fk11_4), OPEN-76 (source_scan hd3), OPEN-78
+(g44_soa test_ds1), OPEN-79 (time_blend fk4_2). The context reset hook (parcels.gpu.cuda._context) is in place;
+optionally release _GpuSet.compute / .copy at the end of a run.
 
 **Turn plan** (limit about 80 turns): commit after each test file turns green; stop new work by turn ~60, then the
 final suite runs and the report. List anything unfinished as "not done".

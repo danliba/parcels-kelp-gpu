@@ -1198,3 +1198,6 @@ Next after approval:
   OPEN-78 (g44_soa _free test defect) raised; P4-T2v oracle-keeper (read-only) verifying the time_blend fixture claim.
 - P4-T2v RETURNED (oracle-keeper, read-only): fixture claim confirmed -> OPEN-79 (D-137).
 - Conductor gpu run at 3eb6a3ee (seq 66): SEGFAULT, 0/0. B2c/B2c2 NOT merged. D-138: P4-B2c3 (opus) RUNNING.
+- P4-B2c3 RETURNED (149,171 tokens, 98 tool uses, 3,455 s): root cause fixed (_context reset hook); gpu seq 67 251/263.
+- P4-B2c + B2c2 + B2c3 MERGED 34cc7f68 (D-139).
+- P4-B3 RUNNING (integration, sonnet) from 34cc7f68: the 8 integration failures (vram x2, g45_jit x2, launch_time x4).
