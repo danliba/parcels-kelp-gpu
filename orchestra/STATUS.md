@@ -1263,3 +1263,7 @@ Also pending from before: ratify D-132..D-141.
 - RUNNING: P4-T5a architect (contract text, D-143) || P4-B2d numerics (GPU w_at_seam accepts float64 w_file_up).
 - Next: P4-T5b test-engineer (brief orchestra/briefs/P4-T5b-test-engineer-open75-81.md) after P4-T5a; re-freeze; merge
   P4-B2d; gpu suite on main (-k "not test_g45_jit" until OPEN-80 done); VERIFY: gates P4a; gates P4 after OPEN-80.
+- HUMAN 2026-11-30: "OPEN-80 done": orchestra/bin/run:24 = ${NUMBA_CACHE_DIR:-$HERE/.numba_cache}, commit 0f79d9b6 on main
+  with INFRA.sha256; verify_manifests check OK (conductor re-checked). test_g45_jit may run again. P4-B2d's base
+  (2c6bd9bb) predates 0f79d9b6: merge, no rebase needed. (Logged in DECISIONS after P4-T5a has appended D-143.)
+- Plan: gpu suite on main now runs in full (no -k), after the re-freeze and the P4-B2d merge; then gates P4a, gates P4.
