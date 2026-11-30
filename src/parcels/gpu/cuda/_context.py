@@ -93,6 +93,21 @@ def retire_deallocations(ctx) -> int:
     return dropped
 
 
+def _drop_launch_configurations() -> None:
+    """Empty numba-cuda's launch-configuration cache (``CUDADispatcher.configure``, ``functools.lru_cache(maxsize=128)``
+    on the class, keyed by (dispatcher, griddim, blockdim, stream, sharedmem)). Every ``kernel[grid, block, stream]``
+    keeps its Stream alive in that cache until 128 newer configurations evict it: a ParticleSet's ``run.gpu`` streams
+    outlive the set and the context (P4-B2c3 probe: 30 Streams of the closing context still cached at the first close of
+    the suite; their eviction during a later launch, ``dispatcher.__getitem__``, ran their finalizers). Called before
+    the reset, so that these streams are destroyed while their context still exists."""
+    try:
+        from numba.cuda.dispatcher import CUDADispatcher
+
+        CUDADispatcher.configure.cache_clear()
+    except Exception:                       # pragma: no cover - another numba-cuda layout: the retired queues still hold
+        pass
+
+
 def install_reset_hook() -> bool:
     """Wrap numba's ``Context.reset`` so that a closed context's deferred-deallocation queues are retired (see above).
     Imports numba.cuda's driver module only if numba.cuda is already imported. Returns True if the hook is in place."""
@@ -109,6 +124,7 @@ def install_reset_hook() -> bool:
             return True
 
         def reset(self):
+            _drop_launch_configurations()           # their streams die now and are freed by this reset's flush
             try:
                 return orig(self)
             finally:
