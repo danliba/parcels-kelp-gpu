@@ -67,7 +67,7 @@ def ensure_live_context(devnum: int = 0) -> bool:
 # ``install_reset_hook`` wraps ``numba ... driver.Context.reset`` once per process: after the original reset (which still
 # flushes the queues while the context is alive) both queues of that context are retired, i.e. emptied and made to drop
 # every later item. Nothing is leaked on the device: the driver has already destroyed those resources with the context.
-_HOOK = {"installed": False}
+_HOOK = {"installed": False, "resets": 0}
 
 
 def _drop_deallocation(*args, **kwargs) -> None:
@@ -129,6 +129,11 @@ def install_reset_hook() -> bool:
                 return orig(self)
             finally:
                 retire_deallocations(self)
+                _HOOK["resets"] += 1
+                try:
+                    _rebind_all_libraries()         # kernels: no function of the destroyed context stays cached
+                except Exception:                   # pragma: no cover - live_kernel rebinds per dispatcher instead
+                    pass
 
         reset._parcels_retires_deallocations = True
         reset.__wrapped__ = orig
@@ -140,7 +145,50 @@ def install_reset_hook() -> bool:
 
 # ================================================================================ kernel reload after a close (D-134 (2))
 _BOUND: dict = {}
-_RETIRED: list = []          # loaded functions / ObjectCode of closed contexts, kept alive on purpose (host memory only)
+_RETIRED: list = []          # cuda.core ObjectCode of closed contexts, kept alive on purpose (host memory only)
+
+
+def _rebind_library(lib) -> None:
+    """Make the numba ``CUDACodeLibrary`` ``lib`` load its module again in the next context.
+
+    Its loaded CUfunctions (``_cufunc_cache``, per device id, not per context) are dropped: they belong to the closed
+    context, and each holds a ``weakref.proxy`` of a module that the reset has destroyed (kept anywhere, such a dead proxy
+    makes ``isinstance(o, ...)`` raise ReferenceError for every ``gc.get_objects()`` scan of the process; P4-B2c3). A
+    dropped function has no finalizer; its module's finalizer ran at the reset. Each cached cuda.core ObjectCode keeps
+    the library loaded into the closed context (using it segfaults; its own unload on deletion would act on a destroyed
+    context), so it is kept in ``_RETIRED`` and replaced by a new, not yet loaded ObjectCode of the same bytes. Nothing
+    is recompiled."""
+    cache = getattr(lib, "_cufunc_cache", None)
+    if cache:
+        cache.clear()
+    try:
+        lib._parcels_rebound = _HOOK["resets"]     # rebound for this close: live_kernel need not do it again
+    except AttributeError:                  # pragma: no cover
+        pass
+    cubins = getattr(lib, "_cubin_cache", None)
+    for cc, oc in list((cubins or {}).items()):
+        kind = getattr(oc, "code_type", None)
+        make = getattr(type(oc), f"from_{kind}", None) if isinstance(kind, str) else None
+        if make is not None:
+            _RETIRED.append(oc)
+            cubins[cc] = make(oc.code, name=oc.name, symbol_mapping=oc.symbol_mapping)
+
+
+def _rebind_all_libraries() -> int:
+    """After a context reset: ``_rebind_library`` for every numba ``CUDACodeLibrary`` alive in the process (kernels of
+    parcels.gpu.cuda and any other ``cuda.jit`` kernel, launched again or not). Returns the number of libraries."""
+    import gc
+
+    try:
+        from numba.cuda.codegen import CUDACodeLibrary
+    except Exception:                       # pragma: no cover - another numba-cuda layout: live_kernel still rebinds
+        return 0
+    n = 0
+    for obj in gc.get_objects():
+        if issubclass(type(obj), CUDACodeLibrary):          # type(): never isinstance() on a possibly dead proxy
+            _rebind_library(obj)
+            n += 1
+    return n
 
 
 def live_kernel(disp):
@@ -149,10 +197,10 @@ def live_kernel(disp):
 
     numba-cuda caches a kernel's loaded CUfunction per device id (``CUDACodeLibrary._cufunc_cache``), not per context:
     after ``numba.cuda.close()`` in this process (the test harness closes the parent's context before a child process,
-    CX5) the next context gets the old, unloaded function and the launch fails with CUDA_ERROR_INVALID_HANDLE. When the
-    current context is not the one this dispatcher was last launched in, its cached functions are dropped and each
-    cached cuda.core ObjectCode (it keeps the library loaded into the closed context; using it segfaults) is replaced by
-    a new ObjectCode of the same bytes, so the module is loaded again into the current context. Nothing is recompiled.
+    CX5) the next context gets the old, unloaded function and the launch fails with CUDA_ERROR_INVALID_HANDLE. The reset
+    hook (``install_reset_hook``) rebinds every code library at the close; this per-dispatcher check is the fallback for
+    a close that happened before the hook was installed: when the current context is not the one this dispatcher was
+    last launched in, ``_rebind_library`` is applied to each of its overloads.
     (Written by P4-B2b as ``_wdev.live_kernel``; moved here so that every kernel shares it.)"""
     from numba import cuda
 
@@ -163,20 +211,8 @@ def live_kernel(disp):
     if seen is not ctx:
         for ov in list(disp.overloads.values()):
             lib = getattr(ov, "_codelibrary", None)
-            cache = getattr(lib, "_cufunc_cache", None)
-            if cache:
-                # never finalized: the closed context's reset() has already unloaded their modules, and the module
-                # finalizer of a dropped function would queue a second cuLibraryUnload of that handle, which
-                # segfaults when the old context's deallocation queue is flushed (gpu seq 65)
-                _RETIRED.append(dict(cache))
-                cache.clear()
-            cubins = getattr(lib, "_cubin_cache", None)
-            for cc, oc in list((cubins or {}).items()):
-                kind = getattr(oc, "code_type", None)
-                make = getattr(type(oc), f"from_{kind}", None) if isinstance(kind, str) else None
-                if make is not None:
-                    _RETIRED.append(oc)             # same reason: the old ObjectCode is never finalized
-                    cubins[cc] = make(oc.code, name=oc.name, symbol_mapping=oc.symbol_mapping)
+            if lib is not None and (_HOOK["resets"] == 0 or getattr(lib, "_parcels_rebound", None) != _HOOK["resets"]):
+                _rebind_library(lib)
         try:
             _BOUND[id(disp)] = weakref.ref(ctx)
         except TypeError:                   # pragma: no cover - a context object without weakref support
