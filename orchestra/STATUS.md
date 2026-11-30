@@ -1184,3 +1184,8 @@ Next after approval:
   156/263. Stop note orchestra/reports/P4-B2c-numerics-engineer.md. D-135: P4-B2c2 (opus) after I1c + B2b merge,
   absorbs P4-B2d. Brief drafted: orchestra/briefs/P4-B2c2-numerics-run-api-finish.md.
 - Waiting on P4-I1c.
+- P4-I1c RETURNED (40,573 tokens, 40 tool uses, 2,225 s) and MERGED a5289c55: gpu seq 60 0 context errors, counts =
+  seq 46; runloop 116/116. Report orchestra/reports/P4-I1c-integration-engineer.md. Brief defect: gpu suite needs
+  `--gpu` (fixed in the B2c2 / B3 briefs).
+- B2b combined check RUNNING: branch check/p4-b2b (main a5289c55 + B2b merge 7f483a9e) in a scratchpad worktree; one gpu
+  run (task P4-B2b). If test_rr2_5, wfield (except OPEN-77), rng pass and nothing from seq 60 regresses: ff main to it.
