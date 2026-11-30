@@ -1,6 +1,6 @@
 # P4-T6a — architect — OPEN-83 (a) and OPEN-84 (a) written into the contract (D-150); D-151
 
-Cost: recorded in STATUS when the usage arrives.
+Cost: 118,623 tokens, 50 tool uses, 291 s.
 Conductor check: tolerances.yaml and gates.yaml parse; no abs / rel / metric / exact_expected / horizon value line changed.
 Two edits beyond the brief accepted as clarifications (D-054): v1.58 CR7 names _blend_record as an allowed CPU input
 builder (needed by the OPEN-84 (a) reference the human chose); a dated note corrects the old time_blend "reason" (the face

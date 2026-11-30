@@ -1286,3 +1286,4 @@ Also pending from before: ratify D-132..D-141.
 - CHECKPOINT: WAITING FOR HUMAN on OPEN-83 (__nv_fabs) and OPEN-84 (fk4_2 reference). Then architect + test-engineer in
   the main checkout, re-freeze, gpu suite, gates P4a, gates P4.
 - HUMAN: OPEN-83 (a), OPEN-84 (a) (D-150). P4-T6a architect RUNNING; then P4-T6b test-engineer (main checkout), re-freeze, gpu suite, gates P4a, gates P4.
+- P4-T6a DONE (118,623 tokens, 50 tool uses, 291 s), contract 917ac30e (D-151). P4-T6b RUNNING (main checkout).
