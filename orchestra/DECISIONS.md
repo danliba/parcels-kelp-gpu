@@ -2315,3 +2315,61 @@ Recorded by: conductor, 2026-11-30.
 - After the re-freeze: run the gpu suite on main, then start Phase 4 VERIFY.
 - The conductor may remove today's merged worktrees and the check/p4-b2b branch.
 Approved by: human, 2026-11-30.
+
+## D-143 2026-11-30 OPEN-75..OPEN-81 written into the contract; GS1 amended (architect, P4-T5a, reason D-142)
+Brief orchestra/briefs/P4-T5a-architect-open75-81.md. Text changes only; every change marked "2026-11-30, P4-T5a, D-142"
+with its OPEN item, the old text kept. No number, tolerance, abs, rel, metric, horizon, subset, reference, dataset,
+exact_expected, gate, kind, suite, suite flag, heavy / gpu flag, report path, test path, signature, dataclass field or
+`_CONTRACT_NAMES` list changed. tests/, src/ and gates.yaml not edited.
+(1) OPEN-81 (a), APPROVED CONTRACT CHANGE (human, D-142), MERGE_SPEC v1.60 GS1 (orchestra/contracts/MERGE_SPEC.md:2797).
+  Statement, was: "a user lifetime kernel deleting at age ≥ 43200 s (SL7 idiom; so RETIRED slots and the per-step sync
+  of HD2 (iv) occur)". Now: "a user lifetime kernel that deletes **only the particles with an even `particle_id`** at
+  age ≥ 43200 s (SL7 idiom; so RETIRED slots and the per-step sync of HD2 (iv) occur)", followed in the row by:
+  "The lifetime kernel reads: a user `age` Variable (float64, s, initial 0.0) incremented by `particles.dt` in every
+  step, and `particles.state = StatusCode.Delete` where `age ≥ 43200.0` **and** `particle_id % 2 == 0`; `particle_id`
+  is the id the ParticleSet assigns (0 … 1,999,999, int64). Consequence: the 1,000,000 even ids are deleted in the step
+  that ends at t = 43200 s (the 36th of 72 steps) and their slots become RETIRED; the 1,000,000 odd ids are never
+  deleted by this kernel, so the set is not empty and the run executes all 72 steps of 1200 s to t = 86400 s; the
+  per-step sync of HD2 (iv) occurs in every step (a user kernel is present); the peak stays 2,000,000 particles (at
+  the release, t = 0)." plus the reason (D-140 (3)). Everything else in GS1 (W10, continuity + residual, dt 1200 s,
+  1 day / 72 steps, 2,000,000 particles at t = 0 at the 30 release points round robin at 300 m, seed 20131001,
+  ParticleFile every 4 h, capacity unset -> 2,500,000 / depth 4, PARCELS_KELP_DEVICE=cuda) is unchanged.
+  Test idea: counts unchanged (plan.capacity 2,500,000, ring_depth 4, 2,000,000 ids written at step 0); added: the run
+  executes 72 steps, so `kelp_launch_stats` holds ≥ 72 timed `_kelp_step_kernel` launches (LT1) and TM3's per-step
+  reports cover 72 steps.
+  For the test-engineer: in tests/contract/gpu/_gs1_child.py the Lifetime kernel (:129-131) becomes, in effect,
+  `particles.state = np.where((particles.age >= LIFE_S) & (particles.particle_id % 2 == 0), StatusCode.Delete,
+  particles.state)`, and its docstring (:5) follows the row; LIFE_S, N_PARTICLES, OUTPUT_DT_S unchanged.
+  Checked, consistent, not edited: MERGE_SPEC v1.60 LT1 (:2799, "≥ 72 timed step launches" now reachable), LT2, GS2,
+  v1.55 TM2, TM3 (:2639), v1.51 AS5 (:2556), v1.19 B1, B6 (:1401), v1.33 SL7, v1.47 HD2, v1.66 gate map;
+  tolerances.yaml P4.G4.4 vram_peak / ledger_equals_plan / device_wide / bytes_per_slot and P4.G4.5 launch_time
+  (horizon "the scenario run (72 steps)" now holds as written); gates.yaml gpu suite note (:229), G4.4 (:932-933),
+  G4.5 (:949): no GS1 count changes there.
+(2) OPEN-75 (a), clarification, MERGE_SPEC v1.48 FK11 (:2464, appended note): on numba-cuda 0.30.4 `fastmath=True`
+  leaves no fast-math flag in the LLVM IR of float64 arithmetic (only NVVM options and float32 libdevice substitutions,
+  e.g. float32 `math.cos` -> `__nv_fast_cosf`). The IR scan (2) detects IR fast-math flags, `llvm.fma` /
+  `llvm.fmuladd`, `__nv_fast_*` and other float32 math calls, and libdevice calls outside the set; it cannot detect
+  fastmath / NVVM options on float64-only code or code-generation contraction (covered by (3) literal
+  `fastmath=False` and (1) the PTX scan). (4) plants a float32 `math.cos` kernel with fastmath=True (IR shows
+  `__nv_fast_cosf`) or reads the planted kernel's NVVM options / PTX. Also one dated "Enforcement note" sentence in the
+  GPU math mode paragraph of part B's preamble (:2721-2726). Math mode unchanged.
+(3) OPEN-79 (b), clarification: v1.65 F-C (2) (:2903): blend/start_h000_a037.npz's lon / lat / z / kelp_status /
+  failure_reason / elem are after-step values, u, v, w start-position first-stage diagnostics; the start state
+  (lon, lat, z, status, failure_reason, elem0) comes from ~/data/golden/p2/kelp_step/start_h000.npz; F-C supplies only
+  alpha, dt, dt_to_next, u, v, w; F-C unchanged. v1.48 FK4 test idea (:2457): pointer. tolerances.yaml P4.G4.3
+  time_blend quantity (:1782-1788, appended clarification; old text kept), header (:12-13) and change log (:185-194).
+(4) OPEN-76 (a), OPEN-77 (a), OPEN-78 (a), OPEN-80 (a): test or harness defects; no contract text. v1.47 HD3, v1.5 W9
+  and v1.47 DM3 (GPU `w_at_seam` accepts float64 `w_file_up`, as W9 says), v1.49 DS1, v1.55 SU1 stand as written.
+(5) MERGE_SPEC v1.57 rows OPEN-75..OPEN-81 (:2748-2754), each "decided ..., human 2026-11-30 (D-142)" with a one-line
+  summary; status sentence at the top (:87-92); change-log entry (:534-556).
+Next: the test-engineer changes _gs1_child.py (OPEN-81), the FK11 (4) self-test (OPEN-75), the HD3 filter (OPEN-76),
+the wfield assertion (OPEN-77), test_ds1 (OPEN-78) and test_g43_time_blend.py (OPEN-79), then re-freezes (D-142).
+Recorded by: architect (P4-T5a), 2026-11-30.
+
+## D-144 2026-11-30 OPEN-80 done by the human; pending clarification FK10 (conductor)
+(1) The human changed orchestra/bin/run:24 to `export NUMBA_CACHE_DIR="${NUMBA_CACHE_DIR:-$HERE/.numba_cache}"`, commit
+0f79d9b6 with orchestra/bin/INFRA.sha256 ("OPEN-80 done"); verify_manifests check OK (conductor). test_g45_jit runs again.
+(2) P4-T5a noted that v1.48 FK10's test idea says "the source scan of FK11 (2)" where the source scan is FK11 (3). A pure
+clarification (D-054); queued for the architect's next pass, no effect on tests.
+(3) P4-B2d (GPU w_at_seam accepts float64 w_file_up, 4183f43a) merges after P4-T5b's re-freeze.
+Recorded by: conductor, 2026-11-30.

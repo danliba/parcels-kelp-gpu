@@ -9,7 +9,8 @@
 # P4 entries added and P4 test names fixed, P4a added, by P4-T1b, D-100: contract v1, approved 2026-11-29 (D-104),
 # marks changed by P4-T1c, no existing number changed; P4.G4.1 run_path quantity items (5), (6) text aligned by
 # P4-T4a3, clarification (D-054), D-118, no number changed; P4.G4.2 prefetch_determinism quantity and horizon text
-# amended by P4-T4g, OPEN-69 (a) / OPEN-70 (a), D-126, no number changed)
+# amended by P4-T4g, OPEN-69 (a) / OPEN-70 (a), D-126, no number changed; P4.G4.3 time_blend quantity text clarified
+# by P4-T5a, OPEN-79 (b), D-142, no number changed)
 #
 # Change log
 #   2026-11-20  contract v0 (Phase 0), P0-T0 architect. Reason: D-001 (G0.1 limit, G0.5 and G0.5b need numbers).
@@ -181,6 +182,16 @@
 #               RT4) and horizon ("72 steps" -> "108 steps (two execute calls, 36 + 72)"); the old wording is kept in
 #               the entry as "was". No abs, rel, scale, threshold, metric, subset, exact_expected, nan_rule,
 #               reference, test path, gate, suite or status changed; no entry added or removed.
+#   2026-11-30  contract v1 clarification, P4-T5a architect, reason D-142 (the human decided MERGE_SPEC v1.57
+#               OPEN-79 (b) and OPEN-81 (a)). Changes, text only: P4.G4.3 time_blend quantity (one appended
+#               clarification: the start state of (2) and (3) is p2/kelp_step/start_h000.npz; F-C
+#               blend/start_h000_a037.npz supplies only alpha, dt, dt_to_next and the start-position u, v, w; its
+#               lon / lat / z / elem are after-step values); the old wording is kept in the entry. OPEN-81 (a)
+#               (MERGE_SPEC v1.60 GS1: the lifetime kernel deletes only even particle ids at age >= 43200 s, so
+#               the scenario runs 72 steps): P4.G4.4 vram_peak, ledger_equals_plan, device_wide, bytes_per_slot and
+#               P4.G4.5 launch_time checked and not edited (their "GS1 scenario", "2,000,000 particles" and "72
+#               steps" hold as written). No abs, rel, scale, threshold, metric, subset, horizon, exact_expected,
+#               nan_rule, reference, dataset, test path, gate, suite or status changed; no entry added or removed.
 #
 # Comparison rule (all entries unless stated otherwise):
 #   a = value under test, b = reference. Both widened to float64 (exact for float32 -> float64).
@@ -1768,6 +1779,13 @@ P4:
         and cycle; (2) alpha = 0.37 between records 0 and 1: device_step's first-stage diagnostics u, v, w vs F-C
         blend/start_h000_a037.npz at every particle whose start element agrees (count of disagreeing start
         elements reported, expected 0); (3) alpha = 1e-13 and 1 - 1e-13 select A and B exactly.
+        (Clarified 2026-11-30, P4-T5a, D-142, OPEN-79 (b), text only: in (2) and (3) device_step starts from the
+        START state of ~/data/golden/p2/kelp_step/start_h000.npz (lon, lat, z, status, failure_reason, elem0),
+        from which F-C blend/start_h000_a037.npz was made; "start element agrees" compares the GPU start element
+        of those positions with start_h000's elem0. F-C blend/start_h000_a037.npz supplies only alpha (0.37), dt
+        (1200 s), dt_to_next (86400 s) and the start-position first-stage diagnostics u, v, w (m/s), matched by
+        row (particle_id = row index); its lon / lat / z / elem / kelp_status / failure_reason are after-step
+        values and are not a start state. MERGE_SPEC v1.65 F-C (2). No golden data change.)
       reference: the CPU expressions (pure Python); F-C blend/start_h000_a037.npz
       dataset: peru, W10; ~/data/golden/p2/kelp_step/start_h000.npz
       subsets: [all]
