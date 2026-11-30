@@ -1164,3 +1164,6 @@ Next after approval:
 - HUMAN 2026-11-30: away ~8 h; unattended under D-132 (merges I1b, B2a+B2a2, then B2b || B2c, then B3; OPENs with
   evidence; no VERIFY / gate; one summary in STATUS at the end).
 - P4-B3 brief DRAFTED: orchestra/briefs/P4-B3-integration-gpu-end-to-end.md.
+- P4-I1b MERGED 2da65db6 (D-132). Results at clean 597903e1: kelpstep seq 35 217/218 (test_cx2 only), runloop seq 38
+  116/116, output seq 42 80/80, conversion seq 44 183/183, wfield seq 45 84/84; manifests OK.
+- P4-B2a2: still working (interim hand-backs only; 179,938 tokens, 100 tool uses, 2,697 s at the last one).
