@@ -1167,3 +1167,9 @@ Next after approval:
 - P4-I1b MERGED 2da65db6 (D-132). Results at clean 597903e1: kelpstep seq 35 217/218 (test_cx2 only), runloop seq 38
   116/116, output seq 42 80/80, conversion seq 44 183/183, wfield seq 45 84/84; manifests OK.
 - P4-B2a2: still working (interim hand-backs only; 179,938 tokens, 100 tool uses, 2,697 s at the last one).
+- P4-B2a2 RETURNED (193,410 tokens, 110 tool uses, 3,040 s). Report orchestra/reports/P4-B2a2-numerics-engineer.md.
+  Item 3 fixed (context repair 87b53277); items 1, 2 = frozen-test defects -> OPEN-75, OPEN-76 (D-133, for the human).
+- P4-B2a + P4-B2a2 MERGED 04caeea8 (D-133). gpu seq 46: per_step 24/24 bit-identical, find_elements 5/5, math_probes 6/6.
+- P4-B2b || P4-B2c RUNNING (opus, own worktrees, base f6ddfb4a = 04caeea8 + briefs). Both touch _step.py (different names);
+  merge B2b first, then B2c with main merged in if needed.
+- Next: merge checks for B2b / B2c; then P4-B3 (brief orchestra/briefs/P4-B3-integration-gpu-end-to-end.md).
