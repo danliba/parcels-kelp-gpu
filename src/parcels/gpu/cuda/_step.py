@@ -144,15 +144,21 @@ class DeviceSoA:
 
 
 def allocate_device_soa(capacity):
-    raise NotImplementedError("P4-B2c")
+    """A DeviceSoA of capacity FREE slots, one ledger allocation per column (DS1, AS4); body in _devrun (P4-B2c)."""
+    from . import _devrun
+    return _devrun.allocate_device_soa(capacity)
 
 
 def soa_to_device(dsoa, soa, slots=None, columns=None):
-    raise NotImplementedError("P4-B2c")
+    """Host mirror -> device columns bit for bit; launch list on a membership change (DS3, DS6); P4-B2c."""
+    from . import _devrun
+    return _devrun.soa_to_device(dsoa, soa, slots, columns)
 
 
 def soa_to_host(dsoa, soa, slots=None, columns=None):
-    raise NotImplementedError("P4-B2c")
+    """Device columns -> host mirror bit for bit (DS6); P4-B2c."""
+    from . import _devrun
+    return _devrun.soa_to_host(dsoa, soa, slots, columns)
 
 
 @dataclass
@@ -170,16 +176,23 @@ class DeviceRecordSlot:
 
 
 def allocate_record_slots(depth, K, ny, nx, file_w=False):
-    raise NotImplementedError("P4-B2c")
+    """The device record ring (RT1) and the FILE W staging array, ledger tag "ring"; P4-B2c."""
+    from . import _devrun
+    return _devrun.allocate_record_slots(depth, K, ny, nx, file_w)
 
 
 def load_record(slot, record, u, v, mesh, source, surface, stream, w_file_up=None, w_staging=None):
-    raise NotImplementedError("P4-B2c")
+    """One record into a ring slot on the copy stream (RT5, RT9); returns the event after the H2D copies; P4-B2c."""
+    from . import _devrun
+    return _devrun.load_record(slot, record, u, v, mesh, source, surface, stream, w_file_up, w_staging)
 
 
 def device_step(dsoa, mesh, slot_a, slot_b, scalars, stream=None, diagnostics=None, block_size=None,
                 max_chunk=None, timings=None, bio_hook=None):
-    raise NotImplementedError("P4-B2c")
+    """One RK4 step of the listed slots with the in-kernel time blend (FK1-FK4, DS3, RT5); P4-B2c."""
+    from . import _devrun
+    return _devrun.device_step(dsoa, mesh, slot_a, slot_b, scalars, stream, diagnostics, block_size, max_chunk,
+                               timings, bio_hook)
 
 
 # ============================================================================ measurement and proof
@@ -195,11 +208,15 @@ class DeviceMemoryUsage:
 
 
 def device_memory_usage():
-    raise NotImplementedError("P4-B2c")
+    """The ledger snapshot of this process (AS4 (1)); no CUDA call; P4-B2c."""
+    from . import _devrun
+    return _devrun.device_memory_usage()
 
 
 def device_alloc(shape, dtype, tag):
-    raise NotImplementedError("P4-B2c")
+    """The ledger's allocation function (AS4 (1), PB1); P4-B2c."""
+    from . import _devrun
+    return _devrun.device_alloc(shape, dtype, tag)
 
 
 def _kernel_dispatchers():
