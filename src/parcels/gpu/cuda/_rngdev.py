@@ -135,7 +135,13 @@ def _rng_hash_kernel(keys, out):
     if t < 0 or t >= out.shape[0]:
         return
     p = M_U64(t)                                            # unsigned index: no wraparound code (shr.s64), RG3
-    out[p] = _rng_hash_dev(keys[p, 0], keys[p, 1], keys[p, 2], keys[p, 3], keys[p, 4])
+    # key columns (v1.15 G2): seed, realization_id, particle_id (never a slot, I5), step_i, component_id
+    seed = keys[p, 0]
+    realization_id = keys[p, 1]
+    particle_id = keys[p, 2]
+    step_i = keys[p, 3]
+    component_id = keys[p, 4]
+    out[p] = _rng_hash_dev(seed, realization_id, particle_id, step_i, component_id)
 
 
 @cuda.jit(fastmath=False, lto=False, cache=True)
