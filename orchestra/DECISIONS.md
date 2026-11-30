@@ -2260,3 +2260,11 @@ P4-B2c3 (opus; brief orchestra/briefs/P4-B2c3-numerics-context-segfault.md) find
 context / handle failures and fixes it in parcels.gpu.cuda, or names the integration change, or gives evidence for an
 OPEN on the test plumbing (numba.cuda.close() in the parent).
 Recorded by: conductor, 2026-11-30.
+
+## D-139 2026-11-30 P4-B2c + B2c2 + B2c3 merged (conductor, D-132)
+P4-B2c3 found the root cause of the gpu-suite segfault and context chain reaction (numba-cuda's class-level launch-config
+cache keeps streams alive past numba.cuda.close(); their frees flush into the new context) and fixed it in
+parcels.gpu.cuda._context (reset hook). gpu seq 67 at clean c333ac45: 251/263, no segfault, no context errors; the 12
+failures are OPEN-75, -76, -78, -79 and 8 integration items for P4-B3. verify_manifests branch + check OK; kelpstep
+test_g23b_no_cuda_import 16/16. Merged. P4-B3 starts from the merge.
+Recorded by: conductor, 2026-11-30.
