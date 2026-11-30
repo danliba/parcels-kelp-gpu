@@ -1254,3 +1254,12 @@ Also pending from before: ratify D-132..D-141.
 ### Housekeeping
 - Worktrees left in place (no deletes): all agent worktrees of today, plus check/p4-b2b in the scratchpad.
 - No process is left running.
+
+## Resume after the human's answers (D-142, 2026-11-30)
+- OPEN-75..81 approved as recommended; OPEN-81 contract change (GS1 deletes even ids only); D-132..D-141 ratified.
+- OPEN-80: the human edits orchestra/bin/run himself; NO test_g45_jit run until he says "OPEN-80 done".
+- Removed 11 merged worktrees of today and branch check/p4-b2b. Kept: agent-a1dd3815507bb09c5, agent-a759ccd028e4ca543,
+  agent-a23082beecf8cf862 (older).
+- RUNNING: P4-T5a architect (contract text, D-143) || P4-B2d numerics (GPU w_at_seam accepts float64 w_file_up).
+- Next: P4-T5b test-engineer (brief orchestra/briefs/P4-T5b-test-engineer-open75-81.md) after P4-T5a; re-freeze; merge
+  P4-B2d; gpu suite on main (-k "not test_g45_jit" until OPEN-80 done); VERIFY: gates P4a; gates P4 after OPEN-80.
