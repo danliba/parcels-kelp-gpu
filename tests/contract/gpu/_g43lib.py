@@ -81,7 +81,7 @@ def hash_kernel_problems(ptx: str) -> list[str]:
 
 # ------------------------------------------------------------------------------------------------- LLVM IR of the production build (FK11 (2))
 ALLOWED_LIBDEVICE = {"__nv_cos", "__nv_sin", "__nv_acos", "__nv_asin", "__nv_log", "__nv_fmod", "__nv_floor", "__nv_dmul_rn", "__nv_dadd_rn",
-                     "__nv_ddiv_rn", "__nv_dsqrt_rn"}
+                     "__nv_ddiv_rn", "__nv_dsqrt_rn", "__nv_fabs"}
 FLAG = re.compile(r"\b(fast|contract|afn|reassoc)\b")
 
 

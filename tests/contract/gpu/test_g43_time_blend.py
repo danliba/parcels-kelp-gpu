@@ -4,8 +4,8 @@
     dt_to_next, the stage weights alpha_c = c * dt / dt_to_next for c in (0, 0.5, 0.5, 1) left to right, beta_c = 1.0 - alpha_c, the stage modes) on every step of a 2-day W10
     bracket sequence: forward and backward, stop and cycle (the brackets and payloads come from resolve_time_bracket / velocity_payload);
     the refusals of `_stage_vels` and of the arguments raise ValueError before any launch;
-(2) alpha = 0.37 between records 0 and 1: device_step's first-stage diagnostics u, v, w equal F-C blend/start_h000_a037.npz bit for bit at every particle whose start
-    element agrees (the count of disagreeing start elements reported, expected 0);
+(2) alpha = 0.37 between records 0 and 1 (OPEN-84 (a), D-151): device_step's first-stage diagnostics u, v, w (in-kernel BLEND, start state p2 start_h000.npz) equal the GPU's own
+    parity kelp_rk4_step with vel = _blend_record(A, B, 0.37), vel_next = B, bit for bit at every particle (no start-element filter); F-C supplies alpha, dt, dt_to_next only;
 (3) alpha = 1e-13 selects record A and alpha = 1 - 1e-13 (a backward step) record B exactly: the first-stage diagnostics equal those of the collapsed bracket on that record.
 """
 import numpy as np
@@ -154,24 +154,28 @@ def _host_from_fixture(f):
 
 
 def test_fk4_2_first_stage_diagnostics_at_alpha_037_equal_the_cpu_blend_bit_for_bit(record_property):
+    """OPEN-84 (a), D-151: device_step (in-kernel BLEND) vs the GPU's own parity kelp_rk4_step on vel = _blend_record(A, B, 0.37), vel_next = B,
+    forward, dt / dt_to_next from F-C; bit for bit at every particle of p2 start_h000.npz, no start-element filter. F-C's u, v, w are not compared."""
+    from parcels.kelp.run._run import _blend_record               # an input builder (CR7), not a reference
     f = _fixture()
     alpha = float(f["alpha"])
-    assert alpha == 0.37 and float(f["dt"]) == DT
-    sc = ci.step_scalars(ri.TimeBracket(0, 1, 0.0, DAY, alpha * DAY), ri.VelocityPayload(0, 1, float(f["dt_to_next"])), DT, 1.0)
+    dt, dtn = float(f["dt"]), float(f["dt_to_next"])
+    assert alpha == 0.37 and dt == DT and dtn == DAY
+    sc = ci.step_scalars(ri.TimeBracket(0, 1, 0.0, DAY, alpha * DAY), ri.VelocityPayload(0, 1, dtn), DT, 1.0)
     assert sc.alpha == alpha and sc.outer_mode == 2, f"the bracket must reproduce the fixture's alpha bit for bit: {sc.alpha!r}"
     host = _host_from_fixture(f)
     out = L.step_once(host, scalars=sc, diagnostics=True)
     st = _start()
-    elem = ci.find_elements(G.gpu_step_mesh(), np.array(st["lon"]), np.array(st["lat"]))
-    alive = np.asarray(st["status"]) == ri.KelpStatus.ALIVE
-    agree = (np.asarray(elem) == np.asarray(st["elem0"]))
-    n_disagree = int((alive & ~agree).sum())
-    record_property("n_start_elements_disagreeing", n_disagree)
-    use = alive & agree
-    assert use.sum() > 0.9 * alive.sum(), "most particles must be compared"
-    bad = {k: np.nonzero(G.differing(out[f"diag_{k}"][use], np.asarray(f[k])[use]))[0][:5].tolist() for k in "uvw"}
-    assert not any(bad.values()), f"first-stage diagnostics differ from F-C at alpha = 0.37 (indices into the compared set): {bad}"
-    assert np.isfinite(out["diag_u"][use]).all()
+    rec_a, rec_b = p2lib.record_velocity(0), p2lib.record_velocity(1)
+    vel = _blend_record(rec_a, rec_b, alpha)
+    lon, lat, z, status, reason, elem = p2lib.step_args(st["lon"], st["lat"], st["z"], st["status"], st["failure_reason"], st["elem0"])
+    ref = ci.kelp_rk4_step(lon, lat, z, status, reason, elem, G.gpu_step_mesh(), vel, rec_b, dtn, dt, 1.0)
+    n = len(lon)
+    assert n == len(out["diag_u"]) and n > 0
+    bad = {k: np.nonzero(G.differing(out[f"diag_{k}"], np.asarray(ref[i])))[0][:5].tolist() for i, k in enumerate("uvw")}
+    record_property("n_particles_compared", n)
+    assert not any(bad.values()), f"first-stage diagnostics differ from the GPU parity step on the CPU-blended field at alpha = 0.37: {bad}"
+    assert np.isfinite(out["diag_u"]).any() and G.differing(np.asarray(ref[0]), np.zeros(n)).any(), "a vacuous comparison"
 
 
 def test_fk4_3_alpha_1e_minus_13_selects_record_a_and_one_minus_1e_minus_13_selects_record_b_exactly(record_property):
