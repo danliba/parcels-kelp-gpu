@@ -55,7 +55,6 @@ from __future__ import annotations
 
 import importlib
 import types
-import weakref
 
 import numpy as np
 from numba import cuda
@@ -286,42 +285,12 @@ def _grid(n):
     return ((n + BLOCK_SIZE - 1) // BLOCK_SIZE, BLOCK_SIZE)
 
 
-_BOUND: dict = {}
-
-
 def live_kernel(disp):
-    """``disp`` ready to launch in the current context. numba-cuda caches a kernel's loaded CUfunction per device id
-    (``CUDACodeLibrary._cufunc_cache``), not per context: after ``numba.cuda.close()`` in this process (the test
-    harness closes the parent's context before a child process, CX5) the next context gets the old, unloaded
-    function and the launch fails with CUDA_ERROR_INVALID_HANDLE. When the current context is not the one this
-    dispatcher was last launched in, its cached functions are dropped, so the module is loaded again."""
-    from numba import cuda
-
+    """The shared kernel-reload-after-close helper (``_context.live_kernel``, D-134 (2)); kept under this name for
+    ``_rngdev`` and P4-B2b's callers."""
     from . import _context
 
-    _context.ensure_live_context()
-    ctx = cuda.current_context()
-    ref = _BOUND.get(id(disp))
-    seen = ref() if callable(ref) else ref
-    if seen is not ctx:
-        for ov in list(disp.overloads.values()):
-            lib = getattr(ov, "_codelibrary", None)
-            cache = getattr(lib, "_cufunc_cache", None)
-            if cache:
-                cache.clear()
-            # the cached cuda.core ObjectCode keeps the library it loaded into the closed context (using it
-            # segfaults): replace it by a new ObjectCode of the same bytes, which loads into the current context
-            cubins = getattr(lib, "_cubin_cache", None)
-            for cc, oc in list((cubins or {}).items()):
-                kind = getattr(oc, "code_type", None)
-                make = getattr(type(oc), f"from_{kind}", None) if isinstance(kind, str) else None
-                if make is not None:
-                    cubins[cc] = make(oc.code, name=oc.name, symbol_mapping=oc.symbol_mapping)
-        try:
-            _BOUND[id(disp)] = weakref.ref(ctx)
-        except TypeError:                   # pragma: no cover - a context object without weakref support
-            _BOUND[id(disp)] = ctx
-    return disp
+    return _context.live_kernel(disp)
 
 
 def _upload(a):
