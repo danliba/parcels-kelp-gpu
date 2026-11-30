@@ -1192,6 +1192,9 @@ def scan_twin_ptx(kernel_name, argtypes):
     instructions the scan must see)."""
     from numba.cuda.dispatcher import CUDADispatcher
 
+    from . import _context
+
+    _context.ensure_live_context()          # compile_ptx reads the current device (see _context)
     twin_m = types.ModuleType("parcels_gpu_cuda_mathfn_twin")
     for name, sig in _TWIN_EXTERNALS:
         setattr(twin_m, name, cuda.declare_device(f"parcels_twin_ext_{name}", sig))

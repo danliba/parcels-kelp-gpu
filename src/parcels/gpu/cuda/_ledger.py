@@ -46,6 +46,9 @@ def device_alloc(shape, dtype, tag: str):
     nbytes = int(np.prod(dims, dtype=np.int64)) * dt.itemsize
     from numba import cuda
 
+    from . import _context
+
+    _context.ensure_live_context()          # after a numba.cuda.close() of this process (see _context)
     arr = cuda.device_array(dims, dtype=dt)
     with _LOCK:
         _STATE["current"] += nbytes
