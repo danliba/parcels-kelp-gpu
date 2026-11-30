@@ -55,6 +55,7 @@ from __future__ import annotations
 
 import importlib
 import types
+import weakref
 
 import numpy as np
 from numba import cuda
@@ -285,6 +286,44 @@ def _grid(n):
     return ((n + BLOCK_SIZE - 1) // BLOCK_SIZE, BLOCK_SIZE)
 
 
+_BOUND: dict = {}
+
+
+def live_kernel(disp):
+    """``disp`` ready to launch in the current context. numba-cuda caches a kernel's loaded CUfunction per device id
+    (``CUDACodeLibrary._cufunc_cache``), not per context: after ``numba.cuda.close()`` in this process (the test
+    harness closes the parent's context before a child process, CX5) the next context gets the old, unloaded
+    function and the launch fails with CUDA_ERROR_INVALID_HANDLE. When the current context is not the one this
+    dispatcher was last launched in, its cached functions are dropped, so the module is loaded again."""
+    from numba import cuda
+
+    from . import _context
+
+    _context.ensure_live_context()
+    ctx = cuda.current_context()
+    ref = _BOUND.get(id(disp))
+    seen = ref() if callable(ref) else ref
+    if seen is not ctx:
+        for ov in list(disp.overloads.values()):
+            lib = getattr(ov, "_codelibrary", None)
+            cache = getattr(lib, "_cufunc_cache", None)
+            if cache:
+                cache.clear()
+            # the cached cuda.core ObjectCode keeps the library it loaded into the closed context (using it
+            # segfaults): replace it by a new ObjectCode of the same bytes, which loads into the current context
+            cubins = getattr(lib, "_cubin_cache", None)
+            for cc, oc in list((cubins or {}).items()):
+                kind = getattr(oc, "code_type", None)
+                make = getattr(type(oc), f"from_{kind}", None) if isinstance(kind, str) else None
+                if make is not None:
+                    cubins[cc] = make(oc.code, name=oc.name, symbol_mapping=oc.symbol_mapping)
+        try:
+            _BOUND[id(disp)] = weakref.ref(ctx)
+        except TypeError:                   # pragma: no cover - a context object without weakref support
+            _BOUND[id(disp)] = ctx
+    return disp
+
+
 def _upload(a):
     from . import _ledger
     a = np.ascontiguousarray(a)
@@ -313,7 +352,7 @@ def w_from_continuity(flux_u, flux_v, area, nlev):
     if K == 0 or ny * nx == 0:
         return out
     d_w = _alloc(out.shape)
-    _w_continuity_kernel[_grid(ny * nx)](_upload(flux_u), _upload(flux_v), _upload(area),
+    live_kernel(_w_continuity_kernel)[_grid(ny * nx)](_upload(flux_u), _upload(flux_v), _upload(area),
                                          _upload(_nlev_device_values(nlev, K)), d_w)
     return d_w.copy_to_host()
 
@@ -350,7 +389,7 @@ def surface_fix(w, d, H, nlev):
     if ny * nx == 0:
         return np.zeros(w.shape), np.zeros(w.shape)
     d_wf, d_c = _alloc(w.shape), _alloc(w.shape)
-    _w_surface_fix_kernel[_grid(ny * nx)](_upload(w), _upload(d), _upload(H),
+    live_kernel(_w_surface_fix_kernel)[_grid(ny * nx)](_upload(w), _upload(d), _upload(H),
                                           _upload(_nlev_device_values(nlev, K1 - 1)), d_wf, d_c)
     return d_wf.copy_to_host(), d_c.copy_to_host()
 
@@ -392,7 +431,7 @@ def w_at_seam(w_cont, w_file_up, source, surface, d, H, nlev):
     if K1 == 0 or ny * nx == 0:
         return np.zeros(shape)
     d_w = _alloc(shape)
-    kernel[_grid(ny * nx)](_upload(src), _upload(d), _upload(H), _upload(_nlev_device_values(nlev, K1 - 1)),
+    live_kernel(kernel)[_grid(ny * nx)](_upload(src), _upload(d), _upload(H), _upload(_nlev_device_values(nlev, K1 - 1)),
                            1 if fixw else 0, d_w)
     return d_w.copy_to_host()
 

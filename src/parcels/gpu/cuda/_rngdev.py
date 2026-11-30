@@ -55,6 +55,7 @@ import importlib
 import numpy as np
 from numba import cuda
 from numba import float64 as M_F64
+from numba import uint64 as M_U64
 
 from . import _mathfn as M
 from . import _rn
@@ -131,29 +132,32 @@ def _rng_normals_dev(h):
 @cuda.jit(fastmath=False, lto=False, cache=True)
 def _rng_hash_kernel(keys, out):
     t = cuda.grid(1)
-    if t >= out.shape[0]:
+    if t < 0 or t >= out.shape[0]:
         return
-    out[t] = _rng_hash_dev(keys[t, 0], keys[t, 1], keys[t, 2], keys[t, 3], keys[t, 4])
+    p = M_U64(t)                                            # unsigned index: no wraparound code (shr.s64), RG3
+    out[p] = _rng_hash_dev(keys[p, 0], keys[p, 1], keys[p, 2], keys[p, 3], keys[p, 4])
 
 
 @cuda.jit(fastmath=False, lto=False, cache=True)
 def _rng_uniforms_kernel(h, u1, u2):
     t = cuda.grid(1)
-    if t >= h.shape[0]:
+    if t < 0 or t >= h.shape[0]:
         return
-    a, b = _rng_uniforms_dev(h[t])
-    u1[t] = a
-    u2[t] = b
+    p = M_U64(t)
+    a, b = _rng_uniforms_dev(h[p])
+    u1[p] = a
+    u2[p] = b
 
 
 @cuda.jit(fastmath=False, lto=False, cache=True)
 def _rng_normals_kernel(h, g1, g2):
     t = cuda.grid(1)
-    if t >= h.shape[0]:
+    if t < 0 or t >= h.shape[0]:
         return
-    a, b = _rng_normals_dev(h[t])
-    g1[t] = a
-    g2[t] = b
+    p = M_U64(t)
+    a, b = _rng_normals_dev(h[p])
+    g1[p] = a
+    g2[p] = b
 
 
 # ================================================================================ signatures and the scan twin
@@ -170,11 +174,15 @@ def kernel_signatures():
 
 def scan_twin_ptx(kernel_name, argtypes):
     """FK11 (1) for this module's kernels (``_mathfn`` swapped for external declarations, see ``_wdev._twin_ptx``)."""
-    from . import _wdev
-    return _wdev._twin_ptx(globals(), __name__, kernel_name, argtypes)
+    return _wdev()._twin_ptx(globals(), __name__, kernel_name, argtypes)
 
 
 # ================================================================================ host side (RG1)
+def _wdev():
+    from . import _wdev as wd
+    return wd
+
+
 def _grid(n):
     return ((n + BLOCK_SIZE - 1) // BLOCK_SIZE, BLOCK_SIZE)
 
@@ -206,7 +214,7 @@ def rng_hash(keys):
     if P == 0:
         return np.empty(0, dtype=np.uint64)
     d_out = _alloc(P, np.uint64)
-    _rng_hash_kernel[_grid(P)](_upload(keys), d_out)
+    _wdev().live_kernel(_rng_hash_kernel)[_grid(P)](_upload(keys), d_out)
     return d_out.copy_to_host()
 
 
@@ -216,7 +224,7 @@ def rng_uniforms(h):
     if P == 0:
         return np.empty(0, dtype=np.float64), np.empty(0, dtype=np.float64)
     d1, d2 = _alloc(P, np.float64), _alloc(P, np.float64)
-    _rng_uniforms_kernel[_grid(P)](_upload(h), d1, d2)
+    _wdev().live_kernel(_rng_uniforms_kernel)[_grid(P)](_upload(h), d1, d2)
     return d1.copy_to_host(), d2.copy_to_host()
 
 
@@ -226,5 +234,5 @@ def rng_normals(h):
     if P == 0:
         return np.empty(0, dtype=np.float64), np.empty(0, dtype=np.float64)
     d1, d2 = _alloc(P, np.float64), _alloc(P, np.float64)
-    _rng_normals_kernel[_grid(P)](_upload(h), d1, d2)
+    _wdev().live_kernel(_rng_normals_kernel)[_grid(P)](_upload(h), d1, d2)
     return d1.copy_to_host(), d2.copy_to_host()
