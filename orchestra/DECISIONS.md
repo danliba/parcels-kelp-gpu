@@ -2268,3 +2268,25 @@ parcels.gpu.cuda._context (reset hook). gpu seq 67 at clean c333ac45: 251/263, n
 failures are OPEN-75, -76, -78, -79 and 8 integration items for P4-B3. verify_manifests branch + check OK; kelpstep
 test_g23b_no_cuda_import 16/16. Merged. P4-B3 starts from the merge.
 Recorded by: conductor, 2026-11-30.
+
+## D-140 2026-11-30 P4-B3 partial; integration follow-up P4-B3b; OPEN-80, OPEN-81 (conductor, D-132)
+P4-B3 (164,533 tokens, 105 tool uses, 3,232 s) fixed ledger = plan, the W JIT keys and transfer launch timing in
+_device.py; gpu seq 68 253/263. Report orchestra/reports/P4-B3-integration-engineer.md. Not merged yet (runloop running;
+output / kelpstep not run).
+(1) P4-B3b (integration, sonnet) on the P4-B3 branch: one row group per ParticleFile write (O1; particlefile.py:207 lets
+pyarrow split at 1 Mi rows), then the merge-check suites gpu, output, runloop, kelpstep. B3 + B3b merge together.
+(2) OPEN-80 (for the human; harness, orchestra/bin/run) — the wrapper exports NUMBA_CACHE_DIR="$HERE/.numba_cache"
+unconditionally (:24), so tests/contract/gpu/_g45lib.py run_jit_child (:217-223), which sets NUMBA_CACHE_DIR to an empty
+cold directory and starts the child through orchestra/bin/run, never gets a cold cache: test_g45_jit su1 x2 fail on a
+correct build (no cache files in the cold directory; warm vs cold depends on what the shared cache holds).
+Recommendation: (a) the human changes :24 to `export NUMBA_CACHE_DIR="${NUMBA_CACHE_DIR:-$HERE/.numba_cache}"` (the
+conductor and agents may not edit orchestra/bin). Risk: a NUMBA_CACHE_DIR set in a shell profile would then leak in;
+none is set today. (b) test-engineer changes _g45lib to start the child with the env's python directly. KNOWN until then.
+(3) OPEN-81 (for the human; contract number, G4.5 GS1) — MERGE_SPEC v1.60 GS1 (:2756) asks for 1 simulated day (72 steps)
+with all 2,000,000 particles released at t = 0 and a lifetime kernel deleting at age >= 43200 s. All particles are gone
+after step 35, and the run loop (stock behaviour) stops on an empty set, so test_g45_launch_time lt1 (>= 72 timed step
+launches) and tm3 x2 (72 waits) cannot pass. Recommendation: (a) architect amends GS1 so the run lasts 72 steps and still
+retires slots, e.g. the lifetime kernel deletes only even particle ids at age >= 43200 s (RETIRED slots and the HD2 (iv)
+per-step sync still occur; the peak stays 2,000,000), then test-engineer updates _gs1_child.py; (b) the tests accept
+"one timed launch per executed step" (36). (a) keeps the 72-step timing sample the gate wants. KNOWN until decided.
+Recorded by: conductor, 2026-11-30.

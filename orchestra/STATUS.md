@@ -1201,3 +1201,6 @@ Next after approval:
 - P4-B2c3 RETURNED (149,171 tokens, 98 tool uses, 3,455 s): root cause fixed (_context reset hook); gpu seq 67 251/263.
 - P4-B2c + B2c2 + B2c3 MERGED 34cc7f68 (D-139).
 - P4-B3 RUNNING (integration, sonnet) from 34cc7f68: the 8 integration failures (vram x2, g45_jit x2, launch_time x4).
+- P4-B3 hit the 80-turn limit (157,671 tokens, 94 tool uses, 1,909 s), waiting on its own background run; may still hand back.
+- P4-B3 RETURNED partial (164,533 tokens, 105 tool uses, 3,232 s): gpu seq 68 253/263. NOT merged yet. D-140: OPEN-80
+  (orchestra/bin/run NUMBA_CACHE_DIR), OPEN-81 (GS1 72 steps vs lifetime); P4-B3b (row group per write + merge suites).
