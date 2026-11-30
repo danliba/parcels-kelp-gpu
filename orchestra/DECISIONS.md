@@ -2544,3 +2544,13 @@ the pins and test layout, propose the environment file and a disk estimate, no i
 after the main G4.6 contenders): create the environment, bench adapter contender `wyatt_gpu` in bench/ (no fork code
 copied, WF1 / WF2), 1k smoke; P4-P1b (perf-runner): the sizes above.
 Approved by: human, 2026-11-30 (plan and steps: conductor).
+
+## D-154 2026-11-30 P4-W1 read Wyatt's fork; W2 plan details (conductor, within D-153)
+Report orchestra/reports/P4-W1-integration-engineer.md. Estimate 12-13 GB (worst ~14 GB) during install, under the 15 GB
+limit (D-153), so no stop. Conductor choices for P4-W2 (within the approved plan): pin torch to the newest cu126 wheel
+the solver picks at install time and record pixi.lock; the fork from source via PYTHONPATH (no editable install);
+confirm torch.cuda.is_available() before anything else; the bench adapter uses NoPrefetcher by default and records it.
+Measured disk is checked after the install; > 15 GB -> stop and ask. Cache removal after the install is a deletion: the
+conductor asks the human then. Noted for the human: the fork's CuPy-free tests run torch on the CPU device only, so its
+torch-on-CUDA path is untested by its own suite (feasibility risk for P4-P1b; the 1k smoke shows it).
+Recorded by: conductor, 2026-11-30.
