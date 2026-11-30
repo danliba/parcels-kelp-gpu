@@ -330,7 +330,8 @@ def kernel_signatures():
         "_w_continuity_kernel": ((a3, a3, a2, n2, a3),),
         "_w_surface_fix_kernel": ((a3, a3, a2, n2, a3, a3),),
         "_w_seam_continuity_kernel": ((a3, a3, a2, n2, i8, a3),),
-        "_w_seam_file_kernel": ((_arr(f4, 3), a3, a2, n2, i8, a3),),
+        # w_up float32 (the stored file W, widened once) or float64 (a forcing value, v1.5 W9, OPEN-77 (a))
+        "_w_seam_file_kernel": ((_arr(f4, 3), a3, a2, n2, i8, a3), (_arr(f8, 3), a3, a2, n2, i8, a3)),
         # u, v, w_up (slot / staging, float32), e2u, e1v, area, zw, e3b, kbu, e3u, kbv, e3v, nlev, from_file, fixw, w
         "_w_record_kernel": ((_arr(f4, 3), _arr(f4, 3), _arr(f4, 3), a2, a2, a2, _arr(f8, 1), a2, n2, a2, n2, a2, n2,
                               i8, i8, a3),),
@@ -487,10 +488,10 @@ def w_at_seam(w_cont, w_file_up, source, surface, d, H, nlev):
         if w_file_up is None or w_cont is not None:
             raise ValueError("source FILE needs w_file_up and no w_cont")
         src = np.asarray(w_file_up)
-        # the device widens the stored float32 file value exactly once (v1.5 W3; the GPU signature's F32): a float64
-        # file W is refused here, before any launch (frozen test test_g41_wfield, refusals)
-        if src.dtype != np.float32:
-            raise ValueError(f"w_file_up must be float32 (the stored file W, widened on the device), got {src.dtype}")
+        # v1.5 W9 (OPEN-77 (a)): a forcing value, float32 (as in the file) or float64; the device widens it exactly once
+        # (float32 -> cvt.f64.f32; a float64 value is already wide: the same kernel body, a second signature)
+        if src.dtype not in (np.float32, np.float64):
+            raise ValueError(f"w_file_up must be float32 or float64, got {src.dtype}")
         if src.shape != (K1 - 1,) + nlev.shape:
             raise ValueError(f"w_file_up must be {(K1 - 1,) + nlev.shape}, got {src.shape}")
         kernel = _w_seam_file_kernel
