@@ -1290,3 +1290,47 @@ Also pending from before: ratify D-132..D-141.
 - P4-T6b DONE: tests re-frozen (MANIFEST f4eae38e...); time_blend 7/7, ptx_scan 7/7. Committed with this line.
 - VERIFY at this commit (no commits on main until done): gpu suite on main, then gates P4a, then gates P4 (conductor,
   background, under the memory cap).
+
+## Phase 5 design input list (created 2026-11-30; human)
+1. Forcing for all Phase 5 benchmarks and stress tests: the existing October 2013 month (31 days, ~/data/raw, as
+   D-002's full-month window). No new forcing download in Phase 5.
+2. Peak particle counts are reached by raising the daily release rate within 30 days, not by longer runs (e.g. ~70k
+   particles/day for the 2M peak: 2,000,000 / 30 days ≈ 66,700/day).
+3. One soak run of ~100 simulated days with cyclically looped October forcing (record index wraps 31 -> 0; the looped-day
+   machinery of tools/ and the cycle mode of the run loop). Purpose: steady-state release and retirement churn (slot
+   reuse, RETIRED -> FREE), host and device memory stability over the run (no growth), and restarts (checkpoint /
+   resume part-way, incl. across the forcing wrap).
+4. The 2004–2018 GLORYS download happens only when all phases are done and the science runs start, season by season (human checkpoint
+   ORCHESTRA section 10 item 4 for each request of new data / disk); not part of Phase 5.
+Open for the Phase 5 PLAN / contract step: the exact soak length and release schedule, which quantities are gated vs
+reported (memory drift threshold, restart bit-identity), and disk for the soak output (estimate before running).
+
+## Phase 6 design input list (created 2026-11-30; human)
+1. Forcing for the biology and the Ichthyop comparison: the same October 2013 month (31 days), looped cyclically where
+   a longer duration is needed. No new forcing download in Phase 6.
+2. The full GLORYS download (2004–2018) waits until all phases are done and the science runs start, season by season
+   (human checkpoint for each data / disk request, ORCHESTRA section 10 item 4).
+(Phase 5 list, item 5, added 2026-11-30, human) Grid backend interface: keep all grid-specific code (mesh, element search,
+interpolation, vertical coordinate, reader) behind one backend interface, so a second grid backend (FESOM2 is likely
+after Phase 6; KELP is FESOM-first) can be added later without touching the run loop, storage, RNG or the front end. No
+FESOM2 plan yet; Phase 4 work unchanged.
+   Reading note (conductor, 2026-11-30, read only): the ported step follows KELP's NEMO path (nemo_cgrid.py
+   nemo_cgrid3d_step), not its general element kernels. NEMO-specific: interpolation (_cgrid.py, exact C-grid with
+   partial cells, (j, i) face indexing), the vertical (z-levels with zps partial cells: zw, e3, nlev), the reader /
+   conversion (GLORYS), and the search's element table fixed to quads (E, 4) SW/SE/NE/NW (KELP's mesh.py handles triangles
+   and quads). Grid-agnostic: the RK4 / time-blend skeleton (_stage_vels, blend modes), status codes, SoA, run loop,
+   prefetch ring, RNG, output. The same split holds in the GPU port (src/parcels/gpu/cuda/_kernels.py).
+
+## Phase 4 GATE runs (conductor, 2026-11-30, at 5d05285c, clean)
+- gpu suite seq 75: 263/263.
+- gates P4a: G0.1b, G0.6b, G0.1c (harness seq 76), G2.1b, G2.3b (kelpstep seq 77, 218/218), G3.1a, G3.3a (runloop seq 78,
+  116/116): all PASS. /home/danliba/.orchestra-results/gates-P4a-5d05285c61.json
+- gates P4: G4.1-G4.5 PASS (gpu seq 75); G4.6, G4.7 = REPORT gates (perf reports not yet written).
+  /home/danliba/.orchestra-results/gates-P4-5d05285c61.json
+- Commits after 5d05285c are orchestra/ only (src/, tests/, bench/, contracts unchanged).
+- Next (phase loop):
+  1. VERIFY: test-engineer runs the remaining suites (harness/data/mesh/conversion/wfield/output) at the phase head;
+  2. P4-P1 perf-runner: G4.6 bench case 1 and G4.7 10 M stress;
+  3. ask the human for the WF3 environment approval (D-147; gates P4 passed);
+  4. AUDIT (gate-auditor);
+  5. GATE judgement + PHASE-P4 report -> human checkpoint.

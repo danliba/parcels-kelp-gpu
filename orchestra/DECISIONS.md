@@ -2520,3 +2520,16 @@ only OPEN-83 / OPEN-84).
 Next (D-150): test-engineer: test_fk4_2 per (1), `ALLOWED_LIBDEVICE` per (2), re-freeze in the main checkout; then the
 gpu suite on main, then gates P4a and gates P4.
 Recorded by: architect (P4-T6a), 2026-11-30.
+
+## D-152 2026-11-30 Phase 5 / Phase 6 design inputs; grid backend interface (human)
+Recorded in STATUS ("Phase 5 design input list", "Phase 6 design input list"):
+(1) Phase 5 benchmarks and stress tests use the October 2013 month (31 days); no new forcing download. Peaks by raising
+the daily release rate within 30 days (~66,700/day for 2M). One ~100-day soak run on cyclically looped October forcing
+(release / retirement churn, memory stability, restarts incl. across the wrap).
+(2) Phase 6 biology and the Ichthyop comparison use the same month, looped where longer runs are needed.
+(3) The 2004-2018 GLORYS download waits until all phases are done and the science runs start, season by season.
+(4) For later (after Phase 6; FESOM2 likely): keep grid-specific code (mesh, search, interpolation, vertical, reader)
+behind one backend interface (Phase 5 input item 5). Conductor reading note: the ported step is KELP's NEMO path
+(nemo_cgrid3d_step), with NEMO-specific interpolation, vertical and reader, and a quad-only copy of KELP's general search;
+the RK4 / time-blend skeleton and everything around it are grid-agnostic. No Phase 4 change.
+Approved by: human, 2026-11-30.

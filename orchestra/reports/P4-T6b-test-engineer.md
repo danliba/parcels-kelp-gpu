@@ -1,6 +1,6 @@
 # P4-T6b — test-engineer — OPEN-83 (a), OPEN-84 (a) applied; re-frozen in the main checkout (D-150, D-151)
 
-Cost: recorded in STATUS after the gates (kept out of the gated commit).
+Cost: 35,292 tokens, 16 tool uses, 321 s.
 Frozen 142 files; check OK; tests/MANIFEST.sha256 sha256 f4eae38ea4395e8a170f38277348d13b065f89b09190e3a406bf0c7d82e981d1.
 - OPEN-83 (a): tests/contract/gpu/_g43lib.py:83-84 ALLOWED_LIBDEVICE gains "__nv_fabs".
 - OPEN-84 (a): test_g43_time_blend.py test_fk4_2 (id unchanged, :156): device_step (in-kernel BLEND, alpha 0.37, start
