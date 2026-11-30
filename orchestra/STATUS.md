@@ -1192,3 +1192,7 @@ Next after approval:
 - P4-B2b MERGED bc42f74d (via check/p4-b2b). gpu seq 61 (clean 7f483a9e): 129/263, 0 context errors, test_rr2_5 PASSED
   (human requirement met), wfield 14/14, rng 10/10. Branch check/p4-b2b and its scratchpad worktree are left (no deletes).
 - P4-B2c2 RUNNING (opus) from bc42f74d.
+- P4-B2c2 hit the 100-turn limit (200,337 tokens, 113 tool uses, 2,679 s) but is waiting on its own background run and may still hand back; conductor waits.
+- P4-B2c2 RETURNED (218,641 tokens, 122 tool uses, 2,799 s): no valid full run (seq 65 segfault at d3803c10); HEAD
+  3eb6a3ee unrun. Report orchestra/reports/P4-B2c2-numerics-engineer.md. D-136: conductor gpu run at 3eb6a3ee RUNNING;
+  OPEN-78 (g44_soa _free test defect) raised; P4-T2v oracle-keeper (read-only) verifying the time_blend fixture claim.

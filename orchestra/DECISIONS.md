@@ -2225,3 +2225,19 @@ starts after P4-I1c and P4-B2b are merged, merges the B2c branch (D-129 procedur
 device functions, and applies the kernel reload after a close to every kernel. That item was planned as P4-B2d (D-134
 (2)); folding it into B2c2 avoids a third concurrent edit of the same files.
 Recorded by: conductor, 2026-11-30.
+
+## D-136 2026-11-30 P4-B2c2 returned without a valid full run; conductor runs the gpu suite at 3eb6a3ee; OPEN-78 (conductor, D-132)
+P4-B2c2 (opus) returned at its turn limit (218,641 tokens, 122 tool uses, 2,799 s). Its one full gpu run (seq 65,
+d3803c10) segfaulted (0/0); its last commit 3eb6a3ee (keep modules dropped by live_kernel alive) is unrun. -k runs at
+d3803c10 give 162/263 across two processes (seq 61: 129/263). Report orchestra/reports/P4-B2c2-numerics-engineer.md.
+(1) The conductor runs `check.py suite gpu --gpu --task P4-B2c2` once at clean 3eb6a3ee in the agent's worktree. Merge
+rule for B2c / B2c2: no segfault, no file below seq 61, no context-error chain reaction. Otherwise: a numerics
+continuation (P4-B2c3) for the in-process context / handle failure, per ORCHESTRA section 3.
+(2) OPEN-78 (for the human; frozen test, G4.4 soa) — tests/contract/gpu/test_g44_soa.py:27-30 `_free(*objs)` does
+`del o` on its own loop variable; the caller's `dsoa` stays referenced, so
+test_ds1_allocate_device_soa_books_43_c_bytes_soa_and_4_c_bytes_index_and_frees_them (:194-205) cannot see the bytes
+freed on a correct build (the other _free callers do not compare memory after it). Conductor verified by reading the
+code. Recommendation: (a) test-engineer changes that test to `del dsoa; gc.collect(); synchronize()` in the test body
+(or _free takes a list it clears), then re-freeze. KNOWN failure until then.
+(3) The fk4_2 / F-C blend fixture claim goes to the oracle-keeper for a read-only check (P4-T2v) before any OPEN.
+Recorded by: conductor, 2026-11-30.
