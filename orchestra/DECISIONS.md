@@ -2252,3 +2252,11 @@ changes the test to take the start state from the p2 fixture start_h000.npz (fro
 alpha / dt / u / v / w; no golden data change; re-freeze. (a) is the alternative (new *0 fields in F-C by the
 oracle-keeper + test change; touches approved golden data). KNOWN failure until decided.
 Recorded by: conductor, 2026-11-30.
+
+## D-138 2026-11-30 The full gpu suite still segfaults at 3eb6a3ee; numerics continuation P4-B2c3 (conductor, D-132)
+Conductor run at clean 3eb6a3ee (gpu seq 66): segfault, 0/0 recorded (signature 388998ebfecf 2/5). B2c / B2c2 are not
+merged (D-136 rule). ORCHESTRA section 3: numerics problem after a failed attempt, already on opus; continuation
+P4-B2c3 (opus; brief orchestra/briefs/P4-B2c3-numerics-context-segfault.md) finds the root cause of the in-process
+context / handle failures and fixes it in parcels.gpu.cuda, or names the integration change, or gives evidence for an
+OPEN on the test plumbing (numba.cuda.close() in the parent).
+Recorded by: conductor, 2026-11-30.
