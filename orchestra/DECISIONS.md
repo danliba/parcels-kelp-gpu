@@ -2297,3 +2297,21 @@ the 8 gpu failures are OPEN-75, -76, -78, -79, -80 (su1 cold-cache) and -81 (lt1
 harness or contract items waiting for the human. verify_manifests branch + check OK. Merged. Per D-132 no VERIFY and no
 gate run; Phase 4 BUILD stops here until the human answers OPEN-75..81.
 Recorded by: conductor, 2026-11-30.
+
+## D-142 2026-11-30 OPEN-75..OPEN-81 answered; D-132..D-141 ratified (human)
+- OPEN-75..OPEN-81: all approved as recommended in D-133..D-140:
+  - OPEN-75 (a): test-engineer makes the FK11 (4) self-test plant a kernel whose fastmath is visible (float32 math.cos ->
+    fast libdevice call) or read the NVVM options / PTX; architect clarifies in FK11 (2) what the IR scan can detect.
+  - OPEN-76 (a): conftest HD3_FILTER "error:.*Host array used in CUDA kernel:Warning".
+  - OPEN-77 (a): the wfield test drops the "float64 w_file_up raises" assertion (or turns it into "accepts and equals the
+    CPU"); the GPU w_at_seam accepts float64 w_file_up, as W9 says (numerics).
+  - OPEN-78 (a): g44_soa test_ds1 frees dsoa in the test body.
+  - OPEN-79 (b): time_blend takes the start state from p2/kelp_step/start_h000.npz, F-C only for alpha, dt, u, v, w; no
+    golden data change; the fixture-freeze manifest covers that file.
+  - OPEN-80 (a): the human changes orchestra/bin/run:24 himself in a separate session. The conductor runs no cold-cache
+    JIT test (test_g45_jit su1) until the human says "OPEN-80 done".
+  - OPEN-81 (a), CONTRACT CHANGE approved: GS1's lifetime kernel deletes only even-numbered particle ids at age >= 43200 s.
+- D-132..D-141 ratified.
+- After the re-freeze: run the gpu suite on main, then start Phase 4 VERIFY.
+- The conductor may remove today's merged worktrees and the check/p4-b2b branch.
+Approved by: human, 2026-11-30.
