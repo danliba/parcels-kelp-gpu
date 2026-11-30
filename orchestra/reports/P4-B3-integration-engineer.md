@@ -2,7 +2,7 @@
 
 Branch worktree-agent-a7805ba4b30b5347a, HEAD 2cf61261 (6346e7aa, 2cf61261 on 05d4e43d); only
 src/parcels/gpu/device/_device.py changed. Hit the 80-turn limit, then handed back.
-Cost: 164,533 tokens, 105 tool uses, 3,232 s.
+Cost: 165,639 tokens, 106 tool uses, 3,664 s (final, after its runloop run ended).
 
 Conductor notes (D-140): gpu seq 68 verified (clean, 253/263; failures = OPEN-75/76/78/79 + gs1, su1 x2, lt1 72-steps,
 tm3 x2). Claims checked: particlefile.py:207 write_table without row_group_size vs O1 (MERGE_SPEC :2023, "one row group per

@@ -1204,3 +1204,4 @@ Next after approval:
 - P4-B3 hit the 80-turn limit (157,671 tokens, 94 tool uses, 1,909 s), waiting on its own background run; may still hand back.
 - P4-B3 RETURNED partial (164,533 tokens, 105 tool uses, 3,232 s): gpu seq 68 253/263. NOT merged yet. D-140: OPEN-80
   (orchestra/bin/run NUMBA_CACHE_DIR), OPEN-81 (GS1 72 steps vs lifetime); P4-B3b (row group per write + merge suites).
+- P4-B3 final: 165,639 tokens, 106 tool uses, 3,664 s; its runloop seq 69 at 2cf61261 finished.
