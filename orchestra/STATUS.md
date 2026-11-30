@@ -1205,3 +1205,52 @@ Next after approval:
 - P4-B3 RETURNED partial (164,533 tokens, 105 tool uses, 3,232 s): gpu seq 68 253/263. NOT merged yet. D-140: OPEN-80
   (orchestra/bin/run NUMBA_CACHE_DIR), OPEN-81 (GS1 72 steps vs lifetime); P4-B3b (row group per write + merge suites).
 - P4-B3 final: 165,639 tokens, 106 tool uses, 3,664 s; its runloop seq 69 at 2cf61261 finished.
+- P4-B3b RETURNED (33,283 tokens, 47 tool uses, 4,429 s). P4-B3 + P4-B3b MERGED 1b5c6063 (D-141).
+
+## SUMMARY FOR THE HUMAN — unattended run 2026-11-30 (D-132) — WAITING FOR HUMAN
+Phase 4, step 4 BUILD: every planned BUILD task is merged. Per D-132 no VERIFY and no gate were run.
+Main is at 1b5c6063 plus this STATUS commit.
+
+### What merged (in order)
+| Merge | What | Evidence |
+|---|---|---|
+| 2da65db6 | P4-I1b: GPU run path, prefetcher, MX1, SB2, bench fork_gpu | kelpstep 217/218 (cx2 only), runloop 116, output 80, conversion 183, wfield 84 at 597903e1 |
+| 04caeea8 | P4-B2a + B2a2: step kernel, parity API, probes, scans, ledger, context repair | gpu seq 46; per_step 24/24 bit-identical |
+| a5289c55 | P4-I1c: context repair at integration call sites | gpu seq 60 0 context errors; runloop 116 |
+| bc42f74d | P4-B2b: GPU W twins + RNG twins | gpu seq 61 129/263; test_rr2_5 PASSED (your requirement) |
+| 34cc7f68 | P4-B2c + B2c2 + B2c3: device run API, load_record W on device, context reset hook (segfault fix) | gpu seq 67 251/263 |
+| 1b5c6063 | P4-B3 + B3b: ledger = plan, W JIT keys, chunked timed transfers, one row group per write | output 80, runloop 116, kelpstep 218, gpu seq 73 255/263 at c7ce8900 |
+Reports: orchestra/reports/P4-{I1b,B2a2,I1c,B2b,B2c,B2c2,B2c3,B3,B3b}-*.md, P4-T2v-oracle-keeper.md. Decisions D-132..D-141.
+
+### G4.1 so far (gpu seq 68 extras; seq 73 same pass counts plus gs1)
+- per_step: 10,000 / 10,000 bit-identical in every case, 0 code mismatches; h.max = v.max = 0.0.
+- trajectory (main, 9,000 particles): day 1 h / v max 0.0, 9,000 bit-identical; day 10 h.max 3.95e-10 m, v.max 0.0,
+  8,998 / 9,000 bit-identical; 0 times with a code mismatch (main, edge_surface, edge_bottom); 600,000 points compared.
+- edge_codes 7/7: all three steps 108 / 108 bit-identical, h / v max 0.0; counts per pair equal F-C.
+- wfield 14/14: 0 differing points (records 0, 10; all four WSource x WSurface pairs). record_upload 14/14 (0 differing).
+- find_elements 5/5 (n_differ 0); parity_api 16/16; run_path 12/12; resume 12/12 (rd5 day-10 separation 0.0);
+  bio_hook 4/4; reference 6/6.
+- G4.2: rng 10/10 (hash / uniforms 0 of 1e6 differ; normals max rel 4.86e-16, limit 1.8e-15); rerun 7/7; restart 8/8;
+  prefetch 10/10. G4.4: vram peak 610,713,468 B = plan (budget 4.5e9). G4.5: longest timed launch < 0.2 s (limit 0.5 s).
+
+### What is open (your decisions; each KNOWN failure until decided; details and recommendations in DECISIONS)
+| OPEN | Test | Issue | Recommendation |
+|---|---|---|---|
+| OPEN-75 (D-133) | ptx_scan fk11_4 | numba-cuda 0.30.4 puts no fastmath flags in the LLVM IR; planted kernel undetectable by the IR scan | test plants a float32 math.cos kernel or reads NVVM options / PTX |
+| OPEN-76 (D-133) | source_scan hd3 | conftest HD3_FILTER regex never matches (numba prefixes ESC[1m); HD3 not enforced | filter "error:.*Host array used in CUDA kernel:Warning" |
+| OPEN-77 (D-134) | (wfield dtype test, passing) | frozen test demands GPU w_at_seam refuse float64 w_file_up; contract W9 allows it; GPU now refuses | drop that assertion; GPU accepts float64 like the CPU |
+| OPEN-78 (D-136) | g44_soa test_ds1 | _free() deletes its loop variable only; caller's dsoa never freed | free in the test body |
+| OPEN-79 (D-137) | time_blend fk4_2 | F-C blend fixture holds after-step positions; test steps from them | test takes the start state from p2 start_h000.npz (no golden change) |
+| OPEN-80 (D-140) | g45_jit su1 | orchestra/bin/run:24 overrides NUMBA_CACHE_DIR; no cold cache possible | you change :24 to ${NUMBA_CACHE_DIR:-$HERE/.numba_cache} |
+| OPEN-81 (D-140) | launch_time lt1 (72 steps), tm3 x2 | GS1: all particles released at t=0 and deleted at 12 h, so only 36 of 72 steps run | architect: lifetime deletes even ids only (contract change) |
+Also pending from before: ratify D-132..D-141.
+
+### Next action after your answers
+1. test-engineer (and architect for OPEN-81, plus you for OPEN-80) apply the approved changes; re-freeze.
+2. A small numerics task if OPEN-77 (a).
+3. gpu suite on main.
+4. Phase 4 VERIFY: `check.py gates P4a`, then `check.py gates P4`, the audit, then the G4.6 / G4.7 perf reports (P4-P1).
+
+### Housekeeping
+- Worktrees left in place (no deletes): all agent worktrees of today, plus check/p4-b2b in the scratchpad.
+- No process is left running.
