@@ -1,6 +1,7 @@
 # P4-T2v — oracle-keeper (read-only) — the F-C blend fixture's positions (time_blend fk4_2)
 
-Verdict: the claim is correct; nothing changed. Cost: recorded in STATUS when the agent's usage arrives.
+Verdict: the claim is correct; nothing changed.
+Cost: 19,715 tokens, 7 tool uses, 34 s.
 
 1. oracle/p4_cpu_reference.py step_once (:207-217) copies lon/lat/z/elem from the p2 start fixture (:209-214), calls
    si.kelp_rk4_step in place, returns dict(lon, lat, z, ..., elem, u, v, w) (:216): lon/lat/z/elem are AFTER the step;
