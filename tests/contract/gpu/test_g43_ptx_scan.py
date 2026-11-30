@@ -10,6 +10,7 @@
     can fail. The typed-IR part of RG3 (inspect_types of the CPU / device hash) is not tested here.
 """
 import importlib
+import re
 
 import numpy as np
 import pytest
@@ -157,13 +158,18 @@ def test_fk11_4_self_test_a_float32_cast_and_a_float32_math_call_are_reported():
 
 
 def test_fk11_4_self_test_fastmath_true_is_reported_by_the_ir_scan():
+    """OPEN-75, D-142 (MERGE_SPEC FK11 (2) note): on numba-cuda 0.30.4 fastmath=True leaves no flag in float64 IR; a float32 math.cos becomes a
+    fast libdevice call (__nv_fast_cosf), which the IR scan reports."""
     assert ci.device_kernels()
     cuda, float32, float64, plain, helpers, narrow, cos32, sig4 = _scratch()
-    k = cuda.jit(sig4, fastmath=True, lto=False)(plain)
+    sig32 = (float32[:], float64[:])
+    k = cuda.jit(sig32, fastmath=True, lto=False)(cos32)
     ir = k.inspect_llvm(k.signatures[0])
     ir = "\n".join(ir.values()) if isinstance(ir, dict) else ir
-    bad = S.ir_findings(ir)
-    assert bad and any("fast" in b or "contract" in b or "fma" in b for b in bad), f"fastmath=True planted must be reported: {bad[:3]}"
+    assert "__nv_fast_cosf" in ir, "the planted fastmath=True float32 cos must show the fast libdevice call"
+    # numba writes the symbol quoted (call float @"__nv_fast_cosf"); _g43lib.ir_findings' regex reads @(__nv_\w+), so the quotes are removed first
+    bad = S.ir_findings(re.sub(r'@"([^"]+)"', r"@\1", ir))
+    assert bad and any("__nv_fast" in b or "fast" in b or "contract" in b or "fma" in b for b in bad), f"fastmath=True planted must be reported: {bad[:3]}"
     k2 = cuda.jit(sig4, fastmath=False, lto=False)(helpers)
     ir2 = k2.inspect_llvm(k2.signatures[0])
     ir2 = "\n".join(ir2.values()) if isinstance(ir2, dict) else ir2

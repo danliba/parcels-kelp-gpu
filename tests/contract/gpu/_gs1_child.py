@@ -2,7 +2,8 @@
 
 The scenario, run once per session in this fresh process: Peru W10, continuity + residual, dt 1200 s, 1 simulated day (72 steps), 2 000 000 particles
 released at t = 0 at the 30 benchmark release points round robin at 300 m (bench case 1's rule, seed 20131001: bench/release.py `draw_points`), a user
-lifetime kernel deleting at age >= 43200 s (SL7 idiom: RETIRED slots and the per-step sync of HD2 (iv) occur), a ParticleFile every 4 h in the work
+lifetime kernel deleting ONLY the particles with an even particle_id at age >= 43200 s (D-143, OPEN-81; SL7 idiom: the 1,000,000 even ids become RETIRED slots in step 36,
+the 1,000,000 odd ids stay, so all 72 steps run and the per-step sync of HD2 (iv) occurs), a ParticleFile every 4 h in the work
 directory, PARCELS_KELP_CAPACITY unset (default plan: capacity 2 500 000, depth 4), PARCELS_KELP_DEVICE = cuda (set by the parent).
 
 Writes ONE JSON (--out) with: the plan (AS3), `device_memory_usage()` at the end (current, peak, by tag), the AS4 (2) device-wide samples (cuMemGetInfo free /
@@ -128,7 +129,7 @@ def main():
 
     def Lifetime(particles, fieldset):                         # noqa: N802
         particles.age = particles.age + particles.dt
-        particles.state = np.where(particles.age >= LIFE_S, parcels.StatusCode.Delete, particles.state)
+        particles.state = np.where((particles.age >= LIFE_S) & (np.asarray(particles.particle_id) % 2 == 0), parcels.StatusCode.Delete, particles.state)
 
     out = {"n_particles": N_PARTICLES, "device_env_ok": device == "cuda", "pid": os.getpid()}
     out["nvidia_smi_used_mib_before_context"] = nvidia_smi_used_mib()

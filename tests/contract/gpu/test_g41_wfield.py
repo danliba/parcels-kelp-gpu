@@ -116,8 +116,11 @@ def test_surface_fix_and_w_at_seam_refuse_wrong_dtypes_and_inconsistent_depths()
         ci.surface_fix(w, d.astype(np.float32), H, m.nlev)
     with pytest.raises(ValueError, match="float64"):
         ci.w_at_seam(w.astype(np.float32), None, gi.WSource.CONTINUITY, gi.WSurface.RESIDUAL, d, H, m.nlev)
-    with pytest.raises(ValueError):
-        ci.w_at_seam(None, p1lib.file_w_seam_input(0).astype(np.float64), gi.WSource.FILE, gi.WSurface.RESIDUAL, d, H, m.nlev)
+    # W9 allows a float32 or float64 w_file_up (OPEN-77, D-142): a float64 one is accepted and equals the CPU result
+    w64 = p1lib.file_w_seam_input(0).astype(np.float64)
+    cpu64 = gi.w_at_seam(None, w64.copy(), gi.WSource.FILE, gi.WSurface.RESIDUAL, d, H, m.nlev)
+    gpu64 = ci.w_at_seam(None, w64.copy(), gi.WSource.FILE, gi.WSurface.RESIDUAL, d, H, m.nlev)
+    assert G.same_bits(gpu64, cpu64), "a float64 w_file_up must be accepted and equal the CPU result"
     bad_H = H.copy()
     wet = m.nlev > 2
     bad_H[wet] = bad_H[wet] * 1.001                                         # d[nlev] != H at a wet column (v1.5 W11)

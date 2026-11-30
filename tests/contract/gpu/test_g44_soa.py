@@ -200,7 +200,9 @@ def test_ds1_allocate_device_soa_books_43_c_bytes_soa_and_4_c_bytes_index_and_fr
     assert mid.by_tag.get("soa", 0) - before.by_tag.get("soa", 0) == 43 * capacity
     assert mid.by_tag.get("index", 0) - before.by_tag.get("index", 0) == 4 * capacity
     assert mid.current_bytes - before.current_bytes == 47 * capacity
-    _free(dsoa)
+    del dsoa                                                                # _free cannot drop the caller's reference (OPEN-78, D-142)
+    gc.collect()
+    G.cuda_module().synchronize()
     after = ci.device_memory_usage()
     assert after.current_bytes == before.current_bytes and after.by_tag.get("soa", 0) == before.by_tag.get("soa", 0)
 

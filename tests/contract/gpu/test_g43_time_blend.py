@@ -141,8 +141,16 @@ def _collapsed(record, direction=1):
     return ci.step_scalars(ri.TimeBracket(record, record, t, t, t), ri.VelocityPayload(record, -1, 0.0), DT, float(direction))
 
 
+def _start():
+    """The START state (lon, lat, z, status, failure_reason, elem0) of the 10,000 particles: p2/kelp_step/start_h000.npz (OPEN-79, D-142; F-C's
+    lon / lat / z / kelp_status / failure_reason / elem are after-step values, MERGE_SPEC v1.65 F-C (2))."""
+    return p2lib._npz(p2lib.STEP_DIR / "start_h000.npz", "p2 kelp_step start_h000")
+
+
 def _host_from_fixture(f):
-    return L.host_soa_from(f["lon"], f["lat"], f["z"], f["kelp_status"], f["failure_reason"], particle_id=f["particle_id"])
+    s = _start()
+    assert len(s["lon"]) == len(f["u"]) and (np.asarray(f["particle_id"]) == np.arange(len(s["lon"]))).all()
+    return L.host_soa_from(s["lon"], s["lat"], s["z"], np.asarray(s["status"], np.int8), s["failure_reason"], particle_id=f["particle_id"])
 
 
 def test_fk4_2_first_stage_diagnostics_at_alpha_037_equal_the_cpu_blend_bit_for_bit(record_property):
@@ -153,9 +161,10 @@ def test_fk4_2_first_stage_diagnostics_at_alpha_037_equal_the_cpu_blend_bit_for_
     assert sc.alpha == alpha and sc.outer_mode == 2, f"the bracket must reproduce the fixture's alpha bit for bit: {sc.alpha!r}"
     host = _host_from_fixture(f)
     out = L.step_once(host, scalars=sc, diagnostics=True)
-    elem = ci.find_elements(G.gpu_step_mesh(), np.array(f["lon"]), np.array(f["lat"]))
-    alive = np.asarray(f["kelp_status"]) == ri.KelpStatus.ALIVE
-    agree = (np.asarray(elem) == np.asarray(f["elem"]))
+    st = _start()
+    elem = ci.find_elements(G.gpu_step_mesh(), np.array(st["lon"]), np.array(st["lat"]))
+    alive = np.asarray(st["status"]) == ri.KelpStatus.ALIVE
+    agree = (np.asarray(elem) == np.asarray(st["elem0"]))
     n_disagree = int((alive & ~agree).sum())
     record_property("n_start_elements_disagreeing", n_disagree)
     use = alive & agree
@@ -169,6 +178,7 @@ def test_fk4_3_alpha_1e_minus_13_selects_record_a_and_one_minus_1e_minus_13_sele
     f = _fixture()
     host = _host_from_fixture(f)
     a, b = L.records01()
+    alive = np.asarray(_start()["status"]) == ri.KelpStatus.ALIVE
     sc_a = _scalars(1e-13, +1)
     sc_b = _scalars(1.0 - 1e-13, -1)
     assert sc_a.outer_mode == 0 and sc_b.outer_mode == 1, (sc_a.outer_mode, sc_b.outer_mode)
@@ -176,7 +186,6 @@ def test_fk4_3_alpha_1e_minus_13_selects_record_a_and_one_minus_1e_minus_13_sele
     only_a = L.step_once(host, scalars=_collapsed(0), slots=(a, a), diagnostics=True)
     near_b = L.step_once(host, scalars=sc_b, diagnostics=True)
     only_b = L.step_once(host, scalars=_collapsed(1, -1), slots=(b, b), diagnostics=True)
-    alive = np.asarray(f["kelp_status"]) == ri.KelpStatus.ALIVE
     for tag, x, y in (("A", near_a, only_a), ("B", near_b, only_b)):
         bad = {k: int(G.differing(x[f"diag_{k}"][alive], y[f"diag_{k}"][alive]).sum()) for k in "uvw"}
         record_property(f"n_differing_{tag}", bad)

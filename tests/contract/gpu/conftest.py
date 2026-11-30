@@ -59,7 +59,7 @@ import parcels.gpu.cuda  # noqa: E402,F401
 
 from p0lib import REPO  # noqa: E402
 
-HD3_FILTER = "error:Host array used in CUDA kernel:Warning"
+HD3_FILTER = "error:.*Host array used in CUDA kernel:Warning"   # numba prefixes the message with ESC[1m; filters use re.match (OPEN-76, D-142)
 # Environment note (found by P4-T4c): with NumPy 2.5.4, `import numba.cuda` (numba-cuda 0.30.4, numba_cuda/numba/cuda/np/npdatetime_helpers.py:31,
 # `np.timedelta64("nat")`) raises NumPy's DeprecationWarning "The 'generic' unit for NumPy timedelta is deprecated", which pyproject.toml's
 # `error::DeprecationWarning` turns into an ImportError. It is third-party code and not an HD3 matter; exactly this message is ignored here, for the
