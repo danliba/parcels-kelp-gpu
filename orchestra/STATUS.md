@@ -1274,3 +1274,4 @@ Also pending from before: ratify D-132..D-141.
   libdevice symbols) for the human.
 - Conductor gpu suite on main 14548697 RUNNING (task conductor-P4-post-freeze). Then gates P4a; gates P4 after P4-B4 / OPEN-82.
 - HUMAN: OPEN-82 approved (D-146). P4-T5c test-engineer RUNNING in a worktree (regex widen + re-freeze).
+- D-147: WF3 plan logged (Wyatt fork deferred; ask the human for the environment approval after gates P4 passes; read pins first).

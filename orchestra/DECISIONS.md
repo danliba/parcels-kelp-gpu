@@ -2396,3 +2396,22 @@ OPEN-82 (a) approved: widen the libdevice symbol regex in tests/contract/gpu/_g4
 `@"?(__nv_\w+)"?`, drop the quote stripping in test_g43_ptx_scan.py test_fk11_4 (:171-172), re-freeze. If
 test_fk11_2 (the production IR scan) then fails, it is a real finding: report which kernel makes which call.
 Approved by: human, 2026-11-30.
+
+## D-147 2026-11-30 WF3 plan for Wyatt Sieminski's fork as a G4.6 comparison candidate (human agreed; proposal, conductor)
+Status: deferred; not part of G4.6 until the human approves its environment (ORCHESTRA section 10 item 4). Nothing
+installed. Its numbers never gate (WF3, BR2: "comparison candidate, not gated", R-010 / R-011 notes).
+(1) When: after `check.py gates P4` passes the conductor asks the human for the environment approval. Then P4-P1 runs the
+main G4.6 contenders first (fork_gpu, fork_cpu, stock, KELP); Wyatt's fork follows as a separate perf step P4-P1b on the
+same case and machine (machine lock exclusive, then gpu lock), appended to orchestra/perf/P4-G4.6-bench-case1.md.
+(2) Environment: outside the repo (e.g. ~/parcels-wyatt, checkout at bc714add, its own pixi.toml and lockfile); our
+pixi.toml, lockfile and INFRA manifest untouched (WF1). Python + PyTorch CUDA 12.x wheels (driver 621.24) + the fork's
+own dependencies; no CuPy (human 2026-11-30: its torch backend tests do not use CuPy). bench/ gets a thin adapter
+(integration task); no fork code copied (WF1, WF2).
+(3) Disk (estimate, not measured): environment ~5-7 GB, download cache ~3-5 GB (removable), checkout + outputs < 1 GB;
+total <= ~12 GB of 925 GB free.
+(4) Sizes (G0.3 ladder, bench case 1): smoke 1k x 1 day vs stock Parcels; then 10k, 100k, 1M x 10 days, cold and warm JIT
+in separate processes; 2M only if the 1M VRAM peak is <= 4.5 GB (6 GB card, PyTorch caching allocator).
+(5) Feasibility (human 2026-11-30): array-api at bc714add has curvilinear NEMO-layout C-grid tests with
+AdvectionRK4_3D (tests/test_gpu_curvilinear.py, tests/test_array_api_end_to_end.py), so case 1 is expected to run like
+for like. Before any install, the dependency pins are confirmed by reading the repository at bc714add (WF2, read only).
+Recorded by: conductor, 2026-11-30.
