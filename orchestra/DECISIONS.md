@@ -2190,3 +2190,27 @@ Note (no decision needed): the gpu test plumbing (_gpulib.release_parent_context
 numba.cuda.close(); on this stack that is false. P4-B2a2 repaired it in product code (_context.ensure_live_context);
 a test whose first GPU action after a close bypasses the fork API would still fail. Watch for it in P4-B3.
 Recorded by: conductor, 2026-11-30.
+
+## D-134 2026-11-30 P4-B2b merge held for a context cascade; fix task P4-I1c; OPEN-77; follow-up P4-B2d (conductor, D-132)
+P4-B2b (74e2e562) is bitwise correct in -k runs (W: 0 differing points on records 0 and 10, all four pairs; RNG hash and
+uniforms 0/1e6 differ; normals 4.86e-16 rel, limit 1.8e-15). Its one recorded full gpu run (seq 57) failed 82 tests on
+CUDA_ERROR_CONTEXT_IS_DESTROYED, test_rr2_5 included. Cause: P4-I1b's check_cuda_usable (_device.py:312) and three other
+integration call sites use numba's context without parcels.gpu.cuda._context.ensure_live_context() (P4-B2a2) after
+the tests' numba.cuda.close(). The merge of P4-I1b was correct on its own suites; the cascade only shows in the gpu suite
+with both parts present.
+(1) P4-I1c (integration, sonnet; brief orchestra/briefs/P4-I1c-integration-context-repair.md) adds the repair call at
+those sites. Then the conductor checks B2b + I1c together (a temporary check worktree) with one gpu run; B2b merges if
+test_rr2_5 and the W / RNG files pass there and nothing that passed in seq 46 fails.
+(2) Follow-up P4-B2d (numerics): numba-cuda caches loaded kernels per device, not per context; after a close, B2a's and
+B2c's kernels give INVALID_HANDLE. B2b's _wdev.live_kernel shows the repair; P4-B2d applies it to every kernel. Spawn
+after B2c returns (same files).
+(3) OPEN-77 (for the human; frozen test vs contract, G4.1 w_field) — tests/contract/gpu/test_g41_wfield.py:119-120
+(in test_surface_fix_and_w_at_seam_refuse_wrong_dtypes_and_inconsistent_depths) requires the GPU w_at_seam to raise
+ValueError for a float64 w_file_up. Contract v1.5 W9 (MERGE_SPEC :868) and the interfaces docstring
+(src/parcels/gpu/interfaces.py:294) say w_file_up is "float32 (as in the file) or float64, widened exactly once", and DM3
+says the GPU twins have the CPU's refusals; the CPU accepts it. B2b made the GPU refuse it to satisfy the test, which
+departs from W9. Recommendation: (a) the test is wrong: test-engineer drops that one assertion (or turns it into "accepts
+and equals the CPU"), re-freeze, and the GPU w_at_seam then accepts float64 w_file_up (small numerics change, P4-B2d).
+(b) Alternatively the architect amends W9 / DM3 to make the GPU stricter than the CPU. Until decided: KNOWN deviation,
+B2b's refusal stays.
+Recorded by: conductor, 2026-11-30.
