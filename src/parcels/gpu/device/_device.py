@@ -319,36 +319,23 @@ def check_cuda_usable() -> None:
                          f"(MERGE_SPEC v1.47 DM5; there is no silent fallback to the CPU build)") from exc
 
 
+_STATIC_PATHS = (
+    "hash_mesh._gh_offsets", "hash_mesh._gh_node_ids", "hash_mesh.nodes_lon", "hash_mesh.nodes_lat", "hash_mesh._node_xyz",
+    "hash_mesh.node_to_elems", "hash_mesh.node_to_elems_count", "hash_mesh.elem_nodes", "corners", "elem_ji", "nlev_e",
+    "e2u_f", "e1v_f", "area_f", "zw", "e3b_f", "kbu_f", "e3u_f", "kbv_f", "e3v_f", "nlev_raster")
+
+
 def static_bytes_of(step_mesh) -> dict:
-    """Array name -> ``nbytes`` of every NumPy array reachable from the host step mesh's search structure: the arrays FK5
-    uploads (v1.51 AS1: computed from the host step mesh before the upload)."""
-    seen: set = set()
+    """Array name -> ``nbytes`` of exactly the arrays FK5 uploads (v1.51 AS1: computed from the host step mesh before the upload;
+    the ledger's "static" tag then equals the sum, AS4 (1)). Arrays of the search structure that FK5 does not upload (the
+    element centres) are not counted."""
+    search = getattr(step_mesh, "search", None)
     out: dict = {}
-
-    def walk(obj, path, depth):
-        if id(obj) in seen or depth > 6 or obj is None:
-            return
-        seen.add(id(obj))
-        if isinstance(obj, np.ndarray):
-            out[path] = int(obj.nbytes)
-            return
-        if isinstance(obj, (str, bytes, int, float, bool, np.generic)):
-            return
-        if isinstance(obj, dict):
-            for k, v in obj.items():
-                walk(v, f"{path}[{k!r}]", depth + 1)
-        elif isinstance(obj, (list, tuple, set)):
-            for i, v in enumerate(obj):
-                walk(v, f"{path}[{i}]", depth + 1)
-        elif hasattr(obj, "__dict__") or hasattr(obj, "__slots__"):
-            for k in list(getattr(obj, "__dict__", {})) + list(getattr(obj, "__slots__", ())):
-                if not k.startswith("__"):
-                    try:
-                        walk(getattr(obj, k), f"{path}.{k}", depth + 1)
-                    except Exception:                                         # noqa: BLE001
-                        continue
-
-    walk(getattr(step_mesh, "search", None), "search", 0)
+    for path in _STATIC_PATHS:
+        obj = search
+        for part in path.split("."):
+            obj = getattr(obj, part)
+        out[f"search.{path}"] = int(np.ascontiguousarray(obj).nbytes)
     return out
 
 
@@ -412,6 +399,15 @@ def plan_info_line(plan: DeviceMemoryPlan) -> str:
     """The INFO line of AS3, logged once per set."""
     return (f"KELP device plan: capacity={plan.capacity} source={plan.capacity_source} depth={plan.ring_depth} "
             f"total={plan.total_bytes} budget={plan.budget_bytes} per_slot={sum(plan.bytes_per_slot.values())}")
+
+
+TRANSFER_CHUNK = 262_144                                       # slots per subset-transfer launch (the step kernel's chunk, LT2)
+
+
+def _transfer_chunks(slots):
+    """The ascending slot subset ``slots`` cut into pieces of at most TRANSFER_CHUNK (one timed transfer each, LT1)."""
+    slots = np.asarray(slots)
+    return [slots[i:i + TRANSFER_CHUNK] for i in range(0, slots.shape[0], TRANSFER_CHUNK)]
 
 
 class _GpuSet:
@@ -483,7 +479,18 @@ class _GpuSet:
         w = [n for n in listed if "w" in low[n] and not any(s in low[n] for s in skip)]
         if w:
             names["w"] = w[0]
+        if "_w_record_kernel" in listed:                                      # the W kernel a record load compiles first
+            names["w"] = "_w_record_kernel"
         return names
+
+    def _w_overloads(self) -> int:
+        """Specialisations held by every W kernel (``_w_*``): ``load_record`` launches a composite of them, and the one that
+        compiles first need not be the one ``_names["w"]`` names (TM2)."""
+        try:
+            names = [k.name for k in self.ci.device_kernels() if k.name.startswith("_w_")]
+        except Exception:                                                     # noqa: BLE001
+            return self._overloads(self._names["w"])
+        return sum(self._overloads(n) for n in names)
 
     def _overloads(self, name: str) -> int:
         try:
@@ -535,13 +542,16 @@ class _GpuSet:
         """Run a subset transfer with events around it on the default stream; the compute stream is synchronised first so the
         event time is the transfer's, not the wait for the last step."""
         self.compute.synchronize()
+        self.copy.synchronize()                    # a record upload / W kernel still queued is not this transfer's time (LT1)
         name = self._names[kind]
         before = self._overloads(name)
         e0, e1 = self.cuda.event(timing=True), self.cuda.event(timing=True)
         t0 = time.perf_counter()
         e0.record()
+        e0.synchronize()                           # the start stamp is taken now, not when the driver flushes its queue (WDDM batching)
         call()
         e1.record()
+        e1.synchronize()                           # stamped now: an unflushed event is stamped when the next work reaches the GPU
         t1 = time.perf_counter()
         self._record_launch(name, n, e0, e1, t0, self._overloads(name) != before, t1)
 
@@ -554,13 +564,11 @@ class _GpuSet:
             return
         arg_cols = None if columns is None else list(cols)
 
-        def call():
-            self.ci.soa_to_device(self.dsoa, soa, slots, arg_cols)
-
         if slots is None:
-            call()
+            self.ci.soa_to_device(self.dsoa, soa, None, arg_cols)
         else:
-            self._timed_transfer("scatter", n, call)
+            for part in _transfer_chunks(slots):               # one timed launch per chunk (LT1: a 2 M-slot subset is not one launch)
+                self._timed_transfer("scatter", int(len(part)), lambda part=part: self.ci.soa_to_device(self.dsoa, soa, part, arg_cols))
         self._count(f"h2d:{point}", n * sum(COLUMN_BYTES[c] for c in cols))
 
     def count_launch_list(self) -> None:
@@ -577,13 +585,11 @@ class _GpuSet:
             return
         arg_cols = None if columns is None else list(cols)
 
-        def call():
-            self.ci.soa_to_host(self.dsoa, soa, slots, arg_cols)
-
         if slots is None:
-            call()
+            self.ci.soa_to_host(self.dsoa, soa, None, arg_cols)
         else:
-            self._timed_transfer("gather", n, call)
+            for part in _transfer_chunks(slots):
+                self._timed_transfer("gather", int(len(part)), lambda part=part: self.ci.soa_to_host(self.dsoa, soa, part, arg_cols))
         self._count(f"d2h:{point}", n * sum(COLUMN_BYTES[c] for c in cols))
         self._resolve_launches(False)
 
@@ -682,7 +688,7 @@ class _GpuSet:
         slot = self.slots[i]
         buf = self.bufs[bi]
         name = self._names["w"]
-        before = self._overloads(name)
+        before = self._w_overloads()
         e0, e1 = self.cuda.event(timing=True), self.cuda.event(timing=True)
         t0 = time.perf_counter()
         e0.record(self.copy)
@@ -696,7 +702,7 @@ class _GpuSet:
         self.build_counts[int(record)] = self.build_counts.get(int(record), 0) + 1
         self._count("h2d:record", self.record_host_bytes)
         ny, nx = self.shape[1], self.shape[2]
-        self._record_launch(name, ny * nx, e0, e1, t0, self._overloads(name) != before, t1)
+        self._record_launch(name, ny * nx, e0, e1, t0, self._w_overloads() != before, t1)
 
     def _poll(self, needed) -> None:
         """RT5: at a step boundary take every finished read (non-blocking) and recycle the staging buffers whose upload is done."""
