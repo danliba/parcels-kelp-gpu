@@ -10,6 +10,7 @@ probes and the scan machinery; names owned by P4-B2b / P4-B2c raise NotImplement
 """
 from __future__ import annotations
 
+import importlib
 from dataclasses import dataclass
 from typing import Mapping, Sequence
 
@@ -20,6 +21,8 @@ from parcels.gpu.step.interfaces import RecordVelocity, StepMesh  # noqa: F401  
 from . import _kernels as _K
 from . import _ledger
 from . import _parity as _P
+from . import _rngdev as _RD
+from . import _wdev as _WD
 
 DevArray = object
 CudaStream = object
@@ -47,27 +50,33 @@ def kelp_rk4_step(lon, lat, z, kelp_status, failure_reason, elem, mesh, vel, vel
 # ============================================================================ W and RNG twins (DM3), P4-B2b
 
 def w_from_continuity(flux_u, flux_v, area, nlev):
-    raise NotImplementedError("P4-B2b")
+    """Continuity W on the device, one thread per column (DM3; v1.5 W2, W9; M5, M6); see ``_wdev``."""
+    return _WD.w_from_continuity(flux_u, flux_v, area, nlev)
 
 
 def surface_fix(w, d, H, nlev):
-    raise NotImplementedError("P4-B2b")
+    """The FIXW surface fix on the device (DM3; v1.5 W5, W6, W9); returns (w_fixed, correction); see ``_wdev``."""
+    return _WD.surface_fix(w, d, H, nlev)
 
 
 def w_at_seam(w_cont, w_file_up, source, surface, d, H, nlev):
-    raise NotImplementedError("P4-B2b")
+    """The seam W on the device for every WSource x WSurface (DM3; v1.5 W1, W3, W9, W11); see ``_wdev``."""
+    return _WD.w_at_seam(w_cont, w_file_up, source, surface, d, H, nlev)
 
 
 def rng_hash(keys):
-    raise NotImplementedError("P4-B2b")
+    """KELP's keyed SplitMix64 chain on the device, one thread per key tuple (DM3; RG1, RG3); see ``_rngdev``."""
+    return _RD.rng_hash(keys)
 
 
 def rng_uniforms(h):
-    raise NotImplementedError("P4-B2b")
+    """The two exact uniforms of each hash on the device (DM3; v1.15 G3); see ``_rngdev``."""
+    return _RD.rng_uniforms(h)
 
 
 def rng_normals(h):
-    raise NotImplementedError("P4-B2b")
+    """Box-Muller normals of each hash on the device (DM3; RG4); see ``_rngdev``."""
+    return _RD.rng_normals(h)
 
 
 # ============================================================================ device run API (DM4)
@@ -242,7 +251,14 @@ def device_kernels():
                    signatures=(_K.step_kernel_signature("float32"), _K.step_kernel_signature("float64"))),
         KernelInfo(name="_find_elements_kernel", py_func=_K._find_elements_kernel,
                    signatures=(_K.find_kernel_signature(),)),
-    )
+    ) + _module_kernels(_WD) + _module_kernels(_RD)
+
+
+def _module_kernels(mod):
+    """KernelInfo of every kernel of a helper module that exposes ``kernel_signatures()`` and ``scan_twin_ptx``
+    (P4-B2b: ``_wdev``, ``_rngdev``)."""
+    return tuple(KernelInfo(name=name, py_func=getattr(mod, name), signatures=sigs)
+                 for name, sigs in mod.kernel_signatures().items())
 
 
 def compile_scan_twin(name, signature):
@@ -251,7 +267,8 @@ def compile_scan_twin(name, signature):
         if k.name == name:
             if not any(_same_signature(signature, s) for s in k.signatures):
                 raise ValueError(f"compile_scan_twin: {signature!r} is not a listed signature of {name}")
-            return _K.scan_twin_ptx(name, signature)
+            mod = importlib.import_module(getattr(k.py_func, "py_func", k.py_func).__module__)
+            return mod.scan_twin_ptx(name, signature)   # each kernel module rebuilds its own twin (FK11 (1))
     raise ValueError(f"compile_scan_twin: {name!r} is not listed by device_kernels()")
 
 
