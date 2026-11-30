@@ -34,7 +34,7 @@ launch_shape, soa 3/10, time_blend 5/2, launch_time 7/6, g45_jit 5/2, g44_vram 6
   `python3 -I /home/danliba/parcels-gpu/orchestra/bin/lock.py gpu -- systemd-run --user --scope -q -p MemoryMax=8960M -p MemorySwapMax=4G orchestra/bin/run python -m pytest -q -p no:cacheprovider <files>`
   with ORCHESTRA_GPU_LOCK=held for that command only. Read failure messages from the pytest output (the results JSON
   holds none).
-- At the end, `orchestra/bin/run python tests/check.py suite gpu --task P4-B2c2` ONCE, and kelpstep
+- At the end, `orchestra/bin/run python tests/check.py suite gpu --gpu --task P4-B2c2` ONCE, and kelpstep
   tests/contract/kelpstep/test_g23b_no_cuda_import.py once under the exclusive machine lock.
 - One GPU or heavy run at a time; never kill processes; Python only through orchestra/bin/run; no `gates`; keep Python
   heredocs out of commands naming orchestra/bin paths.

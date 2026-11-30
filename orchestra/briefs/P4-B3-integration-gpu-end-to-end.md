@@ -35,7 +35,7 @@ no contracts.
 
 **Tests that must pass.**
 - the gpu files above (run each with the single-file command first);
-- at the end `orchestra/bin/run python tests/check.py suite gpu --task P4-B3` ONCE: list every remaining failure with
+- at the end `orchestra/bin/run python tests/check.py suite gpu --gpu --task P4-B3` ONCE: list every remaining failure with
   its owner;
 - runloop, output and kelpstep in full, one at a time under the memory cap: no new failures vs the main commit in the
   spawn message.
