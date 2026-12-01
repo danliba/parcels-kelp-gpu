@@ -1424,3 +1424,20 @@ FESOM2 plan yet; Phase 4 work unchanged.
 7. Audit carry-overs (PHASE-P4.md, P4-AUDIT.md): I1-1, I1-2, I2-2, I2-3, I3-1 (stock row-group test, D-156), I4-1,
    I5-2, I7-1, I8-2, I8-3, I9-1, I10-3.
 All items are in orchestra/briefs/P5-T1-architect-contract.md (items 0-7; D-158 as an addendum).
+
+## RESUME FROM HERE (conductor, 2026-12-01 08:32; human switching accounts)
+- DONE: Phase 4 closed (gate-P4 at 667b2634, D-156); pins committed; all worktrees / branches cleaned (only main);
+  Phase 5 PLAN started (D-157, D-158; consolidated Phase 5 list above).
+- INTERRUPTED: P5-T1 (architect, brief orchestra/briefs/P5-T1-architect-contract.md). Its partial draft is UNCOMMITTED
+  in the working tree: orchestra/contracts/MERGE_SPEC.md (+182 lines at 08:32, maybe more if it wrote after this note):
+  v1.67 open items (Phase 5 rows), v1.68 benchmark case 2 (realistic release on M31, D-157, gate G5.6), v1.69 forcing
+  window / cycle wrap / lazy forcing, v1.70 G5.1 ring across day boundaries and wrap, v1.71 G5.2 (report), v1.72 G5.3
+  async output. NOT written: G5.4 soak, G5.5 deferral OPEN, backend interface, perf-work rules (item 6), audit
+  carry-overs, D-158's three layouts (v1.68 covers the realistic release only, to check), tolerances.yaml / gates.yaml
+  P5 blocks, interface stubs, its report. No report and no usage returned (cost unknown).
+- The draft is unapproved: do NOT commit it as contract. Check `git diff --stat` first; the working tree is dirty only
+  in MERGE_SPEC.md (no suite may run as evidence until resolved).
+- NEXT STEP: spawn P5-T1b (architect) to read the uncommitted v1.67+ draft, keep or revise it, and finish the brief's
+  items 0-7 plus the D-158 addendum (three layouts, (c) parity); then the YAML blocks, stubs and report. Then present
+  the contract to the human for approval (checkpoint, section 10 item 1).
+- No agent is running from this session after it ends; nothing else pending (Wyatt cache left as is, human).
