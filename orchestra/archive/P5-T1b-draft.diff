@@ -1,0 +1,1377 @@
+diff --git a/orchestra/contracts/MERGE_SPEC.md b/orchestra/contracts/MERGE_SPEC.md
+index 2f40eb70..209ec29d 100644
+--- a/orchestra/contracts/MERGE_SPEC.md
++++ b/orchestra/contracts/MERGE_SPEC.md
+@@ -96,6 +96,11 @@ amendment P4-T6a (reason D-150) adds `__nv_fabs` (exact) to v1.48 FK11 (2)'s lib
+ with the v1.48 proposal row, v1.65 F-C (2), a v1.58 CR7 pointer and tolerances.yaml P4.G4.3 time_blend text), and
+ fixes FK10's test idea pointer to FK11 (3) (D-144 (2)); each change is marked "2026-11-30, P4-T6a, D-150" where it
+ stands, the old text kept; no number changes (sentence added 2026-11-30, P4-T6a, reason D-150).
++The part "Contract v1 (Phase 5 rows)" (v1.67-v1.78 by P5-T1b, reasons D-152, D-157, D-158, D-159) is a **DRAFT,
++proposed 2026-12-01, pending human (checkpoint 1, Phase 5)**; OPEN-85..OPEN-96 (v1.67) are pending. It changes no
++Phase 0-4 row, number, tolerance or gate; where a proposed row would extend an approved row (v1.20 item 3's proxy,
++v1.62 BH7's staging reservation, v1.34 CK9 / CK11's meta, v1.25 C6's INFO line) it says so and leaves the approved
++text unchanged (sentence added 2026-12-01, P5-T1b, reason D-157 / D-158 / D-159).
+ 
+ Change log
+ - 2026-11-20 contract v0 (Phase 0): section "Derived mesh for KELP (Phase 0)" created. Reason: D-001, D-002, D-003,
+@@ -580,6 +585,18 @@ Change log
+   changed (the v1.48 proposal row's horizon / metric cells gain dated notes naming the new reference). The tests,
+   the stubs and gates.yaml not edited; test_fk4_2, `ALLOWED_LIBDEVICE` and the re-freeze are the test-engineer's
+   (D-150). Decision record: DECISIONS D-151.
++- 2026-12-01 contract v1 part "Phase 5 rows" DRAFT (P5-T1b architect), reasons D-152 (Phase 5 / 6 design inputs),
++  D-157 (realistic benchmark first), D-158 (three release layouts), D-159 (restart from the committed v1.66; the
++  interrupted P5-T1 draft discarded and not reconstructed). Added at the end of the file: v1.67 (plan inconsistencies
++  PI3, PI5; conventions CV1-CV13; GPU math mode MM1-MM6; OPEN-85..OPEN-96), v1.68 benchmark case 2 (BC1-BC13),
++  v1.69 forcing window and wrap (FW1-FW7), v1.70 G5.1 (RW1-RW4), v1.71 G5.2 (DW1-DW4), v1.72 G5.3 (AO1-AO8), v1.73 soak
++  and G5.4 (SK1-SK9), v1.74 G5.5 deferral (SN1-SN2), v1.75 grid backend (GB1-GB7), v1.76 performance-work rules
++  (PW1-PW8), v1.77 audit carry-overs (AC1-AC12), v1.78 interfaces, fixtures F-W / F-B / F-G, test map, gate map and
++  BUILD split; tolerances.yaml P5 / P5a and gates.yaml P5 / P5a blocks and `suites.stream`; new stubs
++  src/parcels/gpu/backend/interfaces.py and src/parcels/gpu/stream/interfaces.py. Every row "proposed 2026-12-01 (P5-T1b), pending human".
++  This status paragraph gains one sentence. No Phase 0-4 row, number, tolerance, abs, rel, metric, horizon, subset,
++  gate, kind, suite, suite flag, heavy flag, gpu flag, report path, test path, signature, dataclass field or
++  `_CONTRACT_NAMES` list changed. Decision record: DECISIONS D-160 (pending human).
+ 
+ ## Deferred to contract v1 (stated so nobody assumes them)
+ 
+@@ -3026,3 +3043,420 @@ section 3):
+   the disk / host-memory precheck); the Wyatt fork contender only after the human's environment checkpoint (WF3).
+ - Gates: the conductor runs `check.py gates P4a`, then `check.py gates P4` (the gpu suite once per invocation, E2);
+   then the audit (Phase 4 audit items: TR5 / BH1-BH7 review, WF2, FK12).
++
++## Contract v1 (Phase 5 rows)
++
++**DRAFT, proposed 2026-12-01 (P5-T1b architect), pending human (checkpoint 1, Phase 5; ORCHESTRA section 10 item 1).**
++Reason: ORCHESTRA.md section 7 "Phase 5 — Streaming and output" (G5.1-G5.5) and "Benchmark" (case 2); section 6 (plan
++inconsistencies 3 and 5, rows "Memory budget", "GPU math mode", "Tolerances", "Gates"); DECISIONS D-002 (M31 for case 2
++and Phase 5), D-021 (release set rule), D-027 (surface fix: one month before Phase 5), D-039 (Phase 5 done-criterion,
++approved D-042), D-152 (Phase 5 / 6 design inputs), D-156 (Phase 4 gate, I3-1), D-157 (realistic benchmark first),
++D-158 (three release layouts), D-159 (restart from v1.66); STATUS "Phase 5 design input list" items 0-7 (consolidated
++list of 2026-12-01) and "Phase 4 design input list" item 14 (A3-2); orchestra/reports/P4-AUDIT.md issue table and item
++9; briefs orchestra/briefs/P5-T1-architect-contract.md and P5-T1b-architect-contract.md. Written from the committed
++contract (last block v1.66); the interrupted P5-T1 draft was discarded (D-159) and is not reconstructed here.
++
++Rules of this part: every new row is marked "proposed 2026-12-01 (P5-T1b), pending human". Every real choice is an OPEN
++item of v1.67 (OPEN-85 onward) with options, consequences and a recommendation; the rows are written for the
++recommended option and name the item where it matters; nothing here decides an OPEN item. No row, number, tolerance,
++abs, rel, metric, horizon, subset, gate, kind, suite, suite flag, gpu flag, report path, test path, signature or
++`_CONTRACT_NAMES` list of Phases 0-4 (contract v0, v1.0-v1.66, tolerances.yaml P0-P4b, gates.yaml P0-P4) is changed.
++Where a Phase 5 rule touches an approved row, the new row says so and leaves the approved text as it is (the human's
++approval of the new row is then also the approval of that extension). Reused Phase 4 numbers are copied with their
++source named (tolerances.yaml "copied from P4.G4.x <entry>").
++
++Units everywhere as v1.13 / v1.16: positions degrees east / north and m positive down (float64), t s since record 0
++of the forcing (2013-10-01T12:00:00, C9), dt s, velocities m/s (u +i, v +j, w positive down), bytes integers (1 MB =
++10^6 B, 1 GB = 10^9 B), durations s by `time.perf_counter` (v1.55 TM1), device times by CUDA events (TM2).
++
++### v1.67 Plan inconsistencies, conventions for Phase 5, GPU math mode, open items
++
++Written 2026-12-01 (P5-T1b); proposed 2026-12-01 (P5-T1b), pending human.
++
++**Plan inconsistencies (ORCHESTRA.md section 6) as they stand for Phase 5.** Items 1, 2, 4 and 6 are closed (v1.20,
++D-042) and need nothing in Phase 5. Two items reach into this phase:
++
++| # | Item | Status before Phase 5 | What this part does | Consequence |
++|---|---|---|---|---|
++| PI3 | 3. Phase 5 done-criterion (223-day season vs 30-day looped run) (proposed 2026-12-01 (P5-T1b), pending human) | Decided by v1.20 item 3 (OPEN-17 (a), D-039, approved D-042): Phase 5 gate = G5.1-G5.4 (P) and G5.2 (R); G5.4 = 30 days on M31; G5.5 deferred to Phase 8; a G5.5-proxy R report runs 223 days on M31 in cycle mode with records reloaded from disk. Since then the human decided D-152 (1): one ~100-day soak on looped October forcing, no new download in Phase 5 | Keeps v1.20 item 3's deferral of G5.5 to Phase 8 (it needs ~24 GB of new data, which D-152 (1) excludes). The relation of D-039's 223-day proxy to D-152's ~100-day soak is OPEN-88 (the rows below are written for its recommended option (a): the soak report G5.8 replaces the 223-day proxy). G5.4 becomes a P gate on a 32-day cycle-mode run that crosses the forcing wrap once (v1.73 SK7; OPEN-90) | gates.yaml P5 has no G5.5 entry (deferred; listed in the P5 comment); G5.8 (R) is the soak report |
++| PI5 | 5. Surface-fix test: one day in Phase 1, one month before Phase 5 (proposed 2026-12-01 (P5-T1b), pending human) | Decided by D-027 (approved D-042): gates.yaml P4b G1.4b / tolerances.yaml P4b.G1.4b fixw_reproduction_month, "judged after the Phase 4 gate, before Phase 5 tests are frozen". Not done yet: tests/contract/wfield/test_g14b_fixw_month.py and ~/data/golden/p1/fixw/W_2013-10fc_peru.nc do not exist (checked 2026-12-01) | No rule changes. The BUILD split (v1.78) schedules the oracle-keeper's month golden and the test-engineer's file before the Phase 5 test freeze; `check.py gates P4b` must PASS before the Phase 5 freeze (the existing P4b entry, unchanged) | The production default W (continuity + fixw, v1.5 W8) is checked on all 31 M31 records before Phase 5 uses the month |
++
++**Conventions of ORCHESTRA section 6 as they bear on Phase 5.** One row per convention; "unchanged" means the
++approved row holds as written and Phase 5 adds only what the column "Phase 5 statement" says.
++
++| # | Convention (section 6 row) | Phase 5 statement (sign, units) | Cell-level test idea |
++|---|---|---|---|
++| CV1 | Horizontal grid, velocity location (proposed 2026-12-01 (P5-T1b), pending human) | Unchanged (v1.1, v1.2). The case 2 samplers (v1.68 BC2-BC4) place starts inside T cells between their west / east U faces and south / north V faces (degrees east / north, float64), as bench/release.py does; no new index rule. | a sampled start of each layout lies in the T cell it was drawn from: glamu[j, i−1] ≤ lon < glamu[j, i], gphiv[j−1, i] ≤ lat < gphiv[j, i] |
++| CV2 | Vertical (proposed 2026-12-01 (P5-T1b), pending human) | Unchanged (v1.3): z m positive down, 0 at the rest surface. Sampled depths are drawn in m positive down inside the wet water column of the drawn cell, partial bottom cells by their e3t_0 (v1.6) (BC2-BC4). | for every layout-(b) start drawn in cell (k, j, i): zw[k] ≤ z < zw[k] + e3t_0[k, j, i] and k < mbathy[j, i] |
++| CV3 | Velocity units, W (proposed 2026-12-01 (P5-T1b), pending human) | Unchanged (v1.4, v1.5). Every Phase 5 benchmark, soak and gate run sets w_source = continuity, w_surface = residual explicitly (as P4; v1.5 W8), unless a row names the production default (continuity + fixw); the W kernel runs at every record load, also after the forcing wrap (v1.69 FW5). | record 0 loaded again after the wrap: device w bitwise equal to its first load (RT9) |
++| CV4 | Partial cells (proposed 2026-12-01 (P5-T1b), pending human) | Unchanged (v1.6). "Partial bottom cell" in Phase 5 counts is section 8's partial_bottom subset: wet columns with e3t_ps < e3t_1d[mbathy−1]·(1 − 1e-4), at k = mbathy − 1 (v1.68 BC9). | the count rule applied to a synthetic position list with one particle in a partial bottom cell and one in a full bottom cell counts 1 |
++| CV5 | Status codes (proposed 2026-12-01 (P5-T1b), pending human) | Unchanged (v1.12). Phase 5 adds only counting rules for reports (BC9: land = position in a dry-ring element, S7; open-edge exit = OUTSIDE within one cell of the S, N or W raster edge, S8; other OUTSIDE = beyond the dry ring). No new code. | BC9's classifier on the F-E cases: every S2 / S3 open-edge case counts as open-edge exit, the S7 ring case as land |
++| CV6 | Particle storage (proposed 2026-12-01 (P5-T1b), pending human) | v1.49 DS1-DS7 unchanged; the SoA is never permuted (SL8 (4), DS4, DS5). Byte arithmetic (B2, BH7): Phase 4 allocates 47 B per slot and reserves output_staging 68 B + biology 24 B, 139 B ≤ 140. Cell sorting (PW4) needs one int32 sort-key column (4 B, B2's index-list category; the existing launch list is sorted in place, no second list): 51 + 92 = 143 B > 140, so the plan would refuse. With host-side output staging (OPEN-91 (a) / (c), v1.72 AO3) no device staging bytes are allocated, and the staging reservation can be lowered from 68 B to 60 B (B2's double buffer of 2 × 30 B written fields with the default Particle): 51 + 60 + 24 = 135 B ≤ 140 ≤ 150. This changes v1.62 BH7's reservation number (approved: human) and only if the sort key is built; OPEN-94. Without sorting, Phase 5 allocates no new device column. | `plan_device_memory` with the sort-key column: bytes_per_slot sums to 51; with reserved {"output_staging": 60, "biology": 24} the plan passes; with 68 it refuses naming the fields |
++| CV7 | Particle identity, RNG (proposed 2026-12-01 (P5-T1b), pending human) | Unchanged (v1.14, v1.15, v1.52). Case 2 and soak particles get ids 0 … N−1 in draw order (BC5); every per-particle comparison of Phase 5 is per particle_id (DS5). Sorting (PW4) never changes an RNG key (RG5: particle_id, step_i). | a sorted and an unsorted 1-day run: per-id bitwise equal (G5.9 rule PW3) |
++| CV8 | Time (proposed 2026-12-01 (P5-T1b), pending human) | Unchanged (v1.16). New only: cycle mode over M31 (v1.69 FW3): period 2,678,400 s; the run clock t never wraps (it keeps increasing past 2,592,000 s), only the record index does; output times after 2,592,000 s decode to calendar dates after 2013-10-31 (T7) although the forcing is October looped (FW7). | t = 2,678,400 s maps to record 0 with α = 0 and the output's t of that write is 2,678,400.0 |
++| CV9 | GPU math mode (proposed 2026-12-01 (P5-T1b), pending human) | Fixed, unchanged for Phase 5: rows MM1-MM6 below. | MM1-MM6 |
++| CV10 | Package identity (proposed 2026-12-01 (P5-T1b), pending human) | Unchanged (v1.18, v1.47 DM6, v1.53 CX1). Two new packages, each with one interfaces file bound to one implementation module (v1.8): `parcels.gpu.stream` (asynchronous output and forcing identity, integration) and `parcels.gpu.backend` (grid backend, v1.75). Neither imports numba.cuda at module level. | importing both stub files leaves "numba.cuda" out of `sys.modules` |
++| CV11 | Memory budget (proposed 2026-12-01 (P5-T1b), pending human) | v1.19 B1-B6 and G4.4 unchanged. Phase 5 adds: no device allocation after setup on the run path (ledger current_bytes constant from the end of setup to teardown, v1.73 SK3); host memory drift bounded (SK4); case 2 and soak capacities by v1.63 CS1 (BC6, SK2). | P5.G5.4 ledger_drift, host_rss_drift |
++| CV12 | Tolerances (proposed 2026-12-01 (P5-T1b), pending human) | tolerances.yaml P5 and P5a: per entry abs + rel, horizon, metric, reason; numbers reused from P4 are copied with their source named, never referenced by pointer only, so a later P4 edit cannot move a P5 gate silently. | the P5 entries parse; every "copied from" names an existing P4 entry with the same numbers (test-engineer's tolerance-entry test, as G4.4 / G4.5's) |
++| CV13 | Gates (proposed 2026-12-01 (P5-T1b), pending human) | gates.yaml P5 and P5a (v1.78); Phase 5 gate rule: `check.py gates P5a`, `gates P5`, and, at the Phase 5 head, `gates P4a` and `gates P4` (regression of the backend move and the performance changes) all PASS, and the R gates are judged by the conductor and the human. | — |
++
++**GPU math mode for Phase 5 (ORCHESTRA section 6 row "GPU math mode").** It decides whether CPU and GPU can agree bit
++for bit, so it is restated as rules that bind every Phase 5 device change.
++
++| # | Rule | Statement | Cell-level test idea |
++|---|---|---|---|
++| MM1 | fastmath (proposed 2026-12-01 (P5-T1b), pending human) | OFF on every kernel and device function of `parcels.gpu.**` (v1.17 M1, v1.48 FK10): literal `fastmath=False` on every `cuda.jit`, including the Phase 5 kernels (sort, gather of output fields, backend device functions). Enforced by the source scan (FK11 (3)) and, new in Phase 5, at run time: every production dispatcher of `device_kernels()` has `targetoptions["fastmath"] is False` and the scan twin is compiled with the dispatcher's own options, not a hard-coded `fastmath=False` (audit I1-1; v1.77 AC1). | P5a.G4.3a dispatcher_options: a scratch dispatcher with `fastmath=True` registered in a scratch `device_kernels()` list is reported |
++| MM2 | FMA contraction (proposed 2026-12-01 (P5-T1b), pending human) | OFF (M2): every float64 multiply, add, subtract, divide, square root in device code goes through the `_rn` helpers (FK10), `lto=False`; the PTX of every scan twin has no `fma` / `mad` (FK9, FK11 (1)). Applies unchanged to code moved behind the backend interface (v1.75) and to every performance change (v1.76). | P4.G4.3 ptx_scan (unchanged) on the Phase 5 build lists the backend device module among the scanned modules |
++| MM3 | Division, sqrt, denormals (proposed 2026-12-01 (P5-T1b), pending human) | IEEE round to nearest (M3), no flush to zero. The only float64 → float32 conversion allowed in device code is in an output-field gather kernel, if OPEN-91 (b) is chosen: PTX `cvt.rn.f32.f64` (IEEE round to nearest even, the rounding of NumPy's `astype(np.float32)` used by the CPU writer, O3), so a device-cast output value equals the CPU cast bit for bit; it is scanned as a separate kernel with this one exception, never on the step path (FK9 unchanged there). | probe: float64 values incl. ±0.0, NaN, ±inf, the float32 overflow threshold, halfway cases cast on the device equal `np.float32(x)` bitwise |
++| MM4 | Transcendental functions (proposed 2026-12-01 (P5-T1b), pending human) | Unchanged (M4, FK8): `cos`, `sin`, `acos`, `asin`, `log` from libdevice float64 through `_mathfn`; `__nv_fabs` exact (OPEN-83 (a)); no fast variants, no `exp`. Phase 5 adds no transcendental. A change that evaluates a transcendental at a different argument (e.g. cos of a cell latitude instead of the particle's stage latitude) changes results and is not allowed without a math-mode decision (M8: revisit only in Phase 8; OPEN-93). | P4.G4.3 source_scan and ptx_scan (unchanged) pass on the Phase 5 build |
++| MM5 | What agrees bit for bit (proposed 2026-12-01 (P5-T1b), pending human) | CPU vs GPU: bit-identical wherever no transcendental is evaluated (W kernel, time blend FK4 also across the wrap, record uploads, SoA and staging copies, integer paths, output casts under MM3); positions agree within P4.G4.1's tolerances because `cos` enters every RK stage and the search (M7). GPU vs GPU (same build, same device): bit-identical per particle id whatever the slot, list order, sort, launch shape, prefetch timing, writer timing, restart or wrap (M5, G4.2; Phase 5: P5a.G4.2b, P5.G5.4 restart_across_wrap, PW3). | P5.G5.1 time_interp_wrap (abs 0), P5.G5.1 trajectory_wrap (P4.G4.1 day10 thresholds), P5a.G4.2b gpu_reference_identity (abs 0) |
++| MM6 | Revisit (proposed 2026-12-01 (P5-T1b), pending human) | v1.17 M8 stands: M1-M4 change only in tuning (Phase 8) with a DECISIONS entry, a contract amendment and new P4 tolerances. Phase 5 performance work (v1.76) is therefore limited to result-neutral changes (PW3) unless the human decides OPEN-93 otherwise. | — |
++
++**Open items (Phase 5 rows).** Numbering continues OPEN-84 (v1.57; OPEN-82 has no row, D-145 / D-146). Pending human;
++the rows of v1.68-v1.77 are written for the recommended option.
++
++| OPEN | Question | Options | Recommended | Consequence per option | Resolution |
++|---|---|---|---|---|---|
++| OPEN-85 | D-158: layout (a) is the performance baseline "unless you propose otherwise". Against which layout is every Phase 5 performance change judged? | (a) layout (a) only (Peru release area); (b) layout (b) only (uniform 3-D, worst case for memory access); (c) **judged on layout (a); layout (b) re-measured at 1M for every accepted change and reported next to it** | (c) | (a): cheapest; a change that helps the release area and hurts a spread domain is not seen. (b): judges on the case least like the science runs; sorting gains look largest there. (c): one extra probe run per accepted change (about 1-2 min GPU); the acceptance rule BC13 reads layout (a) only, so (b) cannot block a change, but a slowdown on (b) beyond its noise band is listed for the human | pending human |
++| OPEN-86 | Case 2 contenders besides fork_gpu and fork_cpu (brief item 0: "say whether KELP / stock are included") | (a) **KELP (all cores) at layout (a), 1M only, as an external reference point; stock Parcels not run** (its scheme differs, R-010, and it deletes at the floor, R-011; case 1 already holds it); Wyatt's fork not run; (b) as (a) plus stock Parcels 1 core at layout (a) 1M; (c) fork builds only | (a) | (a): one KELP run (about 1-2 h at 1M on 6 cores, estimate from G0.3) and a like-for-like external number on a spread release; no oracle-env change. (b): adds a stock 1-core month at 1M (several hours, G0.3 rates) for a scheme that is not like for like. (c): no external number on a spread release | pending human |
++| OPEN-87 | Layout (c) parity (D-158): gate or report? | (a) R only: GPU vs CPU per id from the 1M / 2M benchmark runs' state dumps at days 1, 10, 30, judged against P4.G4.1 day10's thresholds; (b) P only: a P gate G5.7 on a 100k layout-(c) set released at t = 0, 10 days on M31 records 0-10, GPU vs a frozen CPU fixture F-B (oracle-keeper, CPU build at tag gate-P4), P4.G4.1 day10 thresholds (copied) and codes exact (v1.58 CR4); (c) **both: the P gate of (b) and the report of (a)** | (c) | (a): no frozen reference; the numbers depend on the benchmark run and cannot fail a gate. (b): reproducible, gated, cheap (CPU fixture about 5 min, GPU test seconds); the full-size boundary statistics are not seen. (c): (b)'s gate plus (a)'s full-size counts and separations in G5.6 (no extra runs: the benchmark runs dump states) | pending human |
++| OPEN-88 | v1.20 item 3 (D-039, approved) contracts a G5.5-proxy R report of 223 days on M31 cycled with records reloaded from disk; D-152 (1) asks for one ~100-day soak on looped October forcing. Which long run does Phase 5 make? | (a) **the 100-day soak (G5.8) replaces the 223-day proxy**: it reloads every record from disk after each wrap (a depth-4 ring holds at most 4 of 31 records), so its I/O per simulated day equals a real season's, and it crosses the wrap three times; G5.5 itself stays deferred to Phase 8 (unchanged); (b) both: the soak and the 223-day proxy (G5.5p, R); (c) one 223-day soak (the proxy's length with the soak's contents) | (a) | (a): amends v1.20 item 3's proxy sentence (approved row: human); about 100 / 223 of the proxy's GPU time (estimate 1-2 h instead of 3-4 h at about 2 M particles). (b): two long runs with the same behaviour; G5.5p adds only length. (c): one run, 2.2 times longer; output and checkpoints scale with it (v1.73 SK9 disk estimate × 2.2) | pending human |
++| OPEN-89 | G5.3 says "zarr readable by stock Parcels tooling"; OPEN-40 (a) (D-073) decided Parquet and left "the Phase 5 contract step confirms" | (a) **confirm Parquet**: G5.3 reads "Parquet readable by stock Parcels tooling (`read_particlefile`)"; ORCHESTRA's wording is the human's to update; (b) add a zarr writer for G5.3 | (a) | (a): no new format; v1.39 O1-O14 unchanged. (b): "readable by stock tooling" fails by construction (the stock reader asserts ".parquet", OPEN-40); a second writer and schema | pending human |
++| OPEN-90 | Soak and G5.4 (STATUS "Open for the Phase 5 PLAN"): which quantities are gated and which reported? | (a) **G5.4 is a P gate on its own 32-day cycle-mode run in a test suite (v1.73 SK7): ledger drift 0 B, host RSS drift ≤ 100 MB, leaked slots 0, restart across the wrap bitwise; the ~100-day soak (G5.8) is an R report with the same quantities measured over 100 days**; (b) G5.4 = the first 32 days of the soak, judged from the soak's report (no P test); (c) everything reported | (a) | (a): G5.4 stays a P gate as ORCHESTRA says, reproducible in check.py (about 5 min GPU at 220k particles); the soak's long horizon is a report. (b): ORCHESTRA's P gate becomes a report judged by hand. (c): no gate on memory or slots in Phase 5 | pending human |
++| OPEN-91 | Asynchronous output (G5.3, v1.72): what crosses the bus at an output time, and where is the output staged? Phase 4 downloads every device column of every slot at each `execute_kelp` return (HD2 (vi), 43 B per slot) and writes synchronously | (a) **host staging**: HD2 (vi)'s whole-column download stays (synchronous, about 108 MB at 2.5 M slots); the host copies the written fields of the written rows into one of two host staging buffers (B2's double buffer, 2 × 30 B per row) and a writer thread writes the Parquet row group while the next steps run; no device staging (0 B); (b) device staging: a gather kernel packs the written fields of the written rows (float64 → pclass dtype by MM3) into a device double buffer, downloaded asynchronously on the copy stream; the whole-column download moves to the return of the user's `execute` only; (c) (a) now, (b) only if G5.2 / G5.6 show the download above 5 % of execute time | (c) | (a): smallest change; the Parquet encoding (the expensive part: G4.7 2.6 s per write at 10 M) leaves the step loop; the download stays on it (estimate 20-40 ms per output at 2.5 M slots under WSL2, about 1 % at 4 h output); BH7's 68 B staging reservation can shrink to 60 B (host-side staging, CV6). (b): removes the download too, but adds a device kernel with a float32 cast (MM3) and a new sync rule for Parcels' host data between outputs. (c): (a) with a measured trigger for (b) | pending human |
++| OPEN-92 | Grid backend interface (input 5, D-152 (4)): form and scope of the Phase 5 move | (a) **indirection, NEMO code in place**: one `GridBackend` object per run, chosen at K3 (only "nemo" in Phase 5), through which the run loop, storage, RNG and front end reach every grid-specific function; the NEMO host code stays in its modules; the grid-specific device functions of the fused kernel move into one device module that the kernel factory takes as an argument; (b) physical move of all NEMO code (CPU step, conversion, reader, GPU device functions) into a package `parcels.gpu.backend.nemo`; (c) defer to after Phase 6 | (a) | (a): no Phase 1-4 interfaces file changes; the bit identity is checked by P5a.G4.2b (abs 0 vs the gate-P4 GPU outputs) and the P4 / P3 gates re-run; a second backend later adds a module and a registry entry. (b): every Phase 1-4 interfaces file's binding moves (approved files: human), large diff, the same check. (c): FESOM2 then needs the refactor under Phase 6 pressure | pending human |
++| OPEN-93 | Item 6 (c): per-cell host precomputation of geometry. Quantities that depend on the cell alone and are computed by the CPU build's own code (e.g. statics of `build_step_mesh`) are result-neutral. cos of the particle's own (stage) latitude is evaluated at a per-particle argument; replacing it by a per-cell value changes results on the GPU and is no longer the CPU build's (or KELP's) formula (OPEN-84, M4, M8) | (a) **not in Phase 5**: only result-neutral precomputation (PW5); cos stays per particle; the math mode is revisited in Phase 8 (M8); (b) change the formula on both builds (CPU and GPU use cos of the cell-centre latitude): G2.1's KELP parity, P2 / P4 tolerances and the F-C / F-P references change (approved numbers: human, new oracle runs); (c) GPU only, per-cell cos: G4.1 per_step / day10 then measure a modelling difference, not rounding | (a) | (a): no tolerance changes; the 2-3x target must come from memory access, sorting, occupancy (PW4, PW7). (b): a contract change across Phases 2-4, new fixtures, a KELP difference of order (Δφ_cell / 2)·tan φ in the zonal metric (up to about 0.02 % at 30°S for 1/24° half cells) per step. (c): breaks M7's "rounding only" premise; G4.1 may fail | pending human |
++| OPEN-94 | Cell sorting (item 6 (b)) needs a per-slot sort key on the device (CV6). Where does the byte room come from (B2 / BH7: 47 + 68 + 24 = 139 ≤ 140)? | (a) **one int32 sort-key column (4 B, index-list category) and BH7's staging reservation 68 → 60 B** (valid under OPEN-91 (a) / (c): host-side staging needs no device bytes; B2's double buffer of the written fields is 2 × 30 B = 60 B): 51 + 60 + 24 = 135 B ≤ 140 ≤ 150; (b) the sort key in the `elem` column (written by the step every step): no new bytes, but ST7 / FK2 ("elem never read, written only for R31") and the CPU / GPU equality of the elem column change (approved rows: human); (c) no sorting in Phase 5 | (a) | (a): v1.62 BH7's reservation number changes (approved number: human) only if sorting is built; P4.G4.4 byte_budget's test monkeypatches the table, so its expected outcome (139 → 135 with the key) changes only if the key column is added to the table (frozen test change, logged). (b): checkpoints and RR1 compare elem; the CPU never writes it per step, so elem would differ CPU vs GPU. (c): the 2-3x target loses its main memory-locality lever | pending human |
++| OPEN-95 | Audit I1-2: G4.1 day10's thresholds are 8-10 decades above the achieved 3.9e-10 m and `n_bit_identical` (8998 / 9000) is reported, not gated. Gate it in Phase 5? | (a) **report it as a tracked regression figure in every Phase 5 report and rely on P5a.G4.2b** (abs 0 per id against the gate-P4 GPU outputs, which fails on any result change of the GPU build); (b) a P5a entry gating n_bit_identical ≥ 8998 on the G4.1 day10 run; (c) both | (a) | (a): any change of a GPU result is caught bitwise by G4.2b (stronger than a count); a deliberate result change (OPEN-93 (b) / (c)) would then re-baseline F-G by decision. (b): a count that a changed but still close build can meet. (c): redundant with G4.2b | pending human |
++| OPEN-96 | Restart rule A3-2 (STATUS Phase 4 input 14): resume should also verify the forcing (U, V, T, S) and W files; CK7 / CK11 verify the mesh only. Which identity rule for large files? | (a) **sha256 of every forcing file the run reads**, stored in the checkpoint meta (key `forcing`, list of {path, size, sha256}), computed once per process per file and cached by (realpath, size, st_mtime_ns, st_ino); at resume recomputed and compared, ValueError naming the file; (b) (size, sha256 of the first and last 16 MiB) as a cheap identity; (c) size and mtime only | (a) | (a): exact; about 2-4 s per GB on this host (M31 U + V about 1.8 GB: once per process at the first checkpoint, once at resume); extends CK9's meta list and CK11 (approved rows: human), format version stays 1, an older file without the key resumes with a WARNING. (b): misses a change in the middle of a file. (c): a copied or touched file changes mtime; a re-cropped file of the same size passes | pending human |
++
++### v1.68 Benchmark case 2: three release layouts on the October month (D-157, D-158)
++
++Written 2026-12-01 (P5-T1b); proposed 2026-12-01 (P5-T1b), pending human. Reason: ORCHESTRA "Benchmark" case 2 ("one
++month, dt = 20 min, daily releases, 2.0 M peak; same + I/O share"), D-002, D-021, D-152 (1)-(2), D-157, D-158,
++P4-AUDIT I8-1 (case 1's 30-point release is a best case), I8-2, I8-3, I9-1. Report gate G5.6 (kind R, gpu true,
++report orchestra/perf/P5-G5.6-bench-case2.md); parity gate G5.7 (kind P, OPEN-87 (c)). Sampler code: a new
++bench/release_case2.py (integration-engineer; a bench file, not an interfaces file), function
++`draw_case2_starts(layout: str, n: int, seed: int = 20131001, mesh: str = <the Peru mesh>) -> dict` returning float64
++arrays lon, lat, z (degrees, degrees, m positive down), int arrays j, i, k (crop-local cell of the draw), int64
++release_day, and the eligible-cell count; deterministic for (layout, n, seed, mesh sha256).
++
++| # | Convention | Statement (types, units) | Cell-level test idea |
++|---|---|---|---|
++| BC1 | Case 2 definition (proposed 2026-12-01 (P5-T1b), pending human) | Peru crop, M31 forcing (records 0-30, stop mode, run t = 0 → 2,592,000 s, 2160 steps of dt = 1200 s; section 2 "M31"), RK4 3-D KELP path, w_source continuity, w_surface residual (as case 1 and G4.1; CV3), output every 4 h (14,400 s, D-021; 181 writes incl. t = 0) with the default `Particle` (float32 x, y, z, O2), no user kernel, no lifetime (particles live to the end; OUTSIDE particles stay, OPEN-12 (a)). Three layouts (BC2-BC4), each at N = 1,000,000 and 2,000,000 distinct starts, on fork_gpu and fork_cpu (plus OPEN-86's KELP point); the GPU additionally at N = 100,000 for layout (a) (the performance ladder of item 6). | the run's C6 line has w_source=continuity w_surface=residual on_exhausted=stop; the output has 181 row groups (O1) |
++| BC2 | Layout (a): Peru release area (proposed 2026-12-01 (P5-T1b), pending human) | Eligible cells: exactly bench/release.py `draw_points`' set (D-021 rule): element cells (C4; 1 ≤ j ≤ j0, i0 ≤ i ≤ nx − 2), wet at the surface, column depth D = Σ e3t_0·tmask > 350 m, at least 24 cells from every crop edge, 30°S ≤ gphit ≤ 0°, glamt ≥ −100°. Draw per particle with `numpy.random.default_rng(seed)`: cell index uniform over the eligible cells (cell-uniform, not area-weighted: cell areas vary by about 13 % over 0-30°S), lon = glamu[j, i−1] + U·(glamu[j, i] − glamu[j, i−1]), lat = gphiv[j−1, i] + V·(gphiv[j, i] − gphiv[j−1, i]) with U, V uniform in [0, 1), depth z uniform in [5.0, 300.0) m (the D-020 release depth as the upper end; D > 350 m keeps every start at least 50 m above the floor). | 10^6 draws: every (j, i) in the eligible set, every z in [5, 300), every lon / lat inside its cell (CV1); the eligible count equals `draw_points`' n_eligible |
++| BC3 | Layout (b): uniform over the whole wet domain in 3-D (proposed 2026-12-01 (P5-T1b), pending human) | Eligible cells: every wet T cell (k, j, i) of an element column (C4: 1 ≤ j ≤ ny − 1, 1 ≤ i ≤ nx − 1; k < mbathy[j, i]; rule-4 cells are land, section 3), no edge margin, no latitude limit. Cell (k, j, i) uniform over that set (each wet cell equally likely, so shallow levels, which hold more wet cells, get more particles than a volume-uniform draw); lon, lat as BC2; z uniform in [zw[k], zw[k] + e3t_0[k, j, i]) (partial bottom cells by their own thickness, v1.6). This spreads the starts over all 50 levels and the whole box: the worst case for memory locality (D-158). | every draw satisfies CV2; the histogram of k over 10^6 draws matches the per-level wet-cell counts within 5 standard errors |
++| BC4 | Layout (c): coast band and open-boundary band (proposed 2026-12-01 (P5-T1b), pending human) | Eligible columns: element columns (C4) wet at the surface that are (i) within w_c = 3 cells (Chebyshev distance on the crop raster) of a land T column (mbathy == 0; the rule-4 east wall counts as land), or (ii) within w_o = 3 cells of an open raster edge: element rows 1-3 (south edge), rows ny − 3 … ny − 1 (north edge), columns 1-3 (west edge) (S8: the east edge is a wall, covered by (i)). 3 cells ≈ 28-30 km at 1/12°, about 2-3 days of drift at 0.1-0.15 m/s, so most starts meet the boundary within the 10-day parity horizon. Column uniform over the union; lon, lat as BC2; z uniform in [0.0, H[j, i]) with H = zw[mbathy − 1] + e3t_0[mbathy − 1, j, i] the column depth (v1.5 W1), so starts near the surface, in the shelf's partial bottom cells and on the slope are all drawn. | every draw lies in a band column; band membership recomputed from mbathy matches; the fraction of draws in partial bottom cells (CV4) is reported |
++| BC5 | Distinct starts, ids, release times (proposed 2026-12-01 (P5-T1b), pending human) | "Distinct" = no two particles share the float64 triple (lon, lat, z) (bitwise); the sampler checks it and redraws duplicates deterministically (next draws of the same generator) — expected none. Particle ids 0 … N−1 in draw order. Release: daily at t = d·86400 s, d = 0 … 29 (30 releases, on the step grid, T5), particles assigned to days in draw order, N/30 per day with the remainder on the first days (1M: 33,334 on days 0-9, 33,333 on days 10-29; 2M: 66,667 on days 0-19, 66,666 on days 20-29); the whole schedule is in the set at creation (queued by SL2, written one day ahead, L = 72). Peak = N alive from day 29 on (no deletions). Particle-steps per run = N · 72 · (30 + 29 + … + 1) / 30 = 1116 · N. The 1-day performance probe (PW2) instead releases all N at t = 0. Release files: one .npz per (layout, N) with lon, lat, z float64, release_t float64, particle order = id order, and its sha256 in the report. | the 1M file: 1,000,000 unique triples, release_t counts per day as stated; regenerating with the same seed gives the same sha256 |
++| BC6 | Capacity and plan (proposed 2026-12-01 (P5-T1b), pending human) | GPU: `PARCELS_KELP_CAPACITY` = ceil(1.25 · N) (v1.63 CS1 with no lifetime: C_min = N): 1,250,000 and 2,500,000 (= B1); 100k probe: 125,000. The plan's INFO line (AS3) and the dry plans with T and with T + S (BH6) are in the report (I8-3). CPU: capacity by SL5 (the set's size N). | `season_capacity(release_t, math.inf, 1200)` == 2,500,000 for the 2M schedule |
++| BC7 | Fields reported per run (I8-2, I9-1) (proposed 2026-12-01 (P5-T1b), pending human) | v1.61 BR3's fields (incl. JIT cold and warm in separate processes, SU1, and the setup split, SU3), BR4's environment block, with these additions: GPU name, driver version, CUDA driver / runtime and the GPU clocks and temperature before and after (nvidia-smi query, no context) in every run JSON (I9-1); per simulated day: alive count, kernel time per step (median, p95), execute-loop ns per particle-step of that day's alive count; the I/O share (output_s / execute_s, ORCHESTRA case 2), output bytes on disk and the uncompressed estimate (rows × row bytes, AS6), PrefetchStats incl. per-record reader time and upload time (G5.2's quantities, v1.71), host peak RSS of the tree, ledger and device-wide peaks, listed-not-evaluated fraction, the launch-time maximum per run (I9-1: LT1's quantity on a spread release), SB1's per-step host time outside kernels (I8-3), and the release file's sha256. | the JSON of each run has every field (P5-I-bench's test) |
++| BC8 | Baseline (proposed 2026-12-01 (P5-T1b), pending human) | The G5.6 report at the Phase 5 BUILD's pre-performance commit (after G5.1-G5.4's code, before any v1.76 change) is THE baseline: layout (a) on fork_gpu at 100k, 1M, 2M for the month and the PW2 probe (OPEN-85 (c): layout (b) probe at 1M reported). Every Phase 5 performance change is judged by BC13 (against the last accepted state, whose chain starts at this baseline); the final G5.6 re-run at the end of the performance work reports the cumulative change against it. | — (R) |
++| BC9 | Boundary counts (D-158 (c)) (proposed 2026-12-01 (P5-T1b), pending human) | From the state dumps (BC10) and the output, per layout, build and N, at days 1, 10, 30: (i) land: ALIVE particles whose position lies in a dry-ring element (S7; velocity 0, stuck at the coast); (ii) open-edge exits: OUTSIDE particles whose last position is within one cell of the S, N or W raster edge (S8), split by edge; (iii) other OUTSIDE (beyond the dry ring); (iv) partial-bottom entries: particles whose T cell (k, j, i) was a partial bottom cell (CV4) at least once at an output time, and the count at each dump time. Counts are integers; reported for every layout, gated only through G5.7's codes (BC11). | the classifier on F-E: S2 / S3 cases are open-edge exits on their edge, the S7 case is land |
++| BC10 | State dumps for the parity check (proposed 2026-12-01 (P5-T1b), pending human) | Case 2 runs execute in daily segments (one `execute` per simulated day, output file per segment, O1); after the segments ending at days 1, 10 and 30 the runner saves `kelp_state(pset)` (float64 lon, lat, z, codes, particle_id; HD2 (v), no effect on results) to an .npz next to the output. GPU and CPU runs of the same (layout, N) are compared per particle_id at those days: h, v separations (median, p95, max; v1.58 CR3) of particles ALIVE on both, code agreement count, BC9's counts side by side, judged against P4.G4.1 day10's thresholds (copied in tolerances.yaml P5.G5.6 parity_report). | the day-10 dump of a run equals the day-10 output rows' float32 x, y, z after casting (O3) |
++| BC11 | Layout (c) parity gate G5.7 (OPEN-87 (c)) (proposed 2026-12-01 (P5-T1b), pending human) | 100,000 starts of layout (c) (BC4, seed 20131001), all released at t = 0, 10 days on M31 records 0-10 (stop mode), continuity + residual, GPU build in the `gpu` suite vs fixture F-B (CPU build at tag gate-P4, oracle-keeper; v1.78) at every output time of 4 h: codes exact per id at every time (v1.58 CR4, no margin exemption; a flip whose separation is ≤ 1e-6 m goes to the human, R-009); positions of particles ALIVE on both builds within P4.G4.1 day10's thresholds at t = 864,000 s (copied: h median 0.1 / p95 1.0 / max 10.0 m, v 0.01 / 0.1 / 1.0 m); BC9's counts reported for both builds (equal when codes are equal, except land counts, which depend on positions only). | a scratch copy of the GPU result with one code changed fails naming the id; F-B's counts are in its PROVENANCE |
++| BC12 | Disk, memory, duration precheck (proposed 2026-12-01 (P5-T1b), pending human) | Before the runs the perf-runner states: output per run ≈ rows × 30 B uncompressed (a particle released on day d has 181 − 6d rows (O4), so rows ≈ 94 · N over the month: 94 M rows, 2.8 GB at 1M; 5.6 GB at 2M), all 12 fork runs ≤ about 50 GB uncompressed (on disk smaller, zstd), state dumps 3 × N × 30 B; free disk (922 GB on 2026-12-01) and host memory (10 GB RAM + 8 GiB swap, D-107; fork_cpu 2M ran in G4.6) are checked; GPU time estimate 1116 · N × 175-700 ns (≈ 3-25 min per run), CPU 1116 · N × 2.3-7 µs (≈ 45 min - 4.5 h per run). If disk or memory is short, the perf-runner stops for the human (ORCHESTRA section 10 item 4). Outputs live under /home/danliba/bench-runs/case2/; their removal is the human's. | — (R) |
++| BC13 | Gain per change (proposed 2026-12-01 (P5-T1b), pending human) | (1) Probe (PW2): layout (a), the first N starts of the BC5 file (ids 0 … N−1), all released at t = 0, 1 simulated day (72 steps, M31 records 0-1, stop mode), output every 4 h (async), fork_gpu, N = 100,000, 1,000,000, 2,000,000, JIT warm (a discarded warm-up execute in the same process, BR3). (2) Same machine and state: the machine lock held, the same GPU, driver, CUDA, WSL memory and power mode (BR4 block equal, else the pair is void); the GPU clocks and temperature before each repeat are reported. (3) Interleaved repeats: baseline build B (the last accepted commit) and candidate C run in the order B C B C … in one session, 5 repeats each per N, each a new process. (4) Figure: execute-loop ns per particle-step (BR3), median of the 5 repeats. (5) Noise band per N: ν = (max − min) / median over B's 5 repeats, at least 0.02. (6) Accepted if, at N = 1M, median_C ≤ median_B · (1 − ν) (a gain larger than the noise band), at 100k and 2M median_C ≤ median_B · (1 + ν) (no slowdown beyond the noise), and the gates of PW3 pass on C; a change that fails (6) is dropped or reported as "no measurable gain" and not merged. (7) After each accepted change: the BC8 ladder (layout (a) month at 100k, 1M, 2M, GPU) re-run once and appended to G5.6, and layout (b) at 1M probed (OPEN-85 (c), reported only). | — (R; the perf-runner's pair table per change) |
++
++Tolerance proposals (v1.68; written to tolerances.yaml P5):
++
++| Proposed entry | abs | rel | Horizon | Metric | Reason |
++|---|---|---|---|---|---|
++| P5.G5.6 report_contents | — | — | the month (2160 steps), 3 layouts × {1M, 2M} × {gpu, cpu}, (a) 100k gpu, OPEN-86's KELP point, PW2 probes | report | ORCHESTRA case 2 and D-157 / D-158: the baseline for Phase 5 performance work; not a pass / fail number |
++| P5.G5.6 parity_report | P4.G4.1 day10 thresholds (copied) | 0 | days 1, 10, 30 of the benchmark runs (BC10) | reported against the thresholds; code disagreements listed | OPEN-87 (c): full-size statistics, no frozen reference |
++| P5.G5.6 gain_per_change | — | 0.02 (the noise band's floor; ν per N from the baseline repeats when larger) | the BC13 probe: 72 steps at 100k, 1M, 2M, 5 interleaved repeats each | median ns per particle-step; accept iff C ≤ B·(1 − ν) at 1M and C ≤ B·(1 + ν) at 100k and 2M | BC13: a change is credited only with a gain larger than the run-to-run spread on the same machine. 0.02 is a floor, not a measurement: Phase 4 did not measure the repeat spread (one run per point). P4-P1's fork_gpu figures at 1M and 2M (175-178 ns) differ by about 2 %, so a smaller claimed gain cannot be told from the load difference. The first baseline's ν replaces the floor when it is larger. |
++| P5.G5.7 boundary_parity | P4.G4.1 day10 thresholds (copied: h 0.1 / 1.0 / 10.0 m, v 0.01 / 0.1 / 1.0 m) | 0 | 10 days (t = 864,000 s gated; every 4 h output time for codes) | median, p95, max gated; codes exact at every time | the G4.1 argument (M7: rounding-seeded divergence from libdevice cos) holds on any start set; a boundary-heavy set tests codes where knife edges are frequent (R-009) |
++
++### v1.69 Forcing window, cycle mode and the forcing wrap
++
++Written 2026-12-01 (P5-T1b); proposed 2026-12-01 (P5-T1b), pending human. Reason: D-002, D-152 (1), (3); section 2
++"M31"; v1.16 T2 (cycle period), v1.25 C3 (`on_exhausted`), v1.50 RT2-RT3; brief item 1.
++
++| # | Convention | Statement (types, units) | Cell-level test idea |
++|---|---|---|---|
++| FW1 | Forcing of Phase 5 (D-152 (1)) (proposed 2026-12-01 (P5-T1b), pending human) | Every Phase 5 benchmark, soak, stress and gate run uses the existing derived M31 files (~/data/derived/p0/forcing/m31/, 31 daily records 2013-10-01 … 10-31 at 12:00) or their W10 subset; no new forcing is downloaded or cropped in Phase 5 (the 2004-2018 GLORYS download waits for the science runs, D-152 (3); ORCHESTRA section 10 item 4 is not triggered). | the C6 line / output metadata of every Phase 5 run names an m31 or w10 file |
++| FW2 | Stop mode on M31 (proposed 2026-12-01 (P5-T1b), pending human) | `on_exhausted = "stop"` (the C3 default): t ∈ [0, 2,592,000] s (30 days, 2160 steps); a run past the last record is refused at setup (v1.12 S13). Case 2 (BC1) and G5.7 use stop mode. | an `execute` to t = 2,592,001 s in stop mode raises at setup |
++| FW3 | Cycle mode and the wrap (v1.16 T2) (proposed 2026-12-01 (P5-T1b), pending human) | `on_exhausted = "cycle"`: period P = t_last − t_first + (t_last − t_last−1) = 2,592,000 + 86,400 = 2,678,400 s (31 days). For t' = t mod P: t' ∈ [k·86,400, (k+1)·86,400), k = 0 … 29, bracket (k, k+1); t' ∈ [2,592,000, 2,678,400): bracket (30, 0) with t_a = 2,592,000, t_b = 2,678,400 (record 0 at its wrapped time), α = (t' − t_a) / 86,400. So the record index wraps 30 → 0 (the brief's "31 → 0" counts records 1-based) and the wrap day blends 31 October into 1 October linearly: a forcing discontinuity spread over one day, not physical, accepted for soak and test runs (Phase 6 note: biology on looped forcing sees it too). Exactly KELP's `_resolve_time_bracket` (T2), on both builds. | the bracket and α at t = 2,592,000, 2,635,200, 2,678,399, 2,678,400 s: (30, 0, 0.0), (30, 0, 0.5), (30, 0, 86399/86400), (0, 1, 0.0), equal to the CPU `resolve_time_bracket` bitwise |
++| FW4 | Clock and step index across the wrap (proposed 2026-12-01 (P5-T1b), pending human) | The run clock t (T1) and step_i (T4) keep increasing; only the record bracket wraps. RNG keys (step_i) never repeat (v1.15 G2); checkpoints store t, not t mod P (CK4); output t values keep increasing (CV8). | after 100 days in cycle mode step_i == 7200 and the output's last t == 8,640,000.0 |
++| FW5 | Records after the wrap (proposed 2026-12-01 (P5-T1b), pending human) | No full-month cache: a record leaves the ring by RT2's rules and is read again from disk when it next enters a bracket (so every wrap re-reads records 0, 1, …: the I/O per simulated day is the same as on non-looped data). RT3's next record across the wrap: at bracket (29, 30) the next record is 0, at (30, 0) it is 1. The W kernel runs at every load (CV3); the reloaded record is bitwise the first load (RT9). | P5.G5.1 ring_loads_m31: `PrefetchStats.loads` of a cycle run day 28 → 34 equals F-W's CPU order 28, 29, 30, 0, 1, 2, 3, 4 (+ at most RT3's one next record) |
++| FW6 | Restart across the wrap (proposed 2026-12-01 (P5-T1b), pending human) | Nothing new is stored: a checkpoint inside the wrap bracket stores t (CK4) and file_times; resume recomputes the bracket (30, 0) by FW3 and cold-loads idx_a = 30, then idx_b = 0 (RT6, RD2). | P5.G5.4 restart_across_wrap |
++| FW7 | Calendar after the wrap (proposed 2026-12-01 (P5-T1b), pending human) | The output's time attributes follow the forcing's units and calendar (T7); a looped run's output times past 2,592,000 s therefore decode to dates after 2013-10-31 although the forcing is October again. The report of every looped run states this; no attribute is added (O7 unchanged). | — |
++
++### v1.70 G5.1 ring load / evict and time interpolation across day boundaries and the wrap
++
++Written 2026-12-01 (P5-T1b); proposed 2026-12-01 (P5-T1b), pending human. Reason: ORCHESTRA G5.1 ("ring loads and
++evicts correctly; time interpolation matches CPU across day boundaries"), v1.19 B4 ("G5.1 ring test at depth 4 and
++3"), v1.50 RT2-RT9, RT10 ("Phase 5's G5.1 ring tests run at depths 4 and 3 against this ring"), v1.48 FK4, FW3-FW6.
++Suite `stream` (new, heavy, gpu: true; v1.78). Reference: fixture F-W (v1.78; CPU build at tag gate-P4, oracle-keeper),
++because no CPU run happens inside a GPU suite (v1.58 CR7).
++
++| # | Convention | Statement (types, units) | Cell-level test idea |
++|---|---|---|---|
++| RW1 | Loads and evictions (proposed 2026-12-01 (P5-T1b), pending human) | For the cycle-mode forward run day 28 → 34 (crossing FW3's wrap) and the stop-mode backward run day 12 → 8, at ring depth 4 and 3: `PrefetchStats.loads` equals F-W's CPU record-build order, optionally followed by exactly RT3's one next record (as v1.50 RT3 as amended, OPEN-68 (b)); `missing == 0`; a record is loaded again only after it left the ring (Counter(loads) == `kelp_record_builds`, RT8); at every step the bracket records are resident (RT2). | depth 4 and 3: loads == [28, 29, 30, 0, 1, 2, 3, 4] (+ ≤ 1) for the cycle run; [12, 11, 10, 9, 8] (+ ≤ 1) order as F-W for the backward run |
++| RW2 | Time interpolation across day boundaries and the wrap (proposed 2026-12-01 (P5-T1b), pending human) | (1) `step_scalars` equals the CPU expressions (FK4) bit for bit on every step of the cycle run day 28 → 34 (432 steps), including the steps in bracket (30, 0); (2) at α = 0.37 in the wrap bracket (records 30 and 0) `device_step`'s first-stage diagnostics with the in-kernel BLEND equal the GPU's own parity `kelp_rk4_step` on `vel = _blend_record(rec30, rec0, 0.37)` bit for bit (FK4 test (2)'s design, OPEN-84 (a), applied to the wrap); start state p2 start_h000.npz. | as stated; a scratch build whose wrap bracket uses (30, 31 → clipped 30) fails (2) |
++| RW3 | Trajectory across the wrap (proposed 2026-12-01 (P5-T1b), pending human) | The p0 golden release set (10k: main 9000 at 300 m, edge sets; D-020 / D-021) released at t = 2,419,200 s (day 28) and run in cycle mode to t = 2,937,600 s (day 34, 432 steps), outputs every 4 h; GPU vs F-W per particle_id by time (CR2): codes exact at every time (CR4); main-set h and v separations at day 34 within P4.G4.1 day10's thresholds (copied), every time reported. 6 days of rounding-seeded growth instead of 10, so day10's thresholds apply unchanged (the RD5 argument). | a scratch result with one id's code changed fails naming it |
++| RW4 | Depths 4 and 3 (B4) (proposed 2026-12-01 (P5-T1b), pending human) | RW1-RW3 are run at the default depth 4 and at depth 3 (plan monkeypatched as RR4); positions at depth 3 equal depth 4 bitwise (RT7). | as stated |
++
++Tolerance proposals (v1.70):
++
++| Proposed entry | abs | rel | Horizon | Metric | Reason |
++|---|---|---|---|---|---|
++| P5.G5.1 ring_loads_m31 | 0 | 0 | the cycle run day 28 → 34 and the backward run day 12 → 8, depths 4 and 3 | exact sequence equality (+ ≤ 1 lookahead record), missing == 0 | record loads are integer bookkeeping; any difference is a ring or wrap defect |
++| P5.G5.1 time_interp_wrap | 0 | 0 | 432 steps (step_scalars); one first stage at α = 0.37 in bracket (30, 0) | bitwise equality | FK4: the blend performs the CPU's roundings in the CPU's order (copied reasoning of P4.G4.3 time_blend, OPEN-84 (a)) |
++| P5.G5.1 trajectory_wrap | P4.G4.1 day10 thresholds (copied: h 0.1 / 1.0 / 10.0 m, v 0.01 / 0.1 / 1.0 m) | 0 | day 28 → 34 (gated at t = 2,937,600 s; every 4 h reported; codes at every time) | median, p95, max gated; codes exact | M7: GPU vs CPU differ by libdevice cos rounding only; the wrap adds no arithmetic difference (FW3 is the CPU's bracket) |
++| P5.G5.1 depth_identity | 0 | 0 | the cycle run, depth 3 vs 4 | bitwise per id | RT7 |
++
++### v1.71 G5.2 the GPU never waits on disk (report)
++
++Written 2026-12-01 (P5-T1b); proposed 2026-12-01 (P5-T1b), pending human. Reason: ORCHESTRA G5.2 (R, "profile: GPU never
++waits on disk"), v1.19 B4, v1.50 RT6, RT10, HD4. Report orchestra/perf/P5-G5.2-prefetch.md (perf-runner), kind R.
++
++| # | Convention | Statement (types, units) | Cell-level test idea |
++|---|---|---|---|
++| DW1 | What "never waits" means (proposed 2026-12-01 (P5-T1b), pending human) | In a run, `PrefetchStats.late_count == 0` (no bracket change finds its record not ready, RT6) and the per-step host wait `wait_s` is 0.0 at every step after setup, except a resume's two cold loads. Cold loads (setup, resume) are counted separately and are not "waiting on disk". Also reported: the writer's back-pressure waits (v1.72 AO4), which are output waits, not forcing waits. | — (R) |
++| DW2 | Where measured (proposed 2026-12-01 (P5-T1b), pending human) | The G5.6 runs of layout (a) at 1M and 2M (GPU), the soak G5.8, and one probe at 2M layout (a) with the reader's page cache cold where possible (the report states whether the forcing files were in the page cache: the first pass over a record vs later passes; dropping caches needs root and is not done by an agent). | — |
++| DW3 | Reported quantities (proposed 2026-12-01 (P5-T1b), pending human) | Per record load: reader time (`read_record_host`, perf_counter on the reader thread), bytes read (u, v: 58,188,000 B per record on Peru; plus file W if FILE), upload + W-kernel time (copy-stream events), and the compute time available before the record is needed (the steps between its request and its bracket: 72 steps per simulated day at dt 1200 s); the margin = available / (read + upload); late_count, late_total_s, late_max_s, wait_s distribution; ring depth; pinned or pageable. A margin < 2 at any load is flagged for the human. | — |
++| DW4 | Profile tool (proposed 2026-12-01 (P5-T1b), pending human) | Counters and events of the run itself (HD4, LaunchStats, PrefetchStats); Nsight Systems only if it works under WSL2 (stated in the report, as PW1); no wall clock (TM1). | — |
++
++Tolerance proposal (v1.71): P5.G5.2 report_contents (abs —, rel —, horizon: the runs of DW2, metric: report; reason:
++ORCHESTRA G5.2 is a report gate; late_count == 0 is the expected value, a non-zero count is a finding for the human).
++
++### v1.72 G5.3 asynchronous output, Parquet readable by stock Parcels tooling
++
++Written 2026-12-01 (P5-T1b); proposed 2026-12-01 (P5-T1b), pending human. Reason: ORCHESTRA G5.3; OPEN-40 (a) (D-073) and
++OPEN-89 (Parquet); v1.39 O1-O14; v1.19 B2 (output staging ≤ 68 B); v1.33 SL4 ("Phase 5 adds: and no pending output
++transfer reads it"); v1.47 HD2 (vi); v1.63 CS1 (Phase 5 term); written for OPEN-91 (c) (host staging first). Suite
++`stream`. Implementation: integration-engineer, package `parcels.gpu.stream` (stub v1.78) and _run.py / particlefile.
++
++| # | Convention | Statement (types, units) | Cell-level test idea |
++|---|---|---|---|
++| AO1 | Content unchanged (proposed 2026-12-01 (P5-T1b), pending human) | The asynchronous writer writes exactly what the synchronous writer of Phase 4 writes: the same file per `execute` call, the same columns, Arrow types, schema and field metadata (O2, O7), the same rows per write (O4), values (O3; float64 → pclass dtype by NumPy round to nearest), row order (O5) and one row group per write in write order (O1). Only the time at which bytes reach the file changes. | P5.G5.3 async_equals_sync |
++| AO2 | Mode selection (proposed 2026-12-01 (P5-T1b), pending human) | Environment variable `PARCELS_KELP_OUTPUT_MODE` (constant `OUTPUT_MODE_ENV` of parcels.gpu.stream.interfaces, not bound): "async" or "sync"; unset → "async" on the GPU build and "sync" on the CPU build (so every frozen Phase 3 / 4 suite runs unchanged); any other value incl. "" → ValueError naming the variable and the value (as DM5). Read once at K3 (1); recorded in the C6 INFO line as `output_mode=<value>` appended at its end (after `device=`; the approved line extended: human) and never in the output file (AO1). | `resolve_output_mode({}, "cuda") == "async"`, `({}, "cpu") == "sync"`, "" raises naming the variable |
++| AO3 | Host staging (OPEN-91 (a) / (c)) (proposed 2026-12-01 (P5-T1b), pending human) | At each output time the main thread, after HD2 (vi)'s download (unchanged), copies the written fields of the written rows (O4's row set: t float64, the pclass x, y, z, particle_id int64, kelp_status, failure_reason int8, user Variables) into one of two preallocated host staging buffers (double buffer; B2's "double buffer of written fields": 30 B per row with the default Particle, 2 × 30 = 60 B per slot ≤ 68) and hands it to one writer thread (`parcels-kelp-writer`, daemon), which builds the Arrow table and writes the row group; the main thread continues with the next step. No device staging bytes (`staging_bytes` = 0 in the plan). The writer thread makes no CUDA call (CX3) and reads only its staging buffer. | `threading.enumerate()` during an async run shows one `parcels-kelp-writer`; the plan's staging_bytes is 0 |
++| AO4 | Ordering and back-pressure (proposed 2026-12-01 (P5-T1b), pending human) | Writes complete in output-time order; at most two writes are pending (both buffers); when both are busy the main thread waits for the older one before the next output (counted: `OutputStats.backpressure_count`, `backpressure_s`). The file is closed after its last write completes, before `execute` returns (stock `execute` closes its ParticleFile on return, CK1), so a file is complete when `execute` returns and a checkpoint (CK1) never sees a pending write. | a writer delayed 1 s per write (monkeypatched) gives backpressure_count > 0 and a file equal to the sync run's |
++| AO5 | Slots and pending writes (SL4's Phase 5 clause) (proposed 2026-12-01 (P5-T1b), pending human) | With host staging (AO3) a pending write reads only its staging buffer, never a slot, so SL4's clause "and no pending output transfer reads it" holds by construction and the lazy sweep is unchanged; CS1's Phase 5 term (particles deleted within the last output interval) is 0. Under OPEN-91 (b) (device staging) a RETIRED slot whose particle is in a pending device staging transfer is not freed until that transfer's event completes. | a run with a lifetime kernel and a delayed writer: the deleted particles' last rows equal the sync run's (P5.G5.3 async_equals_sync, delayed variant) |
++| AO6 | Errors (proposed 2026-12-01 (P5-T1b), pending human) | An exception in the writer thread is re-raised on the main thread at the next step boundary or at the next output, whichever comes first, chained (`raise ... from`), its message naming the output time `t=<seconds>`; the run stops; the file is closed (a partial file may remain under its name, as a failed synchronous write would leave it). | a writer monkeypatched to raise at the third write makes `execute` raise with "t=28800" (outputdt 14,400 s) |
++| AO7 | Readable by stock tooling (G5.3; OPEN-89 (a)) (proposed 2026-12-01 (P5-T1b), pending human) | An async GPU-build output file opens with the stock reader `read_particlefile` in the oracle environment (run-oracle subprocess, as v1.39 O10) and gives the same table as the sync file. | P5.G5.3 stock_readable |
++| AO8 | Statistics (proposed 2026-12-01 (P5-T1b), pending human) | `OutputStats` (frozen dataclass, stub v1.78): mode, writes (count), rows, bytes_staged, write_s (per write, writer thread, perf_counter), backpressure_count, backpressure_s, overlap_s (writer time spent while the main thread ran steps); accessor `kelp_output_stats(pset)` (as K7; ValueError for a set that never wrote on the KELP path). Reported in G5.2, G5.6, G5.8. | the accessor's writes == the number of row groups of the file |
++
++Tolerance proposals (v1.72):
++
++| Proposed entry | abs | rel | Horizon | Metric | Reason |
++|---|---|---|---|---|---|
++| P5.G5.3 async_equals_sync | 0 | 0 | (i) W10, 1 day, the 10k set, outputs every 4 h; (ii) M31 3 days, 3000 particles released daily with a 1-day lifetime kernel, outputs every 1200 s; each sync vs async and async with a 1 s writer delay | per write: column names, Arrow types, schema and field metadata equal; values bitwise (NaN by pattern), row order, row-group count equal | AO1: the writer changes timing only; any difference is a staging or ordering defect |
++| P5.G5.3 stock_readable | — | — | the async file of (i) | boolean (stock `read_particlefile` opens it; table equal to the sync file's) | ORCHESTRA G5.3 wording (OPEN-89 (a)) |
++| P5.G5.3 writer_error | — | — | (i) with a planted writer error at the third write | boolean (raised on the main thread naming t=28800) | AO6: no silent loss of output |
++
++### v1.73 The soak and G5.4 (30-day looped run)
++
++Written 2026-12-01 (P5-T1b); proposed 2026-12-01 (P5-T1b), pending human. Reason: ORCHESTRA G5.4 ("30-day looped run: no
++memory growth, no leaked slots"), v1.20 item 3, D-152 (1), STATUS "Phase 5 design input list" item 3 and its "Open for
++the Phase 5 PLAN" sentence, P4-AUDIT item 9 note 2 (wrap, restart across the wrap, churn, device memory stability, row
++groups at 10 M rows, host RSS); written for OPEN-88 (a) and OPEN-90 (a). G5.4: suite `stream`; soak: report G5.8
++(orchestra/perf/P5-G5.8-soak.md, perf-runner).
++
++| # | Convention | Statement (types, units) | Cell-level test idea |
++|---|---|---|---|
++| SK1 | Soak scenario (G5.8) (proposed 2026-12-01 (P5-T1b), pending human) | GPU build, Peru, M31 in cycle mode (FW3), dt 1200 s, 100 simulated days (t = 0 → 8,640,000 s, 7200 steps, crossing the wrap 3 times: brackets (30, 0) from days 30, 61, 92), continuity + residual, daily releases of R = 66,000 particles at t = d·86,400 s, d = 0 … 99 (6,600,000 distinct starts of layout (a), BC2, ids 0 … 6,599,999 in draw order, the whole schedule in the set at creation), a user lifetime kernel deleting at age ≥ 29 days (2,505,600 s; SL7 idiom, user `age` float64 s), so the population reaches a steady state of about 66,000 × 29 ≈ 1.91 M ACTIVE from day 29 on with daily release and retirement churn (slot reuse RETIRED → FREE by SL4's lazy sweep, ids never reused, SL8); output every 24 h (100 writes plus t = 0), asynchronous (AO); execute in daily segments. | — (R) |
++| SK2 | Soak capacity (proposed 2026-12-01 (P5-T1b), pending human) | v1.63 CS1: C_min = R · (T + 1) = 66,000 · 30 = 1,980,000; `PARCELS_KELP_CAPACITY` = ceil(1.25 · C_min) = 2,475,000 (≤ B1's 2.5 M, so the G4.4 budget holds: plan ≈ 47 · 2.475 M + 470 MB ring + statics). | `season_capacity(release_t, 2505600.0, 1200)` == 2,475,000 |
++| SK3 | Device memory stability (proposed 2026-12-01 (P5-T1b), pending human) | No device allocation after setup on the run path: the ledger's current_bytes (AS4 (1)) sampled at every day boundary equals the plan total exactly from the end of setup to the last day (gated in G5.4, reported in G5.8); device-wide used (AS4 (2), sampled by the measuring process) reported per day (WSL noise, AS5). | P5.G5.4 ledger_drift |
++| SK4 | Host memory stability (proposed 2026-12-01 (P5-T1b), pending human) | Host RSS of the run process sampled at every day boundary after the day's output write has completed (same phase each day): RSS(d) − RSS(d0) ≤ 100 MB for every d ≥ d0, d0 = day 3 (after warm-up: JIT, first writes, pinned buffers). 100 MB is below one record staging buffer (u + v float32: 58.2 MB; a leaked pair of buffers or one leaked record per wrap shows) and above the allocator noise of a few MB; the queue and Parcels' data shrink during the run (deleted particles leave Parcels' data), so a correct run's RSS does not grow. | P5.G5.4 host_rss_drift |
++| SK5 | No leaked slots (proposed 2026-12-01 (P5-T1b), pending human) | At every day boundary (from `kelp_state`): (1) n_FREE + n_PENDING + n_ACTIVE + n_RETIRED == capacity; (2) every non-FREE slot's particle_id is a released id that is not yet swept, and no id is in two slots (SL8 (3)); (3) n_RETIRED ≤ the number of deletions since the last release write that swept (a sweep frees every qualifying RETIRED slot, SL4); (4) after a release write that needed room, n_RETIRED == 0 (with host staging, AO5); (5) n_ACTIVE + n_PENDING == the particles released and not deleted (from the release schedule and the lifetime kernel's count). A "leaked slot" is a slot violating (1)-(5). | P5.G5.4 leaked_slots |
++| SK6 | Restarts part-way, incl. across the wrap (proposed 2026-12-01 (P5-T1b), pending human) | Soak (R): checkpoints at t = 2,635,200 s (day 30.5) and t = 5,313,600 s (day 61.5), both inside a wrap bracket (30, 0), written by the soak run between segments (CK1; no effect on the run); a child process (new process, `orchestra/bin/run`, gpu lock held by the runner) resumes each and runs 2 days; its state at day 32.5 / 63.5 is compared per particle_id with the soak's state dump at the same t, bitwise (as v1.54 RD4 / CK13 (1)-(3); output rows of the overlap compared as CK13 (4)). G5.4 (P) does the same on its own run (SK7). | P5.G5.4 restart_across_wrap |
++| SK7 | G5.4 scenario (OPEN-90 (a)) (proposed 2026-12-01 (P5-T1b), pending human) | Suite `stream`, one child process per session (as v1.60 GS2: fresh ledger): GPU build, M31 cycle mode, 32 days (t = 0 → 2,764,800 s, 2304 steps; bracket (30, 0) on day 30, (0, 1) from day 31), daily releases of 20,000 (the plan's rate, v1.19 B1) of layout (a) at days 0 … 31 (640,000 ids), lifetime kernel at age ≥ 10 days (864,000 s), `PARCELS_KELP_CAPACITY` = ceil(1.25 · 20,000 · 11) = 275,000, output every 24 h (async), daily execute segments with a split at t = 2,635,200 s, a checkpoint there; SK3, SK4 (d0 = day 3), SK5 checked at every day boundary; a second child resumes the checkpoint and runs to day 32, compared with the first child's day-32 state and output rows (SK6). ≈ 220,000 particles × 2304 steps (estimate 3-6 min GPU). This is ORCHESTRA's "30-day looped run": 32 days so that the run crosses the wrap. | the child's JSON holds the 33 daily samples and the restart comparison |
++| SK8 | What the soak reports (G5.8; OPEN-88 (a): also the G5.5 proxy) (proposed 2026-12-01 (P5-T1b), pending human) | Per day: alive / PENDING / RETIRED / FREE counts, releases, deletions, sweeps; ledger current and device-wide used; host RSS; kernel time per step (median, p95), ns per particle-step; PrefetchStats (late, waits, loads per day) and the record reader times across each wrap (DW3); OutputStats (write_s, backpressure); output bytes per write; the restart comparisons of SK6; the launch-time maximum (LT1's quantity on a spread steady state); the plan with the dry plans T, T + S and BH7's byte table (I8-3); SB1's per-step host time outside kernels; GPU idle time (D-039's proxy item: 1 − kernel and copy time / execute-loop time). Flags for the human: any SK3-SK5 violation, late_count > 0, any restart difference. | — (R) |
++| SK9 | Disk and duration estimate (before running) (proposed 2026-12-01 (P5-T1b), pending human) | Output: 101 writes × about 1.95 M rows × 30 B ≈ 5.9 GB uncompressed (zstd smaller); checkpoints: SoA 47 B (51 B with PW4's key) × 2,475,000 ≤ 126 MB + queue and Parcels' data of up to 6.6 M particles (≈ 40 B + about 60 B each: ≤ 0.7 GB) + `_pos64` 24 B × 6.6 M ≈ 0.16 GB, so ≤ 1 GB each, 2 checkpoints; state dumps 30 B × 2.475 M × 4 ≈ 0.3 GB; total ≤ 9 GB (922 GB free on 2026-12-01). Host memory: Parcels' data of 6.6 M queued particles at about 172 B per particle (G4.7's host slope) ≈ 1.1 GB plus the fixed cost (≈ 5 GB at G4.7) ≈ 6-7 GB of the 10 GB RAM. GPU time: about 1.9 M × 7200 steps × 175-500 ns ≈ 40 min - 2 h. If disk or memory is short the perf-runner stops for the human (ORCHESTRA section 10 item 4). | — |
++
++Tolerance proposals (v1.73):
++
++| Proposed entry | abs | rel | Horizon | Metric | Reason |
++|---|---|---|---|---|---|
++| P5.G5.4 ledger_drift | 0 B | 0 | the SK7 run, every day boundary from the end of setup | max over samples of abs(current_bytes − plan total) == 0 | AS1 / AS4: every run-path allocation is made at setup and the ledger records requested bytes exactly; any drift is an allocation after setup |
++| P5.G5.4 host_rss_drift | 100,000,000 B (100 MB) | 0 | the SK7 run, day 3 → day 32 at the same phase | max over d ≥ 3 of RSS(d) − RSS(3) ≤ abs | SK4: a leaked u + v staging pair (58.2 MB) per record load would reach 1.7 GB over the 29 days, a leak per write of one staging buffer (≈ 6.6 MB at 220k rows) 190 MB: both fail. Allocator and page-cache noise is a few MB. The 100 MB limit lets a slow leak through: a leak below about 48 KB per step (2088 steps) passes. The soak (G5.8, 7200 steps) reports the RSS slope for those slow leaks. |
++| P5.G5.4 leaked_slots | 0 | 0 | the SK7 run, every day boundary | count of slots violating SK5 (1)-(5) == 0 | slot bookkeeping is integer; a single leaked slot is a defect |
++| P5.G5.4 restart_across_wrap | 0 | 0 | checkpoint at t = 2,635,200 s (bracket (30, 0)), resume in a new process, to t = 2,764,800 s | CK13 (1)-(4) bitwise (NaN by bit pattern) | copied from P4.G4.2 gpu_restart_continuation (abs 0, rel 0): one build and host, deterministic arithmetic (M5, RT7), float64 stored exactly (CK10) |
++| P5.G5.4 device_wide | — | — | the SK7 run | reported only | copied from P4.G4.4 device_wide (WSL: desktop share varies, AS5) |
++| P5.G5.8 report_contents | — | — | 100 days | report | D-152 (1); OPEN-88 (a): replaces v1.20 item 3's 223-day proxy |
++
++### v1.74 G5.5: the plan's 223-day season, deferred
++
++Written 2026-12-01 (P5-T1b); proposed 2026-12-01 (P5-T1b), pending human. Reason: ORCHESTRA G5.5 ("may be deferred to
++Phase 8 by a recorded decision"), v1.20 item 3 (D-039, approved D-042: deferred to Phase 8), D-152 (1) and (3) (no new
++download in Phase 5; the 2004-2018 download waits for the science runs).
++
++| # | Convention | Statement | Cell-level test idea |
++|---|---|---|---|
++| SN1 | Deferral (proposed 2026-12-01 (P5-T1b), pending human) | G5.5 stays deferred to Phase 8 as decided (D-039); it is not in gates.yaml P5. It needs ~24 GB of real cropped season data, a human checkpoint (ORCHESTRA section 10 item 4) that D-152 (3) places after all phases. The Phase 5 stand-in is OPEN-88's choice: recommended (a), the soak report G5.8 (100 days, records reloaded from disk after each wrap). | — |
++| SN2 | What G5.5 will need in Phase 8 (proposed 2026-12-01 (P5-T1b), pending human) | The season's U, V (and T, S if biology) cropped by section 3's rule with PROVENANCE (data-clerk), the M31-style derived layout per month, A3-2's forcing identity (OPEN-96) in checkpoints, a capacity from CS1 for the season's release schedule (20,000 per day, plan), and the G5.2 / G5.8 quantities over 223 days. | — |
++
++### v1.75 Grid backend interface
++
++Written 2026-12-01 (P5-T1b); proposed 2026-12-01 (P5-T1b), pending human. Reason: D-152 (4) (FESOM2 after Phase 6
++without touching the run loop, storage, RNG or front end), STATUS "Phase 5 design input list" item 5 and its reading
++note (NEMO-specific vs grid-agnostic parts); written for OPEN-92 (a). Stub: src/parcels/gpu/backend/interfaces.py
++(v1.78). Owner: integration-engineer (host side), numerics-engineer (device module).
++
++| # | Convention | Statement (types, units) | Cell-level test idea |
++|---|---|---|---|
++| GB1 | What is grid-specific (proposed 2026-12-01 (P5-T1b), pending human) | Grid-specific (moves behind the interface): (1) mesh: layout detection and conversion (`detect_layout`, `convert_mesh`, `decode_land`, the element ↔ S-grid maps), the step mesh (`build_step_mesh`, `StepMesh`), cell volumes; (2) element search (`find_elements`, the quad search of parcels.gpu.step._search and its device twin); (3) interpolation (face velocities, the C-grid stage interpolation of parcels.gpu.step._cgrid and its device twin); (4) vertical coordinate (zw, e3t / e3w, nlev, partial cells, `column_depth`, `interface_depth`); (5) the forcing reader and payload (`velocity_payload`, `read_tsw`, `build_record_velocity`, the file layout `read_record_host` reads, the record shape); (6) W (`w_from_continuity`, `surface_fix`, `w_at_seam`, the W kernel), because the continuity sum is the NEMO C-grid's. Grid-agnostic (stays outside): the RK4 stage skeleton and the time blend (FK4) on the device, status codes and their transitions (v1.12), the SoA and slots (v1.13, v1.33), the run loop, clock, releases (v1.16, v1.33), prefetch ring (v1.50), RNG (v1.52), output (v1.39, v1.72), checkpoints (v1.34), the front end (`AdvectionRK4_3D_KELP`, run config). | — (GB4's scan) |
++| GB2 | The interface (proposed 2026-12-01 (P5-T1b), pending human) | One frozen dataclass `GridBackend` (stub v1.78) per backend: `name` (str, "nemo"), and the host callables `detect`, `convert_mesh`, `build_step_mesh`, `find_elements`, `cpu_step` (the CPU build's whole `kelp_rk4_step`, OPEN-92 (a): the CPU step is not split in Phase 5), `record_shape`, `static_bytes`, `velocity_payload`, `read_record_host`, `derive_w`, plus `device_module` (str: the dotted name of the module of grid device functions, imported only on the GPU path, CX1). Each callable is the existing function, bound by the registry, so the NEMO backend adds no wrapper arithmetic. Functions `resolve_grid_backend(layout: str) -> GridBackend` (ValueError naming the layout and the registered names) and `grid_backend_names() -> tuple[str, ...]` (Phase 5: ("nemo",)). | `resolve_grid_backend("nemo").find_elements is parcels.gpu.step.interfaces.find_elements` (the bound implementation) |
++| GB3 | Selection (proposed 2026-12-01 (P5-T1b), pending human) | At K3 (1), once per set: the layout `detect_layout` reports for the converted mesh selects the backend (every Phase 1-4 layout → "nemo"); stored on the set; never changes for the set's life (as MX1). No environment variable, no checkpoint key in Phase 5 (one backend; a second backend adds a checkpoint meta key and a resume check, a contract change then). | an unknown layout string raises naming it |
++| GB4 | Who may import grid modules (proposed 2026-12-01 (P5-T1b), pending human) | Grid-agnostic modules (parcels.kelp.run._run, parcels.kelp.io._io, parcels.gpu.device._device, parcels.gpu.rng.*, parcels.gpu.stream.*, parcels.gpu.cuda._step's skeleton part, parcels.gpu.cuda._devrun, _ledger, _context, _rngdev) import no grid-specific module (GB1 list: parcels.gpu.step._cgrid, _search, _cpu, parcels.kelp._conversion, parcels.gpu._wfield, parcels.gpu.cuda._nemo) and call grid functions only through the set's `GridBackend`; only the backend registry module (parcels.gpu.backend._registry) imports them. Static AST scan, allow-list in the test. Public interfaces files keep their names and bindings (no approved `_CONTRACT_NAMES` changes). | P5a.G2.1c backend_scan: a scratch module of the run loop that imports parcels.gpu.step._cgrid is reported |
++| GB5 | Device side (proposed 2026-12-01 (P5-T1b), pending human) | The grid device functions (element search, C-grid stage interpolation, vertical lookup, W kernel) move from parcels.gpu.cuda._step / _wdev into one module parcels.gpu.cuda._nemo, text moved unchanged (same `_rn` helper calls, same `_mathfn` calls, same operation order); the step-kernel factory takes that module as an argument (`GridBackend.device_module`), the RK4 stage loop, time blend, status logic and SoA gather / scatter stay in _step.py. MM1-MM5 apply to both modules; FK9 / FK11's scan lists and the scan twins include parcels.gpu.cuda._nemo (a list extension, no rule change). | P4.G4.3 ptx_scan / source_scan at the Phase 5 head scan _nemo |
++| GB6 | Bit identity of the move (proposed 2026-12-01 (P5-T1b), pending human) | The move changes no result: (1) GPU: P5a.G4.2b gpu_reference_identity — the G4.1 day10 W10 10k run, the G4.2 restart case (i) and the RNG uniforms at the Phase 5 head equal per particle_id, bit for bit, fixture F-G (the same runs at tag gate-P4, GPU, oracle-keeper; v1.78); (2) CPU: P5a.G2.1c cpu_reference_identity — the W10 10k run to day 10 on the CPU build at the head equals F-C's trajectories bit for bit (F-C is the CPU build at gate-P3; F-C self-check (1) and the unchanged CPU step make bitwise the expected outcome); (3) the frozen gates P2, P2a, P3, P3a, P4a, P4 pass at the head (G4.1 at its approved thresholds). | as stated |
++| GB7 | Second backend (proposed 2026-12-01 (P5-T1b), pending human) | Not built in Phase 5. A second backend (e.g. FESOM2 prisms) supplies a `GridBackend` with its own device module, registers it in parcels.gpu.backend._registry, and adds its own fixtures and tolerances; the run loop, SoA, RNG, output and front end are unchanged by GB4. What it may need beyond GB2 (an element count that is not ny × nx, a different elem dtype, a record layout per node) is listed for the Phase 6 / 7 contract, not decided here. | — |
++
++Tolerance proposals (v1.75):
++
++| Proposed entry | abs | rel | Horizon | Metric | Reason |
++|---|---|---|---|---|---|
++| P5a.G4.2b gpu_reference_identity | 0 | 0 | W10 10k to day 10; G4.2 restart case (i); RNG uniforms of F-R's keys | bitwise per particle_id (NaN by pattern) | GB6 (1): a move of text without reordering cannot change a bit on the same device and build options (M5); any difference is a changed operation. Also the regression lock of v1.76 PW3 and OPEN-95 (a) |
++| P5a.G2.1c cpu_reference_identity | 0 | 0 | W10 10k to day 10 (F-C's day10 file) | bitwise per particle_id | GB6 (2): the CPU step is unchanged in Phase 5 |
++| P5a.G2.1c backend_scan | 0 | 0 | static | count of disallowed imports == 0 | GB4 |
++
++### v1.76 Performance work rules (target 2-3x at 1M, judged on benchmark case 2)
++
++Written 2026-12-01 (P5-T1b); proposed 2026-12-01 (P5-T1b), pending human. Reason: STATUS "Phase 5 design input list"
++item 6 (target 2-3x over P4-P1's ~175 ns per particle-step at 1M; profile first; cell sorting; per-cell precomputation;
++launch configuration / occupancy; re-benchmark at 100k, 1M, 2M; G4.1 parity kept), D-157 (judged on case 2), MM1-MM6.
++
++| # | Convention | Statement (types, units) | Cell-level test idea |
++|---|---|---|---|
++| PW1 | Profile first (G5.9, R) (proposed 2026-12-01 (P5-T1b), pending human) | Before any performance code change, the perf-runner writes orchestra/perf/P5-G5.9-profile.md on the BC8 baseline commit: Nsight Compute on the step kernel at 1M layout (a) and (b) if it works under WSL2 (stated: version, whether GPU performance counters are accessible; enabling them is a Windows driver setting, the human's), else controlled timing: CUDA-event kernel time per step at 100k, 1M, 2M (BC13 probe), registers per thread and local-memory (spill) bytes from the compiled kernel's attributes, theoretical occupancy at block 128, bytes moved per particle-step (SoA columns read / written + record reads estimated from the stencil) and the implied bandwidth against the card's peak, the listed-not-evaluated fraction, host time per step outside kernels (SB1). It names the limiting resource and ranks the candidate changes PW4-PW7 by expected gain. No code change is merged before it. | — (R) |
++| PW2 | Probe (proposed 2026-12-01 (P5-T1b), pending human) | BC13 (1). | — |
++| PW3 | Result neutrality (proposed 2026-12-01 (P5-T1b), pending human) | Under MM6 every accepted change is result-neutral: P5a.G4.2b gpu_reference_identity (abs 0 per particle_id against F-G, gate-P4's GPU outputs) passes; output files equal row for row (O5 row order is Parcels' data order, which no change touches); RNG keys unchanged (RG5); restarts bitwise (P4.G4.2); and `check.py gates P4a`, `P4`, `P5a`, `P5` pass at the change's commit. A change that cannot meet this needs a math-mode or contract decision (OPEN-93, M8) and is out of Phase 5. | — (gates) |
++| PW4 | Cell sorting (proposed 2026-12-01 (P5-T1b), pending human) | The launch list (int32 slot indices, HD2) is re-ordered by the cell of each particle, the SoA is not permuted (DS4, DS5, SL8 (4)). Key: one int32 column `sort_key` per slot (OPEN-94 (a)), written by the step kernel at the end of each step as the particle's end element (j·nx + i of the C4 element, −1 if none); the order is (sort_key, slot) ascending, stable, so it is a function of the keys alone (FK1: results are independent of the order anyway). Re-sorted at the release write of each simulated day (an existing sync point, SL2; SB1's per-step rule unaffected): the host downloads the keys of the listed slots (4 B per slot), `numpy.argsort(kind="stable")`, uploads the list; cost reported (BC7). A device sort (integer radix sort, DS4) needs its own contract line. The per-id results equal the unsorted run's bitwise (PW3). | a 1-day run sorted and unsorted: per-id bitwise equal; the uploaded list is a permutation of the unsorted list |
++| PW5 | Per-cell precomputation (proposed 2026-12-01 (P5-T1b), pending human) | Allowed: a quantity that depends on the cell alone and that the step now computes from mesh statics by an expression E may be precomputed once per cell, on the device by the same expression E with the same `_rn` / `_mathfn` calls in the same order (MM2), and read from a table instead; the table value must equal the in-kernel E bitwise at every cell (test), and the bytes count in the plan's statics (AS1). Not allowed in Phase 5: replacing a quantity evaluated at a per-particle argument (cos of the particle's stage latitude, any interpolation weight) by a per-cell value (OPEN-93). | the table kernel vs the inline expression at every cell: bitwise |
++| PW6 | Launch configuration and occupancy (proposed 2026-12-01 (P5-T1b), pending human) | Block size 128 and MAX_CHUNK 262,144 are contract constants (v1.60 LT2); a change of either is a contract amendment proposed with BC13's gain table and P4.G4.5's launch time < 0.5 s on the BC2 layout at 2M (I9-1). A register limit (`max_registers` jit option) is allowed if MM1's runtime check still finds `fastmath` False, P4.G4.3's scans pass and PW3 holds; it is listed in `device_kernels()`' options. No `lineinfo`, no debug build in production. | the dispatcher's targetoptions list the chosen max_registers and fastmath False |
++| PW7 | Memory layout and caches (proposed 2026-12-01 (P5-T1b), pending human) | Allowed if PW3 holds: read-only loads of record arrays and statics through the read-only data cache, splitting gathers, reordering loads of independent values (loads only; no arithmetic reordering, MM2). Not allowed: float32 storage of SoA positions (DS1), changing the record dtypes (B3), any change of the order of floating-point operations. | PW3 |
++| PW8 | Process (proposed 2026-12-01 (P5-T1b), pending human) | One change per commit; each with its BC13 pair table, appended to G5.6 by the perf-runner, and the PW3 gate results; a change below BC13's threshold is not merged (it may be kept on a branch for the human). The 2-3x target is a goal, not a gate: the final G5.6 states the cumulative factor at 100k, 1M, 2M on layout (a) against BC8, and if the target is missed, why (PW1's limiting resource). | — |
++
++Tolerance proposal (v1.76): P5.G5.9 report_contents (abs —, rel —, horizon: the BC13 probes at 100k / 1M / 2M on the
++BC8 baseline commit, metric: report; reason: item 6 "profiling first, a report before code changes"). The
++per-change rule is P5.G5.6 gain_per_change (v1.68); neutrality is P5a.G4.2b (v1.75).
++
++### v1.77 Audit carry-overs (P4-AUDIT issue table) and the A3-2 resume identity
++
++Written 2026-12-01 (P5-T1b); proposed 2026-12-01 (P5-T1b), pending human. Reason: orchestra/reports/P4-AUDIT.md issue
++table (I1-1 … I10-3) and item 9, D-156 (Phase 4 gate; I3-1 stock-path test in Phase 5), STATUS "Phase 4 design input
++list" item 14 (A3-2, deferred to Phase 5).
++
++| # | Item | Statement | Cell-level test idea |
++|---|---|---|---|
++| AC1 | I1-1 fastmath at run time (proposed 2026-12-01 (P5-T1b), pending human) | Every dispatcher `device_kernels()` lists (production kernels, incl. Phase 5's) has `targetoptions["fastmath"] is False`; `compile_scan_twin` compiles each twin with its production dispatcher's targetoptions (not a literal fastmath=False), so a fastmath change shows in the twin PTX (FK9) too. Gate P5a G4.3a (stream). MM1. | a scratch registry entry with fastmath=True is reported by name; its twin PTX then contains a contracted or approximate operation that the PTX scan reports |
++| AC2 | I1-2 n_bit_identical (proposed 2026-12-01 (P5-T1b), pending human) | OPEN-95 (a): reported as a tracked figure in every Phase 5 report that runs G4.1-style comparisons (G5.6, G5.7's results JSON user_properties), not gated; the bitwise regression lock is P5a.G4.2b. | — |
++| AC3 | I2-2 the context reset hook (proposed 2026-12-01 (P5-T1b), pending human) | The global `Context.reset` hook of parcels.gpu.cuda._context retires the deallocation queues only on the fork's own close path (teardown of a set's device state, DM4 / GS2), never on a direct `current_context().reset()` of a live context that the fork did not initiate; on such a call the queues are left to numba-cuda's own handling (pending frees are not dropped). Gate P5a G4.4a (stream). | in a child process: allocate through `device_alloc`, free, call `current_context().reset()` directly; the pending deallocation count is not dropped silently and the ledger's current_bytes returns to its pre-allocation value after the fork's close path |
++| AC4 | I2-3 order independence (proposed 2026-12-01 (P5-T1b), pending human) | Once per phase, the gpu and stream suites run in reversed collection order (check.py option `--order reversed`, recorded in the results JSON, scratch mode only: never canonical evidence); every test must pass as in canonical order. Report gate P5a G4.2c (R, orchestra/perf/P5-G4.2c-order.md). | — (R) |
++| AC5 | I3-1 stock-path row groups (proposed 2026-12-01 (P5-T1b), pending human) | The fork's O1 rule (one row group per write) also changes the stock path above 1,048,576 rows per write (stock pyarrow default splits there). Test on the stock path (not the KELP path): a write of 1,100,000 particles gives 1 row group; the file reads with `read_particlefile` (fork env) and the table equals the same data written with stock's default row grouping (2 row groups). The behaviour change is stated in the fork's change notes (integration-engineer). Gate P5a G3.2d (output). | as stated |
++| AC6 | I4-1 stub runs after the freeze (proposed 2026-12-01 (P5-T1b), pending human) | Every test change after a suite's freeze (incl. this phase's frozen-test changes) is run against the stubs (`check.py stub-failures <suite>` with the changed files, no "other") before the re-freeze, and the manifest is regenerated by the tool, never edited by hand. A process rule for the test-engineer's briefs; the conductor checks the stub-failures record exists. | — |
++| AC7 | I5-2 allocations only through the ledger (proposed 2026-12-01 (P5-T1b), pending human) | (1) Static scan: in src/parcels/gpu/**, calls of `cuda.device_array`, `device_array_like`, `to_device`, `pinned_array`, `mapped_array`, `cuda.mapped`, `cuda.pinned` occur only inside parcels.gpu.cuda._ledger (`device_alloc`) and its allow-listed callers' pinned host buffers (listed in the test); (2) runtime: in the G5.4 child, device-wide used − context baseline − ledger current_bytes is reported per day (an unledgered allocation shows as a growing gap). Gate P5a G4.3a (scan); (2) reported in G5.4 / G5.8. | a scratch module calling `cuda.device_array` outside the ledger is reported |
++| AC8 | I7-1 xfail is not a pass (proposed 2026-12-01 (P5-T1b), pending human) | check.py counts a test outcome `xfailed` or `xpassed` as FAIL for P gates ("xfail not allowed in contract suites"); a `skipped` outcome stays as today's rule. Gate P5a G0.1d (harness). | a scratch suite with one `xfail`-marked test makes its P gate FAIL naming the outcome |
++| AC9 | I8-2, I8-3 report fields (proposed 2026-12-01 (P5-T1b), pending human) | Every Phase 5 performance or stress report holds: cold-cache JIT and startup in a fresh process with an empty numba cache directory (SU1), warm JIT, model IDs of the agents (BR4); the plan's dry plans with T and with T + S (BH6), BH7's byte table with reservations, the measured SB1 host time per step, the uncompressed output estimate (AS6). BC7, SK8, DW3. | — |
++| AC10 | I9-1 driver and GPU in records; launch time on a spread release (proposed 2026-12-01 (P5-T1b), pending human) | check.py records, for every run of a `gpu: true` suite, the GPU name, driver version, CUDA driver version (nvidia-smi query, no CUDA context in check.py, CX3) in the results JSON; P5a G0.1d tests the keys exist. The launch-time maximum and the WDDM TDR margin are reported on BC2's spread release at 2M (BC7) and in the soak (SK8). | a gpu-suite scratch record has non-empty gpu_name and driver_version |
++| AC11 | I10-3 environments and perf scripts (proposed 2026-12-01 (P5-T1b), pending human) | Every perf driver script used for a Phase 5 report lives in the repository under bench/ (versioned; its commit in the report); runs from unversioned scripts are not evidence. Third-party contenders (Wyatt's fork) run, if ever again, in a worker whose environment is built from scratch (no inherited PATH, CONDA_PREFIX, PYTHONPATH; listed in the report) under the human's environment checkpoint (WF3); case 2 has no such contender (OPEN-86 (a)). | — |
++| AC12 | A3-2 forcing identity on resume (OPEN-96) (proposed 2026-12-01 (P5-T1b), pending human) | Written for OPEN-96 (a): the checkpoint meta gains a key `forcing`: a list of {path (realpath), size (int, B), sha256 (hex)} of every forcing file the run reads (U, V, and T, S, W if read), computed once per process per file (cache key: realpath, size, st_mtime_ns, st_ino; function `forcing_file_identity`, stub v1.78); at resume (CK11, after step (4)) the same is computed for the resuming fieldset's files and compared in order; a difference raises ValueError naming the file and the differing item; a checkpoint without the key (Phase 3 / 4 files) resumes with a WARNING "no forcing identity in checkpoint". Format version stays 1 (an added meta key, CK9). This extends v1.34 CK9 / CK11 (approved rows: human). Gate P5a G3.3b (runloop, CPU). | a checkpoint resumed with a forcing file whose one byte was changed in a scratch copy raises naming the file; the unchanged copy resumes |
++
++Tolerance proposals (v1.77):
++
++| Proposed entry | abs | rel | Horizon | Metric | Reason |
++|---|---|---|---|---|---|
++| P5a.G4.3a dispatcher_options | 0 | 0 | static (all registered dispatchers) | count of dispatchers with fastmath not False == 0; twins compiled with production options | AC1 / MM1: the IR scan cannot see fastmath on float64-only kernels (I1-1) |
++| P5a.G4.3a ledger_scan | 0 | 0 | static | count of disallowed allocation calls == 0 | AC7 (1) |
++| P5a.G4.4a context_reset | — | — | one child process | boolean (no silent drop; ledger back to baseline) | AC3: a dropped free is a silent leak |
++| P5a.G4.2c order_report | — | — | one reversed run of gpu and stream | report (every test passes) | AC4 |
++| P5a.G3.2d stock_row_groups | 0 | 0 | one write of 1,100,000 rows | num_row_groups == 1; tables equal bitwise | AC5 / O1 on the stock path |
++| P5a.G0.1d xfail_outcome | — | — | scratch suites | boolean (xfailed / xpassed → FAIL) | AC8: an expected failure is not a pass |
++| P5a.G0.1d gpu_record | — | — | scratch records | boolean (gpu keys present on gpu-true records only) | AC10: the device of a GPU record must be in it |
++| P5a.G3.3b forcing_identity | — | — | resume only | boolean (raised naming the file; unchanged copy resumes; old checkpoint warns) | AC12: resuming on other forcing silently continues a different experiment |
++
++### v1.78 Interfaces, fixtures, test map, gate map and BUILD split (Phase 5)
++
++Written 2026-12-01 (P5-T1b); proposed 2026-12-01 (P5-T1b), pending human. Reason: the v1.66 pattern; ORCHESTRA section
++3 (roles) and section 10 (checkpoints); D-027 (P4b before the Phase 5 freeze).
++
++**Interfaces (new stub files; no Phase 1-4 interfaces file is edited).**
++
++| File | Contract names (bound) | Constants (not bound) | Implementation module | Owner | Rows |
++|---|---|---|---|---|---|
++| src/parcels/gpu/backend/interfaces.py | GridBackend, resolve_grid_backend, grid_backend_names | — | parcels.gpu.backend._registry | integration-engineer (+ numerics-engineer: parcels.gpu.cuda._nemo) | v1.75 GB1-GB7 |
++| src/parcels/gpu/stream/interfaces.py | resolve_output_mode, OutputStats, kelp_output_stats, ForcingFileId, forcing_file_identity | OUTPUT_MODE_ENV, STAGING_BUFFERS | parcels.gpu.stream._stream | integration-engineer | v1.72 AO2, AO8; v1.77 AC12 |
++
++Not interfaces files (named so nobody looks for a stub): bench/release_case2.py `draw_case2_starts` (v1.68; bench code,
++integration-engineer, with its own unit test in bench/); the perf driver scripts under bench/ (AC11); check.py's
++`--order reversed`, the xfail rule and the GPU record keys (test-engineer, AC4, AC8, AC10).
++
++**Fixtures (oracle-keeper; frozen in tests/golden/MANIFEST.sha256 with PROVENANCE; each needs the gpu or machine
++lock as stated).**
++
++| Id | Content | Built by | Path | Used by |
++|---|---|---|---|---|
++| F-W (proposed 2026-12-01 (P5-T1b), pending human) | CPU build at tag gate-P4: (1) the p0 golden 10k set released at t = 2,419,200 s, cycle mode to t = 2,937,600 s, outputs every 4 h (Parquet + kelp_state at the end), continuity + residual; (2) the CPU record-build order (`kelp_record_builds` sequence) of that run and of the stop-mode backward run day 12 → 8; PROVENANCE: commit, tag, inputs' sha256, the F-C-style self-check "CPU build gate-P4 == gate-P3 per_step bitwise" | oracle-keeper, CPU, machine lock exclusive | ~/data/golden/p5/cpu_wrap/ | P5.G5.1 |
++| F-B (proposed 2026-12-01 (P5-T1b), pending human) | CPU build at tag gate-P4: 100,000 layout-(c) starts (bench/release_case2.py, seed 20131001; release file and its sha256), released at t = 0, 10 days on M31 records 0-10, stop mode, outputs every 4 h (Parquet), kelp_state at t = 864,000 s, BC9's counts in PROVENANCE | oracle-keeper, CPU | ~/data/golden/p5/cpu_boundary/ | P5.G5.7 |
++| F-G (proposed 2026-12-01 (P5-T1b), pending human) | GPU build at tag gate-P4 (before any Phase 5 code): the G4.1 day10 W10 10k run's output and final kelp_state, the G4.2 restart case (i) final state, the GPU RNG uniforms of F-R's keys; PROVENANCE: commit, GPU name, driver, CUDA, numba-cuda (I9-1) | oracle-keeper on the GPU (gpu lock; the first GPU task of the oracle-keeper role: its brief must say so) | ~/data/golden/p5/gpu_ref/ | P5a.G4.2b |
++
++**Test map (test-engineer; one file per row; suites as gates.yaml).**
++
++| Gate | Test file | Rows | Tolerance entry | Code under test (owner) | Inputs |
++|---|---|---|---|---|---|
++| G5.1 | tests/contract/stream/test_g51_ring_loads.py | RW1, RW4, FW3, FW5 | P5.G5.1 ring_loads_m31 | _run.py prefetcher, _device.py (integration) | M31; F-W (2) |
++| G5.1 | tests/contract/stream/test_g51_time_interp.py | RW2, FW3 | P5.G5.1 time_interp_wrap | cuda._step blend, step_scalars (numerics) | M31 records 28-30, 0-4; p2 start_h000 |
++| G5.1 | tests/contract/stream/test_g51_trajectory_wrap.py | RW3, RW4 | P5.G5.1 trajectory_wrap, depth_identity | GPU run path (integration, numerics) | p0 10k set; F-W (1) |
++| G5.3 | tests/contract/stream/test_g53_async_output.py | AO1, AO3-AO5, AO8 | P5.G5.3 async_equals_sync | stream._stream, _run.py output path (integration) | W10, M31 |
++| G5.3 | tests/contract/stream/test_g53_stock_readable.py | AO7 | P5.G5.3 stock_readable | as above; oracle env reader | W10 |
++| G5.3 | tests/contract/stream/test_g53_writer_error.py | AO2, AO6 | P5.G5.3 writer_error_and_mode | stream._stream (integration) | W10 |
++| G5.4 | tests/contract/stream/test_g54_looped_run.py | SK3-SK7, FW6, AC7 (2) reported | P5.G5.4 ledger_drift, host_rss_drift, leaked_slots, restart_across_wrap, device_wide | run path, slots, ledger, checkpoint (integration) | M31 cycle mode; layout (a) sampler |
++| G5.7 | tests/contract/stream/test_g57_boundary_parity.py | BC4, BC9, BC11 | P5.G5.7 reference_content, boundary_parity | GPU run path (integration, numerics) | M31 records 0-10; F-B |
++| G0.1d | tests/contract/harness/test_g01d_xfail_outcome.py, test_g01d_gpu_record.py | AC8, AC10 | P5a.G0.1d xfail_outcome, gpu_record | tests/check.py (test-engineer) | scratch suites |
++| G2.1c | tests/contract/kelpstep/test_g21c_backend_identity.py, test_g21c_backend_scan.py | GB4, GB6 (2) | P5a.G2.1c cpu_reference_identity, backend_scan | backend._registry, run path (integration) | W10; F-C |
++| G3.2d | tests/contract/output/test_g32d_stock_row_groups.py | AC5 | P5a.G3.2d stock_row_groups | _core/particlefile.py (integration) | synthetic set |
++| G3.3b | tests/contract/runloop/test_g33b_forcing_identity.py | AC12 | P5a.G3.3b forcing_identity | kelp.io._io, stream._stream (integration) | W10 scratch copies |
++| G4.2b | tests/contract/stream/test_g42b_reference_identity.py | GB6 (1), PW3 | P5a.G4.2b gpu_reference_identity | GPU build (numerics, integration) | W10; F-G, F-R |
++| G4.3a | tests/contract/stream/test_g43a_dispatcher_options.py, test_g43a_ledger_scan.py | MM1, AC1, AC7 (1) | P5a.G4.3a dispatcher_options, ledger_scan | cuda._kernels, _ledger (numerics) | sources |
++| G4.4a | tests/contract/stream/test_g44a_context_reset.py | AC3 | P5a.G4.4a context_reset | cuda._context (numerics) | synthetic |
++
++**Gate map (gates.yaml P5, P5a; proposed rule).** P5: G5.1, G5.3, G5.4, G5.7 (P, suite stream, gpu true); G5.2, G5.6,
++G5.8, G5.9 (R, gpu true, reports orchestra/perf/P5-G5.2-prefetch.md, P5-G5.6-bench-case2.md, P5-G5.8-soak.md,
++P5-G5.9-profile.md). P5a: G0.1d (harness), G2.1c (kelpstep), G3.2d (output), G3.3b (runloop) gpu false; G4.2b, G4.3a,
++G4.4a (stream) gpu true; G4.2c (R, orchestra/perf/P5-G4.2c-order.md). G5.5: not listed (deferred, v1.74). The Phase 5
++gate passes iff `check.py gates P4b` passed before the Phase 5 test freeze, and at the Phase 5 head `gates P5a`,
++`gates P5`, `gates P4a` and `gates P4` all PASS (P5a first), and the R reports are judged by the conductor and the
++human. New suite `stream` (heavy true, gpu lock, CX4 collection check as the gpu suite's).
++
++**Frozen-test changes in Phase 5 (logged, AC6).** None required by this draft: no frozen P0-P4 test file is edited.
++If OPEN-94 (a) is approved, P4.G4.4's bytes_per_slot test is unaffected unless the sort-key column enters the
++plan's byte table, which it does only when PW4 is built; that later change would be a logged frozen-test change
++with its own approval.
++
++**BUILD split (proposed; after the human approves this part and decides OPEN-85..OPEN-96).**
++
++- **P5-O1 oracle-keeper (first; parallel with P5-T2)**: the P4b month golden ~/data/golden/p1/fixw/W_2013-10fc_peru.nc
++  (D-027; the existing P4b G1.4b entry, unchanged) and fixtures F-W, F-B (CPU, machine lock), then F-G (GPU, gpu lock,
++  at tag gate-P4, before any Phase 5 code is merged); MANIFEST and PROVENANCE.
++- **P5-T2 test-engineer, P4b (after P5-O1's month golden)**: tests/contract/wfield/test_g14b_fixw_month.py (P4b G1.4b,
++  tolerances.yaml P4b, unchanged); `check.py gates P4b` must PASS before the Phase 5 test freeze (D-027; plan
++  inconsistency item 5, v1.67 PI5).
++- **P5-T3 test-engineer, harness (after approval)**: tests/check.py: AC8 (xfail rule), AC10 (GPU record keys), AC4
++  (`--order reversed`, scratch only); test_g01d_*; stub-run (AC6); re-freeze harness. Done when `check.py gates P5a`
++  passes G0.1d.
++- **P5-T4 test-engineer, suites (after P5-T3 and P5-O1)**: suite stream (conftest with the CX4 collection check, the
++  GS2-style child processes, every stream file of the test map), the P5a files in kelpstep, output, runloop; expected
++  ids; `check.py stub-failures` per suite (no "other"); freeze.
++- **P5-I1 integration-engineer (after P5-T4)**: parcels.gpu.backend._registry and the run loop's switch to the
++  `GridBackend` (GB2-GB4); parcels.gpu.stream._stream and the asynchronous writer (AO1-AO8, host staging); the
++  forcing identity in checkpoints (AC12); bench/release_case2.py (BC2-BC5) and the case 2 driver under bench/ with
++  BC7's fields (AC9-AC11); the AC5 stock-path note. Tests: G5.3 all, G3.3b, G3.2d, G2.1c, G5.4 (with P5-B1).
++- **P5-B1 numerics-engineer (after P5-T4; parallel with P5-I1)**: parcels.gpu.cuda._nemo (GB5: device functions moved
++  unchanged, kernel factory argument), the dispatcher-options check and twin options (AC1), the ledger-only
++  allocations (AC7), the context reset hook (AC3); the wrap bracket on the device if not already present (FW3). Tests:
++  G4.2b, G4.3a, G4.4a, G5.1 time_interp, and P4 G4.3 on the moved module.
++- **P5-B2 integration-engineer (after P5-I1 and P5-B1 are merged)**: G5.1 ring / wrap end to end, G5.4, G5.7; then
++  `check.py gates P5a`, `P5` (P gates), `P4a`, `P4` at the head.
++- **P5-P1 perf-runner (after the P5 / P5a P gates pass)**: the BC12 precheck; G5.6 baseline (BC8) incl. the KELP
++  point (OPEN-86); G5.9 profile (PW1); G5.2 from those runs; then G5.8 soak (SK9 precheck first). A disk or memory
++  shortfall stops for the human (ORCHESTRA section 10 item 4).
++- **P5-B3 numerics-engineer on opus, performance changes (after G5.9 is judged)**: PW4-PW7 one change per commit, each
++  with PW3's gates and BC13's pair table by the perf-runner (P5-P2, per change); the final G5.6 re-run.
++- Gates: the conductor runs `check.py gates P5a`, `gates P5`, `gates P4a`, `gates P4`; the R reports G5.2, G5.6,
++  G5.8, G5.9, G4.2c go to the human; then the Phase 5 audit (items: MM1-MM6 at the head, GB4's scan allow-list, the
++  BC13 pair tables, SK3-SK5 in the soak).
++
++(End of the Phase 5 rows, written 2026-12-01 by P5-T1b: v1.67-v1.78. All rows proposed, pending human.)
+diff --git a/orchestra/contracts/gates.yaml b/orchestra/contracts/gates.yaml
+index 44b06943..a254be6c 100644
+--- a/orchestra/contracts/gates.yaml
++++ b/orchestra/contracts/gates.yaml
+@@ -5,7 +5,8 @@
+ # and wfield amended by P4-T0, reason D-097; G2.1a note amended by P4-T0, reason D-092; P4, P4a and the `gpu` suite:
+ # contract v1, approved 2026-11-29 (D-104), added by P4-T1b, D-100, marks changed by P4-T1c; G2.1a note sentence added
+ # by P4-T1b, reason D-101; `suites` kelpstep peak_rss_gb and note amended by P4-T1e2, reason D-111; `suites` runloop
+-# note amended by P4-T4a, reason D-111)
++# note amended by P4-T4a, reason D-111; P5, P5a and the `stream` suite added by P5-T1b, reasons D-152 / D-157 / D-158 /
++# D-159: DRAFT, proposed 2026-12-01, pending human (checkpoint 1, Phase 5))
+ #
+ # Read by tests/check.py `gates <phase>`. Per gate:
+ #   kind:   P (pass/fail, decided by check.py from the latest results JSON of `suite` at the current commit)
+@@ -121,6 +122,13 @@
+ #               note's "expected peak at least kelpstep's (about 3.3 GB)" -> about 8.2 GB measured by P4-P0 (D-109 /
+ #               D-111); old value kept as "was". No gate, kind, suite, suite flag, heavy flag, peak_rss_gb, test
+ #               prefix, gpu flag, report path or other suite entry changed; MP1 decides by the measured peak.
++#   2026-12-01  contract v1 Phase 5 rows DRAFT, P5-T1b architect, reasons D-152, D-157, D-158, D-159 (MERGE_SPEC
++#               "Contract v1 (Phase 5 rows)" v1.67-v1.78). Added at the end: group P5 (G5.1, G5.3, G5.4, G5.7 kind P
++#               on the new suite `stream`, gpu true; G5.2, G5.6, G5.8 kind R with report paths; G5.5 not listed,
++#               deferred to Phase 8 by v1.20 item 3 / D-039) and group P5a (the backend move and the audit
++#               carry-overs, as listed there); new `suites.stream` entry (heavy true). Every entry "proposed
++#               2026-12-01 (P5-T1b), pending human". No existing gate, kind, suite, suite flag, heavy flag, test
++#               prefix, gpu flag, report path or suite entry changed.
+ #
+ # Memory policy and check.py evidence task (added 2026-11-22, P3-T1a, approved 2026-11-22 (D-073); MERGE_SPEC v1.37; the
+ # test-engineer implements it in tests/check.py and tests/contract/conftest.py as the first Phase 3 task):
+@@ -174,6 +182,10 @@
+ # Added 2026-11-29 (P4-T1b, D-100; contract v1, approved 2026-11-29 (D-104); MERGE_SPEC v1.66): gpu (G4.1-G4.5: the GPU build, needs the
+ # gpu lock). Naming of the P4a files: test_g01b_*, test_g01c_*, test_g06b_* (harness), test_g21b_*, test_g23b_*
+ # (kelpstep), test_g31a_*, test_g33a_* (runloop); "b" / "c" where the suite already has an "a" file of that gate.
++# Proposed 2026-12-01 (P5-T1b, reasons D-152 / D-157 / D-158; MERGE_SPEC v1.78; pending human): stream (G5.1, G5.3,
++# G5.4, G5.7 and P5a G4.2b, G4.3a, G4.4a: the GPU build's streaming, output and soak tests, needs the gpu lock).
++# Naming of the P5a files: test_g01d_* (harness), test_g21c_* (kelpstep), test_g32d_* (output), test_g33b_*
++# (runloop), test_g42b_*, test_g43a_*, test_g44a_* (stream); the letter is the next free one for that gate id.
+ 
+ # suites: per-suite flags read by tests/check.py (MERGE_SPEC v1.37 MP1-MP4). Added 2026-11-22 (P3-T1a architect,
+ # reason D-066 (5)); approved 2026-11-22 (D-073). Not a gate group. peak_rss_gb is the observed
+@@ -228,6 +240,17 @@ suites:
+       first record's peak_rss_mb sets the note): it loads the Peru mesh like kelpstep, runs the W10 10k set over
+       10 days and starts the GS1 child (2,000,000 particles) and resume children, never concurrently with its own
+       context (GS2, CX5). No test starts check.py (MP3).
++  # Phase 5 suite (added 2026-12-01, P5-T1b architect, reasons D-152 / D-157 / D-158; MERGE_SPEC v1.37 MP1, v1.53 CX4,
++  # v1.78; proposed 2026-12-01 (P5-T1b), pending human).
++  stream:
++    heavy: true
++    note: >-
++      G5.1, G5.3, G5.4, G5.7 and the P5a gates G4.2b, G4.3a, G4.4a (MERGE_SPEC v1.78). Creates CUDA contexts, so every gate on it has gpu: true; check.py
++      holds the machine lock (exclusive) and then the gpu lock (MP2, CX4); its conftest FAILs at collection unless
++      ORCHESTRA_GPU_LOCK=held (CX4, as the gpu suite's). heavy: true before any measurement: it loads the Peru mesh
++      and M31 records, runs the W10 10k set, the 100k layout-(c) set over 10 days and the SK7 child (about 220,000
++      particles over 32 days) and its resume child, never concurrently with its own context (GS2, CX5), and the stock
++      reader in run-oracle subprocesses. No test starts check.py (MP3). Proposed 2026-12-01 (P5-T1b), pending human.
+ 
+ P0:
+ 
+@@ -978,3 +1001,221 @@ P4:
+       particle against 140 / 150 with the reservations, PrefetchStats, host peak RSS of the tree, batching status
+       (none built). Free disk and host memory are checked first; if short, the perf-runner stops for the human
+       (ORCHESTRA section 10 item 4). Raw numbers: orchestra/perf/P4-G4.7-stress.json. Contract v1, approved 2026-11-29 (D-104).
++
++# P5: the Phase 5 gate (ORCHESTRA.md section 7, "Phase 5 - Streaming and output"). Added 2026-12-01 (P5-T1b architect,
++# reasons D-152, D-157, D-158, D-159; MERGE_SPEC "Contract v1 (Phase 5 rows)" v1.67-v1.78). DRAFT, proposed 2026-12-01
++# (P5-T1b), pending human (checkpoint 1, Phase 5). Tolerances: tolerances.yaml P5. Suite `stream` (new, heavy, every P
++# gate gpu true). G5.5 (the 223-day season) is NOT listed: deferred to Phase 8 (v1.20 item 3, D-039; MERGE_SPEC v1.74
++# SN1); the soak report G5.8 stands in for it (OPEN-88 (a), pending). G5.6 (benchmark case 2, D-157 / D-158) and G5.8
++# (soak, D-152 (1)) are new report gates; G5.7 (layout (c) parity, OPEN-87 (c)) is a new P gate. References computed by
++# the CPU build are frozen fixtures F-W and F-B (MERGE_SPEC v1.78; oracle-keeper, CPU build at tag gate-P4); no CPU
++# reference is computed inside the suite (v1.58 CR7). Expected ids: tests/contract/expected_ids/stream.json
++# (test-engineer, at the freeze). Proposed rule: the Phase 5 gate passes iff `check.py gates P4b` passed before the
++# Phase 5 test freeze (D-027, unchanged), and at the Phase 5 head `check.py gates P5a`, `gates P5`, `gates P4a` and
++# `gates P4` all PASS (P5a first; P4a / P4 re-run as the regression check of the backend move and the performance
++# changes), and the G5.2, G5.6 and G5.8 reports are judged by the conductor and the human.
++P5:
++
++  G5.1:
++    kind: P
++    suite: stream
++    gpu: true
++    tests:
++      - tests/contract/stream/test_g51_ring_loads.py
++      - tests/contract/stream/test_g51_time_interp.py
++      - tests/contract/stream/test_g51_trajectory_wrap.py
++    note: >-
++      Ring loads and evicts correctly; time interpolation matches the CPU across day boundaries (ORCHESTRA G5.1;
++      MERGE_SPEC v1.70 RW1-RW4, v1.69 FW3-FW5): the record load order of a cycle-mode run day 28 -> 34 across the
++      forcing wrap (bracket (30, 0)) and a backward run, at ring depths 4 and 3, equal to F-W's CPU order; the time
++      blend bitwise at every step incl. the wrap; trajectories across the wrap within P4.G4.1 day10's thresholds
++      (copied); depth 3 == depth 4 bitwise. Proposed 2026-12-01 (P5-T1b), pending human.
++
++  G5.2:
++    kind: R
++    gpu: true
++    report: orchestra/perf/P5-G5.2-prefetch.md
++    case: the G5.6 layout (a) GPU runs at 1M and 2M, the soak G5.8, one 2M probe (MERGE_SPEC v1.71 DW2)
++    note: >-
++      The GPU never waits on disk (ORCHESTRA G5.2; MERGE_SPEC v1.71 DW1-DW4): late_count == 0 expected; per record
++      load the reader, upload and W-kernel times against the compute time available (margin); counters of the run
++      itself (HD4, PrefetchStats), Nsight Systems only if it works under WSL2. Proposed 2026-12-01 (P5-T1b), pending
++      human.
++
++  G5.3:
++    kind: P
++    suite: stream
++    gpu: true
++    tests:
++      - tests/contract/stream/test_g53_async_output.py
++      - tests/contract/stream/test_g53_stock_readable.py
++      - tests/contract/stream/test_g53_writer_error.py
++    note: >-
++      Asynchronous output (ORCHESTRA G5.3; MERGE_SPEC v1.72 AO1-AO8, written for OPEN-91 (c): host staging first):
++      the async file equals the sync file bit for bit (columns, types, metadata, rows, row groups), also with a
++      delayed writer and with deletions; Parquet (OPEN-89 (a), was "zarr" in ORCHESTRA) readable by stock
++      read_particlefile in the oracle environment; writer errors reach the main thread; the output-mode rule.
++      Proposed 2026-12-01 (P5-T1b), pending human.
++
++  G5.4:
++    kind: P
++    suite: stream
++    gpu: true
++    tests:
++      - tests/contract/stream/test_g54_looped_run.py
++    note: >-
++      30-day looped run, no memory growth, no leaked slots (ORCHESTRA G5.4; MERGE_SPEC v1.73 SK3-SK7, written for
++      OPEN-90 (a)): 32 days on M31 in cycle mode (crossing the wrap), 20,000 releases per day, lifetime 10 days,
++      capacity 275,000, own child process; ledger drift 0 B, host RSS drift <= 100 MB after day 3, leaked slots 0,
++      restart inside the wrap bracket bitwise (CK13). Proposed 2026-12-01 (P5-T1b), pending human.
++
++  G5.6:
++    kind: R
++    gpu: true
++    report: orchestra/perf/P5-G5.6-bench-case2.md
++    contenders:
++      - fork GPU build (PARCELS_KELP_DEVICE=cuda)
++      - fork CPU build
++      - KELP, all cores, layout (a) at 1M only (oracle env; OPEN-86 (a), pending)
++    case: >-
++      benchmark case 2 (MERGE_SPEC v1.68): Peru, M31 (30 days, stop mode), dt 20 min, RK4 3-D, daily releases, output
++      every 4 h; layouts (a) Peru release area, (b) uniform 3-D wet domain, (c) coast and open-boundary bands, each at
++      1M and 2M distinct starts, GPU and CPU; layout (a) also at 100k on the GPU; the BC13 probes
++    note: >-
++      D-157 / D-158: the realistic benchmark and THE baseline (BC8) for every Phase 5 performance change, judged by
++      BC13's gain-per-change rule (same machine, 5 interleaved repeats, noise band). Per run the BC7 fields (BR3 /
++      BR4 plus GPU name, driver, clocks (I9-1), cold / warm JIT and startup (I8-2), I/O share, dry plans T and T + S
++      (I8-3)); BC9's boundary counts; BC10's GPU vs CPU parity at days 1, 10, 30 (OPEN-87 (c)). Disk, memory and
++      duration precheck first (BC12); if short, the perf-runner stops for the human (ORCHESTRA section 10 item 4).
++      Raw numbers: orchestra/perf/P5-G5.6-bench-case2.json. Proposed 2026-12-01 (P5-T1b), pending human.
++
++  G5.7:
++    kind: P
++    suite: stream
++    gpu: true
++    tests:
++      - tests/contract/stream/test_g57_boundary_parity.py
++    note: >-
++      Layout (c) parity (D-158 (c), OPEN-87 (c); MERGE_SPEC v1.68 BC11): 100,000 coast / open-boundary starts, 10 days
++      on M31 records 0-10, GPU vs fixture F-B (CPU build at tag gate-P4): codes exact at every 4 h output time (no
++      margin exemption), positions within P4.G4.1 day10's thresholds (copied) at day 10; land / open-edge-exit /
++      partial-bottom counts of both builds reported. Proposed 2026-12-01 (P5-T1b), pending human.
++
++  G5.8:
++    kind: R
++    gpu: true
++    report: orchestra/perf/P5-G5.8-soak.md
++    case: >-
++      100 simulated days, Peru, M31 cycle mode (3 wraps), 66,000 layout-(a) releases per day, lifetime 29 days
++      (steady state about 1.91 M), capacity 2,475,000, daily async output, two restarts inside a wrap bracket
++    note: >-
++      The ~100-day soak (D-152 (1); MERGE_SPEC v1.73 SK1-SK9; OPEN-88 (a), pending: replaces v1.20 item 3's 223-day
++      G5.5 proxy). Memory stability (ledger, device-wide, host RSS slope), churn and slot reuse, restarts across the
++      wrap bitwise, PrefetchStats across each wrap, OutputStats. Disk and duration estimate first (SK9); if short,
++      the perf-runner stops for the human. Raw numbers: orchestra/perf/P5-G5.8-soak.json. Proposed 2026-12-01
++      (P5-T1b), pending human.
++
++  G5.9:
++    kind: R
++    gpu: true
++    report: orchestra/perf/P5-G5.9-profile.md
++    case: the BC13 probes (layout (a), 72 steps) at 100k, 1M, 2M and layout (b) at 1M, on the BC8 baseline commit
++    note: >-
++      Profile first (STATUS Phase 5 input 6; MERGE_SPEC v1.76 PW1): Nsight Compute under WSL2 if it works, else
++      controlled timing; registers, spills, occupancy, bytes per particle-step, the limiting resource and the ranked
++      candidate changes. Judged before any performance code change is merged. Proposed 2026-12-01 (P5-T1b), pending
++      human.
++
++# P5a: follow-ups judged with the Phase 5 gate: the grid backend move's bit identity and import scan (MERGE_SPEC
++# v1.75 GB4-GB6) and the P4-AUDIT carry-overs (v1.77 AC1-AC12; STATUS Phase 4 input 14, A3-2). Added 2026-12-01
++# (P5-T1b architect, reasons D-152 (4), D-156, P4-AUDIT issue table). DRAFT, proposed 2026-12-01 (P5-T1b), pending
++# human. Tolerances: tolerances.yaml P5a. New gate ids, so the closed P0-P4 gates keep their membership. Judged
++# before P5 (G0.1d changes what counts as a pass; G4.2b is the regression lock that P5's performance work relies on).
++P5a:
++
++  G0.1d:
++    kind: P
++    suite: harness
++    gpu: false
++    tests:
++      - tests/contract/harness/test_g01d_xfail_outcome.py
++      - tests/contract/harness/test_g01d_gpu_record.py
++    note: >-
++      P4-AUDIT I7-1 and I9-1 (MERGE_SPEC v1.77 AC8, AC10): xfailed / xpassed outcomes FAIL a P gate; records of
++      gpu-true suites hold the GPU name, driver and CUDA driver versions. Scratch suites only; harness stays off
++      the GPU lock (D-009). Proposed 2026-12-01 (P5-T1b), pending human.
++
++  G2.1c:
++    kind: P
++    suite: kelpstep
++    gpu: false
++    tests:
++      - tests/contract/kelpstep/test_g21c_backend_identity.py
++      - tests/contract/kelpstep/test_g21c_backend_scan.py
++    note: >-
++      The grid backend move (MERGE_SPEC v1.75 GB4, GB6 (2); OPEN-92 (a)): the CPU build at the head equals F-C's
++      W10 10k trajectories bit for bit; grid-agnostic modules import no grid-specific module. Proposed 2026-12-01
++      (P5-T1b), pending human.
++
++  G3.2d:
++    kind: P
++    suite: output
++    gpu: false
++    tests:
++      - tests/contract/output/test_g32d_stock_row_groups.py
++    note: >-
++      P4-AUDIT I3-1, D-156 (MERGE_SPEC v1.77 AC5): the O1 one-row-group-per-write rule on the stock path above
++      1,048,576 rows per write; readable and equal in content. Proposed 2026-12-01 (P5-T1b), pending human.
++
++  G3.3b:
++    kind: P
++    suite: runloop
++    gpu: false
++    tests:
++      - tests/contract/runloop/test_g33b_forcing_identity.py
++    note: >-
++      A3-2 (STATUS Phase 4 input 14; MERGE_SPEC v1.77 AC12, written for OPEN-96 (a)): the checkpoint stores the
++      forcing files' identity and resume refuses a changed file. Proposed 2026-12-01 (P5-T1b), pending human.
++
++  G4.2b:
++    kind: P
++    suite: stream
++    gpu: true
++    tests:
++      - tests/contract/stream/test_g42b_reference_identity.py
++    note: >-
++      The regression lock (MERGE_SPEC v1.75 GB6 (1), v1.76 PW3, OPEN-95 (a)): the GPU build at the head equals
++      fixture F-G (the same runs at tag gate-P4 on the GPU) bit for bit per particle id: G4.1 day10 run, G4.2
++      restart case (i), RNG uniforms. Proposed 2026-12-01 (P5-T1b), pending human.
++
++  G4.2c:
++    kind: R
++    gpu: true
++    report: orchestra/perf/P5-G4.2c-order.md
++    case: one reversed-order run each of the gpu and stream suites (check.py --order reversed, scratch mode)
++    note: >-
++      P4-AUDIT I2-3 (MERGE_SPEC v1.77 AC4): order independence beyond the canonical order. Never canonical
++      evidence. Proposed 2026-12-01 (P5-T1b), pending human.
++
++  G4.3a:
++    kind: P
++    suite: stream
++    gpu: true
++    tests:
++      - tests/contract/stream/test_g43a_dispatcher_options.py
++      - tests/contract/stream/test_g43a_ledger_scan.py
++    note: >-
++      GPU math mode at run time and the allocation ledger (MERGE_SPEC v1.67 MM1, v1.77 AC1, AC7; P4-AUDIT I1-1,
++      I5-2): every production dispatcher has fastmath False and the scan twins use its options; device and pinned
++      allocations only through the ledger. Proposed 2026-12-01 (P5-T1b), pending human.
++
++  G4.4a:
++    kind: P
++    suite: stream
++    gpu: true
++    tests:
++      - tests/contract/stream/test_g44a_context_reset.py
++    note: >-
++      P4-AUDIT I2-2 (MERGE_SPEC v1.77 AC3): the Context.reset hook retires deallocation queues only on the fork's
++      close path; no silent drop of frees on a direct reset. Child process. Proposed 2026-12-01 (P5-T1b), pending
++      human.
+diff --git a/orchestra/contracts/tolerances.yaml b/orchestra/contracts/tolerances.yaml
+index f3078885..8208be38 100644
+--- a/orchestra/contracts/tolerances.yaml
++++ b/orchestra/contracts/tolerances.yaml
+@@ -11,7 +11,8 @@
+ # P4-T4a3, clarification (D-054), D-118, no number changed; P4.G4.2 prefetch_determinism quantity and horizon text
+ # amended by P4-T4g, OPEN-69 (a) / OPEN-70 (a), D-126, no number changed; P4.G4.3 time_blend quantity text clarified
+ # by P4-T5a, OPEN-79 (b), D-142, no number changed; P4.G4.3 time_blend quantity, reference, dataset and reason text
+-# amended by P4-T6a, OPEN-84 (a), D-150, no number changed)
++# amended by P4-T6a, OPEN-84 (a), D-150, no number changed; P5 and P5a entries added by P5-T1b, reasons D-152 /
++# D-157 / D-158 / D-159: DRAFT, proposed 2026-12-01, pending human (checkpoint 1, Phase 5), no existing entry changed)
+ #
+ # Change log
+ #   2026-11-20  contract v0 (Phase 0), P0-T0 architect. Reason: D-001 (G0.1 limit, G0.5 and G0.5b need numbers).
+@@ -202,6 +203,15 @@
+ #               entry as "was". OPEN-83 (a) (__nv_fabs in MERGE_SPEC v1.48 FK11 (2)'s libdevice set): P4.G4.3
+ #               ptx_scan refers to that set by pointer, not edited. No abs, rel, scale, threshold, metric, subset,
+ #               horizon, exact_expected, nan_rule, test path, gate, suite or status changed; no entry added or removed.
++#   2026-12-01  contract v1 Phase 5 rows DRAFT, P5-T1b architect, reasons D-152, D-157, D-158, D-159 (MERGE_SPEC
++#               "Contract v1 (Phase 5 rows)" v1.67-v1.78). Added: groups P5 (G5.1 ring_loads_m31, time_interp_wrap,
++#               trajectory_wrap, depth_identity; G5.2 report_contents; G5.3 async_equals_sync, stock_readable,
++#               writer_error_and_mode; G5.4 ledger_drift, host_rss_drift, leaked_slots, restart_across_wrap,
++#               device_wide; G5.6 report_contents, parity_report, gain_per_change; G5.7 reference_content,
++#               boundary_parity; G5.8 report_contents) and P5a (the backend move and audit carry-overs, as listed
++#               there), at the end of the file. Every entry "proposed 2026-12-01 (P5-T1b), pending human"; numbers
++#               reused from P4 copied with the source named. No existing entry, abs, rel, scale, threshold, metric,
++#               subset, horizon, exact_expected, nan_rule, reference, dataset, test path, gate, suite or status changed.
+ #
+ # Comparison rule (all entries unless stated otherwise):
+ #   a = value under test, b = reference. Both widened to float64 (exact for float32 -> float64).
+@@ -3109,3 +3119,611 @@ P4a:
+       nan_rule: n/a
+       reason: ordering is control flow; the WSL clock step (N9-2) is the planted case.
+       status: contract v1, approved 2026-11-29 (D-104) (P4-T1b, D-100); OPEN-58 (a) decided (D-104 (3))
++
++# ---------------------------------------------------------------------------------------------------------------
++# P5: the Phase 5 gate (ORCHESTRA.md section 7, "Phase 5 - Streaming and output"; G5.5 deferred to Phase 8, MERGE_SPEC
++# v1.74 SN1, not listed) and the Phase 5 reports G5.6 (benchmark case 2), G5.8 (soak). Added 2026-12-01 (P5-T1b
++# architect, reasons D-152, D-157, D-158, D-159; MERGE_SPEC "Contract v1 (Phase 5 rows)" v1.67-v1.74). Every entry
++# "proposed 2026-12-01 (P5-T1b), pending human". Numbers reused from P4 are COPIED here with their source named
++# ("copied from P4.G4.x <entry>"), so a later P4 edit does not move a P5 gate. Comparison rule as at the top of this
++# file; per-id comparisons by MERGE_SPEC v1.58 CR1-CR8 (per particle_id, trajectories by time value, codes exact with
++# no margin exemption, NaN by bit pattern). References computed by the CPU build are frozen fixtures (F-W, F-B,
++# MERGE_SPEC v1.78; oracle-keeper, CPU build at tag gate-P4); no CPU run inside a GPU suite (v1.58 CR7).
++# ---------------------------------------------------------------------------------------------------------------
++P5:
++
++  G5.1:
++    ring_loads_m31:
++      tests: tests/contract/stream/test_g51_ring_loads.py
++      quantity: >-
++        MERGE_SPEC v1.70 RW1, v1.69 FW3 / FW5: PrefetchStats.loads (record load order) of (i) the cycle-mode run
++        day 28 -> 34 (t = 2,419,200 -> 2,937,600 s, 432 steps, crossing the wrap bracket (30, 0)) and (ii) the
++        stop-mode backward run day 12 -> 8, each at ring depth 4 and 3; missing count; Counter(loads) vs
++        kelp_record_builds (RT8).
++      reference: fixture F-W's CPU record-build order (PROVENANCE), optionally followed by exactly RT3's one next record
++      dataset: peru, M31 (cycle mode for (i), stop mode for (ii))
++      subsets: [all]
++      abs: 0
++      rel: 0
++      horizon: the two runs, depths 4 and 3
++      metric: exact sequence equality (+ <= 1 lookahead record); missing == 0
++      exact_expected: true
++      nan_rule: n/a
++      reason: >-
++        Record loads are integer bookkeeping; a wrong, missing or repeated load is a ring or wrap defect
++        (MERGE_SPEC v1.50 RT2-RT8; RT10: G5.1's ring tests run at depths 4 and 3).
++      status: proposed 2026-12-01 (P5-T1b), pending human
++    time_interp_wrap:
++      tests: tests/contract/stream/test_g51_time_interp.py
++      quantity: >-
++        MERGE_SPEC v1.70 RW2: (1) step_scalars (bracket, alpha, dt_to_next) vs the CPU expressions (v1.48 FK4) at
++        every step of the cycle-mode run day 28 -> 34, incl. every step in bracket (30, 0) and the change to (0, 1);
++        (2) device_step's first-stage diagnostics with the in-kernel BLEND at alpha = 0.37 in bracket (30, 0)
++        (records 30 and 0) vs the GPU's own parity kelp_rk4_step on vel = _blend_record(rec30, rec0, 0.37),
++        every particle of p2 start_h000.npz.
++      reference: the CPU expressions of FK4 (scalars); the GPU parity step on the CPU-blended field (as P4.G4.3 time_blend (2))
++      dataset: peru, M31 records 28-30, 0-4
++      subsets: [all]
++      abs: 0
++      rel: 0
++      horizon: 432 steps (1); one first stage (2)
++      metric: max (bitwise)
++      exact_expected: true
++      nan_rule: no NaN expected
++      reason: >-
++        Copied from P4.G4.3 time_blend (abs 0, rel 0; OPEN-84 (a), D-150): the blend performs the CPU's roundings in
++        the CPU's order with contraction off (MERGE_SPEC v1.17 M2, v1.48 FK4); the wrap bracket (FW3) adds no new
++        arithmetic, only another pair of records and t_b = t_a + 86400.
++      status: proposed 2026-12-01 (P5-T1b), pending human
++    trajectory_wrap:
++      tests: tests/contract/stream/test_g51_trajectory_wrap.py
++      quantity: >-
++        MERGE_SPEC v1.70 RW3: the p0 golden release set (10k; main 9000 at 300 m and the edge sets) released at
++        t = 2,419,200 s and run in cycle mode to t = 2,937,600 s, outputs every 4 h; GPU vs fixture F-W per
++        particle_id by time: h and v separations of the main set, codes of every set.
++      reference: fixture F-W (fork CPU build at tag gate-P4, same inputs, MERGE_SPEC v1.78)
++      dataset: peru, M31 cycle mode
++      subsets: [main]   # edge sets: codes gated, h and v reported (as P4.G4.1 day10)
++      thresholds:
++        horizontal_m: {median: 0.1, p95: 1.0, max: 10.0}   # copied from P4.G4.1 day10
++        vertical_m: {median: 0.01, p95: 0.1, max: 1.0}     # copied from P4.G4.1 day10
++      abs: see thresholds (per statistic)
++      rel: 0.0
++      horizon: gated at t = 2,937,600 s (6 days after release); every 4 h output time reported; codes at every time
++      metric: median, p95, max each gated; codes identical at every matched time
++      exact_expected: false (libdevice cos, MERGE_SPEC v1.17 M4, M7)
++      nan_rule: by bit pattern (MERGE_SPEC v1.40 SC6 (3))
++      reason: >-
++        Copied from P4.G4.1 day10 (thresholds and reason): GPU and CPU differ by libdevice cos rounding only (M7);
++        6 days of rounding-seeded growth instead of 10, so the day-10 thresholds hold with margin; the wrap adds no
++        arithmetic difference because FW3 is the CPU's bracket rule.
++      status: proposed 2026-12-01 (P5-T1b), pending human
++    depth_identity:
++      tests: tests/contract/stream/test_g51_trajectory_wrap.py
++      quantity: >-
++        MERGE_SPEC v1.70 RW4: the RW3 run at ring depth 3 vs depth 4, lon, lat, z, codes per particle_id at every
++        output time.
++      reference: the depth-4 GPU run
++      dataset: peru, M31 cycle mode
++      subsets: [all]
++      abs: 0
++      rel: 0
++      horizon: day 28 -> 34
++      metric: exact (bit pattern)
++      exact_expected: true
++      nan_rule: by bit pattern
++      reason: MERGE_SPEC v1.50 RT7 (timing and ring depth never reach the arithmetic); copied from P4.G4.2 prefetch_determinism (abs 0, rel 0).
++      status: proposed 2026-12-01 (P5-T1b), pending human
++
++  G5.2:
++    report_contents:
++      report: orchestra/perf/P5-G5.2-prefetch.md
++      quantity: >-
++        MERGE_SPEC v1.71 DW1-DW4: per record load the reader time, bytes read, upload + W-kernel time, the compute
++        time available before the record is needed and the margin; late_count, late_total_s, late_max_s, wait_s
++        distribution, ring depth, pinned / pageable, page-cache state; on the G5.6 layout (a) GPU runs at 1M and 2M,
++        the soak G5.8 and one 2M probe.
++      abs: null
++      rel: null
++      horizon: the runs of DW2
++      metric: report (expected late_count == 0; a non-zero count or a margin < 2 is a finding for the human)
++      exact_expected: n/a
++      reason: >-
++        ORCHESTRA G5.2 is a report gate ("profile: GPU never waits on disk").
++      status: proposed 2026-12-01 (P5-T1b), pending human
++
++  G5.3:
++    async_equals_sync:
++      tests: tests/contract/stream/test_g53_async_output.py
++      quantity: >-
++        MERGE_SPEC v1.72 AO1, AO4, AO5: (i) W10, 1 day, the p0 10k set, outputs every 4 h; (ii) M31 3 days, 3000
++        particles released daily with a 1-day lifetime kernel, outputs every 1200 s; each run with
++        PARCELS_KELP_OUTPUT_MODE=sync, =async, and =async with the writer delayed 1 s per write: per file column
++        names, Arrow types, schema and field metadata, row-group count, and per write the rows (order and values).
++      reference: the sync run of the same build and inputs
++      dataset: peru, W10 (i); peru, M31 (ii)
++      subsets: [all]
++      abs: 0
++      rel: 0
++      horizon: (i) 72 steps, 7 writes; (ii) 216 steps, 217 writes
++      metric: exact (bit pattern; NaN by pattern); metadata and row-group count equal
++      exact_expected: true
++      nan_rule: by bit pattern (MERGE_SPEC v1.40 SC6 (3))
++      reason: >-
++        AO1: the asynchronous writer changes only when bytes reach the file; any difference is a staging or ordering
++        defect.
++      status: proposed 2026-12-01 (P5-T1b), pending human
++    stock_readable:
++      tests: tests/contract/stream/test_g53_stock_readable.py
++      quantity: >-
++        MERGE_SPEC v1.72 AO7 (ORCHESTRA G5.3; OPEN-89 (a), Parquet): the async file of async_equals_sync (i) read by
++        stock read_particlefile in the oracle environment (run-oracle subprocess, as v1.39 O10); the table equals the
++        sync file's table.
++      reference: the sync file read the same way
++      dataset: peru, W10
++      subsets: [all]
++      abs: null
++      rel: null
++      horizon: static (one file)
++      metric: boolean (opens; tables equal)
++      exact_expected: n/a
++      nan_rule: n/a
++      reason: ORCHESTRA G5.3 "readable by stock Parcels tooling"; the stock reader is the tool (OPEN-40 (a), D-073).
++      status: proposed 2026-12-01 (P5-T1b), pending human
++    writer_error_and_mode:
++      tests: tests/contract/stream/test_g53_writer_error.py
++      quantity: >-
++        MERGE_SPEC v1.72 AO2, AO6: (1) a writer monkeypatched to raise at the third write (t = 28,800 s) makes
++        execute raise on the main thread, chained, naming "t=28800"; the file is closed; (2) the mode rule:
++        unset -> "async" on cuda and "sync" on cpu, "" or another value -> ValueError naming PARCELS_KELP_OUTPUT_MODE
++        and the value; the C6 INFO line ends with output_mode=<value>.
++      dataset: peru, W10 (1); none (2)
++      subsets: [all]
++      abs: null
++      rel: null
++      horizon: 3 writes (1); static (2)
++      metric: boolean (every case must hold)
++      exact_expected: n/a
++      nan_rule: n/a
++      reason: no silent loss of output (AO6); an unknown mode is a user error, as v1.47 DM5.
++      status: proposed 2026-12-01 (P5-T1b), pending human
++
++  G5.4:
++    ledger_drift:
++      tests: tests/contract/stream/test_g54_looped_run.py
++      quantity: >-
++        MERGE_SPEC v1.73 SK3, SK7: the allocation ledger's current_bytes at every day boundary of the SK7 run (32
++        days, M31 cycle mode, own child process) minus the plan total, from the end of setup to the last day.
++      reference: the plan total (DeviceMemoryPlan.total_bytes)
++      dataset: peru, M31 cycle mode (the SK7 scenario)
++      subsets: [all]
++      abs: 0      # bytes
++      rel: 0
++      horizon: 33 daily samples (day 0 after setup .. day 32)
++      metric: max over samples of |current_bytes - plan total| == 0
++      exact_expected: true
++      nan_rule: n/a
++      reason: >-
++        MERGE_SPEC v1.51 AS1 / AS4: every run-path allocation is made at setup and the ledger records requested
++        bytes exactly, so any difference is an allocation after setup (a leak or a growth path, which SL5 forbids).
++        Same reasoning as P4.G4.4 ledger_equals_plan (abs 0, rel 0), applied at every day instead of at the peak.
++      status: proposed 2026-12-01 (P5-T1b), pending human
++    host_rss_drift:
++      tests: tests/contract/stream/test_g54_looped_run.py
++      quantity: >-
++        MERGE_SPEC v1.73 SK4: host RSS of the SK7 child process sampled at every day boundary after the day's output
++        write completed; RSS(d) - RSS(3) for d = 3 .. 32.
++      reference: RSS(3) (after warm-up)
++      dataset: peru, M31 cycle mode (the SK7 scenario)
++      subsets: [all]
++      abs: 100000000   # bytes (100 MB of 10^6 B)
++      rel: 0
++      horizon: day 3 -> day 32 (30 samples, 2088 steps)
++      metric: max over d >= 3 of RSS(d) - RSS(3) <= abs (one-sided; shrinking is fine)
++      exact_expected: n/a
++      nan_rule: n/a
++      reason: >-
++        A leaked u + v staging pair (58.2 MB) per record load reaches 1.7 GB over the 29 days; a leaked staging
++        buffer per write (about 6.6 MB at 220k rows) 190 MB; both fail. Allocator and page-cache noise is a few MB.
++        Leaks below about 48 KB per step pass this gate; the soak G5.8 (7200 steps) reports the RSS slope for them.
++        The queue and Parcels' data shrink during the run, so a correct run does not grow.
++      status: proposed 2026-12-01 (P5-T1b), pending human
++    leaked_slots:
++      tests: tests/contract/stream/test_g54_looped_run.py
++      quantity: >-
++        MERGE_SPEC v1.73 SK5 (1)-(5) at every day boundary of the SK7 run (kelp_state): state counts sum to
++        capacity; every non-FREE slot holds a released, unswept id, no id in two slots; RETIRED bounded by the
++        deletions since the last sweeping release write; RETIRED == 0 after a release write that needed room;
++        ACTIVE + PENDING == released minus deleted.
++      reference: the release schedule and the lifetime kernel's deletion count
++      dataset: peru, M31 cycle mode (the SK7 scenario)
++      subsets: [all]
++      abs: 0
++      rel: 0
++      horizon: 33 daily samples
++      metric: count of violating slots == 0 (exact)
++      exact_expected: true
++      nan_rule: n/a
++      reason: slot bookkeeping is integer (MERGE_SPEC v1.33 SL4, SL8); a single leaked slot is a defect.
++      status: proposed 2026-12-01 (P5-T1b), pending human
++    restart_across_wrap:
++      tests: tests/contract/stream/test_g54_looped_run.py
++      quantity: >-
++        MERGE_SPEC v1.73 SK6, SK7, v1.69 FW6: checkpoint at t = 2,635,200 s (inside bracket (30, 0)); a second child
++        process resumes it through orchestra/bin/run and runs to t = 2,764,800 s; CK13 (1)-(4) vs the first child's
++        state and output rows over the same interval; resume's cold loads are idx_a = 30 then idx_b = 0 (RD2, RT6).
++      reference: the unbroken first child (same build and host)
++      dataset: peru, M31 cycle mode (the SK7 scenario)
++      subsets: [all]
++      abs: 0
++      rel: 0
++      horizon: day 30.5 -> 32
++      metric: CK13 (1)-(4) exact (bit pattern; NaN by pattern); cold-load order exact
++      exact_expected: true
++      nan_rule: by bit pattern (MERGE_SPEC v1.40 SC6 (3))
++      reason: >-
++        Copied from P4.G4.2 gpu_restart_continuation (abs 0, rel 0): one build and host, deterministic arithmetic
++        (M5, RT7), float64 stored exactly (CK10); the wrap bracket is recomputed from t (FW3), nothing new is stored.
++      status: proposed 2026-12-01 (P5-T1b), pending human
++    device_wide:
++      tests: tests/contract/stream/test_g54_looped_run.py
++      quantity: MERGE_SPEC v1.51 AS4 (2) per day of the SK7 run (cuMemGetInfo used, sampled by the child)
++      dataset: peru, M31 cycle mode (the SK7 scenario)
++      subsets: [all]
++      abs: null
++      rel: null
++      horizon: 33 daily samples
++      metric: reported only (the test passes iff the samples exist)
++      exact_expected: n/a
++      nan_rule: n/a
++      reason: copied from P4.G4.4 device_wide (reported only; the WSL desktop share varies, AS5).
++      status: proposed 2026-12-01 (P5-T1b), pending human
++
++  G5.6:
++    report_contents:
++      report: orchestra/perf/P5-G5.6-bench-case2.md
++      quantity: >-
++        MERGE_SPEC v1.68 BC1-BC13: benchmark case 2 on M31 (30 days, dt 1200 s, daily releases, output every 4 h),
++        layouts (a) Peru release area, (b) uniform 3-D wet domain, (c) coast and open-boundary bands, each at 1M and
++        2M on fork_gpu and fork_cpu, layout (a) at 100k on fork_gpu, OPEN-86's KELP point, the BC13 probes; the BC7
++        fields per run (BR3 / BR4 plus GPU name, driver, CUDA, clocks (I9-1), cold / warm JIT and startup (I8-2), I/O
++        share, PrefetchStats, OutputStats, launch-time maximum, SB1 host time, the plan with the dry plans T and T + S
++        (I8-3)); BC9's boundary counts; the baseline (BC8) and, per accepted performance change, BC13's pair table.
++      abs: null
++      rel: null
++      horizon: the month (2160 steps) per run; the 72-step probes
++      metric: report (judged by the conductor and the human)
++      exact_expected: n/a
++      reason: ORCHESTRA case 2 and D-157 / D-158; THE baseline for every Phase 5 performance change (BC8).
++      status: proposed 2026-12-01 (P5-T1b), pending human
++    parity_report:
++      report: orchestra/perf/P5-G5.6-bench-case2.md
++      quantity: >-
++        MERGE_SPEC v1.68 BC10: per layout and N, GPU vs CPU per particle_id from the kelp_state dumps at days 1, 10,
++        30: h and v separations (median, p95, max) of particles ALIVE on both, code agreement count, BC9's counts
++        side by side.
++      reference: the fork_cpu run of the same layout and N
++      thresholds:
++        horizontal_m: {median: 0.1, p95: 1.0, max: 10.0}   # copied from P4.G4.1 day10 (as expected values, not gated)
++        vertical_m: {median: 0.01, p95: 0.1, max: 1.0}     # copied from P4.G4.1 day10
++      abs: see thresholds (reported against them)
++      rel: 0.0
++      horizon: days 1, 10, 30
++      metric: reported; values beyond the thresholds and code disagreements listed for the human
++      exact_expected: false (libdevice cos, M7)
++      nan_rule: by bit pattern
++      reason: >-
++        OPEN-87 (c): full-size statistics of the realistic, spread and boundary layouts, no frozen reference;
++        day 30 lies beyond the G4.1 argument's 10-day horizon, so it is reported, not judged against a gate.
++      status: proposed 2026-12-01 (P5-T1b), pending human
++    gain_per_change:
++      report: orchestra/perf/P5-G5.6-bench-case2.md
++      quantity: >-
++        MERGE_SPEC v1.68 BC13: per performance change, the medians of 5 interleaved repeats of baseline B (last
++        accepted commit) and candidate C of the 72-step layout (a) probe at N = 100k, 1M, 2M (execute-loop ns per
++        particle-step) and the noise band nu per N = (max - min) / median of B's repeats, floored at 0.02.
++      reference: the last accepted commit (chain starting at the BC8 baseline)
++      abs: null
++      rel: 0.02   # floor of the noise band nu
++      horizon: the BC13 probe (72 steps)
++      metric: accepted iff median_C <= median_B * (1 - nu) at 1M and median_C <= median_B * (1 + nu) at 100k and 2M
++      exact_expected: n/a
++      reason: >-
++        A change is credited only with a gain larger than the run-to-run spread on the same machine. 0.02 is a
++        floor, not a measurement: Phase 4 ran one repeat per point, and P4-P1's fork_gpu figures at 1M and 2M
++        (175-178 ns) differ by about 2 %; the baseline's measured nu replaces it when larger.
++      status: proposed 2026-12-01 (P5-T1b), pending human
++
++  G5.7:
++    reference_content:
++      tests: tests/contract/stream/test_g57_boundary_parity.py
++      quantity: >-
++        MERGE_SPEC v1.68 BC11, v1.78 F-B: F-B's PROVENANCE names tag gate-P4's commit, the BC4 sampler, seed 20131001,
++        the release file's sha256 and BC9's counts of the CPU run; every F-B file verifies against the golden
++        manifest; the test file computes no CPU reference (v1.58 CR7). Judged before boundary_parity.
++      reference: ~/data/golden/p5/cpu_boundary/PROVENANCE.json, tests/golden/MANIFEST.sha256
++      dataset: F-B
++      subsets: [all]
++      abs: null
++      rel: null
++      horizon: static
++      metric: boolean (every item must hold)
++      exact_expected: n/a
++      nan_rule: n/a
++      reason: as P4.G4.1 reference_content (the reference must be what the gate assumes before anything is compared with it).
++      status: proposed 2026-12-01 (P5-T1b), pending human
++    boundary_parity:
++      tests: tests/contract/stream/test_g57_boundary_parity.py
++      quantity: >-
++        MERGE_SPEC v1.68 BC11 (D-158 (c), OPEN-87 (c)): 100,000 layout-(c) starts (BC4, seed 20131001) released at
++        t = 0, 10 days on M31 records 0-10 (stop mode), continuity + residual, outputs every 4 h; GPU vs F-B per
++        particle_id by time: codes at every output time; h and v separations of particles ALIVE on both at
++        t = 864,000 s; BC9's land / open-edge-exit (per edge) / other-OUTSIDE / partial-bottom counts of both builds
++        reported.
++      reference: fixture F-B (fork CPU build at tag gate-P4, same inputs)
++      dataset: peru, M31 records 0-10
++      subsets: [all]   # one set; no main / edge split
++      thresholds:
++        horizontal_m: {median: 0.1, p95: 1.0, max: 10.0}   # copied from P4.G4.1 day10
++        vertical_m: {median: 0.01, p95: 0.1, max: 1.0}     # copied from P4.G4.1 day10
++      abs: see thresholds (per statistic)
++      rel: 0.0
++      horizon: gated at t = 864,000 s (positions); codes at every 4 h output time (61 times)
++      metric: median, p95, max each gated; codes identical at every matched time (no margin exemption, v1.58 CR4)
++      exact_expected: false (libdevice cos, M4, M7)
++      nan_rule: by bit pattern (MERGE_SPEC v1.40 SC6 (3))
++      reason: >-
++        Copied from P4.G4.1 day10 (thresholds and reason): the rounding-only argument (M7) does not depend on the
++        start set; a boundary-heavy set tests the codes where knife edges are frequent (R-009). A code flip whose
++        separation at the flip is <= 1e-6 m fails the gate and goes to the human with the case (R-009), as in G4.1.
++      status: proposed 2026-12-01 (P5-T1b), pending human
++
++  G5.8:
++    report_contents:
++      report: orchestra/perf/P5-G5.8-soak.md
++      quantity: >-
++        MERGE_SPEC v1.73 SK1-SK9 (OPEN-88 (a): replaces v1.20 item 3's 223-day G5.5 proxy): 100 days on M31 in
++        cycle mode (3 wraps), 66,000 layout-(a) releases per day, lifetime 29 days, capacity 2,475,000, daily output
++        (async); per day the SK8 quantities (state counts, releases, deletions, sweeps, ledger and device-wide,
++        host RSS and its slope, kernel time, PrefetchStats incl. reader times across each wrap, OutputStats, output
++        bytes, launch-time maximum, SB1 host time, GPU idle fraction); the two restarts across the wrap (SK6) with
++        their bitwise comparison; the SK9 disk and duration estimate made before the run.
++      abs: null
++      rel: null
++      horizon: 100 simulated days (7200 steps)
++      metric: report; SK3-SK5 violations, late_count > 0 or a restart difference are flagged for the human
++      exact_expected: n/a
++      reason: D-152 (1) (one ~100-day soak on looped October forcing, no new data); OPEN-88 (a).
++      status: proposed 2026-12-01 (P5-T1b), pending human
++
++  G5.9:
++    report_contents:
++      report: orchestra/perf/P5-G5.9-profile.md
++      quantity: >-
++        MERGE_SPEC v1.76 PW1: on the BC8 baseline commit, before any performance change: Nsight Compute on the step
++        kernel at 1M layouts (a) and (b) if it works under WSL2 (else stated, with the reason), otherwise controlled
++        timing; CUDA-event kernel time per step at 100k, 1M, 2M (BC13 probe), registers per thread, spill bytes,
++        theoretical occupancy at block 128, bytes moved per particle-step and implied bandwidth, listed-not-evaluated
++        fraction, SB1 host time per step; the limiting resource and the ranked candidate changes PW4-PW7.
++      abs: null
++      rel: null
++      horizon: the BC13 probes (72 steps) at 100k, 1M, 2M
++      metric: report (judged by the conductor and the human before any performance code is merged)
++      exact_expected: n/a
++      reason: >-
++        STATUS Phase 5 input 6: "profiling first ... a report before code changes"; a change is chosen by measured
++        limits, not guessed.
++      status: proposed 2026-12-01 (P5-T1b), pending human
++
++# ---------------------------------------------------------------------------------------------------------------
++# P5a: follow-ups judged with the Phase 5 gate: the grid backend move's bit identity (MERGE_SPEC v1.75 GB4-GB6) and
++# the P4-AUDIT carry-overs (v1.77 AC1-AC12). Added 2026-12-01 (P5-T1b architect, reasons D-152 (4), D-156, P4-AUDIT
++# issue table, STATUS Phase 4 input 14). Every entry "proposed 2026-12-01 (P5-T1b), pending human". New gate ids, so
++# the closed P0-P4 gates keep their membership.
++# ---------------------------------------------------------------------------------------------------------------
++P5a:
++
++  G0.1d:
++    xfail_outcome:
++      tests: tests/contract/harness/test_g01d_xfail_outcome.py
++      quantity: >-
++        MERGE_SPEC v1.77 AC8 (P4-AUDIT I7-1): a scratch suite with one xfail-marked test (outcome xfailed), and one
++        with a non-strict xpass (outcome xpassed), each makes its P gate FAIL naming the outcome; a skipped test
++        keeps today's rule.
++      dataset: scratch suites (no data)
++      subsets: [all]
++      abs: null
++      rel: null
++      horizon: static
++      metric: boolean (every case must hold)
++      exact_expected: n/a
++      nan_rule: n/a
++      reason: An expected failure is not a pass (I7-1); no contract test carries an xfail marker today.
++      status: proposed 2026-12-01 (P5-T1b), pending human
++    gpu_record:
++      tests: tests/contract/harness/test_g01d_gpu_record.py
++      quantity: >-
++        MERGE_SPEC v1.77 AC10 (P4-AUDIT I9-1): a scratch record of a gpu-true suite holds non-empty gpu_name,
++        driver_version and cuda_driver_version (nvidia-smi query; check.py creates no CUDA context, CX3); a
++        gpu-false record holds none of them. Without nvidia-smi on the host the values are "unavailable" and the
++        record says so.
++      dataset: scratch suites and records (no data)
++      subsets: [all]
++      abs: null
++      rel: null
++      horizon: static
++      metric: boolean (every case must hold)
++      exact_expected: n/a
++      nan_rule: n/a
++      reason: The device a GPU record came from must be in the record (I9-1).
++      status: proposed 2026-12-01 (P5-T1b), pending human
++
++  G2.1c:
++    cpu_reference_identity:
++      tests: tests/contract/kelpstep/test_g21c_backend_identity.py
++      quantity: >-
++        MERGE_SPEC v1.75 GB6 (2): the W10 10k set run to day 10 on the CPU build at the Phase 5 head through the
++        GridBackend; lon, lat, z, codes per particle_id at every matched output time vs fixture F-C's trajectories.
++      reference: fixture F-C (fork CPU build at tag gate-P3, ~/data/golden/p4/cpu_ref/)
++      dataset: peru, W10
++      subsets: [all]
++      abs: 0
++      rel: 0
++      horizon: day 0 -> day 10 (every 4 h output time)
++      metric: exact (bit pattern; NaN by pattern)
++      exact_expected: true
++      nan_rule: by bit pattern (MERGE_SPEC v1.40 SC6 (3))
++      reason: >-
++        The CPU step is not changed in Phase 5 (OPEN-92 (a): the backend binds the existing function), and F-C's
++        self-check (1) showed the CPU build bitwise stable across phases; any difference is an unintended change.
++      status: proposed 2026-12-01 (P5-T1b), pending human
++    backend_scan:
++      tests: tests/contract/kelpstep/test_g21c_backend_scan.py
++      quantity: >-
++        MERGE_SPEC v1.75 GB4: static AST scan of the grid-agnostic modules (allow-list in the test): no import of a
++        grid-specific module (parcels.gpu.step._cgrid, _search, _cpu, parcels.kelp._conversion, parcels.gpu._wfield,
++        parcels.gpu.cuda._nemo) outside parcels.gpu.backend._registry; a planted scratch import is reported.
++      dataset: source files (no data)
++      subsets: [all]
++      abs: 0
++      rel: 0
++      horizon: static
++      metric: count of findings == 0 (exact)
++      exact_expected: true
++      nan_rule: n/a
++      reason: GB4 (D-152 (4)) - a second backend must not need run-loop, storage, RNG or front-end edits.
++      status: proposed 2026-12-01 (P5-T1b), pending human
++
++  G3.2d:
++    stock_row_groups:
++      tests: tests/contract/output/test_g32d_stock_row_groups.py
++      quantity: >-
++        MERGE_SPEC v1.77 AC5 (P4-AUDIT I3-1, D-156): on the stock (non-KELP) path, one write of 1,100,000 particles
++        gives num_row_groups == 1 (the fork's O1 rule); read_particlefile reads it; its table equals the same data
++        written with stock's default row grouping (2 row groups) bit for bit.
++      reference: the same table written with the stock default row-group size
++      dataset: synthetic particle set (no forcing)
++      subsets: [all]
++      abs: 0
++      rel: 0
++      horizon: one write
++      metric: exact (row-group count; table values bitwise)
++      exact_expected: true
++      nan_rule: by bit pattern
++      reason: >-
++        I3-1: the O1 change reaches the stock path above 1,048,576 rows per write and was untested there; the
++        file must stay readable and equal in content.
++      status: proposed 2026-12-01 (P5-T1b), pending human
++
++  G3.3b:
++    forcing_identity:
++      tests: tests/contract/runloop/test_g33b_forcing_identity.py
++      quantity: >-
++        MERGE_SPEC v1.77 AC12 (OPEN-96 (a); STATUS Phase 4 input 14, A3-2): a CPU checkpoint holds meta key
++        forcing (realpath, size, sha256 per forcing file); resume with a scratch copy of a forcing file changed in
++        one byte raises ValueError naming the file and the item; an unchanged copy resumes; a checkpoint without
++        the key resumes with the WARNING "no forcing identity in checkpoint".
++      dataset: peru, W10 (scratch copies of the forcing files)
++      subsets: [all]
++      abs: null
++      rel: null
++      horizon: resume only
++      metric: boolean (raised or not; message items present)
++      exact_expected: n/a
++      nan_rule: n/a
++      reason: >-
++        Resuming on different forcing silently continues a different experiment; CK11 checks the mesh and the
++        file times only (A3-2).
++      status: proposed 2026-12-01 (P5-T1b), pending human
++
++  G4.2b:
++    gpu_reference_identity:
++      tests: tests/contract/stream/test_g42b_reference_identity.py
++      quantity: >-
++        MERGE_SPEC v1.75 GB6 (1), v1.76 PW3: at the Phase 5 head on the GPU build, (1) the G4.1 day10 W10 10k run's
++        lon, lat, z, codes per particle_id at every output time, (2) the G4.2 restart case (i) final state, (3) the
++        GPU RNG uniforms of F-R's keys; each vs fixture F-G (the same runs at tag gate-P4 on the GPU).
++      reference: fixture F-G (~/data/golden/p5/gpu_ref/, GPU build at tag gate-P4, oracle-keeper)
++      dataset: peru, W10
++      subsets: [all]
++      abs: 0
++      rel: 0
++      horizon: day 0 -> day 10 (1); case (i) (2); static (3)
++      metric: exact (bit pattern; NaN by pattern); n_bit_identical vs F-C reported (OPEN-95 (a))
++      exact_expected: true
++      nan_rule: by bit pattern (MERGE_SPEC v1.40 SC6 (3))
++      reason: >-
++        Same device, same build options and no arithmetic change (MM6, GB5, PW3) give the same bits (M5); any
++        difference is a changed operation. This is the regression lock of the backend move and of every
++        performance change, stronger than a count of bit-identical particles (I1-2).
++      status: proposed 2026-12-01 (P5-T1b), pending human
++
++  G4.2c:
++    order_report:
++      report: orchestra/perf/P5-G4.2c-order.md
++      quantity: >-
++        MERGE_SPEC v1.77 AC4 (P4-AUDIT I2-3): one run each of the gpu and stream suites in reversed collection order
++        (check.py --order reversed, scratch mode, never canonical evidence); every test's outcome as in canonical
++        order.
++      abs: null
++      rel: null
++      horizon: one reversed run per suite
++      metric: report (any outcome difference is a finding for the human)
++      exact_expected: n/a
++      reason: I2-3 - order independence was shown only for the canonical order.
++      status: proposed 2026-12-01 (P5-T1b), pending human
++
++  G4.3a:
++    dispatcher_options:
++      tests: tests/contract/stream/test_g43a_dispatcher_options.py
++      quantity: >-
++        MERGE_SPEC v1.77 AC1, v1.67 MM1 (P4-AUDIT I1-1): every dispatcher of device_kernels() has
++        targetoptions["fastmath"] is False; compile_scan_twin uses the production dispatcher's targetoptions; a
++        scratch registry entry with fastmath=True is reported by name.
++      dataset: source and compiled dispatchers (no data)
++      subsets: [all]
++      abs: 0
++      rel: 0
++      horizon: static
++      metric: count of findings == 0 (exact); the planted case found
++      exact_expected: true
++      nan_rule: n/a
++      reason: >-
++        I1-1: fastmath on float64-only kernels is invisible to the IR scan and to twins compiled with a literal
++        fastmath=False; only the source scan guarded it. The math mode decides CPU / GPU agreement (MM1-MM5).
++      status: proposed 2026-12-01 (P5-T1b), pending human
++    ledger_scan:
++      tests: tests/contract/stream/test_g43a_ledger_scan.py
++      quantity: >-
++        MERGE_SPEC v1.77 AC7 (1) (P4-AUDIT I5-2): static scan of src/parcels/gpu/**: device and pinned allocation
++        calls only inside parcels.gpu.cuda._ledger and the allow-listed pinned host buffers; a planted scratch
++        module is reported.
++      dataset: source files (no data)
++      subsets: [all]
++      abs: 0
++      rel: 0
++      horizon: static
++      metric: count of findings == 0 (exact)
++      exact_expected: true
++      nan_rule: n/a
++      reason: >-
++        I5-2: G4.4 and G5.4 gate the ledger; an allocation outside it escapes both gates.
++      status: proposed 2026-12-01 (P5-T1b), pending human
++
++  G4.4a:
++    context_reset:
++      tests: tests/contract/stream/test_g44a_context_reset.py
++      quantity: >-
++        MERGE_SPEC v1.77 AC3 (P4-AUDIT I2-2): in a child process, a direct current_context().reset() on a live
++        context does not drop pending deallocations silently; the fork's close path retires its queues; the ledger's
++        current_bytes returns to its pre-allocation value after the close path.
++      dataset: synthetic device arrays (no data)
++      subsets: [all]
++      abs: null
++      rel: null
++      horizon: one child process
++      metric: boolean (every case must hold)
++      exact_expected: n/a
++      nan_rule: n/a
++      reason: I2-2 - a dropped free is a silent device memory leak, which G5.4 / G5.8 would see only as drift.
++      status: proposed 2026-12-01 (P5-T1b), pending human

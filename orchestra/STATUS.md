@@ -1460,3 +1460,12 @@ All items are in orchestra/briefs/P5-T1-architect-contract.md (items 0-7; D-158 
 - 2026-12-01 (human): option 1. P5-T1b runs to the end. On return: compare its draft with
   orchestra/archive/P5-T1-partial-draft.diff; run a short revision pass (P5-T1c, archive as reference) ONLY if the
   archive clearly helps; then the contract approval checkpoint.
+- 2026-12-01 P5-T1b DONE (198,745 tokens, 132 tools, 1,459 s): v1.67-v1.78, YAML P5 / P5a (parse OK), stubs
+  gpu/backend + gpu/stream, D-160 (architect). Report orchestra/reports/P5-T1b-architect.md. Draft NOT committed
+  (unapproved); snapshot orchestra/archive/P5-T1b-draft.diff + P5-T1b-stubs/.
+- Comparison with the archive: two points where it clearly helps -> P5-T1c RUNNING (brief P5-T1c-architect-revision.md):
+  G5.2 cold reads via per-file posix_fadvise DONTNEED (no root) instead of "where possible"; layout (b) cell- vs
+  volume-uniform as OPEN-97. Rest of the archive adds nothing the new draft lacks.
+- Untracked LICENSES/KELP-BSD-3-Clause.txt appeared 08:51 during P5-T1b (not reported by it): origin asked in P5-T1c;
+  not committed, not removed.
+- Next action: on P5-T1c return, YAML parse, save report, then the contract approval checkpoint (section 10 item 1).
