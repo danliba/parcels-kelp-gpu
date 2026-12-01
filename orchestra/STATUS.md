@@ -1387,3 +1387,17 @@ FESOM2 plan yet; Phase 4 work unchanged.
 - Open for the human: gate approval; ratifications (I6-1 list in PHASE-P4.md); I3-1 stock row-group decision; I2-1
   exact pins; WF3 cache removal; worktree / branch / polling-shell cleanup; start Phase 5 PLAN.
 - Blockers: none. Next action: wait for the human.
+
+## 2026-12-01 Phase 4 closed; Phase 5 PLAN (conductor)
+- HUMAN: Phase 4 gate PASS-WITH-ISSUES; tag gate-P4 at 667b2634 (done); ratifications, I3-1, pins (D-156). pixi.toml
+  pins numba-cuda ==0.30.4, cuda-core ==1.2.2 (lock already at these versions).
+- Cleanup: 5 worktrees + 18 merged branches removed; KEPT worktree agent-a23082beecf8cf862 (untracked draft
+  src/parcels/gpu/cuda/_ledger.py differs from main; removal needs --force: asked). Leftover shells stopped.
+- Wyatt download cache: removal refused by the permission classifier (nothing deleted; asked). It lives in
+  ~/.cache/rattler/cache (not the env dir); hardlinked into the env, so removal would free only ~0.2 GB (D-156).
+- Phase 5 design input list, item 0 (human, D-157; FIRST, before item 6): realistic benchmark case 2 — distinct
+  starts spread over the Peru release area (e.g. 1M and 2M), October 2013 month, GPU and CPU; the baseline every
+  performance change is judged against.
+- Phase: P5. Step: 1 PLAN -> 2 CONTRACT. Brief orchestra/briefs/P5-T1-architect-contract.md (architect draft: case 2
+  first, G5.1-G5.5, soak, backend interface, perf rules, audit carry-overs; OPEN-85 on).
+- Blockers: none. Next action: spawn P5-T1 (architect); then the human approves the contract (checkpoint).

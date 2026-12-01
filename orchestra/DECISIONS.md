@@ -2562,3 +2562,34 @@ verify_manifests OK; harness 72/72 seq 85). Smoke 1k x 1 day ok, identical to st
 Next: P4-P1b with the D-147 sizes. Caches are left in place; removal is for the human. From this merge on, the
 conductor's commits carry no Co-Authored-By trailer (CLAUDE.md).
 Recorded by: conductor, 2026-12-01.
+
+## D-156 2026-12-01 Phase 4 gate: PASS-WITH-ISSUES (human); ratifications; I3-1; pins; cleanup
+The human approved the Phase 4 gate as PASS-WITH-ISSUES (orchestra/reports/PHASE-P4.md, P4-AUDIT.md: 0 blocker,
+1 major fixed in report text (I8-1), 16 minor).
+- Tag gate-P4 (annotated) at 667b2634. The gates ran at 5d05285c, the code and test head.
+- Ratified (human): D-106, D-112..D-115, D-119, D-120, D-128, D-143 (2)-(4), D-144, D-151, D-145..D-149, D-152,
+  D-154, D-155. D-120 (1) is ratified explicitly as an expected-value change (one extra RT8 record on the GPU, a
+  consequence of D-118), not a D-054 clarification.
+- I3-1 accepted: the O1 fix (one row group per write, P4-B3b, D-140 (1)) also changes stock Parcels' Parquet row-group
+  layout for writes over 1,048,576 rows; values unchanged. A stock-path test is added in Phase 5.
+- I2-1: pixi.toml pins numba-cuda ==0.30.4 (extras cu12) and cuda-core ==1.2.2 exactly (the versions pixi.lock already
+  holds, lines 432 / 437, so the lock stays satisfied; no re-solve, no install). pixi.toml / pixi.lock are not in INFRA.
+- Cleanup (human): 5 of 6 merged Phase 4 worktrees removed (`git worktree remove`, no force) and 18 merged
+  worktree-agent-* branches deleted (`git branch -d`). KEPT: worktree agent-a23082beecf8cf862 (branch merged) because it
+  holds three untracked files: src/parcels/gpu/cuda/_mathfn.py and _rn.py identical to main, _ledger.py an untracked
+  draft that DIFFERS from main; removing it needs --force (asked). The two leftover polling shells (pids 112510,
+  130755) were stopped.
+- Wyatt download cache (human: remove, keep the env): NOT done. The removal command was refused by the session's
+  permission classifier; nothing deleted. Finding while preparing it: P4-W2 placed the uv cache at
+  /home/danliba/parcels-wyatt-env/.cache, but `pixi install` ignores the activation UV_CACHE_DIR, so the downloads went
+  to ~/.cache/rattler/cache (uv-cache/archive-v0: 22 entries, 6.1 GB, torch / nvidia / triton; pkgs: 154 entries,
+  0.83 GB). Most of it is hardlinked into the env (e.g. libtorch_cpu.so link count 2): env + those cache entries together
+  occupy 8.1 GB, env alone 7.9 GB, so removing the cache frees only ~0.2 GB. Total WF3 footprint 8.1 GB (< 15 GB).
+Recorded by: conductor, 2026-12-01.
+
+## D-157 2026-12-01 Phase 5 PLAN started (human); realistic benchmark case first
+The human asked to start Phase 5 planning, and to add, first and before the GPU performance work (Phase 5 list item 6):
+a realistic benchmark case with particles released at DISTINCT positions spread over the Peru release area (e.g. 1M
+and 2M distinct starts) on the October 2013 month, measured on GPU and CPU. It becomes the baseline every performance
+change is judged against. (Addresses audit I8-1 / I9-1: bench case 1's 30-point release is a best case.)
+Recorded by: conductor, 2026-12-01.

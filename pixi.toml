@@ -69,7 +69,9 @@ scipy = "*"
 
 [feature.gpu.pypi-dependencies]
 # CUDA 12 runtime, NVRTC and NVVM come as pip wheels; only the NVIDIA driver is needed on Windows.
-numba-cuda = { version = ">=0.30", extras = ["cu12"] }
+# Exact pins (human, D-156; audit P4 I2-1): parcels.gpu.cuda._context repairs rely on private internals of these versions.
+numba-cuda = { version = "==0.30.4", extras = ["cu12"] }
+cuda-core = "==1.2.2"
 
 # --- ORCHESTRA: tools the pipeline needs (check.py, gates) -----------------------------------
 [feature.orchestra.dependencies]
