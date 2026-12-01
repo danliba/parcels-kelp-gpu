@@ -1,7 +1,7 @@
 """One benchmark run of one contender (called by bench.py under the machine lock; thread env vars are set by the caller).
 Writes <out-dir>/worker.json with the split timings. Heavy imports are done per contender.
 
-    worker.py --contender {parcels_stock,kelp,fork_cpu,fork_gpu} --release <file> --days D --out-dir <dir>
+    worker.py --contender {parcels_stock,kelp,fork_cpu,fork_gpu,wyatt_gpu} --release <file> --days D --out-dir <dir>
 """
 import argparse, csv, datetime, json, os, time
 from importlib import metadata
@@ -221,6 +221,73 @@ def sh_smi_used_mib():
         return None
 
 
+def run_wyatt_gpu(a, res):
+    """wyatt_gpu (P4-W2, D-147/D-153): Wyatt Sieminski's fork (read-only clone on PYTHONPATH, WF3 env) on torch / CUDA. Thin
+    adapter, no fork code copied: the stock case-1 path of run_parcels, then fieldset.to_windowed_arrays(torch, device='cuda')
+    with the NoPrefetcher, an array-API DeleteOnError, torch.cuda.synchronize() before every timed boundary; perf_counter only."""
+    import numpy as np, xarray as xr, torch
+    t_imp = time.perf_counter()
+    import parcels
+    from parcels._prefetch import NoPrefetcher
+    res["import_s"] = time.perf_counter() - t_imp
+    torch.cuda.synchronize()
+    torch.cuda.reset_peak_memory_stats()
+    t0 = time.perf_counter()
+
+    def load(kind, var):
+        return xr.open_dataset(F + kind + ".nc")[var].fillna(0.0)
+    coords = xr.open_dataset(MESH)[["glamf", "gphif"]]
+    ds = parcels.convert.nemo_to_sgrid(
+        fields={"U": load("U", "vozocrtx"), "V": load("V", "vomecrty"), "W": load("W", "vovecrtz")}, coords=coords)
+    fieldset = parcels.FieldSet.from_sgrid_conventions(ds)
+    fieldset.to_windowed_arrays(torch, device="cuda", prefetcher=NoPrefetcher)
+    deleted = []
+
+    def DeleteOnError(particles, fieldset):
+        """Delete-on-error recovery kernel (array API: torch tensors); the log is reduced to (id, status)."""
+        err = particles.state >= parcels.StatusCode.Error
+        if bool(err.any()):
+            for pid, st in zip(particles.particle_id[err].tolist(), particles.state[err].tolist()):
+                deleted.append((int(pid), int(st)))
+        particles.state = torch.where(err, torch.as_tensor(parcels.StatusCode.Delete, dtype=particles.state.dtype,
+                                                           device=particles.state.device), particles.state)
+
+    rel = np.loadtxt(a.release, comments="#")
+    pset = parcels.ParticleSet(fieldset=fieldset, x=rel[:, 0], y=rel[:, 1], z=rel[:, 2])
+    pfile = parcels.ParticleFile(f"{a.out_dir}/traj.parquet", outputdt=np.timedelta64(14400, "s"), mode="w")
+    kern = parcels.kernels.AdvectionRK4_3D
+    torch.cuda.synchronize()
+    res["setup_s"] = time.perf_counter() - t0
+    t1 = time.perf_counter()
+    pset.execute([kern, DeleteOnError], runtime=np.timedelta64(a.days, "D"), dt=np.timedelta64(1200, "s"),
+                 output_file=pfile)
+    torch.cuda.synchronize()
+    res["execute_s"] = time.perf_counter() - t1
+    res["output_s"] = None   # parquet writes happen inside execute
+    res["n_deleted"] = len(deleted)
+    res["n_alive"] = int(len(rel) - len(deleted))
+    with open(f"{a.out_dir}/deletions.csv", "w", newline="") as f:
+        w = csv.writer(f); w.writerow(["particle_id", "status_code"]); w.writerows(deleted)
+    res["vram"] = {"max_memory_allocated_bytes": int(torch.cuda.max_memory_allocated()),
+                   "max_memory_reserved_bytes": int(torch.cuda.max_memory_reserved())}
+    res["prefetcher"] = "NoPrefetcher"
+    res["array_library"] = "torch"; res["device"] = "cuda"
+    res["versions"] = versions(["parcels", "numpy", "xarray", "torch", "array-api-compat", "zarr", "dask"])
+    res["versions"].update({"parcels_module": parcels.__version__, "torch_module": torch.__version__,
+                            "torch_cuda": torch.version.cuda, "device_name": torch.cuda.get_device_name(0),
+                            "fork_sha": _git_sha("/home/danliba/parcels-wyatt")})
+    res["parcels_file"] = parcels.__file__
+    res["kernel"] = "AdvectionRK4_3D"
+
+
+def _git_sha(path):
+    import subprocess
+    try:
+        return subprocess.run(["git", "-C", path, "rev-parse", "HEAD"], capture_output=True, text=True, timeout=60).stdout.strip()
+    except Exception:
+        return None
+
+
 def run_kelp(a, res):
     import numpy as np, yaml
     from pathlib import Path
@@ -259,7 +326,7 @@ def run_kelp(a, res):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--contender", required=True, choices=["parcels_stock", "kelp", "fork_cpu", "fork_gpu"])
+    ap.add_argument("--contender", required=True, choices=["parcels_stock", "kelp", "fork_cpu", "fork_gpu", "wyatt_gpu"])
     ap.add_argument("--release", required=True); ap.add_argument("--days", type=float, required=True)
     ap.add_argument("--out-dir", required=True)
     a = ap.parse_args()
@@ -272,6 +339,8 @@ def main():
         run_parcels(a, "AdvectionRK4_3D_KELP", res)
     elif a.contender == "fork_gpu":
         run_fork_gpu(a, res)
+    elif a.contender == "wyatt_gpu":
+        run_wyatt_gpu(a, res)
     else:
         run_kelp(a, res)
     res["worker_wall_s"] = time.perf_counter() - t_worker
