@@ -1406,3 +1406,21 @@ FESOM2 plan yet; Phase 4 work unchanged.
   branch deleted: its untracked src/parcels/gpu/cuda/_ledger.py (63 lines, 2026-11-29 23:26) equals main's 2696681c
   version; main's current file (66 lines) only adds `from . import _context` + `_context.ensure_live_context()` before
   cuda.device_array (87b53277, P4-B2a2). _mathfn.py / _rn.py were identical to main. Only main remains.
+
+## Phase 5 design input list — consolidated (conductor, 2026-12-01; the detail stays in the entries cited)
+0. Benchmark case 2, FIRST (D-157, D-158): October 2013 month; 1M and 2M distinct starts; GPU and CPU; three layouts:
+   (a) Peru release area (realistic, the performance baseline); (b) uniform over the whole wet domain in 3-D (worst case
+   for memory access); (c) coast band + open-boundary band (boundary stress) with GPU-vs-CPU parity per id >= 10 days and
+   counts of land hits, open-edge exits, partial-bottom-cell entries.
+1. Forcing: only the existing October 2013 month; no new download in Phase 5 (line ~1294 entry).
+2. Peaks via the daily release rate within 30 days (~70k / day for 2M).
+3. One ~100-day soak on looped October forcing: churn, memory stability, restarts incl. across the wrap.
+4. 2004-2018 GLORYS download only when the science runs start (not Phase 5; G5.5 deferral is an OPEN for P5-T1).
+5. Grid backend interface (mesh, search, interpolation, vertical, reader) for a later FESOM2 backend; reading note.
+6. GPU performance work, target 2-3x over ~175 ns / particle-step at 1M, G4.1 parity kept: a. profile first (report
+   before code); b. sort by cell (per-id results identical); c. per-cell geometry (cell-only quantities; per-particle
+   cos is a contract question, OPEN-84); d. launch / occupancy tuning; e. re-benchmark 100k / 1M / 2M per change,
+   judged on case 2 (a). Full text: the "P4-P1 done" entry (line ~1359).
+7. Audit carry-overs (PHASE-P4.md, P4-AUDIT.md): I1-1, I1-2, I2-2, I2-3, I3-1 (stock row-group test, D-156), I4-1,
+   I5-2, I7-1, I8-2, I8-3, I9-1, I10-3.
+All items are in orchestra/briefs/P5-T1-architect-contract.md (items 0-7; D-158 as an addendum).
