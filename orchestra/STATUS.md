@@ -1400,7 +1400,8 @@ FESOM2 plan yet; Phase 4 work unchanged.
   performance change is judged against.
 - Phase: P5. Step: 1 PLAN -> 2 CONTRACT. Brief orchestra/briefs/P5-T1-architect-contract.md (architect draft: case 2
   first, G5.1-G5.5, soak, backend interface, perf rules, audit carry-overs; OPEN-85 on).
-- Blockers: none. Next action: spawn P5-T1 (architect); then the human approves the contract (checkpoint).
+- P5-T1 RUNNING. D-158 (human): case 2 = three layouts (a) Peru area, (b) uniform 3-D wet domain, (c) coast + open-boundary band with GPU-vs-CPU parity >= 10 days; brief addendum, goes to P5-T1b if missing from the draft.
+- Blockers: none. Next action: on P5-T1 return, check D-158 coverage; P5-T1b if needed; then the human approves the contract.
 - 2026-12-01 (human): Wyatt download cache left as is. Worktree agent-a23082beecf8cf862 force-removed and its merged
   branch deleted: its untracked src/parcels/gpu/cuda/_ledger.py (63 lines, 2026-11-29 23:26) equals main's 2696681c
   version; main's current file (66 lines) only adds `from . import _context` + `_context.ensure_live_context()` before

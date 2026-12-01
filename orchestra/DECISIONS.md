@@ -2593,3 +2593,14 @@ a realistic benchmark case with particles released at DISTINCT positions spread 
 and 2M distinct starts) on the October 2013 month, measured on GPU and CPU. It becomes the baseline every performance
 change is judged against. (Addresses audit I8-1 / I9-1: bench case 1's 30-point release is a best case.)
 Recorded by: conductor, 2026-12-01.
+
+## D-158 2026-12-01 Benchmark case 2 extended to three release layouts (human)
+Phase 5 item 0 (D-157) becomes three release layouts on the October 2013 month, each at 1M and 2M DISTINCT start
+positions, measured on GPU and CPU:
+(a) the Peru release area (realistic);
+(b) uniform over the whole wet domain, in 3-D (worst case for memory access);
+(c) a band along the whole coast plus near the open boundaries (boundary stress).
+For (c) also a G4.1-style parity check: GPU vs CPU status codes and positions per particle id, over at least 10 days,
+with counts of particles that hit land, left through open edges, or entered partial bottom cells.
+Arrived while P5-T1 (architect) was drafting: it goes into P5-T1's next pass (P5-T1b) if the first draft lacks it.
+Recorded by: conductor, 2026-12-01.

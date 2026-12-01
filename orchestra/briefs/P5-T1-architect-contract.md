@@ -64,3 +64,12 @@ leave the rest as a numbered "not done" list.
 **Out of scope.** Changing any Phase 4 number or tolerance; implementation; tests; fixtures.
 **Report.** Final message: rows added (ids), OPENs with options and recommendations, files changed, not done. Hand it
 back once. Saved by the conductor as orchestra/reports/P5-T1-architect.md.
+
+**Addendum (human, 2026-12-01, D-158) — for P5-T1b if P5-T1 did not include it.** Item 0 becomes three release layouts
+on the October 2013 month, each at 1M and 2M distinct starts, GPU and CPU: (a) the Peru release area (realistic);
+(b) uniform over the whole wet domain in 3-D (worst case for memory access); (c) a band along the whole coast plus near
+the open boundaries (boundary stress). Define for each: the sampling rule (seeded, distinct, wet cells only, depth
+rule; band widths for (c)), and the release time(s). For (c) add a G4.1-style parity check: GPU vs CPU status codes and
+positions per particle id over >= 10 days (gate or report: propose, with tolerances referencing P4.G4.1), reporting
+the counts of particles that hit land, left through open edges, or entered partial bottom cells. Layout (a) is the
+performance baseline unless you propose otherwise (OPEN).
