@@ -1450,3 +1450,6 @@ All items are in orchestra/briefs/P5-T1-architect-contract.md (items 0-7; D-158 
 - Blocker: the working tree still holds the draft; the conductor may not reset contracts -> human runs
   `git checkout -- orchestra/contracts/MERGE_SPEC.md orchestra/contracts/tolerances.yaml`.
 - Next action: after the tree is clean in orchestra/contracts/, spawn P5-T1b; then the human approves the contract.
+- 2026-12-01: human restored the two contract files to HEAD (tree clean). P5-T1b (architect) RUNNING. No tracked
+  edits to orchestra/contracts/ by anyone else while it runs. Next action: on return, check the YAML parses, D-158
+  coverage and the "not done" list; save the report as orchestra/reports/P5-T1b-architect.md; human approval checkpoint.
