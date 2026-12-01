@@ -1477,3 +1477,5 @@ All items are in orchestra/briefs/P5-T1-architect-contract.md (items 0-7; D-158 
   points (v1.75 vs RT4 (iii); stale OPEN range; cold-read run in v1.78 / BC12 / P5-I1) -> proposed P5-T1d before
   approval; OPEN-85..97 decisions; D-160 / D-161 approval.
 - Next action: wait for the human.
+- 2026-12-01 (human): README.md and README.parcels.md will arrive on main from the human's separate GitHub session
+  (like licenses/, 159d381a). Expected; not orchestra work, nothing to flag. Still waiting on the contract checkpoint.
