@@ -2604,3 +2604,13 @@ For (c) also a G4.1-style parity check: GPU vs CPU status codes and positions pe
 with counts of particles that hit land, left through open edges, or entered partial bottom cells.
 Arrived while P5-T1 (architect) was drafting: it goes into P5-T1's next pass (P5-T1b) if the first draft lacks it.
 Recorded by: conductor, 2026-12-01.
+
+## D-159 2026-12-01 Interrupted P5-T1 draft discarded (human)
+The P5-T1 architect session ended without a report when the human switched accounts. Its partial, unapproved draft
+stayed uncommitted in the working tree: MERGE_SPEC.md +352 lines (v1.67-v1.79 headings; text unfinished) and one
+tolerances.yaml changelog line (no P5 YAML blocks, no stubs). Cost unknown (no usage returned). Human, on resuming:
+discard partial output that is not committed. The conductor may not reset or edit contracts, so the human restores the
+two files to HEAD; a copy of the diff (390 lines) is kept outside the repo in the session scratchpad, for reference only.
+P5-T1b (brief orchestra/briefs/P5-T1b-architect-contract.md) restarts from the committed contract (v1.66), with D-158
+built in and an order of work that writes each finished part before the next.
+Recorded by: conductor, 2026-12-01.

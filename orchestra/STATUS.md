@@ -1441,3 +1441,12 @@ All items are in orchestra/briefs/P5-T1-architect-contract.md (items 0-7; D-158 
   items 0-7 plus the D-158 addendum (three layouts, (c) parity); then the YAML blocks, stubs and report. Then present
   the contract to the human for approval (checkpoint, section 10 item 1).
 - No agent is running from this session after it ends; nothing else pending (Wyatt cache left as is, human).
+
+## 2026-12-01 Resumed on the new account (conductor)
+- Found: P5-T1's uncommitted draft had grown past the resume note: MERGE_SPEC +352 lines (headings v1.67-v1.79, incl.
+  soak, G5.5, backend, perf rules, carry-overs, stubs, gate map) and a tolerances.yaml changelog line; no P5 YAML blocks,
+  no stubs, no report. Human: discard it (D-159). Diff copy: session scratchpad P5-T1-partial-draft.diff (not in git).
+- Phase: P5. Step: 2 CONTRACT. Open: P5-T1b (architect), brief orchestra/briefs/P5-T1b-architect-contract.md (READY).
+- Blocker: the working tree still holds the draft; the conductor may not reset contracts -> human runs
+  `git checkout -- orchestra/contracts/MERGE_SPEC.md orchestra/contracts/tolerances.yaml`.
+- Next action: after the tree is clean in orchestra/contracts/, spawn P5-T1b; then the human approves the contract.
