@@ -1,0 +1,427 @@
+{
+ "contender": "fork_gpu",
+ "N": 10000,
+ "days": 10,
+ "n_steps": 720,
+ "dt_s": 1200.0,
+ "case": "bench case 1: W10, RK4 3-D, dt 1200 s, output every 4 h, 30 release points round-robin at 300 m, seed 20131001",
+ "wall_total_s": 14.056642568000825,
+ "setup_s": 2.149462608998874,
+ "execute_s": 9.5380764510046,
+ "output_s": 0.174130564002553,
+ "import_s": 0.8713630220008781,
+ "worker_wall_s": 13.330573782004649,
+ "ns_per_particle_step": 1324.7328404173054,
+ "peak_rss_kb": 3414176,
+ "peak_rss_gb": 3.256011962890625,
+ "n_alive": 10000,
+ "n_deleted": 0,
+ "exit_code": 0,
+ "status": "ok",
+ "wall_limit_s": 7200.0,
+ "release_file": "/home/danliba/bench-runs/fork_gpu/10000/release_10000.txt",
+ "run_dir": "/home/danliba/bench-runs/fork_gpu/10000",
+ "log": "/home/danliba/bench-runs/fork_gpu/10000/run.log",
+ "worker": {
+  "worker_start": 96129.465834646,
+  "started_utc": "2026-11-30T23:15:35.941931+00:00",
+  "import_s": 0.8713630220008781,
+  "setup_s": 2.149462608998874,
+  "execute_s": 9.5380764510046,
+  "output_s": 0.174130564002553,
+  "k3_setup_s": 4.8971213859913405,
+  "setup_split_s": {
+   "mesh_conversion": 0.5458462750102626,
+   "config": 0.546349744006875,
+   "host_step_mesh": 1.9292875709943473,
+   "plan": 0.00019902999338228256,
+   "allocations": 0.04770698100037407,
+   "static_upload": 2.167426637999597
+  },
+  "first_record_s": 1.002506593009457,
+  "jit_s": {
+   "_w_record_kernel:run_path_f32": 0.4828114490082953,
+   "_kelp_step_kernel:run_path_f32": 0.02089576500293333
+  },
+  "execute_loop_s": 3.134741257992573,
+  "ns_per_particle_step_loop": 435.3807302767463,
+  "kernel_time": {
+   "per_step_median_s": 0.0016300159692764283,
+   "per_step_p95_s": 0.0035685376405715963,
+   "per_step_max_s": 0.015616191864013671,
+   "total_s": 1.3763349723815919,
+   "particles_per_s": 5224018.966515483
+  },
+  "copy_stream": {
+   "w_kernel_time_total_s": 0.15935289573669434,
+   "per_load_median_s": 0.01467307186126709,
+   "per_load_p95_s": 0.02178636798858642
+  },
+  "launch_names": [
+   "_kelp_step_kernel",
+   "_soa_scatter_kernel",
+   "_w_record_kernel"
+  ],
+  "prefetch": {
+   "pinned": true,
+   "cold": 2,
+   "late_count": 0,
+   "late_total_s": 0.0,
+   "late_max_s": 0.0,
+   "missing": 0,
+   "wait_total_s": 1.0757696279033553,
+   "wait_max_s": 1.002506593009457,
+   "loads": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "transfers": {
+    "h2d:setup": [
+     1,
+     107500000
+    ],
+    "h2d:release": [
+     1,
+     430000
+    ],
+    "h2d:launch_list": [
+     1,
+     40000
+    ],
+    "h2d:activation": [
+     1,
+     20000
+    ],
+    "h2d:record": [
+     11,
+     640068000
+    ],
+    "d2h:execute_return": [
+     60,
+     6450000000
+    ]
+   }
+  },
+  "ledger": {
+   "current_bytes": 610713468,
+   "peak_bytes": 610713468,
+   "by_tag": {
+    "soa": 107500000,
+    "index": 10000000,
+    "ring": 470159040,
+    "static": 23054428
+   },
+   "plan_total_bytes": 610713468
+  },
+  "device_wide": {
+   "total_bytes": 6442123264,
+   "baseline_free_bytes": 5342494720,
+   "min_free_sampled_bytes": 4704960512,
+   "n_samples": 38,
+   "after_run_free_bytes": 4704960512,
+   "peak_used_minus_baseline_bytes": 637534208,
+   "nvidia_smi_used_mib_before_context": 743.0
+  },
+  "plan": {
+   "capacity": 2500000,
+   "capacity_source": "default",
+   "ring_depth": 4,
+   "total_bytes": 610713468,
+   "static_bytes": 23054428
+  },
+  "listed_not_evaluated_fraction": 0.0,
+  "n_alive": 10000,
+  "n_deleted": 0,
+  "versions": {
+   "parcels": null,
+   "numba": "0.68.1",
+   "numba-cuda": "0.30.4",
+   "numpy": "2.5.4",
+   "xarray": "2026.9.0",
+   "parcels_module": "unknown"
+  },
+  "parcels_file": "/home/danliba/parcels-gpu/src/parcels/__init__.py",
+  "kernel": "AdvectionRK4_3D_KELP",
+  "device": "cuda",
+  "worker_wall_s": 13.330573782004649
+ },
+ "environment": {
+  "cpu_model": "Intel(R) Core(TM) i5-9400F CPU @ 2.90GHz",
+  "governor": "not readable (WSL2)",
+  "nproc": 6,
+  "memory_limit": {
+   "path": "/mnt/c/Users/danli/.wslconfig",
+   "text": "[wsl2]\nmemory=10GB\nswap=8GB\nswapFile=T:\\\\WSL\\\\swap.vhdx"
+  },
+  "kernel": "6.18.58.1-microsoft-standard-WSL2",
+  "fork_commit": "08b282fb1c8c1afaab6a75ab261f027f160bc879",
+  "fork_dirty": false,
+  "machine_lock": "held exclusive via orchestra/bin/lock.py machine --exclusive, then the gpu lock, for the worker command",
+  "clock": "perf_counter",
+  "package_versions": "in worker.json fields 'versions' (merged below as worker.versions), per env",
+  "gpu": {
+   "gpu_name": "NVIDIA GeForce RTX 2060",
+   "vram_total_bytes": 6442450944,
+   "nvidia_driver": "621.40",
+   "cuda_driver_api_version": null,
+   "wheel_versions": {
+    "cuda-bindings": "12.9.10",
+    "numba": "0.68.1",
+    "numba-cuda": "0.30.4",
+    "numpy": "2.5.4",
+    "nvidia-cuda-cccl-cu12": "12.9.27",
+    "nvidia-cuda-nvcc-cu12": "12.9.86",
+    "nvidia-cuda-nvrtc-cu12": "12.9.86",
+    "nvidia-cuda-runtime-cu12": "12.9.79",
+    "nvidia-nvjitlink-cu12": "12.9.86"
+   },
+   "MemTotal": "10186856 kB",
+   "SwapTotal": "8388608 kB",
+   "locks": "machine lock (exclusive) and gpu lock held via orchestra/bin/lock.py for the worker command"
+  },
+  "agents": [
+   {
+    "task": "P4-B0",
+    "agent": "numerics-engineer",
+    "model_class": "sonnet",
+    "model_id": null,
+    "source": "P4-B0-numerics-numpy-shim.md"
+   },
+   {
+    "task": "P4-B1",
+    "agent": "numerics-engineer",
+    "model_class": "sonnet",
+    "model_id": null,
+    "source": "P4-B1-numerics-cpu-rng.md"
+   },
+   {
+    "task": "P4-B2",
+    "agent": "numerics-engineer",
+    "model_class": "OPUS",
+    "model_id": null,
+    "source": "P4-B2-numerics-fused-kernel.md"
+   },
+   {
+    "task": "P4-B2a",
+    "agent": "numerics-engineer",
+    "model_class": "OPUS",
+    "model_id": null,
+    "source": "P4-B2a-numerics-step-kernel-parity.md"
+   },
+   {
+    "task": "P4-B2a2",
+    "agent": "numerics-engineer",
+    "model_class": "OPUS",
+    "model_id": null,
+    "source": "P4-B2a2-numerics-step-kernel-finish.md"
+   },
+   {
+    "task": "P4-B2b",
+    "agent": "numerics-engineer",
+    "model_class": "OPUS",
+    "model_id": null,
+    "source": "P4-B2b-numerics-w-rng-twins.md"
+   },
+   {
+    "task": "P4-B2c",
+    "agent": "numerics-engineer",
+    "model_class": "OPUS",
+    "model_id": null,
+    "source": "P4-B2c-numerics-device-run-api.md"
+   },
+   {
+    "task": "P4-B2c2",
+    "agent": "numerics-engineer",
+    "model_class": "OPUS",
+    "model_id": null,
+    "source": "P4-B2c2-numerics-run-api-finish.md"
+   },
+   {
+    "task": "P4-B2c3",
+    "agent": "numerics-engineer",
+    "model_class": "OPUS",
+    "model_id": null,
+    "source": "P4-B2c3-numerics-context-segfault.md"
+   },
+   {
+    "task": "P4-B3",
+    "agent": "integration-engineer",
+    "model_class": "sonnet",
+    "model_id": null,
+    "source": "P4-B3-integration-gpu-end-to-end.md"
+   },
+   {
+    "task": "P4-B3b",
+    "agent": "integration-engineer",
+    "model_class": "sonnet",
+    "model_id": null,
+    "source": "P4-B3b-integration-row-group.md"
+   },
+   {
+    "task": "P4-B4",
+    "agent": "numerics-engineer",
+    "model_class": "OPUS",
+    "model_id": null,
+    "source": "P4-B4-numerics-time-blend-bits.md"
+   },
+   {
+    "task": "P4-I1a",
+    "agent": "integration-engineer",
+    "model_class": "sonnet",
+    "model_id": null,
+    "source": "P4-I1a-integration-device-module.md"
+   },
+   {
+    "task": "P4-I1a2",
+    "agent": "integration-engineer",
+    "model_class": "sonnet",
+    "model_id": null,
+    "source": "P4-I1a2-integration-resume-line-sb3.md"
+   },
+   {
+    "task": "P4-I1b",
+    "agent": "integration-engineer",
+    "model_class": "sonnet",
+    "model_id": null,
+    "source": "P4-I1b-integration-gpu-run-path.md"
+   },
+   {
+    "task": "P4-I1c",
+    "agent": "integration-engineer",
+    "model_class": "sonnet",
+    "model_id": null,
+    "source": "P4-I1c-integration-context-repair.md"
+   }
+  ]
+ },
+ "thread_env": {
+  "NUMBA_NUM_THREADS": null,
+  "OMP_NUM_THREADS": null,
+  "MKL_NUM_THREADS": null,
+  "OPENBLAS_NUM_THREADS": null
+ },
+ "jit_cache": {
+  "mode": "default",
+  "NUMBA_CACHE_DIR": "/home/danliba/parcels-gpu/.numba_cache"
+ },
+ "capacity_env": null,
+ "k3_setup_s": 4.8971213859913405,
+ "setup_split_s": {
+  "mesh_conversion": 0.5458462750102626,
+  "config": 0.546349744006875,
+  "host_step_mesh": 1.9292875709943473,
+  "plan": 0.00019902999338228256,
+  "allocations": 0.04770698100037407,
+  "static_upload": 2.167426637999597
+ },
+ "jit_s": {
+  "_w_record_kernel:run_path_f32": 0.4828114490082953,
+  "_kelp_step_kernel:run_path_f32": 0.02089576500293333
+ },
+ "first_record_s": 1.002506593009457,
+ "execute_loop_s": 3.134741257992573,
+ "ns_per_particle_step_loop": 435.3807302767463,
+ "ledger": {
+  "current_bytes": 610713468,
+  "peak_bytes": 610713468,
+  "by_tag": {
+   "soa": 107500000,
+   "index": 10000000,
+   "ring": 470159040,
+   "static": 23054428
+  },
+  "plan_total_bytes": 610713468
+ },
+ "device_wide": {
+  "total_bytes": 6442123264,
+  "baseline_free_bytes": 5342494720,
+  "min_free_sampled_bytes": 4704960512,
+  "n_samples": 38,
+  "after_run_free_bytes": 4704960512,
+  "peak_used_minus_baseline_bytes": 637534208,
+  "nvidia_smi_used_mib_before_context": 743.0
+ },
+ "kernel_time": {
+  "per_step_median_s": 0.0016300159692764283,
+  "per_step_p95_s": 0.0035685376405715963,
+  "per_step_max_s": 0.015616191864013671,
+  "total_s": 1.3763349723815919,
+  "particles_per_s": 5224018.966515483
+ },
+ "copy_stream": {
+  "w_kernel_time_total_s": 0.15935289573669434,
+  "per_load_median_s": 0.01467307186126709,
+  "per_load_p95_s": 0.02178636798858642
+ },
+ "prefetch": {
+  "pinned": true,
+  "cold": 2,
+  "late_count": 0,
+  "late_total_s": 0.0,
+  "late_max_s": 0.0,
+  "missing": 0,
+  "wait_total_s": 1.0757696279033553,
+  "wait_max_s": 1.002506593009457,
+  "loads": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10
+  ],
+  "transfers": {
+   "h2d:setup": [
+    1,
+    107500000
+   ],
+   "h2d:release": [
+    1,
+    430000
+   ],
+   "h2d:launch_list": [
+    1,
+    40000
+   ],
+   "h2d:activation": [
+    1,
+    20000
+   ],
+   "h2d:record": [
+    11,
+    640068000
+   ],
+   "d2h:execute_return": [
+    60,
+    6450000000
+   ]
+  }
+ },
+ "plan": {
+  "capacity": 2500000,
+  "capacity_source": "default",
+  "ring_depth": 4,
+  "total_bytes": 610713468,
+  "static_bytes": 23054428
+ },
+ "listed_not_evaluated_fraction": 0.0,
+ "launch_names": [
+  "_kelp_step_kernel",
+  "_soa_scatter_kernel",
+  "_w_record_kernel"
+ ]
+}

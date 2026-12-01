@@ -1,0 +1,65 @@
+{
+ "contender": "kelp",
+ "N": 100000,
+ "days": 10,
+ "n_steps": 720,
+ "dt_s": 1200.0,
+ "case": "bench case 1: W10, RK4 3-D, dt 1200 s, output every 4 h, 30 release points round-robin at 300 m, seed 20131001",
+ "wall_total_s": 252.84242010199523,
+ "setup_s": null,
+ "execute_s": 252.0223784510017,
+ "output_s": null,
+ "import_s": 0.35044987400760874,
+ "worker_wall_s": 252.49091331601085,
+ "ns_per_particle_step": 3500.310811819468,
+ "peak_rss_kb": 1842932,
+ "peak_rss_gb": 1.7575569152832031,
+ "n_alive": 100000,
+ "n_deleted": 0,
+ "exit_code": 0,
+ "status": "ok",
+ "wall_limit_s": 7200.0,
+ "release_file": "/home/danliba/bench-runs/kelp/100000/release_100000.txt",
+ "run_dir": "/home/danliba/bench-runs/kelp/100000",
+ "log": "/home/danliba/bench-runs/kelp/100000/run.log",
+ "worker": {
+  "worker_start": 102793.984180122,
+  "started_utc": "2026-12-01T01:06:34.421367+00:00",
+  "import_s": 0.35044987400760874,
+  "setup_s": null,
+  "execute_s": 252.0223784510017,
+  "output_s": null,
+  "n_alive": 100000,
+  "n_deleted": 0,
+  "numba_threads": "6",
+  "versions": {
+   "kelp-tracker": "1.1.0",
+   "numba": "0.68.1",
+   "numpy": "2.5.4",
+   "xarray": "2026.9.0",
+   "kelp_module": "1.1.0"
+  },
+  "worker_wall_s": 252.49091331601085
+ },
+ "environment": {
+  "cpu_model": "Intel(R) Core(TM) i5-9400F CPU @ 2.90GHz",
+  "governor": "not readable (WSL2)",
+  "nproc": 6,
+  "memory_limit": {
+   "path": "/mnt/c/Users/danli/.wslconfig",
+   "text": "[wsl2]\nmemory=10GB\nswap=8GB\nswapFile=T:\\\\WSL\\\\swap.vhdx"
+  },
+  "kernel": "6.18.58.1-microsoft-standard-WSL2",
+  "fork_commit": "08b282fb1c8c1afaab6a75ab261f027f160bc879",
+  "fork_dirty": false,
+  "machine_lock": "held exclusive via orchestra/bin/lock.py machine --exclusive for the worker command",
+  "clock": "perf_counter",
+  "package_versions": "in worker.json fields 'versions' (merged below as worker.versions), per env"
+ },
+ "thread_env": {
+  "NUMBA_NUM_THREADS": "6",
+  "OMP_NUM_THREADS": null,
+  "MKL_NUM_THREADS": null,
+  "OPENBLAS_NUM_THREADS": null
+ }
+}

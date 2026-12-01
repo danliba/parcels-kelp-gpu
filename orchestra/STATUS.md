@@ -1345,3 +1345,30 @@ FESOM2 plan yet; Phase 4 work unchanged.
   + wyatt_gpu adapter, after the main G4.6 contenders, no heavy run active), P4-P1b, AUDIT, GATE, PHASE report.
 - Blockers: none. G4.7 AS6 precheck may stop for the human (disk/host).
 - Next action: spawn P4-P1 (perf-runner) per orchestra/briefs/P4-P1-perf-runner-g46-g47.md; no tracked edits while it runs.
+
+## 2026-12-01 P4-P1 done (conductor)
+- P4-P1 perf done: reports orchestra/perf/P4-G4.6-bench-case1.md/.json, orchestra/perf/P4-G4.7-stress.md/.json, task
+  report orchestra/reports/P4-P1-perf-runner.md. GPU ns / particle-step: 11,379 (1k), 1,325 (10k), 276 (100k), 178 (1M),
+  175 (2M); fork_cpu 2,320 at 1M; crossover N = 1k. G4.7 10 M x 2 days ok: 155.4 s per simulated day, VRAM 1.08 GB
+  (108 B / particle = plan), host RSS 6.21 GB.
+- Conductor finding (for the human): bench case 1 = 30 release points round-robin, no diffusion -> only 30 distinct
+  trajectories at every N; GPU memory access is unusually coherent and the G4.7 output (141 MB) compresses far below the
+  AS6 estimate. Like-for-like across contenders, but the absolute GPU figure is optimistic for spread-out releases.
+- Human request 2026-12-01: G4.6 figure (orchestra/perf/P4-G4.6-benchmark.png) -> P4-P1c (brief
+  orchestra/briefs/P4-P1c-perf-runner-g46-figure.md); re-run unchanged by P4-P1b to add Wyatt's series.
+- Phase 5 design input list, item 6 (human, 2026-12-01): GPU performance work, target 2-3x on top of P4-P1 (~175 ns per
+  particle-step at 1M, RTX 2060), keeping G4.1 parity as gated now.
+  a. Profile first (64-bit arithmetic, memory reads, register pressure / occupancy, search); Nsight Compute if it works
+     under WSL2, else controlled timing experiments; report before changing code.
+  b. Periodic sort of particles by grid cell (e.g. every N steps); results per particle id identical.
+  c. Per-cell geometry (cos(lat), metric factors) precomputed once on the host; may also remove the cos last-digit
+     difference (OPEN-84) if computed with the CPU's functions.
+  d. Launch configuration / occupancy tuning (block size, registers).
+  e. Re-benchmark G4.6 at 100k, 1M and 2M after each accepted change; gain per change.
+  Conductor notes for the Phase 5 PLAN: (c) a value per cell can replace only quantities that depend on the cell;
+  cos of the particle's own latitude per cell changes results (G4.1 bit parity / contract question). (b) must keep
+  output order, per-id RNG draws and restarts identical. The bench case's 30-trajectory release flatters memory
+  locality (above): profile also with a spread-out release.
+- Phase: P4. Step: report gates G4.6 / G4.7 written. Open: P4-P1c (figure), P4-W2 (WF3 env + wyatt_gpu adapter + 1k
+  smoke), P4-P1b (Wyatt sizes), AUDIT, GATE, PHASE report. Blockers: none.
+- Next action: spawn P4-P1c and P4-W2 (install allowed now: no heavy run active).

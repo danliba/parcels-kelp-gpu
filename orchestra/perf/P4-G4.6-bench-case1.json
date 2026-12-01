@@ -1,0 +1,32 @@
+{
+  "gate": "P4 G4.6 (R), MERGE_SPEC BR1-BR5, OPEN-65 (a)",
+  "report": "orchestra/perf/P4-G4.6-bench-case1.md",
+  "runs_dir": "orchestra/perf/P4-G4.6/ (one bench JSON per run)",
+  "warmup_dir": "/home/danliba/bench-runs/P4-P1-warmup/ (not reported)",
+  "clock": "perf_counter",
+  "ns_per_particle_step_execute": {
+    "fork_gpu": {"1000": 11379.09, "10000": 1324.73, "100000": 276.30, "1000000": 178.41, "2000000": 174.73},
+    "fork_cpu": {"1000": 253981.75, "10000": 26844.38, "100000": 4378.72, "1000000": 2320.01, "2000000": 2301.11},
+    "parcels_stock": {"1000": 27956.38, "100000": 4986.66},
+    "kelp": {"1000": 157137.80, "100000": 3500.31}
+  },
+  "g03_reference_time_time_N9_2": {
+    "parcels_stock": {"1000": 30097.94, "100000": 5151.19},
+    "kelp": {"1000": 161242.62, "100000": 3599.86}
+  },
+  "rerun_ratio_new_over_g03": {"parcels_stock_1000": 0.929, "parcels_stock_100000": 0.968, "kelp_1000": 0.975, "kelp_100000": 0.972},
+  "crossover_n": {"vs_fork_cpu": 1000, "vs_kelp_all_core": 1000},
+  "status": {"fork_gpu": "ok at all 5 N", "fork_cpu": "ok at all 5 N", "parcels_stock": "ok at 1k, 100k", "kelp": "ok at 1k, 100k"},
+  "failures": ["first attempt of the 4 reference-code runs: wrong relative bench path under run-oracle (cwd change); rerun with absolute path, all ok"],
+  "host_peak_rss_gb": {
+    "fork_gpu": {"1000": 3.25, "10000": 3.26, "100000": 3.29, "1000000": 3.56, "2000000": 3.73},
+    "fork_cpu": {"1000": 3.49, "10000": 3.50, "100000": 3.51, "1000000": 4.05, "2000000": 4.68},
+    "parcels_stock": {"1000": 2.36, "100000": 2.38},
+    "kelp": {"1000": 1.54, "100000": 1.76}
+  },
+  "fork_gpu_bytes_per_particle_rss_slope_1m_2m": 172,
+  "accuracy_br5_day10_main_h_max": 3.95e-10,
+  "accuracy_br5_source": "/home/danliba/.orchestra-results/gpu/0000000075-20261130T215030994390Z-5d05285c61-main.json",
+  "fork_commit": "08b282fb1c8c1afaab6a75ab261f027f160bc879",
+  "fork_dirty": false
+}
