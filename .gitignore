@@ -49,3 +49,8 @@ pixi.lock
 .pixi/
 .claude/worktrees/
 __pycache__/
+
+# local settings and run outputs
+.claude/settings.local.json
+results/
+outputs/
