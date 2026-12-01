@@ -1479,3 +1479,35 @@ All items are in orchestra/briefs/P5-T1-architect-contract.md (items 0-7; D-158 
 - Next action: wait for the human.
 - 2026-12-01 (human): README.md and README.parcels.md will arrive on main from the human's separate GitHub session
   (like licenses/, 159d381a). Expected; not orchestra work, nothing to flag. Still waiting on the contract checkpoint.
+
+## 2026-12-01 HUMAN DECISIONS at the Phase 5 contract checkpoint (section 10 item 1)
+- P5-T1d (architect consistency pass) APPROVED; it runs FIRST on resume. Scope = the three points in
+  orchestra/reports/P5-T1c-architect.md "Out of scope, noticed": (1) v1.75 GB2 / GB4: the reader keeps the RT4 (iii)
+  read_record_host lookup; (2) stale "OPEN-85..OPEN-96" -> include OPEN-97 (MERGE_SPEC status paragraph ~line 99, v1.78
+  BUILD-split heading, D-160); (3) the extra cold-read run in v1.78's P5-P1 line, BC12's run count / disk estimate, and
+  the cold-read wrapper script in the P5-I1 bench item.
+- OPEN-85..OPEN-97 APPROVED as recommended: 85 (c), 86 (a), 87 (c), 88 (a), 89 (a), 90 (a), 91 (c), 92 (a), 93 (a),
+  94 (a) incl. the v1.62 BH7 staging reservation 68 -> 60 B, 95 (a), 96 (a), 97 (a).
+- D-160 (architect) and D-161 (conductor) APPROVED.
+- The contract is committed AFTER P5-T1d (not before).
+
+## RESUME FROM HERE (conductor, 2026-12-01; human away until Thursday; no agent running)
+- Working tree holds the UNCOMMITTED draft (approved, pending P5-T1d): orchestra/contracts/MERGE_SPEC.md,
+  tolerances.yaml, gates.yaml; orchestra/DECISIONS.md (D-160, D-161); untracked stubs src/parcels/gpu/backend/interfaces.py
+  and src/parcels/gpu/stream/interfaces.py. Snapshot of this state: orchestra/archive/P5-T1c-draft.diff + P5-T1c-stubs/.
+  Check `git status` / `git diff --stat` first: it must match (MERGE_SPEC +453, gates +252, tolerances +639, DECISIONS +23
+  before D-161 was added; now D-160 + D-161).
+- Main may have new README.md / README.parcels.md commits from the human's GitHub session: expected.
+- NEXT:
+  1. Write brief orchestra/briefs/P5-T1d-architect-consistency.md (scope above) and spawn P5-T1d (architect). The brief
+     also asks it to write the approvals into the contract: OPEN-85..97 decided as above (status "approved 2026-12-01,
+     human"), every P5-T1b / P5-T1c "proposed ... pending human" row -> approved, BH7 68 -> 60 B per OPEN-94 (a), and the
+     approved-row extensions listed in P5-T1b's report "not done" item 3 (v1.20 item 3, v1.62 BH7, v1.34 CK9 / CK11,
+     v1.25 C6) that the approved OPENs trigger. Conductor records the human decisions as D-162 in DECISIONS.
+  2. Conductor: parse the YAML (script file via orchestra/bin/run, not inline: the guard over-blocks `open(` next to a
+     contract path, and heredoc text naming protected paths), save the report, commit contract + stubs + DECISIONS;
+     verify_manifests check on the commit.
+  3. Step 3 REFERENCES & TESTS: P5-O1 oracle-keeper (its FIRST GPU task: fixture F-G at tag gate-P4; say so in the
+     brief; F-G before any Phase 5 merge); P4b G1.4b month golden + test before the Phase 5 freeze (v1.67 PI5); fixtures
+     F-W / F-B; then test-engineer contract tests (fail / skip on stubs), freeze; human approves golden (checkpoint 2).
+- Blockers: none.
