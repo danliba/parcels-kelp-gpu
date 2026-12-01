@@ -1,0 +1,239 @@
+{
+ "contender": "wyatt_gpu",
+ "N": 10000,
+ "days": 10,
+ "n_steps": 720,
+ "dt_s": 1200.0,
+ "case": "bench case 1: W10, RK4 3-D, dt 1200 s, output every 4 h, 30 release points round-robin at 300 m, seed 20131001",
+ "wall_total_s": 62.48181762298918,
+ "setup_s": 4.123541250999551,
+ "execute_s": 54.78936670899566,
+ "output_s": null,
+ "import_s": 0.3799799119879026,
+ "worker_wall_s": 61.70768619699811,
+ "ns_per_particle_step": 7609.634265138286,
+ "peak_rss_kb": 3446704,
+ "peak_rss_gb": 3.2870330810546875,
+ "n_alive": 10000,
+ "n_deleted": 0,
+ "exit_code": 0,
+ "status": "ok",
+ "wall_limit_s": 7200.0,
+ "release_file": "/home/danliba/bench-runs/wyatt_gpu/10000/release_10000.txt",
+ "run_dir": "/home/danliba/bench-runs/wyatt_gpu/10000",
+ "log": "/home/danliba/bench-runs/wyatt_gpu/10000/run.log",
+ "worker": {
+  "worker_start": 105385.714857063,
+  "started_utc": "2026-12-01T01:49:40.722840+00:00",
+  "import_s": 0.3799799119879026,
+  "setup_s": 4.123541250999551,
+  "execute_s": 54.78936670899566,
+  "output_s": null,
+  "n_deleted": 0,
+  "n_alive": 10000,
+  "vram": {
+   "max_memory_allocated_bytes": 1048851968,
+   "max_memory_reserved_bytes": 1059061760
+  },
+  "prefetcher": "NoPrefetcher",
+  "array_library": "torch",
+  "device": "cuda",
+  "versions": {
+   "parcels": null,
+   "numpy": "2.5.5",
+   "xarray": "2026.9.0",
+   "torch": "2.14.1+cu126",
+   "array-api-compat": "1.16.0",
+   "zarr": "3.4.2",
+   "dask": "2026.11.0",
+   "parcels_module": "unknown",
+   "torch_module": "2.14.1+cu126",
+   "torch_cuda": "12.6",
+   "device_name": "NVIDIA GeForce RTX 2060",
+   "fork_sha": "bc714add26d31b8d93c08c6a1561d2d28c68d5d4"
+  },
+  "parcels_file": "/home/danliba/parcels-wyatt/src/parcels/__init__.py",
+  "kernel": "AdvectionRK4_3D",
+  "worker_wall_s": 61.70768619699811
+ },
+ "environment": {
+  "cpu_model": "Intel(R) Core(TM) i5-9400F CPU @ 2.90GHz",
+  "governor": "not readable (WSL2)",
+  "nproc": 6,
+  "memory_limit": {
+   "path": "/mnt/c/Users/danli/.wslconfig",
+   "text": "[wsl2]\nmemory=10GB\nswap=8GB\nswapFile=T:\\\\WSL\\\\swap.vhdx"
+  },
+  "kernel": "6.18.58.1-microsoft-standard-WSL2",
+  "fork_commit": "bc714add26d31b8d93c08c6a1561d2d28c68d5d4",
+  "fork_dirty": false,
+  "machine_lock": "held exclusive via orchestra/bin/lock.py machine --exclusive, then the gpu lock, for the worker command",
+  "clock": "perf_counter",
+  "package_versions": "in worker.json fields 'versions' (merged below as worker.versions), per env",
+  "gpu": {
+   "gpu_name": "NVIDIA GeForce RTX 2060",
+   "vram_total_bytes": 6442450944,
+   "nvidia_driver": "621.40",
+   "cuda_driver_api_version": null,
+   "wheel_versions": {
+    "cuda-bindings": "12.9.10",
+    "numba": "0.68.1",
+    "numba-cuda": "0.30.4",
+    "numpy": "2.5.4",
+    "nvidia-cuda-cccl-cu12": "12.9.27",
+    "nvidia-cuda-nvcc-cu12": "12.9.86",
+    "nvidia-cuda-nvrtc-cu12": "12.9.86",
+    "nvidia-cuda-runtime-cu12": "12.9.79",
+    "nvidia-nvjitlink-cu12": "12.9.86"
+   },
+   "MemTotal": "10186856 kB",
+   "SwapTotal": "8388608 kB",
+   "locks": "machine lock (exclusive) and gpu lock held via orchestra/bin/lock.py for the worker command"
+  },
+  "agents": [
+   {
+    "task": "P4-B0",
+    "agent": "numerics-engineer",
+    "model_class": "sonnet",
+    "model_id": null,
+    "source": "P4-B0-numerics-numpy-shim.md"
+   },
+   {
+    "task": "P4-B1",
+    "agent": "numerics-engineer",
+    "model_class": "sonnet",
+    "model_id": null,
+    "source": "P4-B1-numerics-cpu-rng.md"
+   },
+   {
+    "task": "P4-B2",
+    "agent": "numerics-engineer",
+    "model_class": "OPUS",
+    "model_id": null,
+    "source": "P4-B2-numerics-fused-kernel.md"
+   },
+   {
+    "task": "P4-B2a",
+    "agent": "numerics-engineer",
+    "model_class": "OPUS",
+    "model_id": null,
+    "source": "P4-B2a-numerics-step-kernel-parity.md"
+   },
+   {
+    "task": "P4-B2a2",
+    "agent": "numerics-engineer",
+    "model_class": "OPUS",
+    "model_id": null,
+    "source": "P4-B2a2-numerics-step-kernel-finish.md"
+   },
+   {
+    "task": "P4-B2b",
+    "agent": "numerics-engineer",
+    "model_class": "OPUS",
+    "model_id": null,
+    "source": "P4-B2b-numerics-w-rng-twins.md"
+   },
+   {
+    "task": "P4-B2c",
+    "agent": "numerics-engineer",
+    "model_class": "OPUS",
+    "model_id": null,
+    "source": "P4-B2c-numerics-device-run-api.md"
+   },
+   {
+    "task": "P4-B2c2",
+    "agent": "numerics-engineer",
+    "model_class": "OPUS",
+    "model_id": null,
+    "source": "P4-B2c2-numerics-run-api-finish.md"
+   },
+   {
+    "task": "P4-B2c3",
+    "agent": "numerics-engineer",
+    "model_class": "OPUS",
+    "model_id": null,
+    "source": "P4-B2c3-numerics-context-segfault.md"
+   },
+   {
+    "task": "P4-B3",
+    "agent": "integration-engineer",
+    "model_class": "sonnet",
+    "model_id": null,
+    "source": "P4-B3-integration-gpu-end-to-end.md"
+   },
+   {
+    "task": "P4-B3b",
+    "agent": "integration-engineer",
+    "model_class": "sonnet",
+    "model_id": null,
+    "source": "P4-B3b-integration-row-group.md"
+   },
+   {
+    "task": "P4-B4",
+    "agent": "numerics-engineer",
+    "model_class": "OPUS",
+    "model_id": null,
+    "source": "P4-B4-numerics-time-blend-bits.md"
+   },
+   {
+    "task": "P4-I1a",
+    "agent": "integration-engineer",
+    "model_class": "sonnet",
+    "model_id": null,
+    "source": "P4-I1a-integration-device-module.md"
+   },
+   {
+    "task": "P4-I1a2",
+    "agent": "integration-engineer",
+    "model_class": "sonnet",
+    "model_id": null,
+    "source": "P4-I1a2-integration-resume-line-sb3.md"
+   },
+   {
+    "task": "P4-I1b",
+    "agent": "integration-engineer",
+    "model_class": "sonnet",
+    "model_id": null,
+    "source": "P4-I1b-integration-gpu-run-path.md"
+   },
+   {
+    "task": "P4-I1c",
+    "agent": "integration-engineer",
+    "model_class": "sonnet",
+    "model_id": null,
+    "source": "P4-I1c-integration-context-repair.md"
+   }
+  ],
+  "bench_repo_commit": "70ad64a661b52d0c2588a8299d13e37dc993028f",
+  "wyatt_env": {
+   "manifest": "/home/danliba/parcels-wyatt-env/pixi.toml",
+   "PYTHONPATH": "/home/danliba/parcels-wyatt/src",
+   "torch_cuda_versions": "in worker.versions (torch, torch_cuda, device_name, fork_sha)"
+  }
+ },
+ "thread_env": {
+  "NUMBA_NUM_THREADS": null,
+  "OMP_NUM_THREADS": null,
+  "MKL_NUM_THREADS": null,
+  "OPENBLAS_NUM_THREADS": null
+ },
+ "jit_cache": {
+  "mode": "default",
+  "NUMBA_CACHE_DIR": "/home/danliba/parcels-gpu/.numba_cache"
+ },
+ "capacity_env": null,
+ "k3_setup_s": null,
+ "setup_split_s": null,
+ "jit_s": null,
+ "first_record_s": null,
+ "execute_loop_s": null,
+ "ns_per_particle_step_loop": null,
+ "ledger": null,
+ "device_wide": null,
+ "kernel_time": null,
+ "copy_stream": null,
+ "prefetch": null,
+ "plan": null,
+ "listed_not_evaluated_fraction": null,
+ "launch_names": null
+}
