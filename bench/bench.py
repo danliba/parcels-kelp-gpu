@@ -5,6 +5,7 @@
          memory, or exits non-zero (that run is recorded, then the sweep returns; run the next contender yourself)
 
 Contenders: parcels_stock (oracle env, 1 core), kelp (oracle env, all cores), fork_cpu (default env; wired, not part of G0.3),
+wyatt_gpu (P4-W2: Wyatt's fork in the WF3 env, torch on CUDA, NoPrefetcher; same locks as fork_gpu),
 fork_gpu (default env, PARCELS_KELP_DEVICE=cuda; the worker command runs under the machine lock (exclusive) and the gpu lock;
 G4.6, MERGE_SPEC v1.61 BR2-BR4).
   crossover  the CPU / GPU crossover N of G4.6 (BR3) from the JSON files of a --json-dir.
@@ -24,7 +25,11 @@ CONTENDERS = {
     "kelp": {"launcher": "run-oracle", "threads": "all"},
     "fork_cpu": {"launcher": "run", "threads": "default"},
     "fork_gpu": {"launcher": "run", "threads": "default", "gpu": True},
+    # P4-W2: Wyatt Sieminski's fork (D-147, D-153): the WF3 env's own python, outside the repo; thin adapter in worker.py
+    "wyatt_gpu": {"launcher": "wyatt-env", "threads": "default", "gpu": True, "wyatt": True},
 }
+WYATT_ENV = Path("/home/danliba/parcels-wyatt-env")
+WYATT_SRC = "/home/danliba/parcels-wyatt/src"
 B1_CAPACITY = 2_500_000                        # the GPU build's default capacity (AS2); a larger N sets PARCELS_KELP_CAPACITY
 PHASE4_TASKS = ("P4-B", "P4-I")                # BR4: the BUILD tasks whose agents are listed in the environment block
 
@@ -111,11 +116,21 @@ def env_block(contender):
         block["machine_lock"] = "held exclusive via orchestra/bin/lock.py machine --exclusive, then the gpu lock, for the worker command"
         block["gpu"] = gpu_env_block()
         block["agents"] = model_ids()
+    if CONTENDERS[contender].get("wyatt"):
+        block["fork_commit"] = sh(["git", "-C", "/home/danliba/parcels-wyatt", "rev-parse", "HEAD"])
+        block["fork_dirty"] = bool(sh(["git", "-C", "/home/danliba/parcels-wyatt", "status", "--porcelain", "--untracked-files=no"]))
+        block["bench_repo_commit"] = sh(["git", "rev-parse", "HEAD"], cwd=REPO)
+        block["wyatt_env"] = {"manifest": str(WYATT_ENV / "pixi.toml"), "PYTHONPATH": WYATT_SRC,
+                              "torch_cuda_versions": "in worker.versions (torch, torch_cuda, device_name, fork_sha)"}
     return block
 
 
 def thread_env(contender, n=None, jit_cache="default", out_dir=None):
     e = dict(os.environ)
+    if CONTENDERS[contender].get("wyatt"):               # WF3: the fork from source via PYTHONPATH, no CuPy, no KELP device env
+        e["PYTHONPATH"] = WYATT_SRC
+        e["ORCHESTRA_GPU_LOCK"] = "held"
+        return e
     if CONTENDERS[contender].get("gpu"):                 # fork_gpu: the GPU build, the gpu lock held by the wrapper command
         e["PARCELS_KELP_DEVICE"] = "cuda"
         e["ORCHESTRA_GPU_LOCK"] = "held"
@@ -134,6 +149,13 @@ def thread_env(contender, n=None, jit_cache="default", out_dir=None):
     return e
 
 
+def launcher_cmd(contender):
+    """The interpreter command of a contender's worker: orchestra/bin/<launcher> python, or (wyatt_gpu) the WF3 env's python."""
+    if CONTENDERS[contender].get("wyatt"):
+        return [str(WYATT_ENV / ".pixi" / "envs" / "default" / "bin" / "python")]
+    return [str(BIN / CONTENDERS[contender]["launcher"]), "python"]
+
+
 def run_one(contender, n, days, json_dir, wall_limit_s, jit_cache="default"):
     gpu = bool(CONTENDERS[contender].get("gpu"))
     sys.path.insert(0, str(HERE))
@@ -150,7 +172,7 @@ def run_one(contender, n, days, json_dir, wall_limit_s, jit_cache="default"):
     if gpu:                                              # CX4: machine lock first, then the gpu lock (MP2)
         lock_prefix += [sys.executable, str(BIN / "lock.py"), "gpu", "--"]
     cmd = lock_prefix + ["timeout", "-s", "KILL", str(int(wall_limit_s)),
-           str(BIN / CONTENDERS[contender]["launcher"]), "python", str(HERE / "worker.py"),
+           *launcher_cmd(contender), str(HERE / "worker.py"),
            "--contender", contender, "--release", rel_path, "--days", str(days), "--out-dir", str(out_dir)]
     env = thread_env(contender, n, jit_cache, out_dir)
     print("[bench] cmd:", " ".join(cmd), flush=True)

@@ -91,3 +91,17 @@ static_upload} (the functions are wrapped in the worker), `jit_s`, `first_record
 (baseline after context creation, minimum of a 0.25 s paced sampler, after-run, nvidia-smi before the context), `plan`,
 `listed_not_evaluated_fraction` (at the END of the run, not a per-step mean). `environment.gpu` holds the BR4 GPU block and
 `environment.agents` the Phase 4 BUILD tasks (task, agent, model class from the brief headings; `model_id` is null because no task report records one).
+
+## wyatt_gpu (P4-W2; D-147, D-153, D-154)
+
+Wyatt Sieminski's Parcels fork (read-only clone /home/danliba/parcels-wyatt, commit bc714add, on PYTHONPATH; no CuPy), in its own
+environment /home/danliba/parcels-wyatt-env (python 3.12, torch 2.14.1+cu126 pinned in its pixi.toml, pixi.lock kept there).
+`bench.py` launches the worker with that environment's own python (`.pixi/envs/default/bin/python`), under the machine lock
+(exclusive) and the gpu lock like fork_gpu. Run: `bench.py run --contender wyatt_gpu --n N --json-dir D [--days 1]`.
+
+Thin adapter (`worker.py run_wyatt_gpu`, no fork code copied): case 1 built as the stock path (nemo_to_sgrid,
+from_sgrid_conventions, ParticleFile every 4 h, AdvectionRK4_3D + an array-API DeleteOnError, dt 1200 s), then
+`fieldset.to_windowed_arrays(torch, device="cuda", prefetcher=NoPrefetcher)`; `torch.cuda.synchronize()` before every timed
+boundary; perf_counter only. JSON: `worker.prefetcher`, `worker.vram` (torch max_memory_allocated / max_memory_reserved),
+`worker.versions` (torch, torch_cuda, device_name, fork_sha), `environment.fork_commit` (the fork's SHA). Not like for like with
+fork_gpu: stock interpolation scheme, eager torch ops, float32 / float64 per the fork's defaults.
