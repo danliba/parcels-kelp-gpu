@@ -1457,3 +1457,6 @@ All items are in orchestra/briefs/P5-T1-architect-contract.md (items 0-7; D-158 
   scratchpad copy). Brief addendum: P5-T1b may read it for structure / wording only, writes every row fresh. NOTE:
   P5-T1b was already spawned before this instruction and cannot be messaged mid-run; the addendum reaches it only if it
   rereads the brief. Asked the human how to proceed.
+- 2026-12-01 (human): option 1. P5-T1b runs to the end. On return: compare its draft with
+  orchestra/archive/P5-T1-partial-draft.diff; run a short revision pass (P5-T1c, archive as reference) ONLY if the
+  archive clearly helps; then the contract approval checkpoint.
