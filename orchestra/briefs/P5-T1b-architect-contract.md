@@ -40,3 +40,8 @@ RD1-RD5, SL / CK rows, v1.66 test map.
 **Out of scope.** Changing any Phase 0-4 row, number or tolerance; implementation; tests; fixtures; deciding OPENs.
 **Report.** Final message: rows added (ids), OPENs with options and recommendations, files changed, not done. Saved by
 the conductor as orchestra/reports/P5-T1b-architect.md.
+
+**Addendum (human, 2026-12-01, after P5-T1b was spawned).** The discarded P5-T1 draft is archived at
+/home/danliba/parcels-gpu/orchestra/archive/P5-T1-partial-draft.diff (unapproved, unfinished). You MAY read it as a
+reference for structure and wording only; write every row fresh against this brief and D-158. Nothing in it is
+decided or carried over by reference.

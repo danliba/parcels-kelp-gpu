@@ -1453,3 +1453,7 @@ All items are in orchestra/briefs/P5-T1-architect-contract.md (items 0-7; D-158 
 - 2026-12-01: human restored the two contract files to HEAD (tree clean). P5-T1b (architect) RUNNING. No tracked
   edits to orchestra/contracts/ by anyone else while it runs. Next action: on return, check the YAML parses, D-158
   coverage and the "not done" list; save the report as orchestra/reports/P5-T1b-architect.md; human approval checkpoint.
+- 2026-12-01 (human): partial-draft diff archived in orchestra/archive/P5-T1-partial-draft.diff (identical to the
+  scratchpad copy). Brief addendum: P5-T1b may read it for structure / wording only, writes every row fresh. NOTE:
+  P5-T1b was already spawned before this instruction and cannot be messaged mid-run; the addendum reaches it only if it
+  rereads the brief. Asked the human how to proceed.
