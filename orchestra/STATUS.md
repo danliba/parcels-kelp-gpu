@@ -1401,3 +1401,7 @@ FESOM2 plan yet; Phase 4 work unchanged.
 - Phase: P5. Step: 1 PLAN -> 2 CONTRACT. Brief orchestra/briefs/P5-T1-architect-contract.md (architect draft: case 2
   first, G5.1-G5.5, soak, backend interface, perf rules, audit carry-overs; OPEN-85 on).
 - Blockers: none. Next action: spawn P5-T1 (architect); then the human approves the contract (checkpoint).
+- 2026-12-01 (human): Wyatt download cache left as is. Worktree agent-a23082beecf8cf862 force-removed and its merged
+  branch deleted: its untracked src/parcels/gpu/cuda/_ledger.py (63 lines, 2026-11-29 23:26) equals main's 2696681c
+  version; main's current file (66 lines) only adds `from . import _context` + `_context.ensure_live_context()` before
+  cuda.device_array (87b53277, P4-B2a2). _mathfn.py / _rn.py were identical to main. Only main remains.
