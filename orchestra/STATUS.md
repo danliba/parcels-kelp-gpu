@@ -1375,3 +1375,15 @@ FESOM2 plan yet; Phase 4 work unchanged.
 - P4-P1b DONE: wyatt_gpu 1k-2M ok; fork_gpu faster at every N (6.4x at 1k, 1.74x at 2M); Wyatt series in the figure.
 - AUDIT RUNNING: P4-AUD1 (items 1-5), brief orchestra/briefs/P4-A-gate-auditor.md; then P4-AUD2 (items 6-10).
 - Next action: after P4-AUD2, GATE judgement (report gates G4.6 / G4.7 + audit findings), tag gate-P4, PHASE-P4 report, human checkpoint.
+
+## 2026-12-01 Phase 4 GATE / REPORT — human checkpoint (conductor)
+- AUDIT done: orchestra/reports/P4-AUDIT.md, PASS-WITH-ISSUES: 0 blocker, 1 major (I8-1 bench release caveat, fixed in
+  the G4.6 / G4.7 report text), 16 distinct minor. Cost: P4-AUD1 186,965 tokens / 52 tools / 552 s; P4-AUD2 192,640 /
+  71 / 596 s.
+- GATE: P gates all PASS at 5d05285c (gpu 75, harness 76, kelpstep 77, runloop 78); G4.6 / G4.7 report gates judged
+  acceptable by the conductor. Proposed verdict PASS-WITH-ISSUES.
+- REPORT: orchestra/reports/PHASE-P4.md (+ PHASE-P4.generated.md).
+- Phase: P4. Step: 8 REPORT, waiting for the human (section 10 item 3). gate-P4 NOT tagged (tag after approval, as P3).
+- Open for the human: gate approval; ratifications (I6-1 list in PHASE-P4.md); I3-1 stock row-group decision; I2-1
+  exact pins; WF3 cache removal; worktree / branch / polling-shell cleanup; start Phase 5 PLAN.
+- Blockers: none. Next action: wait for the human.
