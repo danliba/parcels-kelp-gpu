@@ -1373,4 +1373,5 @@ FESOM2 plan yet; Phase 4 work unchanged.
   smoke), P4-P1b (Wyatt sizes), AUDIT, GATE, PHASE report. Blockers: none.
 - P4-P1c DONE (figure). P4-W2 DONE, merged 06aa7879 (D-155): WF3 env 7.9 GB, wyatt_gpu contender, 1k smoke ok (= stock at output precision).
 - P4-P1b DONE: wyatt_gpu 1k-2M ok; fork_gpu faster at every N (6.4x at 1k, 1.74x at 2M); Wyatt series in the figure.
-- Next action: AUDIT (gate-auditor, P4-AUDIT.md), then GATE judgement and the PHASE-P4 report.
+- AUDIT RUNNING: P4-AUD1 (items 1-5), brief orchestra/briefs/P4-A-gate-auditor.md; then P4-AUD2 (items 6-10).
+- Next action: after P4-AUD2, GATE judgement (report gates G4.6 / G4.7 + audit findings), tag gate-P4, PHASE-P4 report, human checkpoint.
