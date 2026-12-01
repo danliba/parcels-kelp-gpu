@@ -1469,3 +1469,11 @@ All items are in orchestra/briefs/P5-T1-architect-contract.md (items 0-7; D-158 
 - Untracked LICENSES/KELP-BSD-3-Clause.txt appeared 08:51 during P5-T1b (not reported by it): origin asked in P5-T1c;
   not committed, not removed.
 - Next action: on P5-T1c return, YAML parse, save report, then the contract approval checkpoint (section 10 item 1).
+- 2026-12-01 P5-T1c DONE (99,043 tokens, 44 tools, 313 s): DW1/DW2/DW4 cold reads, OPEN-97, G5.2 YAML; YAML parse OK.
+  Report orchestra/reports/P5-T1c-architect.md; D-161; snapshot orchestra/archive/P5-T1c-draft.diff + stubs.
+  LICENSES/KELP-BSD-3-Clause.txt: from the human's GitHub push session (committed as licenses/ in 159d381a; that
+  session removes the duplicate). Not the architect's; closed.
+- Phase: P5. Step: 2 CONTRACT, HUMAN CHECKPOINT (section 10 item 1). Draft uncommitted. Open: three consistency
+  points (v1.75 vs RT4 (iii); stale OPEN range; cold-read run in v1.78 / BC12 / P5-I1) -> proposed P5-T1d before
+  approval; OPEN-85..97 decisions; D-160 / D-161 approval.
+- Next action: wait for the human.

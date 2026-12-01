@@ -39,6 +39,7 @@ sha256 cached per process.
 4. BC12 / SK9 disk and duration estimates need the perf-runner precheck; the 2 % noise floor is not measured.
 
 ## Conductor notes
-- Untracked LICENSES/KELP-BSD-3-Clause.txt appeared at 08:51 during this run; not in the brief's write list and not in
+- Untracked LICENSES/KELP-BSD-3-Clause.txt appeared at 08:51 during this run: RESOLVED, from the human's GitHub push
+  session (159d381a), not this agent. Original note: not in the brief's write list and not in
   the report. Origin to confirm (P5-T1c asked); not committed, not removed.
 - Comparison with the archived P5-T1 draft: see P5-T1c brief.
