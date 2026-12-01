@@ -28,7 +28,7 @@ in progress, **not the official Parcels**. Interfaces and results may change wit
 
   "—" means not run at that size. Details in the [G4.6 report](orchestra/perf/P4-G4.6-bench-case1.md).
 
-  Figure: [docs/figures/g46-benchmark-case1.png](docs/figures/g46-benchmark-case1.png)
+  Figure: [orchestra/perf/P4-G4.6-benchmark.png](orchestra/perf/P4-G4.6-benchmark.png)
 - **Phase 5: in progress.**
 
 The original Parcels README is kept in [README.parcels.md](README.parcels.md).
