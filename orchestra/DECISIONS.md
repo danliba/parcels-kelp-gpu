@@ -2554,3 +2554,11 @@ Measured disk is checked after the install; > 15 GB -> stop and ask. Cache remov
 conductor asks the human then. Noted for the human: the fork's CuPy-free tests run torch on the CPU device only, so its
 torch-on-CUDA path is untested by its own suite (feasibility risk for P4-P1b; the 1k smoke shows it).
 Recorded by: conductor, 2026-11-30.
+
+## D-155 2026-12-01 P4-W2 merged; WF3 environment installed (conductor, within D-153)
+Report orchestra/reports/P4-W2-integration-engineer.md. Env 7.9 GB (+173 MB clone; rattler cache not grown): under the
+15 GB limit. torch 2.14.1+cu126, CUDA available. wyatt_gpu contender merged as 06aa7879 (branch 40a911ab;
+verify_manifests OK; harness 72/72 seq 85). Smoke 1k x 1 day ok, identical to stock at float32 output precision.
+Next: P4-P1b with the D-147 sizes. Caches are left in place; removal is for the human. From this merge on, the
+conductor's commits carry no Co-Authored-By trailer (CLAUDE.md).
+Recorded by: conductor, 2026-12-01.

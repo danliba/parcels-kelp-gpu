@@ -1371,4 +1371,5 @@ FESOM2 plan yet; Phase 4 work unchanged.
   locality (above): profile also with a spread-out release.
 - Phase: P4. Step: report gates G4.6 / G4.7 written. Open: P4-P1c (figure), P4-W2 (WF3 env + wyatt_gpu adapter + 1k
   smoke), P4-P1b (Wyatt sizes), AUDIT, GATE, PHASE report. Blockers: none.
-- Next action: P4-P1c DONE (figure orchestra/perf/P4-G4.6-benchmark.png); P4-W2 RUNNING (worktree; env install, wyatt_gpu adapter, 1k smoke).
+- P4-P1c DONE (figure). P4-W2 DONE, merged 06aa7879 (D-155): WF3 env 7.9 GB, wyatt_gpu contender, 1k smoke ok (= stock at output precision).
+- Next action: spawn P4-P1b (perf-runner, Wyatt sizes per D-147), then AUDIT.
