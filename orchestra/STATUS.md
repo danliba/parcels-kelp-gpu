@@ -1519,3 +1519,27 @@ All items are in orchestra/briefs/P5-T1-architect-contract.md (items 0-7; D-158 
 - Next action: on return, parse YAML + stubs, save report P5-T1d-architect.md, commit contract + stubs + DECISIONS,
   verify_manifests check; then step 3 (P5-O1 oracle-keeper F-G at gate-P4 first; P4b G1.4b; F-W / F-B; tests, freeze).
 - Blockers: none.
+- 2026-12-02 P5-T1d DONE (259,000 tokens, 171 tools, 621 s). YAML + stubs parse; leftover "pending human" strings are
+  "was" quotes / change-log history only. Report orchestra/reports/P5-T1d-architect.md. Contract committed e93d616a.
+  verify_manifests check: 3 expected tests-scope mismatches (MERGE_SPEC, gates, tolerances) until the step-3 re-freeze.
+- Phase: P5. Step: 3 REFERENCES & TESTS. Worktree /home/danliba/bench-runs/p5o1/wt-gate-P4 (detached, gate-P4 667b2634;
+  conductor-created, keep until P5-O1 is saved). P5-O1 (oracle-keeper) RUNNING: brief
+  orchestra/briefs/P5-O1-oracle-keeper-month-fw-fg.md = P4b month golden, F-W, F-G (first oracle GPU task); F-B deferred.
+- QUESTIONS FOR THE HUMAN (open):
+  Q1 F-B sequencing: v1.78 BUILD split has P5-O1 build F-B (needs bench/release_case2.py) before P5-T4, but
+     release_case2.py is written in P5-I1 (after P5-T4) -> circular. Recommend: P5-T4 writes test_g57 against F-B's
+     contract layout (skips if F-B absent at stub stage); P5-I1 ships release_case2.py; then P5-O1b builds F-B at gate-P4
+     code + that script; G5.7 runs after. Needs an architect note in v1.78 (contract change -> human).
+  Q2 P5-T1d "Out of scope, noticed" 1-7 (report): recommend one short architect pass P5-T1e before the P5-T4 freeze:
+     items 2, 3, 5, 6 wording; 4 (v1.20 G5.4 30 vs 32 days -> 32 per OPEN-90); 7 (AC12: compare sha256+size only, not
+     path, so an unchanged copy resumes); 1 (BH7 frozen test: log the future change with PW4 in v1.78's frozen-test
+     paragraph). Plus Q1's note.
+- Next action: on P5-O1 return, save report, check golden; P5-T2 (test-engineer, G1.4b month test) can follow the month
+  golden. P5-T3 harness (check.py) is independent and may start; P5-T4 waits on Q1/Q2.
+- 2026-12-02 P5-O1 DONE (153,334 tokens, 50 tools, 1,399 s): month golden (3.63 GB), F-W (12 MB), F-G (444 MB) at
+  gate-P4; all self-checks pass; golden manifest frozen 137 files; check: no golden mismatch. Report
+  orchestra/reports/P5-O1-oracle-keeper.md. Golden NOT yet approved by the human (checkpoint 2; chattr by the human).
+- Q2 gains item 8: RW1 backward build order [12,11,10,9,8] in the contract vs recorded [11,12,10,9,8].
+- Guard false positive on heredoc text naming run-oracle / lock.py (human-only infra; noted for the human).
+- Worktree /home/danliba/bench-runs/p5o1/wt-gate-P4 kept (needed again for F-B, P5-O1b).
+- Next action: P5-T2 (test-engineer, G1.4b month test) can start; P5-T3 harness can start; P5-T4 waits on Q1 / Q2.
