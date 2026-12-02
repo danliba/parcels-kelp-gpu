@@ -2,7 +2,7 @@
  "suite": "wfield",
  "tests_conftest_sha256": "8d8c86e66b9b80d7af5a8e291cc999f5d019b4581b7652f13cc50041ea98b6ea",
  "pyproject_sha256": "30ed80f74bde6efa751b094eb91757a540ce09eb6822ae827601d21699fd2faa",
- "count": 84,
+ "count": 86,
  "ids": [
   "tests/contract/wfield/test_g14_continuity_w.py::test_continuity_w_closure_structure[0]",
   "tests/contract/wfield/test_g14_continuity_w.py::test_continuity_w_closure_structure[10]",
@@ -87,6 +87,8 @@
   "tests/contract/wfield/test_g14a_seam_fixw.py::test_w_at_seam_equals_surface_fix_or_its_input_at_every_point[10-CONTINUITY-FIXW]",
   "tests/contract/wfield/test_g14a_seam_fixw.py::test_w_at_seam_equals_surface_fix_or_its_input_at_every_point[10-CONTINUITY-RESIDUAL]",
   "tests/contract/wfield/test_g14a_seam_fixw.py::test_w_at_seam_equals_surface_fix_or_its_input_at_every_point[10-FILE-FIXW]",
-  "tests/contract/wfield/test_g14a_seam_fixw.py::test_w_at_seam_equals_surface_fix_or_its_input_at_every_point[10-FILE-RESIDUAL]"
+  "tests/contract/wfield/test_g14a_seam_fixw.py::test_w_at_seam_equals_surface_fix_or_its_input_at_every_point[10-FILE-RESIDUAL]",
+  "tests/contract/wfield/test_g14b_fixw_month.py::test_fixw_reproduce_month_vs_golden_at_wet_points",
+  "tests/contract/wfield/test_g14b_fixw_month.py::test_month_golden_structure"
  ]
 }

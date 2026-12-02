@@ -2721,3 +2721,14 @@ G3.3b lists no cases and is unchanged; the test-engineer adds the case inside te
 Consequences: no tolerance number, threshold, test id, gate kind, suite, gpu flag, report path, signature, dataclass
 field or `_CONTRACT_NAMES` entry changed; P4b, P5a.G0.1d and the harness rows untouched; gates.yaml not touched.
 Recorded by: architect (P5-T1f), 2026-12-02. Approved by: human, 2026-12-02 (D-165).
+
+## D-167 2026-12-02 Case 2 baseline early (option A); --order reversed scratch only (human)
+Decided by the human, 2026-12-02:
+1. Option A: the G5.6 case 2 baseline (layouts a, b, c; GPU and CPU; the KELP point; probes) runs right after P5-I1 is
+   merged, before P5-B1 / P5-B2 and before any v1.76 performance change. Before the first performance change, the
+   perf-runner reruns the BC13 1-day probe (interleaved, 5 repeats, 100k / 1M / 2M) on the baseline commit vs the head
+   after P5-B1 / P5-B2; within the noise band the early baseline stands; outside it only the GPU layout (a) month runs
+   (100k, 1M, 2M) are repeated at the head and become the baseline. Architect amends BC8 and v1.78 (P5-T1g); contract
+   change approved by this decision.
+2. check.py `--order reversed` is allowed in scratch mode only (as AC4 says); test-engineer change, no contract change.
+Recorded by: conductor, 2026-12-02. Approved by: human, 2026-12-02.

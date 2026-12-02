@@ -1,6 +1,6 @@
 # P5-T3 — harness: check.py AC4 / AC8 / AC10, G0.1d tests — test-engineer (sonnet, medium)
 Brief: briefs/P5-T3-test-engineer-harness.md · main checkout · committed by the conductor with the re-freeze
-Cost: (usage pending)
+Cost: 118,668 tokens, 110 tool uses, 10,275 s (test-engineer, sonnet, medium; wall time includes lock waits).
 
 ## Result
 PASS (tests) / gates pending re-freeze — 5 new G0.1d tests fail on HEAD check.py, pass after the change. gates P5a G0.1d

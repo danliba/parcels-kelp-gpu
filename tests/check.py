@@ -4,7 +4,7 @@
 Skeleton installed at bootstrap; owned by the test-engineer from Phase 0 on. Always run it
 through the wrapper, so the right checkout and environment are used:
 
-  orchestra/bin/run python tests/check.py suite <name> [--task P1-T2] [--budget 5] [--gpu] [-k EXPR]
+  orchestra/bin/run python tests/check.py suite <name> [--task P1-T2] [--budget 5] [--gpu] [-k EXPR] [--order reversed]
   orchestra/bin/run python tests/check.py gates P1
   orchestra/bin/run python tests/check.py freeze-ids [suite ...]
   orchestra/bin/run python tests/check.py stub-failures <suite>
@@ -62,6 +62,15 @@ gate) the pytest child gets ORCHESTRA_GPU_LOCK=held; without it the variable is 
 directory as 1 + the largest seq present, also the zero-padded file-name prefix); "newest" is the largest seq, a record
 without seq ordering before every seq'd one and among themselves by name; the wall-clock stamp is only a label.
 Durations (`elapsed_s`, `lock_wait_s`) use time.perf_counter, never time.time (TM1).
+
+Phase 5 harness rules (MERGE_SPEC v1.77 AC4, AC8, AC10; P5-T3): (AC8) a test outcome xfail / xfailed / xpass / xpassed
+(the plugin writes xfail and xpass) makes a P gate FAIL, the row lists it under "xfail_outcomes" and the output says "xfail
+not allowed in contract suites"; skipped keeps today's rule. (AC10) a run of a gpu: true suite (`suite --gpu`, a gpu gate)
+records `gpu_name`, `driver_version`, `cuda_driver_version` from nvidia-smi (a --query-gpu call and the header of the
+plain output; no CUDA context, CX3), each "unavailable" when the tool or the value is missing; gpu-false records hold none
+of the keys. (AC4) `suite <name> --order reversed` runs the tests in reversed collection order (a plugin written to a
+scratch directory); every record has `order` ("collection" or "reversed"); `reject_reason` refuses a reversed record, so
+`gates` never takes it as evidence; a record without `order` counts as "collection". `gates` never reverses.
 
 Results always go to ~/.orchestra-results/ (override: $ORCHESTRA_RESULTS), outside every checkout, so the
 conductor sees runs from the main checkout and every worktree in one place.
@@ -123,6 +132,7 @@ def tree_fingerprint() -> str:
 
 
 DEFAULT_DATASET = "peru"
+XFAIL_OUTCOMES = ("xfail", "xfailed", "xpass", "xpassed")
 DATA_VARS = ("ORCHESTRA_DERIVED", "ORCHESTRA_RAW", "ORCHESTRA_GOLDEN", "ORCHESTRA_P0_DATASET")
 RECORDED_VARS = DATA_VARS + ("ORCHESTRA_RESULTS",)
 DROP_FOR_GATES = DATA_VARS + ("PYTEST_ADDOPTS", "PYTEST_PLUGINS")
@@ -310,6 +320,10 @@ def suite_target(name: str) -> Path:
     return target
 
 
+def suite_present(name: str) -> bool:
+    return (HERE / "tests" / "contract" / name).exists() or (HERE / "tests" / "contract" / f"{name}.py").exists()
+
+
 SEQ_WIDTH = 10
 SEQ_NAME = re.compile(r"^(\d{%d})-" % SEQ_WIDTH)
 
@@ -351,7 +365,43 @@ def evidence_order_key(r: dict, name: str) -> tuple:
     return (0, 0, name) if s is None else (1, s, name)
 
 
-def run_suite(name: str, gpu: bool, kexpr: str | None, drop_env: tuple[str, ...] = ()) -> tuple[Path, dict, float]:
+GPU_KEYS = ("gpu_name", "driver_version", "cuda_driver_version")
+UNAVAILABLE = "unavailable"
+
+
+def gpu_info() -> dict:
+    """AC10: GPU name, driver version and CUDA driver version from nvidia-smi (two subprocess calls, no CUDA context,
+    CX3). A value the tool does not give is "unavailable"."""
+    info = dict.fromkeys(GPU_KEYS, UNAVAILABLE)
+
+    def smi(*args: str) -> str:
+        try:
+            p = subprocess.run(["nvidia-smi", *args], capture_output=True, text=True, timeout=30)
+        except (OSError, subprocess.SubprocessError):
+            return ""
+        return p.stdout if p.returncode == 0 else ""
+    lines = [ln.strip() for ln in smi("--query-gpu=name,driver_version", "--format=csv,noheader").splitlines()
+             if ln.strip()]
+    if lines:
+        name, _, drv = lines[0].rpartition(",")
+        if name.strip():
+            info["gpu_name"] = name.strip()
+        if drv.strip():
+            info["driver_version"] = drv.strip()
+    m = re.search(r"CUDA (?:UMD )?Version:\s*([0-9][0-9.]*)", smi())
+    if m:
+        info["cuda_driver_version"] = m.group(1)
+    return info
+
+
+ORDERS = ("collection", "reversed")
+REVERSE_PLUGIN = (
+    "import pytest\n\n\n@pytest.hookimpl(trylast=True)\n"
+    "def pytest_collection_modifyitems(session, config, items):\n    items.reverse()\n")
+
+
+def run_suite(name: str, gpu: bool, kexpr: str | None, drop_env: tuple[str, ...] = (),
+              order: str = "collection") -> tuple[Path, dict, float]:
     target = suite_target(name)
     commit, branch, dirty = commit_info()
     fp0 = tree_fingerprint()
@@ -367,6 +417,13 @@ def run_suite(name: str, gpu: bool, kexpr: str | None, drop_env: tuple[str, ...]
     cmd = [sys.executable, "-m", "pytest", str(target), "-p", "pytest_results", "-q", "-rfEs"]
     if kexpr:
         cmd += ["-k", kexpr]
+    plugin_dir = None
+    if order == "reversed":                                 # AC4: scratch order run, recorded, never evidence
+        import tempfile
+        plugin_dir = tempfile.mkdtemp(prefix="orchestra-order-")
+        (Path(plugin_dir) / "orchestra_reverse_order.py").write_text(REVERSE_PLUGIN)
+        env["PYTHONPATH"] = f"{plugin_dir}{os.pathsep}{env['PYTHONPATH']}"
+        cmd += ["-p", "orchestra_reverse_order"]
     suites = load_suites()
     heavy = is_heavy(name, suites)
     warn_unlisted_suites(suites)
@@ -386,6 +443,9 @@ def run_suite(name: str, gpu: bool, kexpr: str | None, drop_env: tuple[str, ...]
         else:
             rc, peak_mb, tree_mb = call_measured(cmd, HERE, env)
     elapsed = time.perf_counter() - t0
+    if plugin_dir:
+        import shutil
+        shutil.rmtree(plugin_dir, ignore_errors=True)
     data = json.loads(out.read_text()) if out.exists() else {"exitstatus": rc, "tests": []}
     extra = Path(str(out) + ".extra")
     if extra.exists():
@@ -397,7 +457,7 @@ def run_suite(name: str, gpu: bool, kexpr: str | None, drop_env: tuple[str, ...]
     dataset_env = env.get("ORCHESTRA_P0_DATASET")
     data.update({"suite": name, "commit": commit, "branch": branch, "dirty": dirty,
                  "gpu": gpu, "heavy": heavy, "peak_rss_mb": round(peak_mb, 1), "peak_rss_tree_mb": round(tree_mb, 1),
-                 "seq": seq, "mode": mode, "mode_reasons": mode_why,
+                 "seq": seq, "order": order, "mode": mode, "mode_reasons": mode_why,
                  "orchestra_env": orchestra_env(), "self_checks": checks, "elapsed_s": round(elapsed, 2), "lock_wait_s": round(lock_wait, 3),
                  "kexpr": kexpr, "dataset_env": dataset_env, "dataset": dataset_env or DEFAULT_DATASET,
                  "pytest_env": {k: v for k, v in sorted(env.items()) if k.startswith("PYTEST_")},
@@ -405,6 +465,8 @@ def run_suite(name: str, gpu: bool, kexpr: str | None, drop_env: tuple[str, ...]
                  "data_env": {k: env.get(k) for k in RECORDED_VARS},
                  "tree_fp": fp0, "tree_fp_end": tree_fingerprint(), "config_sha256": config_hashes(),
                  **manifest_hashes(), "time_utc": stamp})
+    if gpu:                                                 # AC10: only on records of gpu-true suites
+        data.update(gpu_info())
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(data, indent=1))
     if not heavy and peak_mb > RSS_WARN_MB:
@@ -457,6 +519,8 @@ def reject_reason(r: dict, commit: str, branch: str, fp: str, cfg: dict, man: di
                 return f"self-check {item} is not true (A7-1)"
     elif oe != orchestra_env():
         return "other overrides (orchestra_env differs from this process's, A7-1)"
+    if r.get("order", "collection") != "collection":
+        return f"made with --order {r.get('order')} (a scratch order run, AC4)"
     if r["kexpr"]:
         return "made with -k"
     if r["dataset"] != DEFAULT_DATASET:
@@ -588,6 +652,13 @@ def gates(phase: str) -> int:
             rows.append({"gate": gid, "kind": "R", "result": "REPORT", "evidence": g.get("report", "")})
             continue
         wanted = g.get("tests", "all")
+        if g["suite"] not in evidence and not suite_present(g["suite"]):
+            # a gate on a suite not written yet (e.g. P5a's `stream` before its tests exist) is a FAIL row, not an abort
+            all_pass = False
+            rows.append({"gate": gid, "kind": "P", "result": "FAIL", "evidence": f"{g['suite']} @ {commit}",
+                         "failing": [], "missing": [f"<suite tests/contract/{g['suite']} not present>"],
+                         "unexpected": [], "expected_count": 0, "xfail_outcomes": {}})
+            continue
         if g["suite"] not in evidence:                     # E2: one record per suite per invocation
             found = latest_file(g["suite"], commit, branch)
             if found is not None:
@@ -609,11 +680,13 @@ def gates(phase: str) -> int:
         by_id: dict[str, list[str]] = {}
         for t in res["tests"]:
             by_id.setdefault(t["nodeid"], []).append(t["outcome"])
-        bad, missing, unexpected = [], [], []
+        bad, missing, unexpected, xf_out = [], [], [], {}
         if problem:
             missing = [problem]
         else:
-            bad = sorted(i for i in expected if i in by_id and any(o not in ("passed", "xfail") for o in by_id[i]))
+            bad = sorted(i for i in expected if i in by_id and any(o != "passed" for o in by_id[i]))   # AC8: no xfail
+            xf_out = {i: sorted({o for o in by_id[i] if o in XFAIL_OUTCOMES}) for i in bad}
+            xf_out = {i: o for i, o in xf_out.items() if o}
             missing = [i for i in expected if i not in by_id]
             known = set(allids)
             unexpected = sorted(i for i in by_id if i not in known and (wanted == "all" or any(i.startswith(w) for w in wanted)))
@@ -627,7 +700,8 @@ def gates(phase: str) -> int:
         all_pass &= ok
         rows.append({"gate": gid, "kind": "P", "result": "PASS" if ok else "FAIL",
                      "evidence": f"{g['suite']} @ {commit}", "failing": bad, "missing": missing,
-                     "unexpected": unexpected, "expected_count": len(expected or []), **ev_info})
+                     "unexpected": unexpected, "expected_count": len(expected or []),
+                     "xfail_outcomes": xf_out, **ev_info})
     RESULTS.mkdir(parents=True, exist_ok=True)
     out = RESULTS / f"gates-{phase}-{commit}.json"
     out.write_text(json.dumps({"phase": phase, "commit": commit, "branch": branch, "dirty": dirty, "mode": mode,
@@ -636,6 +710,9 @@ def gates(phase: str) -> int:
     for r in rows:
         extra = (f"  failing={r['failing']} missing={r['missing']} unexpected={r['unexpected']}"
                  if r.get("failing") or r.get("missing") or r.get("unexpected") else "")
+        if r.get("xfail_outcomes"):                                         # AC8
+            extra += ("  xfail not allowed in contract suites: "
+                      + ", ".join(f"{i} [{'/'.join(o)}]" for i, o in sorted(r["xfail_outcomes"].items())))
         if r.get("rejected"):
             extra += f"  REJECTED: {r['rejected']}"
         ev = f"  [evidence {Path(r['evidence_file']).name}, exitstatus {r['exitstatus']}]" if "evidence_file" in r else ""
@@ -701,6 +778,7 @@ def main() -> int:
     s.add_argument("--budget", type=int, default=5)
     s.add_argument("--gpu", action="store_true")
     s.add_argument("-k", dest="kexpr")
+    s.add_argument("--order", choices=ORDERS, default="collection")
     g = sub.add_parser("gates")
     g.add_argument("phase")
     f = sub.add_parser("freeze-ids")
@@ -716,7 +794,7 @@ def main() -> int:
         return freeze_ids(a.names)
     if a.cmd == "gates":
         return gates(a.phase)
-    out, data, elapsed = run_suite(a.name, a.gpu, a.kexpr)
+    out, data, elapsed = run_suite(a.name, a.gpu, a.kexpr, order=a.order)
     n = len(data["tests"])
     npass = sum(t["outcome"] == "passed" for t in data["tests"])
     print(f"[check] suite {a.name}: {npass}/{n} passed in {elapsed:.1f} s -> {out}")

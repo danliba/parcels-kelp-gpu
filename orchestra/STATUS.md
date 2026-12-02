@@ -1584,3 +1584,34 @@ All items are in orchestra/briefs/P5-T1-architect-contract.md (items 0-7; D-158 
   golden tree, 78 s alone, under load) -> quiet re-measure in P5-T3b before any contract question.
 - P5-T3b (test-engineer) RUNNING: brief orchestra/briefs/P5-T3b-test-engineer-refreeze.md (quiet re-measure, freeze-ids
   wfield + harness, freeze tests, gates P4b / P0 / P5a). Waiting on the human: BC8 baseline option (A / B / C).
+- 2026-12-02 D-167 (human): baseline option A; --order reversed scratch only. Queued AFTER P5-T3b returns (its freeze
+  covers contracts and check.py, so nothing may edit them meanwhile): P5-T1g (architect: BC8 + v1.78 BUILD split /
+  P5-P1 line per D-167 (1)) and the check.py --order restriction (folded into the P5-T4 brief, frozen with P5-T4).
+- 2026-12-02 P5-T3b DONE (45,993 tokens, 45 tools, 4,635 s): expected_ids wfield 86 / harness 77; tests manifest
+  frozen 145 files, "manifests OK"; gates P4b G1.4b PASS (D-027 condition met, before the P5 freeze); gates P0 all PASS;
+  gates P5a G0.1d PASS (others missing; G2.1c rejected because the conductor wrote DECISIONS / STATUS during the run).
+  Report orchestra/reports/P5-T3b-test-engineer.md.
+
+## RESUME FROM HERE (conductor, 2026-12-02 night; human stopped for the night; NO agent running)
+- State: Phase 5, step 3 REFERENCES & TESTS, part way. Main is clean after the commit below; verify_manifests check
+  "manifests OK" (golden 137 files, tests 145 files). Only main + worktree /home/danliba/bench-runs/p5o1/wt-gate-P4
+  (detached gate-P4; keep for P5-O1b / F-B).
+- Done today: P5-T1d (contract approved, e93d616a), P5-O1 (month golden, F-W, F-G; approved, chattr +i confirmed),
+  P5-T1e, P5-T1f (D-163..D-166), P5-T2 (G1.4b month test), P5-T3 (check.py AC4/AC8/AC10, G0.1d), P5-T3b (re-freeze).
+- Decisions to apply: D-167 (1) baseline option A -> P5-T1g; D-167 (2) --order reversed scratch only -> in P5-T4.
+- NEXT, in order (human said: do not start before they are back):
+  1. P5-T1g (architect): amend v1.68 BC8 and v1.78 BUILD split / P5-P1 line per D-167 (1): G5.6 baseline right after
+     P5-I1 merges (layouts a, b, c; GPU + CPU; KELP point; probes), before P5-B1 / P5-B2 / v1.76; before the first
+     performance change the BC13 probe (interleaved, 5 repeats, 100k / 1M / 2M) baseline commit vs post-B2 head; within
+     the noise band the baseline stands, else only GPU layout (a) month runs (100k, 1M, 2M) repeat at the head and become
+     the baseline. Check its text against D-167, parse, commit.
+  2. P5-T4 (test-engineer): stream suite + P5a files (G2.1c, G3.2d, G3.3b incl. the D-165 length case, G4.2b, G4.3a,
+     G4.4a; G5.1, G5.3, G5.4, G5.7 skipping without F-B per D-163), `--order reversed` scratch only (D-167 (2)),
+     expected ids, stub-failures per suite (no "other"), final step-3 freeze. Then commit; engineers may be spawned.
+  3. BUILD: P5-I1 and P5-B1 (parallel), then the case 2 baseline (perf-runner, BC12 precheck), P5-O1b (F-B), P5-B2 ...
+- Open checks: (a) G0.1 timing discrepancy (P5-T3b report end): read warm_s / limit_s from harness results JSON
+  0000000109; (b) the data suite is ~220 s, dominated by test_g02_golden_manifest hashing the grown golden tree.
+- Rule learned: the conductor does not write in the tree while a gate run is in progress (fingerprint rejections).
+- INFRASTRUCTURE LIST (human-only, later): (1) guard false positive on heredoc text naming run-oracle / lock.py;
+  (2) guard blocks `VAR=x orchestra/bin/run ...` on one line.
+- Blockers: none.
