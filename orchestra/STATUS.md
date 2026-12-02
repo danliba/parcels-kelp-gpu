@@ -1570,3 +1570,17 @@ All items are in orchestra/briefs/P5-T1-architect-contract.md (items 0-7; D-158 
   verify_manifests freeze tests), gates P4b must PASS; then P5-T4 (suites; G3.3b length case; G5.7 skips without F-B).
 - 2026-12-02 P5-T1f DONE (72,551 tokens, 34 tools, 138 s): FW5, ForcingFileId docstring, length rule; D-166; parse OK.
   Committed (with the P5-T2 report; P5-T2's test file waits for the re-freeze). P5-T3 still RUNNING.
+- 2026-12-02 HUMAN instruction (BUILD planning): schedule the case 2 baseline (layouts a, b, c) right after P5-I1
+  merges, before streaming / output / performance tasks, if it does not depend on them. Conductor check: conflicts with
+  contract BC8 (baseline "after G5.1-G5.4's code, before any v1.76 change") and the v1.78 P5-P1 line ("after the P5 /
+  P5a P gates pass"); P5-I1 itself contains the async writer (AO1-AO8) and the GridBackend switch; P5-B1 (device
+  functions moved to cuda._nemo, GB5) lands after. Technical needs: release_case2.py + case 2 driver (BC7 fields, BC10
+  daily segments / dumps) from P5-I1; stop mode only (no wrap, no G5.1 code); BC12 precheck. Options put to the human;
+  waiting. Contract change (BC8 / v1.78) needed for any option that moves the baseline.
+- 2026-12-02 P5-T3 DONE: check.py AC4 / AC8 / AC10 + 5 G0.1d tests (fail on HEAD, pass after). Out-of-brief
+  suite_present() (missing suite -> FAIL row instead of exit): ACCEPTED by the conductor (harness behaviour, no contract
+  effect; logged here). `--order reversed` allowed in any mode but refused as evidence (AC4 says scratch only): put to the
+  human. NEW ISSUE: test_g01_timing[data] ~115 s > 60 s (G0.1) since the 3.6 GB month golden (test_g02 hashes the whole
+  golden tree, 78 s alone, under load) -> quiet re-measure in P5-T3b before any contract question.
+- P5-T3b (test-engineer) RUNNING: brief orchestra/briefs/P5-T3b-test-engineer-refreeze.md (quiet re-measure, freeze-ids
+  wfield + harness, freeze tests, gates P4b / P0 / P5a). Waiting on the human: BC8 baseline option (A / B / C).
