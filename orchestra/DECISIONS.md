@@ -2614,3 +2614,50 @@ two files to HEAD; a copy of the diff (390 lines) is kept outside the repo in th
 P5-T1b (brief orchestra/briefs/P5-T1b-architect-contract.md) restarts from the committed contract (v1.66), with D-158
 built in and an order of work that writes each finished part before the next.
 Recorded by: conductor, 2026-12-01.
+
+## D-160 2026-12-01 Contract v1 Phase 5 rows, DRAFT (architect, P5-T1b) — proposed, pending human
+Context: D-152 (Phase 5 / 6 design inputs), D-157 (realistic benchmark first), D-158 (three release layouts), D-159
+(restart from the committed v1.66; the interrupted draft not reconstructed). Brief orchestra/briefs/P5-T1b-architect-
+contract.md.
+Proposed (not decided): MERGE_SPEC "Contract v1 (Phase 5 rows)" v1.67-v1.78:
+- v1.67: plan inconsistencies PI3 and PI5; conventions CV1-CV13; the GPU math mode restated as binding rules MM1-MM6
+  (fastmath off, also checked at run time; FMA contraction off; IEEE division / sqrt; libdevice float64
+  transcendentals unchanged; what agrees bit for bit; no math-mode change before Phase 8, M8); OPEN-85..OPEN-97
+  (OPEN-97 added by P5-T1c, D-161; range fixed 2026-12-02, P5-T1d, reason D-162; was "OPEN-85..OPEN-96").
+- v1.68: benchmark case 2 (BC1-BC13) with three layouts, the baseline and the gain-per-change rule.
+- v1.69-v1.74: forcing window and wrap, G5.1-G5.4 and the soak; G5.5 stays deferred.
+- v1.75-v1.78: grid backend interface, performance-work rules, audit carry-overs, then interfaces, fixtures F-W, F-B,
+  F-G, the test and gate maps and the BUILD split.
+- tolerances.yaml P5 / P5a, gates.yaml P5 / P5a and `suites.stream`.
+- New stubs: src/parcels/gpu/backend/interfaces.py and src/parcels/gpu/stream/interfaces.py.
+Consequences: no Phase 0-4 row, number, tolerance or gate changed. Four approved rows would be extended only if the
+human approves the matching OPEN:
+- v1.20 item 3's 223-day proxy (OPEN-88);
+- v1.62 BH7's staging reservation 68 -> 60 B (OPEN-94);
+- v1.34 CK9 / CK11 meta (OPEN-96);
+- v1.25 C6's INFO line (v1.72 AO2).
+P4b G1.4b (D-027) must pass before the Phase 5 test freeze.
+Recorded by: architect (P5-T1b), 2026-12-01. Approved by: human, 2026-12-01 (D-162) (was "pending human
+(checkpoint 1, Phase 5)"; changed 2026-12-02, P5-T1d).
+
+## D-161 2026-12-01 P5-T1c revision of the Phase 5 draft (proposed, pending human)
+After P5-T1b the conductor compared the draft with the archived P5-T1 draft (human: revise only where it clearly
+helps). Two points taken: G5.2 cold reads by per-file posix_fadvise DONTNEED in a bench/ wrapper (v1.71 DW1/DW2/DW4,
+P5.G5.2 tolerance and gate text), and layout (b)'s measure as OPEN-97 (BC3 cell-uniform pending it). Everything else in
+the archive added nothing the new draft lacked. Three consistency points the architect noticed (v1.75 vs RT4 (iii);
+stale OPEN-85..96 ranges; cold-read run missing from v1.78 / BC12 / P5-I1) are put to the human with the approval
+request. Report orchestra/reports/P5-T1c-architect.md.
+Recorded by: conductor, 2026-12-01. Approved by: human, 2026-12-01 (D-162) (line added 2026-12-02, P5-T1d).
+
+## D-162 2026-12-01 Phase 5 contract checkpoint (section 10 item 1): human decisions
+Decided by the human at the Phase 5 contract checkpoint (recorded in STATUS 2026-12-01):
+- OPEN-85..OPEN-97 approved as recommended: 85 (c), 86 (a), 87 (c), 88 (a), 89 (a), 90 (a), 91 (c), 92 (a), 93 (a),
+  94 (a) incl. v1.62 BH7 staging reservation 68 -> 60 B, 95 (a), 96 (a), 97 (a).
+- D-160 (architect, P5-T1b draft) and D-161 (conductor, P5-T1c revision) approved.
+- P5-T1d (architect consistency pass) approved, runs first: (1) v1.75 GB2 / GB4: the reader keeps the RT4 (iii)
+  read_record_host lookup; (2) stale "OPEN-85..OPEN-96" ranges include OPEN-97; (3) the cold-read run added to
+  v1.78's P5-P1 line, BC12's run count / disk estimate, and bench/cold_read.py to the P5-I1 bench item. P5-T1d also
+  writes these approvals into the contract (status of OPENs and proposed rows; approved-row extensions v1.20 item 3,
+  v1.62 BH7, v1.34 CK9 / CK11, v1.25 C6 triggered by OPEN-88 / 94 / 96 and v1.72 AO2).
+- The contract, stubs and DECISIONS are committed after P5-T1d, not before.
+Recorded by: conductor, 2026-12-02. Approved by: human, 2026-12-01.

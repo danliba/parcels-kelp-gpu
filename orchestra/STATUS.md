@@ -1511,3 +1511,11 @@ All items are in orchestra/briefs/P5-T1-architect-contract.md (items 0-7; D-158 
      brief; F-G before any Phase 5 merge); P4b G1.4b month golden + test before the Phase 5 freeze (v1.67 PI5); fixtures
      F-W / F-B; then test-engineer contract tests (fail / skip on stubs), freeze; human approves golden (checkpoint 2).
 - Blockers: none.
+
+## 2026-12-02 Resumed (conductor)
+- Tree matches the resume note (MERGE_SPEC +453, gates +252, tolerances +639, DECISIONS D-160/D-161; two stubs untracked).
+- D-162 written (human decisions at the P5 contract checkpoint). Brief orchestra/briefs/P5-T1d-architect-consistency.md.
+- Phase: P5. Step: 2 CONTRACT. P5-T1d (architect) RUNNING.
+- Next action: on return, parse YAML + stubs, save report P5-T1d-architect.md, commit contract + stubs + DECISIONS,
+  verify_manifests check; then step 3 (P5-O1 oracle-keeper F-G at gate-P4 first; P4b G1.4b; F-W / F-B; tests, freeze).
+- Blockers: none.

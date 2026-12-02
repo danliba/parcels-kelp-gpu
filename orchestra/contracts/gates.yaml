@@ -5,7 +5,9 @@
 # and wfield amended by P4-T0, reason D-097; G2.1a note amended by P4-T0, reason D-092; P4, P4a and the `gpu` suite:
 # contract v1, approved 2026-11-29 (D-104), added by P4-T1b, D-100, marks changed by P4-T1c; G2.1a note sentence added
 # by P4-T1b, reason D-101; `suites` kelpstep peak_rss_gb and note amended by P4-T1e2, reason D-111; `suites` runloop
-# note amended by P4-T4a, reason D-111)
+# note amended by P4-T4a, reason D-111; P5, P5a and the `stream` suite added by P5-T1b, reasons D-152 / D-157 / D-158 /
+# D-159, P5 G5.2 text revised by P5-T1c: contract v1, approved 2026-12-01 (D-162), marks changed by P5-T1d (was
+# "DRAFT, proposed 2026-12-01, pending human (checkpoint 1, Phase 5)"))
 #
 # Read by tests/check.py `gates <phase>`. Per gate:
 #   kind:   P (pass/fail, decided by check.py from the latest results JSON of `suite` at the current commit)
@@ -121,6 +123,26 @@
 #               note's "expected peak at least kelpstep's (about 3.3 GB)" -> about 8.2 GB measured by P4-P0 (D-109 /
 #               D-111); old value kept as "was". No gate, kind, suite, suite flag, heavy flag, peak_rss_gb, test
 #               prefix, gpu flag, report path or other suite entry changed; MP1 decides by the measured peak.
+#   2026-12-01  contract v1 Phase 5 rows DRAFT, P5-T1b architect, reasons D-152, D-157, D-158, D-159 (MERGE_SPEC
+#               "Contract v1 (Phase 5 rows)" v1.67-v1.78). Added at the end: group P5 (G5.1, G5.3, G5.4, G5.7 kind P
+#               on the new suite `stream`, gpu true; G5.2, G5.6, G5.8 kind R with report paths; G5.5 not listed,
+#               deferred to Phase 8 by v1.20 item 3 / D-039) and group P5a (the backend move and the audit
+#               carry-overs, as listed there); new `suites.stream` entry (heavy true). Every entry "proposed
+#               2026-12-01 (P5-T1b), pending human". No existing gate, kind, suite, suite flag, heavy flag, test
+#               prefix, gpu flag, report path or suite entry changed.
+#   2026-12-01  Phase 5 DRAFT short revision, P5-T1c architect, reason brief P5-T1c item 1 (MERGE_SPEC v1.71 DW2:
+#               cold reads by posix_fadvise). P5 G5.2: `case` text (warm runs + one cold-read 2M month) and one
+#               sentence added to `note` (the judgement rule); old case text kept as "was". Kind, gpu flag, report
+#               path unchanged; no other entry touched. Pending human.
+#   2026-12-02  contract v1 Phase 5 rows, approved 2026-12-01 (D-162), P5-T1d architect, reason D-162 (the human
+#               approved D-160 / D-161 and decided OPEN-85..OPEN-97 as recommended at checkpoint 1, Phase 5).
+#               Changes, comments and notes only: every P5 / P5a / `stream` suite "Proposed 2026-12-01 (P5-T1b),
+#               pending human" / "DRAFT, proposed ..." mark -> "contract v1, approved 2026-12-01 (D-162)"; P5 G5.2's
+#               P5-T1c marks likewise; "OPEN-86 (a), pending" and "OPEN-88 (a), pending" -> decided (D-162); the P5
+#               phase-gate rule no longer "proposed". No gate, kind, suite, suite flag, heavy flag, test prefix, gpu
+#               flag, report path or case content changed (G5.2's case only loses its "pending" mark); the G5.6
+#               contenders list keeps its three items (only the KELP item's "pending" text changed); no gate added
+#               or removed.
 #
 # Memory policy and check.py evidence task (added 2026-11-22, P3-T1a, approved 2026-11-22 (D-073); MERGE_SPEC v1.37; the
 # test-engineer implements it in tests/check.py and tests/contract/conftest.py as the first Phase 3 task):
@@ -174,6 +196,11 @@
 # Added 2026-11-29 (P4-T1b, D-100; contract v1, approved 2026-11-29 (D-104); MERGE_SPEC v1.66): gpu (G4.1-G4.5: the GPU build, needs the
 # gpu lock). Naming of the P4a files: test_g01b_*, test_g01c_*, test_g06b_* (harness), test_g21b_*, test_g23b_*
 # (kelpstep), test_g31a_*, test_g33a_* (runloop); "b" / "c" where the suite already has an "a" file of that gate.
+# Added 2026-12-01 (P5-T1b, reasons D-152 / D-157 / D-158; MERGE_SPEC v1.78; contract v1, approved 2026-12-01 (D-162);
+# was "Proposed 2026-12-01 (... pending human)", changed 2026-12-02, P5-T1d): stream (G5.1, G5.3,
+# G5.4, G5.7 and P5a G4.2b, G4.3a, G4.4a: the GPU build's streaming, output and soak tests, needs the gpu lock).
+# Naming of the P5a files: test_g01d_* (harness), test_g21c_* (kelpstep), test_g32d_* (output), test_g33b_*
+# (runloop), test_g42b_*, test_g43a_*, test_g44a_* (stream); the letter is the next free one for that gate id.
 
 # suites: per-suite flags read by tests/check.py (MERGE_SPEC v1.37 MP1-MP4). Added 2026-11-22 (P3-T1a architect,
 # reason D-066 (5)); approved 2026-11-22 (D-073). Not a gate group. peak_rss_gb is the observed
@@ -228,6 +255,17 @@ suites:
       first record's peak_rss_mb sets the note): it loads the Peru mesh like kelpstep, runs the W10 10k set over
       10 days and starts the GS1 child (2,000,000 particles) and resume children, never concurrently with its own
       context (GS2, CX5). No test starts check.py (MP3).
+  # Phase 5 suite (added 2026-12-01, P5-T1b architect, reasons D-152 / D-157 / D-158; MERGE_SPEC v1.37 MP1, v1.53 CX4,
+  # v1.78; contract v1, approved 2026-12-01 (D-162); was "proposed 2026-12-01 (P5-T1b), pending human").
+  stream:
+    heavy: true
+    note: >-
+      G5.1, G5.3, G5.4, G5.7 and the P5a gates G4.2b, G4.3a, G4.4a (MERGE_SPEC v1.78). Creates CUDA contexts, so every gate on it has gpu: true; check.py
+      holds the machine lock (exclusive) and then the gpu lock (MP2, CX4); its conftest FAILs at collection unless
+      ORCHESTRA_GPU_LOCK=held (CX4, as the gpu suite's). heavy: true before any measurement: it loads the Peru mesh
+      and M31 records, runs the W10 10k set, the 100k layout-(c) set over 10 days and the SK7 child (about 220,000
+      particles over 32 days) and its resume child, never concurrently with its own context (GS2, CX5), and the stock
+      reader in run-oracle subprocesses. No test starts check.py (MP3). Contract v1, approved 2026-12-01 (D-162).
 
 P0:
 
@@ -978,3 +1016,229 @@ P4:
       particle against 140 / 150 with the reservations, PrefetchStats, host peak RSS of the tree, batching status
       (none built). Free disk and host memory are checked first; if short, the perf-runner stops for the human
       (ORCHESTRA section 10 item 4). Raw numbers: orchestra/perf/P4-G4.7-stress.json. Contract v1, approved 2026-11-29 (D-104).
+
+# P5: the Phase 5 gate (ORCHESTRA.md section 7, "Phase 5 - Streaming and output"). Added 2026-12-01 (P5-T1b architect,
+# reasons D-152, D-157, D-158, D-159; MERGE_SPEC "Contract v1 (Phase 5 rows)" v1.67-v1.78). Contract v1, approved
+# 2026-12-01 (D-162) (was "DRAFT, proposed 2026-12-01 (P5-T1b), pending human (checkpoint 1, Phase 5)"; changed
+# 2026-12-02, P5-T1d). Tolerances: tolerances.yaml P5. Suite `stream` (new, heavy, every P gate gpu true). G5.5 (the
+# 223-day season) is NOT listed: deferred to Phase 8 (v1.20 item 3, D-039; MERGE_SPEC v1.74 SN1); the soak report G5.8
+# stands in for it (OPEN-88 (a), decided D-162; was "pending"). G5.6 (benchmark case 2, D-157 / D-158) and G5.8 (soak,
+# D-152 (1)) are new report gates; G5.7 (layout (c) parity, OPEN-87 (c)) is a new P gate. References computed by the
+# CPU build are frozen fixtures F-W and F-B (MERGE_SPEC v1.78; oracle-keeper, CPU build at tag gate-P4); no CPU
+# reference is computed inside the suite (v1.58 CR7). Expected ids: tests/contract/expected_ids/stream.json
+# (test-engineer, at the freeze). Rule (approved 2026-12-01, D-162; was "Proposed rule"): the Phase 5 gate passes iff
+# `check.py gates P4b` passed before the Phase 5 test freeze (D-027, unchanged), and at the Phase 5 head `check.py gates P5a`, `gates P5`, `gates P4a` and
+# `gates P4` all PASS (P5a first; P4a / P4 re-run as the regression check of the backend move and the performance
+# changes), and the G5.2, G5.6 and G5.8 reports are judged by the conductor and the human.
+P5:
+
+  G5.1:
+    kind: P
+    suite: stream
+    gpu: true
+    tests:
+      - tests/contract/stream/test_g51_ring_loads.py
+      - tests/contract/stream/test_g51_time_interp.py
+      - tests/contract/stream/test_g51_trajectory_wrap.py
+    note: >-
+      Ring loads and evicts correctly; time interpolation matches the CPU across day boundaries (ORCHESTRA G5.1;
+      MERGE_SPEC v1.70 RW1-RW4, v1.69 FW3-FW5): the record load order of a cycle-mode run day 28 -> 34 across the
+      forcing wrap (bracket (30, 0)) and a backward run, at ring depths 4 and 3, equal to F-W's CPU order; the time
+      blend bitwise at every step incl. the wrap; trajectories across the wrap within P4.G4.1 day10's thresholds
+      (copied); depth 3 == depth 4 bitwise. Contract v1, approved 2026-12-01 (D-162).
+
+  G5.2:
+    kind: R
+    gpu: true
+    report: orchestra/perf/P5-G5.2-prefetch.md
+    case: >-
+      warm: the G5.6 layout (a) GPU runs at 1M and 2M and the soak G5.8; cold-read: one extra layout (a) fork_gpu
+      month at 2M with the bench/ posix_fadvise wrapper (MERGE_SPEC v1.71 DW2). Revised 2026-12-01 (P5-T1c), approved
+      2026-12-01 (D-162), reason brief P5-T1c item 1; was "the G5.6 layout (a) GPU runs at 1M and 2M, the soak G5.8, one 2M probe
+      (MERGE_SPEC v1.71 DW2)".
+    note: >-
+      The GPU never waits on disk (ORCHESTRA G5.2; MERGE_SPEC v1.71 DW1-DW4): late_count == 0 expected; per record
+      load the reader, upload and W-kernel times against the compute time available (margin); counters of the run
+      itself (HD4, PrefetchStats), Nsight Systems only if it works under WSL2. Contract v1, approved 2026-12-01
+      (D-162). Added 2026-12-01 (P5-T1c), approved 2026-12-01 (D-162): verdict by DW2 (5) (late_count == 0 and wait_s == 0.0 after
+      setup in the cold-read run, unless DW2 (4) flags it as not cold, and in every warm run).
+
+  G5.3:
+    kind: P
+    suite: stream
+    gpu: true
+    tests:
+      - tests/contract/stream/test_g53_async_output.py
+      - tests/contract/stream/test_g53_stock_readable.py
+      - tests/contract/stream/test_g53_writer_error.py
+    note: >-
+      Asynchronous output (ORCHESTRA G5.3; MERGE_SPEC v1.72 AO1-AO8, written for OPEN-91 (c): host staging first):
+      the async file equals the sync file bit for bit (columns, types, metadata, rows, row groups), also with a
+      delayed writer and with deletions; Parquet (OPEN-89 (a), was "zarr" in ORCHESTRA) readable by stock
+      read_particlefile in the oracle environment; writer errors reach the main thread; the output-mode rule.
+      Contract v1, approved 2026-12-01 (D-162) (OPEN-89 (a), OPEN-91 (c) decided).
+
+  G5.4:
+    kind: P
+    suite: stream
+    gpu: true
+    tests:
+      - tests/contract/stream/test_g54_looped_run.py
+    note: >-
+      30-day looped run, no memory growth, no leaked slots (ORCHESTRA G5.4; MERGE_SPEC v1.73 SK3-SK7, written for
+      OPEN-90 (a)): 32 days on M31 in cycle mode (crossing the wrap), 20,000 releases per day, lifetime 10 days,
+      capacity 275,000, own child process; ledger drift 0 B, host RSS drift <= 100 MB after day 3, leaked slots 0,
+      restart inside the wrap bracket bitwise (CK13). Contract v1, approved 2026-12-01 (D-162) (OPEN-90 (a) decided).
+
+  G5.6:
+    kind: R
+    gpu: true
+    report: orchestra/perf/P5-G5.6-bench-case2.md
+    contenders:
+      - fork GPU build (PARCELS_KELP_DEVICE=cuda)
+      - fork CPU build
+      - KELP, all cores, layout (a) at 1M only (oracle env; OPEN-86 (a), decided D-162)
+    case: >-
+      benchmark case 2 (MERGE_SPEC v1.68): Peru, M31 (30 days, stop mode), dt 20 min, RK4 3-D, daily releases, output
+      every 4 h; layouts (a) Peru release area, (b) uniform 3-D wet domain, (c) coast and open-boundary bands, each at
+      1M and 2M distinct starts, GPU and CPU; layout (a) also at 100k on the GPU; the BC13 probes
+    note: >-
+      D-157 / D-158: the realistic benchmark and THE baseline (BC8) for every Phase 5 performance change, judged by
+      BC13's gain-per-change rule (same machine, 5 interleaved repeats, noise band). Per run the BC7 fields (BR3 /
+      BR4 plus GPU name, driver, clocks (I9-1), cold / warm JIT and startup (I8-2), I/O share, dry plans T and T + S
+      (I8-3)); BC9's boundary counts; BC10's GPU vs CPU parity at days 1, 10, 30 (OPEN-87 (c)). Disk, memory and
+      duration precheck first (BC12); if short, the perf-runner stops for the human (ORCHESTRA section 10 item 4).
+      Raw numbers: orchestra/perf/P5-G5.6-bench-case2.json. Contract v1, approved 2026-12-01 (D-162) (OPEN-85 (c),
+      OPEN-86 (a), OPEN-87 (c), OPEN-97 (a) decided).
+
+  G5.7:
+    kind: P
+    suite: stream
+    gpu: true
+    tests:
+      - tests/contract/stream/test_g57_boundary_parity.py
+    note: >-
+      Layout (c) parity (D-158 (c), OPEN-87 (c); MERGE_SPEC v1.68 BC11): 100,000 coast / open-boundary starts, 10 days
+      on M31 records 0-10, GPU vs fixture F-B (CPU build at tag gate-P4): codes exact at every 4 h output time (no
+      margin exemption), positions within P4.G4.1 day10's thresholds (copied) at day 10; land / open-edge-exit /
+      partial-bottom counts of both builds reported. Contract v1, approved 2026-12-01 (D-162).
+
+  G5.8:
+    kind: R
+    gpu: true
+    report: orchestra/perf/P5-G5.8-soak.md
+    case: >-
+      100 simulated days, Peru, M31 cycle mode (3 wraps), 66,000 layout-(a) releases per day, lifetime 29 days
+      (steady state about 1.91 M), capacity 2,475,000, daily async output, two restarts inside a wrap bracket
+    note: >-
+      The ~100-day soak (D-152 (1); MERGE_SPEC v1.73 SK1-SK9; OPEN-88 (a), decided D-162: replaces v1.20 item 3's 223-day
+      G5.5 proxy). Memory stability (ledger, device-wide, host RSS slope), churn and slot reuse, restarts across the
+      wrap bitwise, PrefetchStats across each wrap, OutputStats. Disk and duration estimate first (SK9); if short,
+      the perf-runner stops for the human. Raw numbers: orchestra/perf/P5-G5.8-soak.json. Contract v1, approved
+      2026-12-01 (D-162).
+
+  G5.9:
+    kind: R
+    gpu: true
+    report: orchestra/perf/P5-G5.9-profile.md
+    case: the BC13 probes (layout (a), 72 steps) at 100k, 1M, 2M and layout (b) at 1M, on the BC8 baseline commit
+    note: >-
+      Profile first (STATUS Phase 5 input 6; MERGE_SPEC v1.76 PW1): Nsight Compute under WSL2 if it works, else
+      controlled timing; registers, spills, occupancy, bytes per particle-step, the limiting resource and the ranked
+      candidate changes. Judged before any performance code change is merged. Contract v1, approved 2026-12-01
+      (D-162).
+
+# P5a: follow-ups judged with the Phase 5 gate: the grid backend move's bit identity and import scan (MERGE_SPEC
+# v1.75 GB4-GB6) and the P4-AUDIT carry-overs (v1.77 AC1-AC12; STATUS Phase 4 input 14, A3-2). Added 2026-12-01
+# (P5-T1b architect, reasons D-152 (4), D-156, P4-AUDIT issue table). Contract v1, approved 2026-12-01 (D-162) (was
+# "DRAFT, proposed 2026-12-01 (P5-T1b), pending human"; changed 2026-12-02, P5-T1d). Tolerances: tolerances.yaml
+# P5a. New gate ids, so the closed P0-P4 gates keep their membership. Judged before P5 (G0.1d changes what counts as a pass; G4.2b is the regression lock that P5's performance work relies on).
+P5a:
+
+  G0.1d:
+    kind: P
+    suite: harness
+    gpu: false
+    tests:
+      - tests/contract/harness/test_g01d_xfail_outcome.py
+      - tests/contract/harness/test_g01d_gpu_record.py
+    note: >-
+      P4-AUDIT I7-1 and I9-1 (MERGE_SPEC v1.77 AC8, AC10): xfailed / xpassed outcomes FAIL a P gate; records of
+      gpu-true suites hold the GPU name, driver and CUDA driver versions. Scratch suites only; harness stays off
+      the GPU lock (D-009). Contract v1, approved 2026-12-01 (D-162).
+
+  G2.1c:
+    kind: P
+    suite: kelpstep
+    gpu: false
+    tests:
+      - tests/contract/kelpstep/test_g21c_backend_identity.py
+      - tests/contract/kelpstep/test_g21c_backend_scan.py
+    note: >-
+      The grid backend move (MERGE_SPEC v1.75 GB4, GB6 (2); OPEN-92 (a)): the CPU build at the head equals F-C's
+      W10 10k trajectories bit for bit; grid-agnostic modules import no grid-specific module. Contract v1, approved
+      2026-12-01 (D-162) (OPEN-92 (a) decided).
+
+  G3.2d:
+    kind: P
+    suite: output
+    gpu: false
+    tests:
+      - tests/contract/output/test_g32d_stock_row_groups.py
+    note: >-
+      P4-AUDIT I3-1, D-156 (MERGE_SPEC v1.77 AC5): the O1 one-row-group-per-write rule on the stock path above
+      1,048,576 rows per write; readable and equal in content. Contract v1, approved 2026-12-01 (D-162).
+
+  G3.3b:
+    kind: P
+    suite: runloop
+    gpu: false
+    tests:
+      - tests/contract/runloop/test_g33b_forcing_identity.py
+    note: >-
+      A3-2 (STATUS Phase 4 input 14; MERGE_SPEC v1.77 AC12, written for OPEN-96 (a)): the checkpoint stores the
+      forcing files' identity and resume refuses a changed file. Contract v1, approved 2026-12-01 (D-162) (OPEN-96 (a)
+      decided; v1.34 CK9 / CK11 extended).
+
+  G4.2b:
+    kind: P
+    suite: stream
+    gpu: true
+    tests:
+      - tests/contract/stream/test_g42b_reference_identity.py
+    note: >-
+      The regression lock (MERGE_SPEC v1.75 GB6 (1), v1.76 PW3, OPEN-95 (a)): the GPU build at the head equals
+      fixture F-G (the same runs at tag gate-P4 on the GPU) bit for bit per particle id: G4.1 day10 run, G4.2
+      restart case (i), RNG uniforms. Contract v1, approved 2026-12-01 (D-162) (OPEN-95 (a) decided).
+
+  G4.2c:
+    kind: R
+    gpu: true
+    report: orchestra/perf/P5-G4.2c-order.md
+    case: one reversed-order run each of the gpu and stream suites (check.py --order reversed, scratch mode)
+    note: >-
+      P4-AUDIT I2-3 (MERGE_SPEC v1.77 AC4): order independence beyond the canonical order. Never canonical
+      evidence. Contract v1, approved 2026-12-01 (D-162).
+
+  G4.3a:
+    kind: P
+    suite: stream
+    gpu: true
+    tests:
+      - tests/contract/stream/test_g43a_dispatcher_options.py
+      - tests/contract/stream/test_g43a_ledger_scan.py
+    note: >-
+      GPU math mode at run time and the allocation ledger (MERGE_SPEC v1.67 MM1, v1.77 AC1, AC7; P4-AUDIT I1-1,
+      I5-2): every production dispatcher has fastmath False and the scan twins use its options; device and pinned
+      allocations only through the ledger. Contract v1, approved 2026-12-01 (D-162).
+
+  G4.4a:
+    kind: P
+    suite: stream
+    gpu: true
+    tests:
+      - tests/contract/stream/test_g44a_context_reset.py
+    note: >-
+      P4-AUDIT I2-2 (MERGE_SPEC v1.77 AC3): the Context.reset hook retires deallocation queues only on the fork's
+      close path; no silent drop of frees on a direct reset. Child process. Contract v1, approved 2026-12-01
+      (D-162).
