@@ -14,7 +14,8 @@
 # amended by P4-T6a, OPEN-84 (a), D-150, no number changed; P5 and P5a entries added by P5-T1b, reasons D-152 /
 # D-157 / D-158 / D-159, P5.G5.2 text revised by P5-T1c: contract v1, approved 2026-12-01 (D-162), marks changed by
 # P5-T1d (was "DRAFT, proposed 2026-12-01, pending human (checkpoint 1, Phase 5)"), no existing entry changed;
-# P5a.G3.3b forcing_identity quantity text amended by P5-T1e, reason D-163, no number changed)
+# P5a.G3.3b forcing_identity quantity text amended by P5-T1e, reason D-163, and by P5-T1f, reason D-165, no number
+# changed)
 #
 # Change log
 #   2026-11-20  contract v0 (Phase 0), P0-T0 architect. Reason: D-001 (G0.1 limit, G0.5 and G0.5b need numbers).
@@ -234,6 +235,13 @@
 #               reference, dataset, test path, report path, gate, suite or status changed; no entry added or removed;
 #               P4b and P5a.G0.1d untouched. (P5.G5.3 writer_error_and_mode and P5.G5.7 reference_content were already
 #               named so here; MERGE_SPEC v1.68 / v1.72 now follow.)
+#   2026-12-02  contract v1 amendment, P5-T1f architect, reason D-165 (human, 2026-12-02: new rule on forcing lists
+#               of different length). Change, text only: P5a.G3.3b forcing_identity quantity gains one sentence: saved
+#               and resuming forcing lists of different length -> ValueError naming forcing with both lengths, checked
+#               before the per-file comparison (MERGE_SPEC v1.77 AC12, v1.34 CK11 order of the forcing checks). Old
+#               text kept as "was". No abs, rel, scale, threshold, metric, subset, horizon, exact_expected, nan_rule,
+#               reference, dataset, test path, report path, gate, suite or status changed; no entry added or removed;
+#               P4b and P5a.G0.1d untouched.
 #
 # Comparison rule (all entries unless stated otherwise):
 #   a = value under test, b = reference. Both widened to float64 (exact for float32 -> float64).
@@ -3666,7 +3674,12 @@ P5a:
         WARNING "no forcing identity in checkpoint". Changed 2026-12-02, P5-T1e, reason D-163 (MERGE_SPEC v1.77
         AC12, v1.34 CK9 / CK11 notes); was "forcing (realpath, size, sha256 per forcing file); resume with a
         scratch copy of a forcing file changed in one byte raises ValueError naming the file and the item; an
-        unchanged copy resumes; ...".
+        unchanged copy resumes; ...". Added 2026-12-02, P5-T1f, reason D-165 (new rule, approved by the human;
+        MERGE_SPEC v1.77 AC12, v1.34 CK11 order of the forcing checks): a checkpoint whose saved forcing list
+        differs in length from the resuming fieldset's list raises ValueError naming forcing with both lengths
+        (saved and resuming) in the message; this length check runs before the per-file comparison (which then
+        does not run) and after the missing-key case (which only warns); was: lists of different length not
+        covered.
       dataset: peru, W10 (scratch copies of the forcing files)
       subsets: [all]
       abs: null

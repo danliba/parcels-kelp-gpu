@@ -21,6 +21,10 @@ Change log
   OPEN-89 (a), OPEN-91 (c), OPEN-96 (a) decided; v1.25 C6 and v1.34 CK9 / CK11 extended by dated notes). "DRAFT,
   proposed ..., pending human" -> "contract v1, approved 2026-12-01 (D-162)" in this docstring and the binding-block
   comment. Docstrings and comments only; no signature, field, constant, ``_CONTRACT_NAMES`` entry or code changed.
+- 2026-12-02 docstring only (P5-T1f architect). Reason: D-165 (item 2). ``ForcingFileId``'s docstring states that
+  ``path`` (realpath) is recorded for information and excluded from the AC12 comparison, which compares ``size`` and
+  the whole-file ``sha256`` per file, in order; whole-object equality must not be used for the resume check. No
+  signature, field, constant, ``_CONTRACT_NAMES`` entry or code changed.
 
 Import rule (v1.47 DM6, v1.53 CX1): neither this file nor ``parcels.gpu.stream._stream`` imports ``numba.cuda`` or
 ``parcels.gpu.cuda`` at module level; the writer thread makes no CUDA call (v1.53 CX3). Importing this module (bound
@@ -84,9 +88,15 @@ def kelp_output_stats(pset) -> OutputStats:
 class ForcingFileId:
     """Identity of one forcing file (MERGE_SPEC v1.77 AC12, OPEN-96 (a)).
 
-    path : str      realpath of the file.
-    size : int      size in bytes.
-    sha256 : str    lower-case hex digest of the whole file.
+    path : str      realpath of the file; recorded for information only and EXCLUDED from the AC12 resume comparison
+                    (an unchanged copy of the file under another path resumes).
+    size : int      size in bytes; compared at resume.
+    sha256 : str    lower-case hex digest of the whole file; compared at resume.
+
+    Resume check (MERGE_SPEC v1.77 AC12, v1.34 CK11): the saved and the resuming lists are compared per file, in
+    order, by ``size`` and ``sha256`` only. Whole-object equality (``==`` of two ForcingFileId, which includes
+    ``path``) must not be used for the resume check. (Added 2026-12-02, P5-T1f, reason D-165; was the three field
+    lines above without the comparison notes.)
     """
 
     path: str

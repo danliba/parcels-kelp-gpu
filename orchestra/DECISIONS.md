@@ -2692,3 +2692,32 @@ Consequences: no tolerance number, threshold, test id, gate kind, suite, gpu fla
 P5a.G0.1d untouched; no frozen test edited. The BH7 proposal needs its own approval when PW4 adds the key column.
 v1.69 FW5's test idea still lists the cycle order with record 4 (row outside this brief; for the conductor).
 Recorded by: architect (P5-T1e), 2026-12-02. Approved by: human, 2026-12-02 (D-163).
+
+## D-165 2026-12-02 P5-T1f: FW5 order, ForcingFileId path, forcing-list length rule (human)
+Decided by the human, 2026-12-02 (recommendations as put by the conductor):
+1. v1.69 FW5 test idea aligned to F-W's recorded cycle order [28, 29, 30, 0, 1, 2, 3]; tests read records_order.json;
+   "at most one extra" = RT3 lookahead, never part of the reference order (wording, follows D-163 RW1).
+2. src/parcels/gpu/stream/interfaces.py ForcingFileId keeps `path` (recorded for information); its docstring states
+   path is excluded from the AC12 comparison (size + whole-file sha256 per file, in order). Docstring only.
+3. NEW RULE: on resume, a different number of forcing files (saved vs resuming) raises ValueError naming `forcing`,
+   with both lengths in the message, checked before the per-file comparison (AC12, CK11 extension, P5a.G3.3b quantity);
+   G3.3b gains that case.
+Architect writes them (P5-T1f). Recorded by: conductor, 2026-12-02. Approved by: human, 2026-12-02.
+
+## D-166 2026-12-02 P5-T1f follow-ups written (architect)
+Context: D-165 approved three follow-ups of P5-T1e's "out of scope, noticed" (item 3 a new rule; brief
+orchestra/briefs/P5-T1f-architect-fixes.md). Written into the committed contract (026c5a55) with dated marks
+"2026-12-02, P5-T1f, reason D-165", old text kept as "was".
+Decision (as approved): (1) MERGE_SPEC v1.69 FW5 statement and test idea: F-W's recorded cycle order [28, 29, 30, 0,
+1, 2, 3] (~/data/golden/p5/cpu_wrap/cycle_day28_to_34/records_order.json), read by the tests; the ≤ 1 extra record is
+RT3's lookahead, never part of the reference order (wording as v1.70 RW1). (2) src/parcels/gpu/stream/interfaces.py
+`ForcingFileId` docstring: `path` recorded for information, excluded from the AC12 comparison (size + whole-file
+sha256 per file, in order); whole-object equality not used for the resume check; module change log gains a line.
+(3) New rule: on resume, saved and resuming forcing lists of different length raise ValueError naming `forcing` with
+both lengths in the message, checked before the per-file comparison (after the missing-key WARNING case); written
+into v1.77 AC12 (statement, test idea), the v1.34 CK11 extension (order of the forcing checks), the v1.77
+tolerance-proposal row P5a.G3.3b (metric text) and tolerances.yaml P5a.G3.3b quantity. The v1.78 test map row of
+G3.3b lists no cases and is unchanged; the test-engineer adds the case inside test_g33b_forcing_identity.py.
+Consequences: no tolerance number, threshold, test id, gate kind, suite, gpu flag, report path, signature, dataclass
+field or `_CONTRACT_NAMES` entry changed; P4b, P5a.G0.1d and the harness rows untouched; gates.yaml not touched.
+Recorded by: architect (P5-T1f), 2026-12-02. Approved by: human, 2026-12-02 (D-165).

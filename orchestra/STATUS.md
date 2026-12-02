@@ -1557,3 +1557,16 @@ All items are in orchestra/briefs/P5-T1-architect-contract.md (items 0-7; D-158 
 - 2026-12-02 P5-T1e DONE (147,476 tokens, 83 tools, 442 s): items 1-10, D-164; YAML + stubs parse. Committed.
   Left for a follow-up (human): FW5 test-idea alignment; ForcingFileId docstring (path not compared); AC12 length
   mismatch rule (proposal ValueError naming `forcing`). P5-T2, P5-T3 still RUNNING (their files not committed).
+- 2026-12-02 P5-T2 DONE: month test passes (0 non-bit-identical, 31 records); gates P4b G1.4b = FAIL only for
+  expected_ids/wfield.json (2 new ids) -> fixed by the step-3 re-freeze (freeze-ids wfield + verify_manifests freeze tests),
+  then rerun gates P4b (must PASS before the P5 test freeze). Report orchestra/reports/P5-T2-test-engineer.md.
+- INFRASTRUCTURE LIST (2): guard blocks `VAR=x orchestra/bin/run ...` on one line (P5-T2); `export` works.
+- 2026-12-02 (human): chattr +i confirmed by lsattr on W_2013-10fc_peru.nc, PROVENANCE_month.json / .md and
+  ~/data/golden/p5. Checkpoint 2 closed. P5-T1f (3 points) put to the human with recommendations; awaiting decision.
+- 2026-12-02 D-165 (human): P5-T1f approved, all three as recommended (3 = new rule: forcing-list length mismatch ->
+  ValueError naming forcing with both lengths, before per-file comparison; G3.3b gains the case). P5-T1f (architect)
+  RUNNING, brief orchestra/briefs/P5-T1f-architect-fixes.md. P5-T3 still RUNNING.
+- Next action: on both returns, parse check, commit; then re-freeze task (test-engineer: freeze-ids wfield + harness,
+  verify_manifests freeze tests), gates P4b must PASS; then P5-T4 (suites; G3.3b length case; G5.7 skips without F-B).
+- 2026-12-02 P5-T1f DONE (72,551 tokens, 34 tools, 138 s): FW5, ForcingFileId docstring, length rule; D-166; parse OK.
+  Committed (with the P5-T2 report; P5-T2's test file waits for the re-freeze). P5-T3 still RUNNING.
