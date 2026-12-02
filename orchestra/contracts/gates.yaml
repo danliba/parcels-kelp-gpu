@@ -7,7 +7,8 @@
 # by P4-T1b, reason D-101; `suites` kelpstep peak_rss_gb and note amended by P4-T1e2, reason D-111; `suites` runloop
 # note amended by P4-T4a, reason D-111; P5, P5a and the `stream` suite added by P5-T1b, reasons D-152 / D-157 / D-158 /
 # D-159, P5 G5.2 text revised by P5-T1c: contract v1, approved 2026-12-01 (D-162), marks changed by P5-T1d (was
-# "DRAFT, proposed 2026-12-01, pending human (checkpoint 1, Phase 5)"))
+# "DRAFT, proposed 2026-12-01, pending human (checkpoint 1, Phase 5)"); P5 block comment amended by P5-T1e, reason
+# D-163, no gate changed)
 #
 # Read by tests/check.py `gates <phase>`. Per gate:
 #   kind:   P (pass/fail, decided by check.py from the latest results JSON of `suite` at the current commit)
@@ -143,6 +144,12 @@
 #               flag, report path or case content changed (G5.2's case only loses its "pending" mark); the G5.6
 #               contenders list keeps its three items (only the KELP item's "pending" text changed); no gate added
 #               or removed.
+#   2026-12-02  contract v1 amendment, P5-T1e architect, reason D-163 (human, 2026-12-02: P5-T1d "out of scope,
+#               noticed" 5 and the F-B sequencing). Change, comment text only, in the P5 block comment: the judged R
+#               reports are G5.2, G5.6, G5.8 and G5.9 (was "the G5.2, G5.6 and G5.8 reports"); one sentence added:
+#               G5.7 is judged only with fixture F-B present, a skipped G5.7 test at the Phase 5 head is a FAIL of
+#               G5.7. Old text kept as "was". No gate, kind, suite, suite flag, heavy flag, test prefix, gpu flag,
+#               report path, case, note or contenders entry changed; no gate added or removed; P4b and P5a untouched.
 #
 # Memory policy and check.py evidence task (added 2026-11-22, P3-T1a, approved 2026-11-22 (D-073); MERGE_SPEC v1.37; the
 # test-engineer implements it in tests/check.py and tests/contract/conftest.py as the first Phase 3 task):
@@ -1029,7 +1036,11 @@ P4:
 # (test-engineer, at the freeze). Rule (approved 2026-12-01, D-162; was "Proposed rule"): the Phase 5 gate passes iff
 # `check.py gates P4b` passed before the Phase 5 test freeze (D-027, unchanged), and at the Phase 5 head `check.py gates P5a`, `gates P5`, `gates P4a` and
 # `gates P4` all PASS (P5a first; P4a / P4 re-run as the regression check of the backend move and the performance
-# changes), and the G5.2, G5.6 and G5.8 reports are judged by the conductor and the human.
+# changes), and the G5.2, G5.6, G5.8 and G5.9 reports are judged by the conductor and the human (changed 2026-12-02,
+# P5-T1e, reason D-163: G5.9 is also an R gate of this group; was "the G5.2, G5.6 and G5.8 reports"). G5.7 is judged
+# only with fixture F-B present (built by P5-O1b after P5-I1, MERGE_SPEC v1.78; D-163): its test skips while F-B is
+# absent, and at the Phase 5 head a skipped G5.7 test is a FAIL of G5.7 (check.py counts an expected test's skipped
+# outcome as not passed) (added 2026-12-02, P5-T1e, reason D-163).
 P5:
 
   G5.1:

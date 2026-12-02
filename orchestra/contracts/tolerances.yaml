@@ -13,7 +13,8 @@
 # by P4-T5a, OPEN-79 (b), D-142, no number changed; P4.G4.3 time_blend quantity, reference, dataset and reason text
 # amended by P4-T6a, OPEN-84 (a), D-150, no number changed; P5 and P5a entries added by P5-T1b, reasons D-152 /
 # D-157 / D-158 / D-159, P5.G5.2 text revised by P5-T1c: contract v1, approved 2026-12-01 (D-162), marks changed by
-# P5-T1d (was "DRAFT, proposed 2026-12-01, pending human (checkpoint 1, Phase 5)"), no existing entry changed)
+# P5-T1d (was "DRAFT, proposed 2026-12-01, pending human (checkpoint 1, Phase 5)"), no existing entry changed;
+# P5a.G3.3b forcing_identity quantity text amended by P5-T1e, reason D-163, no number changed)
 #
 # Change log
 #   2026-11-20  contract v0 (Phase 0), P0-T0 architect. Reason: D-001 (G0.1 limit, G0.5 and G0.5b need numbers).
@@ -225,6 +226,14 @@
 #               follow. No abs, rel, scale, threshold, metric, subset, horizon, exact_expected, nan_rule, reference,
 #               dataset, test path, report path, gate or suite changed; no entry added or removed; no P0-P4b entry
 #               touched.
+#   2026-12-02  contract v1 amendment, P5-T1e architect, reason D-163 (human, 2026-12-02: P5-T1d "out of scope,
+#               noticed" 7). Change, text only: P5a.G3.3b forcing_identity quantity states that resume compares, per
+#               forcing file in order, size and whole-file sha256 only; the realpath is recorded and not compared, so
+#               an unchanged copy under another path resumes (MERGE_SPEC v1.77 AC12, v1.34 CK9 / CK11 notes). Old
+#               text kept as "was". No abs, rel, scale, threshold, metric, subset, horizon, exact_expected, nan_rule,
+#               reference, dataset, test path, report path, gate, suite or status changed; no entry added or removed;
+#               P4b and P5a.G0.1d untouched. (P5.G5.3 writer_error_and_mode and P5.G5.7 reference_content were already
+#               named so here; MERGE_SPEC v1.68 / v1.72 now follow.)
 #
 # Comparison rule (all entries unless stated otherwise):
 #   a = value under test, b = reference. Both widened to float64 (exact for float32 -> float64).
@@ -3650,9 +3659,14 @@ P5a:
       tests: tests/contract/runloop/test_g33b_forcing_identity.py
       quantity: >-
         MERGE_SPEC v1.77 AC12 (OPEN-96 (a); STATUS Phase 4 input 14, A3-2): a CPU checkpoint holds meta key
-        forcing (realpath, size, sha256 per forcing file); resume with a scratch copy of a forcing file changed in
-        one byte raises ValueError naming the file and the item; an unchanged copy resumes; a checkpoint without
-        the key resumes with the WARNING "no forcing identity in checkpoint".
+        forcing (realpath, size, sha256 per forcing file); resume compares, per forcing file in order, size and
+        whole-file sha256 only (the realpath is recorded for information and NOT compared); resume with a scratch
+        copy of a forcing file changed in one byte raises ValueError naming the file and the item (sha256, or
+        size); an unchanged copy (other path, same bytes) resumes; a checkpoint without the key resumes with the
+        WARNING "no forcing identity in checkpoint". Changed 2026-12-02, P5-T1e, reason D-163 (MERGE_SPEC v1.77
+        AC12, v1.34 CK9 / CK11 notes); was "forcing (realpath, size, sha256 per forcing file); resume with a
+        scratch copy of a forcing file changed in one byte raises ValueError naming the file and the item; an
+        unchanged copy resumes; ...".
       dataset: peru, W10 (scratch copies of the forcing files)
       subsets: [all]
       abs: null

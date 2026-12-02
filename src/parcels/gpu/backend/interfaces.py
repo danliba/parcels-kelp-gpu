@@ -23,6 +23,10 @@ Change log
   docstring and the binding-block comment. Docstrings and comments only; no signature, field, ``_CONTRACT_NAMES``
   entry or code changed. (MERGE_SPEC v1.75 GB2 / GB4 now state that the reader keeps RT4 (iii)'s per-read lookup of
   ``parcels.gpu.device._device.read_record_host``; the field ``read_record_host`` is not called on the run path.)
+- 2026-12-02, P5-T1e, reason D-163 (architect; P5-T1d "out of scope, noticed" 6). The ``read_record_host`` field
+  docstring of ``GridBackend`` follows MERGE_SPEC v1.75 GB2: the field is not called on the Phase 5 run path; the
+  reader keeps RT4 (iii)'s per-read lookup of ``parcels.gpu.device._device.read_record_host`` (the patch point). Old
+  wording kept there as "was". Docstring only; no signature, field, ``_CONTRACT_NAMES`` entry or code changed.
 
 Import rule (v1.47 DM6, v1.53 CX1): neither this file nor ``parcels.gpu.backend._registry`` imports ``numba.cuda`` or
 ``parcels.gpu.cuda`` at module level; the device module named by ``GridBackend.device_module`` is imported lazily, on
@@ -54,8 +58,15 @@ class GridBackend:
     static_bytes : Callable          step mesh -> Mapping[str, int], the static device arrays' bytes for the plan
                                      (v1.51 AS1).
     velocity_payload : Callable      the run's velocity payload (NEMO: ``parcels.kelp.run.interfaces.velocity_payload``).
-    read_record_host : Callable      the reader hook (NEMO: ``parcels.gpu.device.interfaces.read_record_host``, looked
-                                     up as RT4 requires: through the module attribute at every read).
+    read_record_host : Callable      names the grid family's reader hook (NEMO: the bound function
+                                     ``parcels.gpu.device.interfaces.read_record_host``). Not called on the Phase 5
+                                     run path (GB2): the reader thread keeps v1.50 RT4 (iii)'s lookup of the module
+                                     attribute ``parcels.gpu.device._device.read_record_host`` at every read, which
+                                     stays the one patch point (P4 RT4 / RT6 tests, G5.2's bench/cold_read.py);
+                                     this field is a reference bound before the read and must not bypass it.
+                                     (Changed 2026-12-02, P5-T1e, reason D-163; was "the reader hook (NEMO:
+                                     ``parcels.gpu.device.interfaces.read_record_host``, looked up as RT4 requires:
+                                     through the module attribute at every read).")
     derive_w : Callable              W from a record (NEMO: ``parcels.gpu.interfaces.w_from_continuity`` and
                                      ``surface_fix`` per the run's WSource / WSurface, v1.5 W8).
     device_module : str              dotted name of the module of grid device functions (search, C-grid

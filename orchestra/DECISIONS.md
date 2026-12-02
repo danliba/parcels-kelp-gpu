@@ -2661,3 +2661,34 @@ Decided by the human at the Phase 5 contract checkpoint (recorded in STATUS 2026
   v1.62 BH7, v1.34 CK9 / CK11, v1.25 C6 triggered by OPEN-88 / 94 / 96 and v1.72 AO2).
 - The contract, stubs and DECISIONS are committed after P5-T1d, not before.
 Recorded by: conductor, 2026-12-02. Approved by: human, 2026-12-01.
+
+## D-163 2026-12-02 Phase 5 golden approved; F-B sequencing; P5-T1e (human)
+Decided by the human, 2026-12-02:
+- Checkpoint 2: P5-O1 golden approved (month W_2013-10fc_peru.nc + PROVENANCE_month.*, ~/data/golden/p5/cpu_wrap (F-W),
+  ~/data/golden/p5/gpu_ref (F-G)); human sets them immutable.
+- F-B sequencing (BUILD split): P5-T4 writes tests/contract/stream/test_g57_boundary_parity.py so that it skips while
+  F-B is absent; P5-I1 ships bench/release_case2.py; P5-O1b (oracle-keeper) then builds F-B with the gate-P4 CPU build
+  and that script; G5.7 is judged only after F-B exists. Architect writes the note into v1.78 (P5-T1e).
+- P5-T1e (architect) approved: the eight points of P5-T1d's "Out of scope, noticed" plus P5-O1's RW1 finding, with the
+  recommended resolutions (G5.4 = 32 days in v1.20; AC12 / CK11 compare size + whole-file sha256, not path; RW1 backward
+  build order = recorded [11, 12, 10, 9, 8]; BH7 frozen-test change logged for PW4; wording items).
+- P5-T2 and P5-T3 (test-engineer) start now.
+Recorded by: conductor, 2026-12-02. Approved by: human, 2026-12-02.
+
+## D-164 2026-12-02 Phase 5 contract fixes written (architect, P5-T1e)
+Context: D-163 approved the eight points of P5-T1d's "Out of scope, noticed", P5-O1's RW1 finding and the F-B
+sequencing (brief orchestra/briefs/P5-T1e-architect-fixes.md). Written into the committed contract (e93d616a) with
+dated marks "2026-12-02, P5-T1e, reason D-163", old text kept as "was".
+Decision (as approved): MERGE_SPEC v1.78 logs the BH7 biology frozen test (51 + 60 + 26 = 137 <= 140 once PW4's key
+column is in the byte table) as a frozen-test change with its own approval, plus an architect proposal (marked as
+such) for what it then checks; v1.72 row name writer_error_and_mode and v1.68 row P5.G5.7 reference_content as in
+tolerances.yaml; v1.68 BC12 counts the 100k layout (a) GPU month and the KELP point; v1.20 item 3: G5.4 = 32 days;
+gates.yaml P5 comment: judged R reports G5.2, G5.6, G5.8, G5.9, and a skipped G5.7 test at the Phase 5 head is a FAIL;
+backend stub's read_record_host field docstring follows GB2; v1.77 AC12, v1.34 CK9 / CK11 and P5a.G3.3b: size and
+whole-file sha256 compared, realpath recorded not compared; v1.70 RW1: F-W's recorded orders [28, 29, 30, 0, 1, 2, 3]
+and [11, 12, 10, 9, 8], tests read records_order.json; v1.78 F-B row and BUILD split: new P5-O1b builds F-B after
+P5-I1, test_g57_boundary_parity.py skips while F-B is absent.
+Consequences: no tolerance number, threshold, test id, gate kind, suite, gpu flag or report path changed; P4b and
+P5a.G0.1d untouched; no frozen test edited. The BH7 proposal needs its own approval when PW4 adds the key column.
+v1.69 FW5's test idea still lists the cycle order with record 4 (row outside this brief; for the conductor).
+Recorded by: architect (P5-T1e), 2026-12-02. Approved by: human, 2026-12-02 (D-163).

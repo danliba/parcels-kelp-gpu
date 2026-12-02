@@ -1543,3 +1543,17 @@ All items are in orchestra/briefs/P5-T1-architect-contract.md (items 0-7; D-158 
 - Guard false positive on heredoc text naming run-oracle / lock.py (human-only infra; noted for the human).
 - Worktree /home/danliba/bench-runs/p5o1/wt-gate-P4 kept (needed again for F-B, P5-O1b).
 - Next action: P5-T2 (test-engineer, G1.4b month test) can start; P5-T3 harness can start; P5-T4 waits on Q1 / Q2.
+
+## 2026-12-02 Human decisions D-163 (conductor)
+- Checkpoint 2 PASSED: P5-O1 golden approved. chattr check (lsattr): ~/data/golden/p5 and both subdirs immutable;
+  ~/data/golden/p1/fixw/W_2013-10fc_peru.nc, PROVENANCE_month.json / .md show NO `i` flag -> told the human.
+- F-B sequencing approved (test_g57 skips without F-B; P5-O1b after P5-I1). P5-T1e approved incl. RW1 = [11,12,10,9,8].
+- INFRASTRUCTURE LIST (human-only, for later): (1) guard.py false positive: heredoc text naming orchestra/bin/run-oracle
+  or lock.py is treated as a protected write (P5-O1; also the conductor's heredoc note in the 2026-12-01 resume entry).
+- RUNNING in parallel: P5-T1e (architect, brief P5-T1e-architect-fixes.md), P5-T2 (test-engineer, G1.4b month test,
+  brief P5-T2-test-engineer-g14b-month.md), P5-T3 (test-engineer, harness, brief P5-T3-test-engineer-harness.md).
+  No freeze until all three are back and P5-T1e is committed; then one re-freeze (test-engineer), then P5-T4.
+- Next action: on returns, save reports, parse checks, commit; re-freeze; P5-T4 (suites).
+- 2026-12-02 P5-T1e DONE (147,476 tokens, 83 tools, 442 s): items 1-10, D-164; YAML + stubs parse. Committed.
+  Left for a follow-up (human): FW5 test-idea alignment; ForcingFileId docstring (path not compared); AC12 length
+  mismatch rule (proposal ValueError naming `forcing`). P5-T2, P5-T3 still RUNNING (their files not committed).
