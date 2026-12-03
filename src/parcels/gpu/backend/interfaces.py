@@ -10,7 +10,8 @@ the NEMO backend (``parcels.gpu.cuda._nemo``, v1.75 GB5) is the numerics-enginee
 Contract: orchestra/contracts/MERGE_SPEC.md "Contract v1 (Phase 5 rows)" v1.75 GB1-GB7 (written for OPEN-92 (a));
 v1.67 MM1-MM6 (the GPU math mode applies unchanged to the moved device code).
 Gates: P5a G2.1c (cpu_reference_identity, backend_scan), G4.2b (gpu_reference_identity); the frozen P2-P4 gates
-re-run at the Phase 5 head (suites and test ids: gates.yaml P5a).
+re-run at the Phase 5 head (suites and test ids: gates.yaml P5a). ``kelp_element_lookup`` (v1.75 GB8): P5 G5.7 (BC9's
+counts, gates.yaml P5) (added 2026-12-03, P5-T1k, reason D-176 (5)).
 
 Change log
 - 2026-12-01 created (P5-T1b architect). Reason: D-152 (4) (all grid-specific code behind one backend interface so a
@@ -31,6 +32,16 @@ Change log
   follows MERGE_SPEC v1.75 GB2 / GB3 as clarified: the selecting string is the backend's registered name (Phase 5:
   "nemo"), not the ``KelpLayout`` that ``detect_layout`` returns. Old wording kept there as "was". Docstring only;
   no signature, parameter name, field, ``_CONTRACT_NAMES`` entry or code changed.
+- 2026-12-03, P5-T1k, reason D-176 (5) (architect; P5-T4b contract issue 5; the human's preferred solution: a new
+  public element-lookup accessor so MERGE_SPEC v1.68 BC9's land and partial-bottom counts are computed from the run
+  itself). Added: the frozen dataclass ``ElementLookup`` and the stub ``kelp_element_lookup(pset, lon, lat, z)``
+  (MERGE_SPEC v1.75 GB8), both appended to ``_CONTRACT_NAMES`` (was ``("GridBackend", "resolve_grid_backend",
+  "grid_backend_names")``); the type-only numpy import under TYPE_CHECKING. Implementation module unchanged
+  (``parcels.gpu.backend._registry``, integration-engineer, BUILD task P5-I1). Why this file: the lookup is
+  grid-specific (element search, vertical levels, partial cells: GB1 (2), (4)), and GB4 allows only the registry
+  module to import grid modules, so the stream package (grid-agnostic, GB4) is the wrong home; it is a Phase 5 file,
+  so no Phase 1-4 interfaces file changes. No existing signature, field, ``_CONTRACT_NAMES`` entry or binding code
+  changed.
 
 Import rule (v1.47 DM6, v1.53 CX1): neither this file nor ``parcels.gpu.backend._registry`` imports ``numba.cuda`` or
 ``parcels.gpu.cuda`` at module level; the device module named by ``GridBackend.device_module`` is imported lazily, on
@@ -42,7 +53,11 @@ positive down (float64), t s since record 0, velocities m/s; shapes (K, ny, nx);
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Callable
+from typing import TYPE_CHECKING, Callable
+
+if TYPE_CHECKING:                                  # annotations only (MERGE_SPEC v1.75 GB8); added 2026-12-03, P5-T1k
+    import numpy as np
+    import numpy.typing as npt
 
 
 @dataclass(frozen=True)
@@ -110,6 +125,58 @@ def grid_backend_names() -> tuple[str, ...]:
     raise NotImplementedError
 
 
+@dataclass(frozen=True)
+class ElementLookup:
+    """Where positions lie in a set's grid (MERGE_SPEC v1.75 GB8; added 2026-12-03, P5-T1k, reason D-176 (5)). Returned
+    by ``kelp_element_lookup``; every array has the length P of the positions passed, in their order.
+
+    elem : (P,) int64            the backend's ``find_elements(step_mesh, lon, lat)`` unchanged: index into the step
+                                 mesh's element list (NEMO: ``StepMesh.elem_ji``, KELP order: wet elements, then the
+                                 one dry ring), KELP's element and tie-break (v1.12 S9); -1 where the point lies in no
+                                 element, a non-finite lon or lat included.
+    dry_ring : (P,) bool         elem >= step_mesh.n_wet: the point lies in a dry-ring element (v1.12 S7: inside the
+                                 domain, zero velocity). False where elem == -1.
+    j, i : (P,) int64            the element's T column, ``step_mesh.elem_ji[elem]`` (crop-local, v1.1 / C4); -1 where
+                                 elem == -1.
+    k : (P,) int64               the T level: where elem >= 0, nlev[j, i] >= 1 and z is finite,
+                                 min(nlev[j, i] - 1, max(0, searchsorted(zw, z, side="right") - 1)), i.e. the level
+                                 with zw[k] <= z < zw[k + 1]; a point at or below its column's floor is in the bottom
+                                 wet level, a negative z in level 0. -1 otherwise (no element, a dry column, which
+                                 includes every dry-ring element, or a non-finite z). z m positive down.
+    partial_bottom : (P,) bool   k >= 0 and k == nlev[j, i] - 1 and e3b[j, i] < (zw[k + 1] - zw[k]) * (1.0 - 1e-4)
+                                 in float64: the T cell is a partial bottom cell (MERGE_SPEC v1.67 CV4, section 8's
+                                 partial_bottom rule with e3t_ps = e3b and e3t_1d = diff(zw)).
+
+    nlev, zw, e3b are the set's ``ConvertedMesh`` fields (MERGE_SPEC v1.6; ``parcels.kelp.interfaces``).
+    """
+
+    elem: npt.NDArray[np.int64]
+    dry_ring: npt.NDArray[np.bool_]
+    j: npt.NDArray[np.int64]
+    i: npt.NDArray[np.int64]
+    k: npt.NDArray[np.int64]
+    partial_bottom: npt.NDArray[np.bool_]
+
+
+def kelp_element_lookup(pset, lon: npt.NDArray[np.float64], lat: npt.NDArray[np.float64],
+                        z: npt.NDArray[np.float64]) -> ElementLookup:
+    """The element, dry-ring flag, T cell (k, j, i) and partial-bottom flag of each position in the grid of ``pset``
+    (MERGE_SPEC v1.75 GB8; added 2026-12-03, P5-T1k, reason D-176 (5)). Used for every count of MERGE_SPEC v1.68 BC9
+    (land, open-edge exits, other OUTSIDE, partial-bottom), by the G5.7 test and the case 2 driver.
+
+    pset : a ParticleSet that has run on the KELP path (CPU or GPU build); otherwise ValueError naming the set's state
+        (as v1.24 K7 ``kelp_state``). The lookup goes through the set's ``GridBackend`` (GB3) and its step mesh (the one
+        built for the run, or an equal one from the backend's ``build_step_mesh`` on the set's converted mesh).
+    lon, lat, z : float64 arrays of shape (P,) and equal length; degrees east, degrees north, m positive down (v1.13).
+        Any positions on the set's mesh (its own state, a state dump, a fixture's state, output rows widened to
+        float64). Never modified. Another dtype, another ndim or unequal lengths -> ValueError naming the argument.
+
+    Returns an ``ElementLookup`` (see its fields for the rules). Phase 5: backend "nemo" only. Makes no CUDA call;
+    does not change the set, its SoA, Parcels' particle data or any output; deterministic. Implementation:
+    ``parcels.gpu.backend._registry`` (integration-engineer, P5-I1)."""
+    raise NotImplementedError
+
+
 # ============================================================================================= implementation binding
 # MERGE_SPEC v1.8 "Implementation modules and binding" (rule), v1.27, v1.47 DM6 (this file). Added 2026-12-01
 # (P5-T1b architect, D-160; contract v1, approved 2026-12-01 (D-162)), copied from src/parcels/gpu/device/interfaces.py's block. Part
@@ -117,8 +184,9 @@ def grid_backend_names() -> tuple[str, ...]:
 # src/parcels/gpu/backend/_registry.py, which defines every name of _CONTRACT_NAMES itself (it must not import this
 # module, and must not import numba.cuda or parcels.gpu.cuda at module level, DM6). While _registry.py does not exist
 # the stubs stay and the tests calling them FAIL with NotImplementedError (never skip). This block imports only its
-# own implementation module (DM6).
-_CONTRACT_NAMES = ("GridBackend", "resolve_grid_backend", "grid_backend_names")
+# own implementation module (DM6). "ElementLookup" and "kelp_element_lookup" added 2026-12-03, P5-T1k, reason D-176 (5)
+# (MERGE_SPEC v1.75 GB8); was ("GridBackend", "resolve_grid_backend", "grid_backend_names").
+_CONTRACT_NAMES = ("GridBackend", "resolve_grid_backend", "grid_backend_names", "ElementLookup", "kelp_element_lookup")
 _IMPLEMENTATION_MODULE = "parcels.gpu.backend._registry"
 
 

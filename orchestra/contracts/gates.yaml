@@ -11,7 +11,8 @@
 # D-163, no gate changed; P5 G5.6 / G5.9 text amended by P5-T1g, reason D-167, and P5 G5.2 / G5.6 / G5.9 text by
 # P5-T1h, reason D-169 (MERGE_SPEC OPEN-98..OPEN-102 decided), no gate changed (added 2026-12-03, P5-T1h, reason
 # D-169); P5 G5.6 / G5.9 notes amended by P5-T1i, reasons D-170 / D-171 (2) / D-173 (3), and by P5-T1j, reason
-# D-175 (MERGE_SPEC OPEN-103, OPEN-104 decided), no gate changed (added 2026-12-03, P5-T1j, reason D-175))
+# D-175 (MERGE_SPEC OPEN-103, OPEN-104 decided), no gate changed (added 2026-12-03, P5-T1j, reason D-175); P5 G5.3 /
+# G5.4 / G5.7 notes amended by P5-T1k, reason D-176, no gate changed (added 2026-12-03, P5-T1k, reason D-176))
 #
 # Read by tests/check.py `gates <phase>`. Per gate:
 #   kind:   P (pass/fail, decided by check.py from the latest results JSON of `suite` at the current commit)
@@ -178,6 +179,13 @@
 #               OPEN-104 (c) decided as recommended). Changes, text only: P5 G5.6 `note` (the OPEN-103 pointer
 #               replaced by the decision); P5 G5.9 `note` (the OPEN-104 pointer replaced by the method); header status
 #               line (P5-T1i noted it was not updated). Old text kept as "was". No gate, kind, suite, suite flag, heavy
+#               flag, test prefix, test id, gpu flag, report path, case or contenders entry changed; no gate added or
+#               removed; P4b and P5a untouched.
+#   2026-12-03  contract v1 amendment before the final Phase 5 test freeze, P5-T1k architect, reason D-176 (human,
+#               2026-12-03: P5-T4b's contract questions 1, 2, 3, 5, 6; the element-lookup accessor). Changes, text
+#               only, one sentence appended to each note: P5 G5.3 (writer patch point, last-write failure; MERGE_SPEC
+#               v1.72 AO4 / AO6), P5 G5.4 (SK5 (3) / (4) observable form; v1.73 SK5), P5 G5.7 (F-B layout; BC9's
+#               counts by kelp_element_lookup, v1.75 GB8); header status line. No gate, kind, suite, suite flag, heavy
 #               flag, test prefix, test id, gpu flag, report path, case or contenders entry changed; no gate added or
 #               removed; P4b and P5a untouched.
 #
@@ -1119,7 +1127,9 @@ P5:
       the async file equals the sync file bit for bit (columns, types, metadata, rows, row groups), also with a
       delayed writer and with deletions; Parquet (OPEN-89 (a), was "zarr" in ORCHESTRA) readable by stock
       read_particlefile in the oracle environment; writer errors reach the main thread; the output-mode rule.
-      Contract v1, approved 2026-12-01 (D-162) (OPEN-89 (a), OPEN-91 (c) decided).
+      Contract v1, approved 2026-12-01 (D-162) (OPEN-89 (a), OPEN-91 (c) decided). Added 2026-12-03, P5-T1k, reason
+      D-176 (1), (6): the writer is patched at pyarrow.parquet.ParquetWriter.write_table (MERGE_SPEC v1.72 AO4); a
+      failure at the last write also surfaces from execute (AO6).
 
   G5.4:
     kind: P
@@ -1132,6 +1142,8 @@ P5:
       OPEN-90 (a)): 32 days on M31 in cycle mode (crossing the wrap), 20,000 releases per day, lifetime 10 days,
       capacity 275,000, own child process; ledger drift 0 B, host RSS drift <= 100 MB after day 3, leaked slots 0,
       restart inside the wrap bracket bitwise (CK13). Contract v1, approved 2026-12-01 (D-162) (OPEN-90 (a) decided).
+      Added 2026-12-03, P5-T1k, reason D-176 (3): SK5 (3) and (4) are checked in the observable form MERGE_SPEC v1.73
+      SK5 states, from the day samples of kelp_state and the release schedule; no other accessor.
 
   G5.6:
     kind: R
@@ -1178,7 +1190,9 @@ P5:
       Layout (c) parity (D-158 (c), OPEN-87 (c); MERGE_SPEC v1.68 BC11): 100,000 coast / open-boundary starts, 10 days
       on M31 records 0-10, GPU vs fixture F-B (CPU build at tag gate-P4): codes exact at every 4 h output time (no
       margin exemption), positions within P4.G4.1 day10's thresholds (copied) at day 10; land / open-edge-exit /
-      partial-bottom counts of both builds reported. Contract v1, approved 2026-12-01 (D-162).
+      partial-bottom counts of both builds reported. Contract v1, approved 2026-12-01 (D-162). Added 2026-12-03,
+      P5-T1k, reason D-176 (2), (5): F-B's file names and PROVENANCE keys are MERGE_SPEC v1.78 "F-B layout"; the test
+      computes every BC9 count with kelp_element_lookup (v1.75 GB8, src/parcels/gpu/backend/interfaces.py).
 
   G5.8:
     kind: R

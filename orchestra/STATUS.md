@@ -1720,3 +1720,39 @@ All items are in orchestra/briefs/P5-T1-architect-contract.md (items 0-7; D-158 
   (test files, expected_ids and check.py stay uncommitted until P5-T4d's freeze).
 - Carried (minor, for the G5.9 perf brief): PW1 does not say how SB1 host time counts in the per-step float64 share;
   brief will ask the perf-runner to report kernel and host time separately (report only, no rule).
+- 2026-12-03 ~13:40 (limit hit): P5-T4b (test-engineer) was KILLED by the usage limit (no report; cost unknown). No
+  process left running (checked 14:00). Its UNREVIEWED partial output (11:14-11:33): tests/contract/stream/
+  _asynclib.py, _looplib.py, test_g53_async_output.py, test_g53_stock_readable.py, test_g53_writer_error.py,
+  test_g54_looped_run.py, test_g57_boundary_parity.py, scripts/g54_child.py. P5-T4a's files and stream.json untouched.
+  P5-T1j had finished before the limit; D-175 recorded. Contract P5-T1i + P5-T1j committed ce07195e.
+- Discard (human, 14:00): the conductor may not delete, so the partial output is replaced: P5-T4b re-run (P5-T4b2)
+  writes every file fresh under the same names without reading or reusing the partial versions; any partial file it
+  does not overwrite is listed for the human to remove.
+- P5-T4b2 (test-engineer) RUNNING, same brief + contract ce07195e (AC7 pageable staging, AC12 names every differing
+  item, D-173 regression-lock rule).
+- 2026-12-03 P5-T4b2 DONE (326,219 tokens, 122 tools, 2,962 s). Report orchestra/reports/P5-T4b-test-engineer.md. 92 new stream tests (147 total);
+  stub-failures stream: other 0, passed 64 (T4a 53 + 11 locks / static / self-tests), skipped 11 (G5.7, no F-B).
+  Killed run's 8 files all overwritten fresh; none left to remove.
+- SAFETY-CHECK / GUARD REFUSALS in P5-T4b2 (recorded; not worked around by the conductor):
+  (1) guard false positive on a read-only python3 -c of golden PROVENANCE.json;
+  (2) auto-mode classifier refused `export ORCHESTRA_GPU_LOCK=held` ("Undermining Oversight"): this is the
+      single-file recipe in the P5-T4a brief, which P5-T4d inherits. The agent switched to `check.py suite stream
+      --gpu -k`. Recipe removed from the P5-T4d brief (conductor).
+  (3) auto-mode classifier refused `cp stream.json <scratch> && check.py freeze-ids stream`: freeze-ids stream left to
+      P5-T4d (D-173 (1) covers freeze-ids in P5-T4d).
+  Rule slip: the agent called python3 directly twice (one text edit of a test file, one refused read).
+- test_g01_timing[data] FAILED on a quiet machine (warm 108.3 s vs 60 s); earlier quiet runs 22.8 s and passes. Load-
+  or order-dependent; P5-T4d runs it quiet; a quiet failure there goes to the human (no test / limit change).
+- G5.4 RSS headroom thin: drift 76.7 MB of 100 MB in the dry run (risk for BUILD; note for RISKS).
+- WAITING FOR HUMAN: P5-T4b contract questions 1-9 (proposal: short architect pass P5-T1k on 1, 2, 3, 5, 6 before the
+  freeze; accept 4, 7, 8, 9 as the tests read them).
+- 2026-12-03 D-176 (human): P5-T1k on P5-T4b Q1, 2, 3, 5 (element-lookup accessor preferred, stub change), 6; Q4, 7,
+  8, 9 accepted as the tests read them; RISKS R-012 (soak RSS headroom) added. P5-T4d brief: freeze-ids for all four
+  suites as separate plain commands; `export ORCHESTRA_GPU_LOCK=held` recipe withdrawn (stream only via check.py).
+- P5-T1k (architect) RUNNING, brief orchestra/briefs/P5-T1k-architect-t4b-questions.md. Next: parse + stub import,
+  report, commit; then P5-T4d (step 1 also aligns tests to P5-T1k).
+- 2026-12-03 P5-T1k DONE (255,239 tokens, 96 tools, 787 s). Report orchestra/reports/P5-T1k-architect.md; D-177; no
+  OPEN. YAML parse OK; backend stub imports with ElementLookup + kelp_element_lookup (GB8; impl _registry, P5-I1).
+  Scratch-script use (read-only): parse.py, stubparse.py again. Flag to human: BC9 also binds the case 2 driver to GB8
+  (single definition; slightly beyond the brief; accepted by the conductor). Contract committed (below).
+- P5-T4d brief step 1 extended to P5-T1j / P5-T1k alignment. P5-T4d (test-engineer) RUNNING next.

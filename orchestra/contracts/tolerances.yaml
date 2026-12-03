@@ -18,7 +18,9 @@
 # changed; P5.G5.6 and P5.G5.9 text amended by P5-T1g, reason D-167, and P5.G5.2, P5.G5.6, P5.G5.9 text by P5-T1h,
 # reason D-169, no number changed (added 2026-12-03, P5-T1h, reason D-169); P5.G5.6 and P5.G5.9 text amended by
 # P5-T1i, reasons D-170 / D-171 (2) / D-173 (3), and by P5-T1j, reason D-175 (MERGE_SPEC OPEN-103, OPEN-104 decided),
-# no number changed (added 2026-12-03, P5-T1j, reason D-175))
+# no number changed (added 2026-12-03, P5-T1j, reason D-175); P5.G5.3 writer_error_and_mode, P5.G5.4 leaked_slots and
+# P5.G5.7 reference_content / boundary_parity text amended by P5-T1k, reason D-176, no number changed (added
+# 2026-12-03, P5-T1k, reason D-176))
 #
 # Change log
 #   2026-11-20  contract v0 (Phase 0), P0-T0 architect. Reason: D-001 (G0.1 limit, G0.5 and G0.5b need numbers).
@@ -280,6 +282,16 @@
 #               text kept as "was". No abs, rel, scale, threshold, metric, subset, horizon, exact_expected, nan_rule,
 #               reference, dataset, test path, report path, gate, suite or status changed; no entry added or removed;
 #               P4b and P5a untouched.
+#   2026-12-03  contract v1 amendment before the final Phase 5 test freeze, P5-T1k architect, reason D-176 (human,
+#               2026-12-03: P5-T4b's contract questions; MERGE_SPEC v1.72 AO4 / AO6, v1.73 SK5, v1.68 BC9 / BC11,
+#               v1.75 GB8, v1.78 "F-B layout"). Changes, text only: P5.G5.3 writer_error_and_mode quantity (the
+#               patch point and the last-write case, D-176 (1), (6)) and horizon (a note naming the last-write case
+#               of the same run; "3 writes (1)" kept); P5.G5.4 leaked_slots quantity (the observable form of SK5 (3) /
+#               (4) at the day samples, D-176 (3)); P5.G5.7 reference_content quantity (the F-B PROVENANCE keys, D-176
+#               (2)) and boundary_parity quantity (BC9's counts computed with kelp_element_lookup, D-176 (5)); header
+#               status line. Old text kept as "was". No abs, rel, scale, threshold, metric, subset, exact_expected,
+#               nan_rule, reference, dataset, test path, report path, gate, suite or status changed; no entry added or
+#               removed; P4b and P5a untouched.
 #
 # Comparison rule (all entries unless stated otherwise):
 #   a = value under test, b = reference. Both widened to float64 (exact for float32 -> float64).
@@ -3365,12 +3377,18 @@ P5:
         MERGE_SPEC v1.72 AO2, AO6: (1) a writer monkeypatched to raise at the third write (t = 28,800 s) makes
         execute raise on the main thread, chained, naming "t=28800"; the file is closed; (2) the mode rule:
         unset -> "async" on cuda and "sync" on cpu, "" or another value -> ValueError naming PARCELS_KELP_OUTPUT_MODE
-        and the value; the C6 INFO line ends with output_mode=<value>.
+        and the value; the C6 INFO line ends with output_mode=<value>. (Added 2026-12-03, P5-T1k, reason D-176 (1),
+        (6): the writer is patched at pyarrow.parquet.ParquetWriter.write_table (AO4's patch point: one call per
+        write on the file's writer); in (1) the same holds for a writer raising at the last write of the run
+        (the seventh, t = 86,400 s): execute raises naming "t=86400" after closing the file, never returning
+        normally after a failed write.)
       dataset: peru, W10 (1); none (2)
       subsets: [all]
       abs: null
       rel: null
-      horizon: 3 writes (1); static (2)
+      horizon: >-
+        3 writes (1); static (2). (Added 2026-12-03, P5-T1k, reason D-176 (6): the last-write case of (1) runs the
+        same run's 7 writes. Was: "3 writes (1); static (2)" as a plain scalar.)
       metric: boolean (every case must hold)
       exact_expected: n/a
       nan_rule: n/a
@@ -3423,7 +3441,11 @@ P5:
         MERGE_SPEC v1.73 SK5 (1)-(5) at every day boundary of the SK7 run (kelp_state): state counts sum to
         capacity; every non-FREE slot holds a released, unswept id, no id in two slots; RETIRED bounded by the
         deletions since the last sweeping release write; RETIRED == 0 after a release write that needed room;
-        ACTIVE + PENDING == released minus deleted.
+        ACTIVE + PENDING == released minus deleted. (Added 2026-12-03, P5-T1k, reason D-176 (3); MERGE_SPEC v1.73
+        SK5 clarification: at the day samples a segment's release write needed room iff the particles it wrote exceed
+        n_FREE at the previous sample, and then swept; (4) = no RETIRED slot at the sample after such a segment
+        holds an id deleted before that segment; (3) = RETIRED at sample d <= the deletions of the segments from the
+        last such segment to d; at least one write of the run needs room. No accessor beyond kelp_state.)
       reference: the release schedule and the lifetime kernel's deletion count
       dataset: peru, M31 cycle mode (the SK7 scenario)
       subsets: [all]
@@ -3558,7 +3580,9 @@ P5:
       quantity: >-
         MERGE_SPEC v1.68 BC11, v1.78 F-B: F-B's PROVENANCE names tag gate-P4's commit, the BC4 sampler, seed 20131001,
         the release file's sha256 and BC9's counts of the CPU run; every F-B file verifies against the golden
-        manifest; the test file computes no CPU reference (v1.58 CR7). Judged before boundary_parity.
+        manifest; the test file computes no CPU reference (v1.58 CR7). Judged before boundary_parity. (Added
+        2026-12-03, P5-T1k, reason D-176 (2): file names and keys as MERGE_SPEC v1.78 "F-B layout": code.tag /
+        code.commit, sampler (path, function, commit, seed), release_file.sha256, bc9_counts.)
       reference: ~/data/golden/p5/cpu_boundary/PROVENANCE.json, tests/golden/MANIFEST.sha256
       dataset: F-B
       subsets: [all]
@@ -3577,7 +3601,9 @@ P5:
         t = 0, 10 days on M31 records 0-10 (stop mode), continuity + residual, outputs every 4 h; GPU vs F-B per
         particle_id by time: codes at every output time; h and v separations of particles ALIVE on both at
         t = 864,000 s; BC9's land / open-edge-exit (per edge) / other-OUTSIDE / partial-bottom counts of both builds
-        reported.
+        reported. (Added 2026-12-03, P5-T1k, reason D-176 (5): the test computes all of BC9's counts, for both
+        builds, with kelp_element_lookup (MERGE_SPEC v1.75 GB8) on its GPU run's set; F-B's PROVENANCE bc9_counts
+        are reported next to them. Reported only, as before.)
       reference: fixture F-B (fork CPU build at tag gate-P4, same inputs)
       dataset: peru, M31 records 0-10
       subsets: [all]   # one set; no main / edge split

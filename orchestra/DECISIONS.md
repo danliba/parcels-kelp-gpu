@@ -2897,3 +2897,63 @@ Decided by the human, 2026-12-03 (recommendations as put by the conductor):
    which close path AC3 case B means (numba.cuda.close() as the test uses, or the fork's DM4 / GS2 path); the
    test-engineer aligns the test in P5-T4d step 1, before the freeze.
 Architect writes 1-3 (P5-T1j). Recorded by: conductor, 2026-12-03. Approved by: human, 2026-12-03.
+
+## D-176 2026-12-03 P5-T4b contract questions; element-lookup accessor; soak headroom risk (human)
+Decided by the human, 2026-12-03:
+1. P5-T1k (architect) before the freeze, on P5-T4b's contract questions 1, 2, 3, 5, 6
+   (orchestra/reports/P5-T4b-test-engineer.md): (1) the writer patch point for AO4 / AO6; (2) F-B's file names and
+   PROVENANCE keys (v1.78 F-B), so the G5.7 loader and P5-O1b agree; (3) SK5 (3) / (4) observability; (5) BC9 land
+   and partial-bottom counts: PREFERRED solution is a new public element-lookup accessor (a stub change in an
+   interfaces file) so the counts are computed from the run itself, not only from F-B's PROVENANCE; (6) AO6: a
+   failure at the last write surfaces from execute.
+2. Accepted as the tests read them: (4) written ids from SL2 (release_step <= step_next - 1 + L); (7) SK7 draws layout
+   (a) by BC2's rule until bench/release_case2.py exists; (8) 33 soak samples = days 0-32; (9) an empty last row group
+   is allowed.
+3. RISKS R-012: G5.4 soak memory headroom (76.7 MB of 100 MB in the dry run).
+The test-engineer aligns affected tests in P5-T4d step 1, before the freeze.
+Recorded by: conductor, 2026-12-03. Approved by: human, 2026-12-03.
+
+## D-177 2026-12-03 P5-T4b contract questions answered; element-lookup accessor GB8; F-B layout (architect, P5-T1k)
+Context: D-176 (1) asked the architect, before the final Phase 5 test freeze, to answer P5-T4b's contract questions
+1, 2, 3, 5, 6 (orchestra/reports/P5-T4b-test-engineer.md) in the rows they concern, with the human's preferred
+element-lookup accessor for BC9; brief orchestra/briefs/P5-T1k-architect-t4b-questions.md. Written into the committed
+contract (ce07195e) with dated marks "2026-12-03, P5-T1k, reason D-176 (n)", old text kept as "was" where text was
+replaced. Each answer follows the reading the tests already use.
+Rows changed:
+1. D-176 (1), writer patch point: MERGE_SPEC v1.72 AO4 (and its test idea): `pyarrow.parquet.ParquetWriter.write_table`
+   is confirmed. Every write of an output file, in both modes, is exactly one `write_table` call on that file's
+   ParquetWriter instance, in output-time order, looked up through the instance at each call; no other write_table
+   call in the process during a KELP-path execute. Reason: the call Phase 4's writer already makes per row group,
+   outside the fork, on the writing thread.
+2. D-176 (2), F-B: new v1.78 paragraph "F-B layout": flat ~/data/golden/p5/cpu_boundary/ with
+   release_layout_c_100000.npz (lon, lat, z, release_t float64), traj.parquet, final_state.npz (F-W's keys),
+   PROVENANCE.json (+ optional PROVENANCE.md), all in MANIFEST; PROVENANCE keys `code` {tag, commit} (fork build only),
+   `sampler` {path, function, commit, sha256, layout, n, seed, mesh_sha256}, `release_file` {name, sha256},
+   `run_config`, `inputs`, `files`, `bc9_counts` {method, t_s, code_pairs, land, open_edge_exit {south, north, west},
+   outside_other, partial_bottom_at_t, partial_bottom_entries}; the counts by GB8's NEMO rules with gate-P4's bound
+   functions. Pointers in the F-B row, BC11's test idea, the v1.68 P5.G5.7 reference_content row, P5-O1b.
+3. D-176 (3), SK5: v1.73 SK5 states the observable form of (3) and (4) at the day samples (a segment's write needed
+   room iff the particles it wrote exceed n_FREE at the previous sample; (4): no RETIRED slot after such a segment
+   holds an id deleted before it; (3): RETIRED <= the deletions since the last such segment; the run must have at
+   least one such write). No accessor is needed, so (4) is not reduced and no OPEN is raised.
+4. D-176 (5), accessor: new v1.75 GB8, `kelp_element_lookup(pset, lon, lat, z) -> ElementLookup` (fields elem,
+   dry_ring, j, i, k, partial_bottom), a typed stub in src/parcels/gpu/backend/interfaces.py with both names added to
+   its `_CONTRACT_NAMES`; implementation parcels.gpu.backend._registry, integration-engineer, P5-I1. Chosen file: the
+   lookup is grid-specific (GB1 (2), (4)) and GB4 lets only the registry import grid modules; parcels.gpu.stream is
+   grid-agnostic; no Phase 1-4 interfaces file changes. v1.68 BC9 (every count computed with it; open-edge exit read as
+   the element row / column next to the edge, as the test reads it), BC11, notes in v1.67 CV4 / CV5, v1.78 interfaces
+   table (backend row), test map row G5.7, P5-I1.
+5. D-176 (6), AO6: v1.72 AO6, its test idea and the v1.72 writer_error_and_mode row: a failure at the last write of
+   an execute surfaces from that execute, chained, naming t, after the file is closed (example t=86400).
+tolerances.yaml (P5.G5.3 writer_error_and_mode quantity / horizon note, P5.G5.4 leaked_slots, P5.G5.7
+reference_content, boundary_parity: text only) and gates.yaml (P5 G5.3, G5.4, G5.7 notes: text only) follow, with change
+log lines. No tolerance number, abs, rel, threshold, metric, gate, kind, suite, gpu flag, report path, test path or test
+id changed; no existing signature or dataclass field changed; the one `_CONTRACT_NAMES` change is the backend stub's
+two new names (D-176 (5)).
+OPEN items: none raised (every answer is D-176's or an existing convention).
+Consequences: P5-T4d step 1 aligns G5.3 (nothing beyond what the tests read), G5.4 (SK5 (3) / (4) in the stated form,
+and the check that a write needed room) and G5.7 (BC9's counts with kelp_element_lookup on the GPU run's set; may
+narrow _boundarylib to the fixed F-B names and keys). P5-I1 implements GB8; P5-O1b builds F-B to "F-B layout". The
+conductor checks the YAML parse and the stub import. tests/ not touched.
+Recorded by: architect (P5-T1k), 2026-12-03. Approved by: human, 2026-12-03, for D-176 (the requests, incl. the stub
+change); the row texts are the architect's readings for the conductor to accept.
