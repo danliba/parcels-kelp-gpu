@@ -3095,3 +3095,11 @@ horizon, gate, kind, suite, gpu flag, report path, test path, existing test id, 
 Recorded by: architect (P5-T1m), 2026-12-03. Approved by: human, 2026-12-03, for D-183 and D-182 (the requests); the
 row texts (list order, logger, wording) are the architect's readings for the conductor to accept; OPEN-106..OPEN-108
 pending human.
+
+## D-185 2026-12-03 OPEN-106 (b), OPEN-107 (a), OPEN-108 (a) (human)
+Decided by the human, 2026-12-03: OPEN-106 (b): the g33b tests build their checkpoint set and their resumes on
+F.fieldset_from_files(p2lib.W10) (runloop files only; part of P5-T4f's logged frozen-test change). OPEN-107 (a): the
+forcing list keeps every sourced field the dataset holds, as implemented. OPEN-108 (a): no further rule.
+Conductor note (P5-T1m report): FieldSet.from_sgrid_conventions drops encoding["source"], so P5-I1c also makes the
+fork carry each variable's source through it (src, metadata only).
+Recorded by: conductor, 2026-12-03. Approved by: human, 2026-12-03.
