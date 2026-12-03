@@ -27,6 +27,10 @@ Change log
   docstring of ``GridBackend`` follows MERGE_SPEC v1.75 GB2: the field is not called on the Phase 5 run path; the
   reader keeps RT4 (iii)'s per-read lookup of ``parcels.gpu.device._device.read_record_host`` (the patch point). Old
   wording kept there as "was". Docstring only; no signature, field, ``_CONTRACT_NAMES`` entry or code changed.
+- 2026-12-03, P5-T1i, reason D-173 (3) (architect; P5-T4c contract issue 2). The ``resolve_grid_backend`` docstring
+  follows MERGE_SPEC v1.75 GB2 / GB3 as clarified: the selecting string is the backend's registered name (Phase 5:
+  "nemo"), not the ``KelpLayout`` that ``detect_layout`` returns. Old wording kept there as "was". Docstring only;
+  no signature, parameter name, field, ``_CONTRACT_NAMES`` entry or code changed.
 
 Import rule (v1.47 DM6, v1.53 CX1): neither this file nor ``parcels.gpu.backend._registry`` imports ``numba.cuda`` or
 ``parcels.gpu.cuda`` at module level; the device module named by ``GridBackend.device_module`` is imported lazily, on
@@ -90,9 +94,14 @@ class GridBackend:
 
 
 def resolve_grid_backend(layout: str) -> GridBackend:
-    """The backend of a converted mesh's layout (MERGE_SPEC v1.75 GB3): ``layout`` is the value ``detect_layout``
-    reports; every Phase 1-4 layout -> the "nemo" backend. An unknown layout -> ValueError naming the layout and the
-    registered backend names. Makes no CUDA call; imports no device module."""
+    """The backend registered under the name ``layout`` (MERGE_SPEC v1.75 GB2, GB3): ``layout`` is the grid family
+    name, a string of ``grid_backend_names()`` (Phase 5: "nemo"), not the ``KelpLayout`` object ``detect_layout``
+    returns (it has no name field). Every mesh for which ``detect_layout`` returns a ``KelpLayout`` (every Phase 1-4
+    layout) is of the family "nemo", so v1.24 K3 (1) calls ``resolve_grid_backend("nemo")``. Any other string ->
+    ValueError naming the string and the registered backend names. Makes no CUDA call; imports no device module.
+    (Changed 2026-12-03, P5-T1i, reason D-173 (3); was "The backend of a converted mesh's layout (MERGE_SPEC v1.75
+    GB3): ``layout`` is the value ``detect_layout`` reports; every Phase 1-4 layout -> the "nemo" backend. An unknown
+    layout -> ValueError naming the layout and the registered backend names.")"""
     raise NotImplementedError
 
 

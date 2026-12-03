@@ -10,7 +10,8 @@
 # "DRAFT, proposed 2026-12-01, pending human (checkpoint 1, Phase 5)"); P5 block comment amended by P5-T1e, reason
 # D-163, no gate changed; P5 G5.6 / G5.9 text amended by P5-T1g, reason D-167, and P5 G5.2 / G5.6 / G5.9 text by
 # P5-T1h, reason D-169 (MERGE_SPEC OPEN-98..OPEN-102 decided), no gate changed (added 2026-12-03, P5-T1h, reason
-# D-169))
+# D-169); P5 G5.6 / G5.9 notes amended by P5-T1i, reasons D-170 / D-171 (2) / D-173 (3), and by P5-T1j, reason
+# D-175 (MERGE_SPEC OPEN-103, OPEN-104 decided), no gate changed (added 2026-12-03, P5-T1j, reason D-175))
 #
 # Read by tests/check.py `gates <phase>`. Per gate:
 #   kind:   P (pass/fail, decided by check.py from the latest results JSON of `suite` at the current commit)
@@ -166,6 +167,19 @@
 #               re-check); P5 G5.9 `case` (on the head after P5-B1 / P5-B2, OPEN-98 (b); the P5-T1g note replaced,
 #               old text kept as "was"). No gate, kind, suite, suite flag, heavy flag, test prefix, test id, gpu flag,
 #               report path, note or contenders entry changed; no gate added or removed; P4b and P5a untouched.
+#   2026-12-03  contract v1 clarifications before the final Phase 5 test freeze, P5-T1i architect, reasons D-170 (Wyatt
+#               Sieminski's fork on case 2, report only; label D-172), D-171 (2) (G5.9 reports the float64 share) and
+#               D-173 (3) (P5-T1h's carried items). Changes, text only: P5 G5.6 `note` (two sentences: the separate
+#               WF3 section of the report, not a contender of the gate; the precondition record and MERGE_SPEC
+#               OPEN-103); P5 G5.9 `note` (one sentence: the float64 share, method MERGE_SPEC OPEN-104). No gate,
+#               kind, suite, suite flag, heavy flag, test prefix, test id, gpu flag, report path, case or contenders
+#               entry changed; no gate added or removed; P4b and P5a untouched.
+#   2026-12-03  contract v1 amendment, P5-T1j architect, reason D-175 (human, 2026-12-03: MERGE_SPEC OPEN-103 (a) and
+#               OPEN-104 (c) decided as recommended). Changes, text only: P5 G5.6 `note` (the OPEN-103 pointer
+#               replaced by the decision); P5 G5.9 `note` (the OPEN-104 pointer replaced by the method); header status
+#               line (P5-T1i noted it was not updated). Old text kept as "was". No gate, kind, suite, suite flag, heavy
+#               flag, test prefix, test id, gpu flag, report path, case or contenders entry changed; no gate added or
+#               removed; P4b and P5a untouched.
 #
 # Memory policy and check.py evidence task (added 2026-11-22, P3-T1a, approved 2026-11-22 (D-073); MERGE_SPEC v1.37; the
 # test-engineer implements it in tests/check.py and tests/contract/conftest.py as the first Phase 3 task):
@@ -1144,7 +1158,15 @@ P5:
       (I8-3)); BC9's boundary counts; BC10's GPU vs CPU parity at days 1, 10, 30 (OPEN-87 (c)). Disk, memory and
       duration precheck first (BC12); if short, the perf-runner stops for the human (ORCHESTRA section 10 item 4).
       Raw numbers: orchestra/perf/P5-G5.6-bench-case2.json. Contract v1, approved 2026-12-01 (D-162) (OPEN-85 (c),
-      OPEN-86 (a), OPEN-87 (c), OPEN-97 (a) decided).
+      OPEN-86 (a), OPEN-87 (c), OPEN-97 (a) decided). Added 2026-12-03, P5-T1i, reason D-170: the report also holds a
+      separate section "Wyatt Sieminski's fork (comparison candidate, not gated)" (MERGE_SPEC v1.55 WF3 as extended,
+      P5-P0b: layout (a), 1M, 2M only if the 1M VRAM peak is <= 4.5 GB, GPU only), never part of the baseline, of
+      BC13 or of any acceptance rule; it is not one of the contenders above; public label "WY GPU (comparison)"
+      (D-172). Added 2026-12-03, P5-T1i, reason D-173 (3): the baseline section names the precondition that held
+      (BC8). If the early baseline stands, its probe figures are the re-check's B medians; P5-P0's probes (5
+      repeats per N) are reported with the ratio to them at the same N, read by no rule (MERGE_SPEC OPEN-103 (a),
+      D-175 (1); changed 2026-12-03, P5-T1j, reason D-175; was "OPEN-103 (pending human) on the early baseline's
+      probe figures.").
 
   G5.7:
     kind: P
@@ -1186,7 +1208,11 @@ P5:
       Profile first (STATUS Phase 5 input 6; MERGE_SPEC v1.76 PW1): Nsight Compute under WSL2 if it works, else
       controlled timing; registers, spills, occupancy, bytes per particle-step, the limiting resource and the ranked
       candidate changes. Judged before any performance code change is merged. Contract v1, approved 2026-12-01
-      (D-162).
+      (D-162). Added 2026-12-03, P5-T1i, reason D-171 (2): also the float64 share of the per-step time (input for
+      the post-Phase 5 fast mode; method MERGE_SPEC OPEN-104 (c), D-175 (2): always a static lower bound from the
+      production kernel's float64 SASS count and the card's float64 rate, plus Nsight Compute's fp64 metrics when
+      the counters are accessible under WSL2; changed 2026-12-03, P5-T1j, reason D-175; was "method MERGE_SPEC
+      OPEN-104, pending human").
 
 # P5a: follow-ups judged with the Phase 5 gate: the grid backend move's bit identity and import scan (MERGE_SPEC
 # v1.75 GB4-GB6) and the P4-AUDIT carry-overs (v1.77 AC1-AC12; STATUS Phase 4 input 14, A3-2). Added 2026-12-01

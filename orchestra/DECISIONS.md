@@ -2784,3 +2784,116 @@ Decided by the human, 2026-12-03, at the P5-T1g contract checkpoint (recommendat
    baseline; (e) gates.yaml header status line updated.
 No tolerance number, threshold, gate kind, suite or test id changes.
 Recorded by: conductor, 2026-12-03. Approved by: human, 2026-12-03.
+
+## D-170 2026-12-03 Wyatt Sieminski's fork on benchmark case 2, report only (human)
+Decided by the human, 2026-12-03: add to Phase 5, report-only, after the case 2 baseline (P5-P0): Wyatt's fork in the
+WF3 environment (/home/danliba/parcels-wyatt-env), pinned bc714add, through the existing bench adapter
+(bench/worker.py run_wyatt_gpu), on case 2 layout (a) at 1M and 2M, GPU only. Same rules as P4-P1b (D-147, D-153,
+D-155): comparison candidate, not gated; R-010 / R-011 notes; one run at a time; 2M only if the 1M VRAM peak
+(max_memory_reserved) is <= 4.5 GB, else "not run" with the 1M figure. Public-facing material labels it per the
+README's convention. It must not delay any gated task.
+Conductor plan (to apply):
+(1) Contract wording: WF3 names G4.6 only. The architect extends it to "G5.6 layout (a), 1M / 2M, GPU, report only;
+    never part of BC8, BC13 or any acceptance rule", in the short pre-P5-P0 pass that already carries P5-T1h's
+    noticed items (P5-T1i). Human-approved by this decision; no number, gate or test changes.
+(2) Adapter: today's run_wyatt_gpu builds case 1 only. A small integration task P5-W1 (bench/ only) after P5-I1
+    ships the case 2 driver and release file: run_wyatt_gpu reads the BC5 layout (a) file and the case 2 settings.
+    Never on the critical path: spawned only when no gated task needs it.
+(3) Run: P5-P0b (perf-runner) after P5-P0, only while no gated task is waiting on the machine lock; results appended
+    as a separate section "(comparison candidate, not gated)" of orchestra/perf/P5-G5.6-bench-case2.md.
+Recorded by: conductor, 2026-12-03. Approved by: human, 2026-12-03.
+
+## D-171 2026-12-03 Fast mode (mixed precision) on the roadmap; G5.9 reports the float64 share (human)
+Decided by the human, 2026-12-03:
+1. Roadmap, AFTER Phase 5 (not in its scope): an optional GPU "fast mode". Velocities and interpolation arithmetic
+   in float32; positions and time stay float64. The exact float64 mode stays the default and the reference. Fast
+   mode is validated statistically, not bit for bit: same releases as the exact mode; compare connectivity matrices,
+   dispersion statistics and status-code counts (beaching, open-boundary exits), within run-to-run noise. Report its
+   speedup on case 2 layout (a). Its tolerances, metrics and the noise estimate are a contract item of that phase.
+2. Phase 5 change (report content only): the G5.9 profile (PW1) also reports how much of the per-step time is 64-bit
+   arithmetic, so fast mode's gain can be estimated in advance. Architect writes it into PW1 / P5.G5.9's report
+   contents in P5-T1i. If the method is not already fixed by PW1 (Nsight Compute counters may be unavailable under
+   WSL2), the architect proposes it as an OPEN with a fallback; the human decides the method. No gate, kind,
+   threshold or test change.
+Recorded by: conductor, 2026-12-03. Approved by: human, 2026-12-03.
+
+## D-172 2026-12-03 Public label of the comparison fork (human; completes D-170)
+Decided by the human, 2026-12-03: in public-facing material (docs/figures and anything generated for it) Wyatt
+Sieminski's fork is labelled "WY GPU (comparison)", without his name. README.md does not mention it at all.
+Internal reports in orchestra/ (perf reports, task reports, DECISIONS) keep the P4 heading "Wyatt Sieminski's fork
+(comparison candidate, not gated)". Current state: docs/figures/g46-benchmark-case1.png already uses the label (human,
+cb12f2b6, via docs/figures/plot_g46_public.py); orchestra/perf/plot_g46.py (internal) keeps "Wyatt fork GPU". Every
+Phase 5 brief that produces a public figure (G5.6 / P5-P0b) states the label; the bench contender id stays wyatt_gpu.
+Recorded by: conductor, 2026-12-03. Approved by: human, 2026-12-03.
+
+## D-173 2026-12-03 Step-3 handling: freeze-ids, regression locks, P5-T1i before the freeze, timing test (human)
+Decided by the human, 2026-12-03:
+1. The `check.py freeze-ids kelpstep output runloop` refused by the auto-mode safety check in P5-T4c is run by the
+   test-engineer in P5-T4d, together with the freeze (option (b)). The conductor does not run it.
+2. Tests that pass on main's stubs are accepted as REGRESSION LOCKS (AC6 exception for this freeze): G5.1 (32), G4.2b
+   (8), the passing G4.3a tests, 4 of 5 G4.4a tests (P5-T4a), G3.2d (5, P5-T4c), and any P5-T4b test that passes on
+   main with a stated reason. Condition: before freezing, P5-T4d breaks each passing file once in scratch (no src/ or
+   golden change; e.g. a reordered load list, a one-bit change in a scratch copy of a fixture, a patched function) and
+   records the failure; existing planted-defect self-tests count. The two failing tests (AC1 twin options; AC3 frees
+   after a direct reset, I2-2) stay as Phase 5 bugs for BUILD to fix.
+3. P5-T1i (architect) runs BEFORE the final freeze. Scope: P5-T1h carried items 1, 3, 4, 5; WF3 extended to G5.6
+   (D-170); G5.9 float64 share (D-171); P5-T4c Q2 (backend selecting string) and Q4 (AC12 item named when size and
+   sha256 both differ); P5-T4a Q1 (AC3 pending-free accessor), Q2 (AC1 twin route), Q3 (AC7 allow-list for pinned
+   output staging), Q4 (RW1 lookahead at depth 3). P5-T4c Q3 (no --order test) and Q5 (identity test checks the GB2
+   binding) accepted as they are. The test-engineer adjusts any affected test before freezing.
+4. test_g01_timing runs only on a quiet machine, before the gates.
+Recorded by: conductor, 2026-12-03. Approved by: human, 2026-12-03.
+
+## D-174 2026-12-03 Pre-freeze clarifications, D-170 / D-171 written into the contract; OPEN-103, OPEN-104 (architect, P5-T1i)
+Context: D-173 (3) put an architect pass before the final Phase 5 test freeze; D-170 (WF3 on case 2) and D-171 (2)
+(G5.9 float64 share) asked for contract wording; brief orchestra/briefs/P5-T1i-architect-pre-freeze.md. Written into
+the committed contract (8f955426) with dated marks "2026-12-03, P5-T1i, reason D-17x", old text kept as "was" where
+text was replaced. Clarifications only (D-054): no tolerance number, abs, rel, threshold, metric, horizon, gate, kind,
+suite, gpu flag, report path, test id, signature, parameter name or `_CONTRACT_NAMES` entry changed.
+Rows changed:
+1. D-173 (3), P5-T1h carried items: MERGE_SPEC v1.68 BC8 (the perf-runner records which precondition held in G5.6's
+   baseline section next to the gates-run line, and stops for the conductor if G4.2b's line is not PASS; one P5-P1
+   commit for the re-check, the head repeats, G5.9 and the cold-read pair, with no src/ / bench/ / tests/ merge in
+   between; pointer to OPEN-103; WF3 runs not part of the baseline), BC10 (the head repeats, the cold-read run and its
+   warm 2M partner dump at days 1, 10, 30), v1.71 DW2 test idea (ii), v1.78 P5-P0 and P5-P1.
+2. D-170: v1.55 WF3 extended to G5.6 (layout (a), 1M, 2M only if the 1M VRAM peak <= 4.5 GB, GPU only, report only,
+   never part of BC8 / BC13 / PW8 or any acceptance rule, separate section of P5-G5.6-bench-case2.md with R-010 /
+   R-011 notes, public label "WY GPU (comparison)" per D-172); notes in v1.67 OPEN-86's resolution and v1.77 AC11; v1.78
+   BUILD split gains P5-W1 (integration-engineer, bench/ only, after P5-I1, off the critical path) and P5-P0b
+   (perf-runner, after P5-P0 and P5-W1, only while no gated task waits on the machine lock). tolerances.yaml P5.G5.6
+   report_contents and gates.yaml G5.6 note (text; contenders list unchanged).
+3. D-171 (2): v1.76 PW1 and the v1.76 tolerance paragraph, tolerances.yaml P5.G5.9 report_contents quantity, gates.yaml
+   G5.9 note: the float64 share of the kernel time and of the per-step time, at 1M layout (a) at least.
+4. D-173 (3), test-engineer questions, each answered with the reading the test already uses: (a) v1.75 GB2 / GB3 and the
+   `resolve_grid_backend` docstring of src/parcels/gpu/backend/interfaces.py: the selecting string is the backend name
+   ("nemo"), not the KelpLayout; (b) v1.77 AC12: every differing item is named ("size", "sha256", both when both
+   differ); (c) AC3: the pending deallocation count is len(current_context().memory_manager.deallocations); (d) AC1:
+   compile_scan_twin reads the dispatcher's options at the call and passes fastmath explicitly to numba.cuda.jit /
+   compile_ptx; the test idea is the test's (flip the real dispatcher's fastmath, observe the twin's compile calls);
+   (e) AC7: AO3's output staging buffers are pageable, not on the allow-list (only the reader's two pinned buffers in
+   _device); (f) v1.70 RW1: the lookahead record is optional at depths 4 and 3.
+Raised, pending human (MERGE_SPEC v1.67, "Open items raised 2026-12-03 (P5-T1i)"):
+- OPEN-103: the early baseline's probe figures when it stands, and P5-P0's probe repeats. Recommended (a): the
+  re-check's B medians are the baseline's probe figures (as D-169 (7) (c) for a moved baseline); P5-P0 keeps BC13 (3)'s
+  5 repeats per N and reports the session-to-session drift against the re-check's B. Until decided P5-P0 runs 5
+  repeats per N.
+- OPEN-104: how G5.9 measures the float64 share. Recommended (c): Nsight Compute fp64-pipe counters when accessible,
+  and always a static lower bound from the production kernel's SASS float64 instruction count, the card's float64
+  rate and the measured kernel time.
+Consequences: P5-T4b / P5-T4d adjust no test for (a)-(f) beyond what their files already read; the conductor checks the
+YAML parse and the stub import. tests/ not touched.
+Recorded by: architect (P5-T1i), 2026-12-03. Approved by: human, 2026-12-03, for D-170, D-171 (2) and D-173 (3) (the
+requests); the clarifications are D-054 readings for the conductor to accept; OPEN-103 and OPEN-104 decided, D-175 (2026-12-03, P5-T1j; was "pending human").
+
+## D-175 2026-12-03 OPEN-103, OPEN-104, AC3 close path (human)
+Decided by the human, 2026-12-03 (recommendations as put by the conductor):
+1. OPEN-103 (a): when the early baseline stands, the re-check's B medians (the baseline commit measured next to the
+   head) become the baseline's probe figures. P5-P0 keeps 5 repeats per N and reports the same-commit shift between
+   the two sessions (no rule reads it).
+2. OPEN-104 (c): G5.9's float64 share is measured with Nsight Compute's fp64 metrics when the counters are accessible
+   under WSL2, and ALWAYS also as the static lower bound N · n64 / (R64 · kernel time) (n64 = float64 SASS
+   instructions of the production kernel, R64 = the card's float64 rate at the measured clock).
+3. AC3 close path (P5-T1i "out of scope, noticed" 3): the architect settles in one line, as a wording clarification,
+   which close path AC3 case B means (numba.cuda.close() as the test uses, or the fork's DM4 / GS2 path); the
+   test-engineer aligns the test in P5-T4d step 1, before the freeze.
+Architect writes 1-3 (P5-T1j). Recorded by: conductor, 2026-12-03. Approved by: human, 2026-12-03.

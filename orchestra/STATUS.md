@@ -1646,3 +1646,77 @@ All items are in orchestra/briefs/P5-T1-architect-contract.md (items 0-7; D-158 
 - CARRIED (architect pass before P5-P0, not blocking step 3): P5-T1h noticed 1, 3, 4, 5 (who records the G4.2b/G4.1
   fallback; P5-P0 probe figures vs re-check B medians; day-30 dump for the extra warm 2M month; one head commit for
   P5-P1's steps).
+- 2026-12-03 Contract amendment committed 8f955426. verify_manifests check: the 3 expected tests-scope mismatches
+  (MERGE_SPEC, gates, tolerances) only; cleared by P5-T4d's freeze.
+- P5-T4a (stream conftest, G5.1, G4.2b/G4.3a/G4.4a) and P5-T4c (P5a kelpstep/output/runloop, check.py --order)
+  RUNNING in the main checkout. Next: on T4a return, commit its files, spawn P5-T4b; after T4b + T4c: P5-T4d freeze.
+- 2026-12-03 STANDING RULE (human): commits by the conductor are approved. If a safety check (auto-mode classifier,
+  guard, permission prompt) refuses an action, do NOT rephrase or split it to get around the refusal: record the
+  refusal in STATUS (action, reason given), continue with other work, and tell the human. Applies especially while
+  the human is away.
+- 2026-12-03 RULE (human, answers the question above): for KNOWN GUARD FALSE POSITIVES on READ-ONLY checks (reading
+  results JSON, parsing YAML, and similar) the conductor may put the Python in a separate scratch script file; note
+  each use in STATUS. Never for anything that writes, and never for anything that writes to or modifies protected
+  paths (tests/, orchestra/contracts/, golden data, orchestra/bin/). Auto-mode safety-check refusals: never worked
+  around; record here and tell the human.
+- Scratch-script uses so far (read-only, guard false positive): (1) 2026-12-03 timing.py, read harness results JSON
+  0000000109 (G0.1 check); (2) 2026-12-03 parse.py, yaml.safe_load of gates.yaml / tolerances.yaml after P5-T1g and
+  after P5-T1h. Both in /tmp/claude-1000/s/163865806047/scratchpad/.
+- 2026-12-03 D-170 (human): Wyatt's fork on case 2 layout (a) 1M / 2M GPU, report only, after the P5-P0 baseline,
+  never delaying a gated task. Plan: WF3 wording in P5-T1i (architect, with P5-T1h's carried items, before P5-P0);
+  P5-W1 (integration, bench/ adapter for case 2, after P5-I1, off the critical path); P5-P0b (perf-runner) after
+  P5-P0. OPEN QUESTION to the human: README has no label convention for this fork yet; the P4 report used
+  "Wyatt Sieminski's fork (comparison candidate, not gated)".
+- 2026-12-03 D-171 (human): G5.9 also reports the float64-arithmetic share of the per-step time (P5-T1i, architect;
+  method as an OPEN if PW1 does not fix it). P5-T1i scope so far: P5-T1h carried items 1, 3, 4, 5; WF3 -> G5.6 (D-170);
+  G5.9 float64 share (D-171). Spawn after P5-T4d's freeze (it edits contracts, which the freeze covers).
+
+## Future-phase items (after Phase 5; not in its scope)
+- FM-1 Fast mode (mixed precision), D-171: optional GPU path; velocities + interpolation arithmetic float32,
+  positions + time float64; exact float64 mode stays default and reference. Validated statistically against the
+  exact mode on the same releases: connectivity matrices, dispersion statistics, status-code counts (beaching,
+  open-boundary exits), within run-to-run noise. Speedup reported on case 2 layout (a). Input: G5.9's float64 share.
+- 2026-12-03 D-172 (human): public label "WY GPU (comparison)", no name, not in README; internal reports keep the P4
+  heading. Closes the D-170 label question. docs/figures already conforms (cb12f2b6).
+- 2026-12-03 P5-T4c DONE, PARTIAL (188,498 tokens, 107 tools, 6,191 s). Report orchestra/reports/P5-T4c-test-engineer.md.
+  4 test files + check.py --order (scratch only) written, uncommitted; stub failures kelpstep 24/24, runloop 12/12 new
+  tests fail; output G3.2d 5/5 PASS on main (O1 already implemented).
+- SAFETY-CHECK REFUSAL (recorded per the human's rule): the auto-mode classifier refused the test-engineer's
+  `orchestra/bin/run python tests/check.py freeze-ids kelpstep output runloop` ("Destructive or Unwanted Actions").
+  The agent did not work around it and asked the conductor to run it. The conductor does NOT run it (that would be
+  working around the refusal; expected_ids is also test-engineer-only). WAITING FOR HUMAN: run it yourself, or allow
+  it for the test-engineer (then P5-T4d does it with the freeze).
+- Contract questions from P5-T4c for the human / P5-T1i: (1) G3.2d passes on stubs; (2) resolve_grid_backend layout
+  string vs KelpLayout; (3) no test place for --order; (4) AC12 which item is named when size and sha256 both differ;
+  (5) identity test also checks GB2 binding.
+- P5-T4a still RUNNING. P5-T4c's files stay uncommitted until the freeze-ids question is answered.
+- 2026-12-03 P5-T4a DONE (325,600 tokens, 136 tools, 6,404 s). Report orchestra/reports/P5-T4a-test-engineer.md. 7 stream files + conftest,
+  expected_ids/stream.json 55 ids (its `freeze-ids stream` was NOT refused, unlike P5-T4c's). Stub-failures stream:
+  53 / 55 PASS on main (G5.1 32 and G4.2b 8: the Phase 4 build already does wrap / ring; regression locks), 2 fail
+  (AC1 twin options, AC3 direct-reset frees = I2-2). AC6 rule broken -> HUMAN DECISION, together with P5-T4c's G3.2d.
+  Harness test_g01_timing[data] failed again under load (156 s warm); quiet -k rerun passed.
+- WAITING FOR HUMAN: (1) freeze-ids refusal (P5-T4c); (2) tests passing on stubs (G5.1, G4.2b, parts of G4.3a /
+  G4.4a, G3.2d); (3) P5-T1i before the freeze, with P5-T4c Q2 / Q4 and P5-T4a Q1-Q4. P5-T4b not spawned yet.
+- P5-T4b (test-engineer) RUNNING on P5-T4a's uncommitted files (main checkout; brief's "committed" precondition
+  relaxed by the conductor: the open decisions do not change what it writes). Told: record tests passing on main with
+  reasons; no freeze.
+- 2026-12-03 D-173 (human): (1) freeze-ids by the test-engineer in P5-T4d; (2) passing-on-stubs tests accepted as
+  regression locks, P5-T4d breaks each passing file once in scratch first; AC1 / AC3 failures stay as Phase 5 bugs;
+  (3) P5-T1i before the freeze (+ P5-T4a Q1-Q4, P5-T4c Q2 / Q4); (4) timing test only on a quiet machine.
+- P5-T1i (architect) RUNNING, brief orchestra/briefs/P5-T1i-architect-pre-freeze.md (parallel with P5-T4b; no machine
+  use). P5-T4d brief rewritten (orchestra/briefs/P5-T4d-test-engineer-freeze.md).
+- Next: P5-T1i return -> parse YAML + stub, report, commit contract; P5-T4b return -> report; then P5-T4d.
+- 2026-12-03 P5-T1i DONE (215,859 tokens, 83 tools, 658 s). Report orchestra/reports/P5-T1i-architect.md; D-174.
+  YAML parse OK; backend stub parses and imports. Raised OPEN-103 (baseline probe figures), OPEN-104 (float64-share
+  method), both pending human. Contract NOT committed yet (pending OPENs); P5-T4d waits on the commit.
+- Scratch-script use (read-only, D-173 rule): (3) stubparse.py, ast.parse of src/parcels/gpu/backend/interfaces.py
+  after P5-T1i; parse.py again for the YAML.
+- WAITING FOR HUMAN: OPEN-103, OPEN-104; AC3 close path (P5-T1i noticed 3). P5-T4b still RUNNING.
+- 2026-12-03 D-175 (human): OPEN-103 (a), OPEN-104 (c), AC3 close path as a one-line clarification. P5-T1j (architect)
+  RUNNING, brief orchestra/briefs/P5-T1j-architect-open103-104.md. Next: parse, report, commit contract (P5-T1i+j);
+  P5-T4b return; then P5-T4d.
+- 2026-12-03 P5-T1j DONE (112,044 tokens, 57 tools, 238 s). Report orchestra/reports/P5-T1j-architect.md. YAML parse
+  OK (parse.py, read-only scratch script). AC3 = numba.cuda.close(): no test change. Contract P5-T1i + P5-T1j committed
+  (test files, expected_ids and check.py stay uncommitted until P5-T4d's freeze).
+- Carried (minor, for the G5.9 perf brief): PW1 does not say how SB1 host time counts in the per-step float64 share;
+  brief will ask the perf-runner to report kernel and host time separately (report only, no rule).

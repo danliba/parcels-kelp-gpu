@@ -16,7 +16,9 @@
 # P5-T1d (was "DRAFT, proposed 2026-12-01, pending human (checkpoint 1, Phase 5)"), no existing entry changed;
 # P5a.G3.3b forcing_identity quantity text amended by P5-T1e, reason D-163, and by P5-T1f, reason D-165, no number
 # changed; P5.G5.6 and P5.G5.9 text amended by P5-T1g, reason D-167, and P5.G5.2, P5.G5.6, P5.G5.9 text by P5-T1h,
-# reason D-169, no number changed (added 2026-12-03, P5-T1h, reason D-169))
+# reason D-169, no number changed (added 2026-12-03, P5-T1h, reason D-169); P5.G5.6 and P5.G5.9 text amended by
+# P5-T1i, reasons D-170 / D-171 (2) / D-173 (3), and by P5-T1j, reason D-175 (MERGE_SPEC OPEN-103, OPEN-104 decided),
+# no number changed (added 2026-12-03, P5-T1j, reason D-175))
 #
 # Change log
 #   2026-11-20  contract v0 (Phase 0), P0-T0 architect. Reason: D-001 (G0.1 limit, G0.5 and G0.5b need numbers).
@@ -261,6 +263,23 @@
 #               replaced) and horizon (the commit named; written as a folded scalar). Old text kept as "was". No abs,
 #               rel, scale, threshold, metric, subset, exact_expected, nan_rule, reference, dataset, test path,
 #               report path, gate, suite or status changed; no entry added or removed; P4b and P5a untouched.
+#   2026-12-03  contract v1 clarifications before the final Phase 5 test freeze, P5-T1i architect, reasons D-170 (Wyatt
+#               Sieminski's fork on case 2, report only), D-171 (2) (G5.9 reports the float64 share) and D-173 (3)
+#               (P5-T1h's carried items). Changes, text only: P5.G5.6 report_contents quantity (two sentences: the
+#               precondition record and MERGE_SPEC OPEN-103; the separate WF3 section is not part of the entry);
+#               P5.G5.9 report_contents quantity (one sentence: the float64 share, method MERGE_SPEC OPEN-104). No
+#               abs, rel, scale, threshold, metric, subset, horizon, exact_expected, nan_rule, reference, dataset,
+#               test path, report path, gate, suite or status changed; no entry added or removed; P4b and P5a
+#               untouched.
+#   2026-12-03  contract v1 amendment, P5-T1j architect, reason D-175 (human, 2026-12-03: MERGE_SPEC OPEN-103 (a) and
+#               OPEN-104 (c) decided as recommended). Changes, text only: P5.G5.6 report_contents quantity (the
+#               OPEN-103 pointer replaced by the decision: the re-check's B medians are the early baseline's probe
+#               figures; P5-P0's probes reported with the same-commit ratio, read by no rule); P5.G5.9 report_contents
+#               quantity (the OPEN-104 pointer replaced by the method: static lower bound always, Nsight Compute fp64
+#               measurement when counters are accessible); header status line (P5-T1i noted it was not updated). Old
+#               text kept as "was". No abs, rel, scale, threshold, metric, subset, horizon, exact_expected, nan_rule,
+#               reference, dataset, test path, report path, gate, suite or status changed; no entry added or removed;
+#               P4b and P5a untouched.
 #
 # Comparison rule (all entries unless stated otherwise):
 #   a = value under test, b = reference. Both widened to float64 (exact for float32 -> float64).
@@ -3466,6 +3485,17 @@ P5:
         Added 2026-12-03, P5-T1h, reason D-169 (6), (7) (b)-(d): the band is read at each of 100k, 1M and 2M; the
         head repeats also follow when the re-check is void because BC13 (2)'s environment block differs; a moved
         baseline takes the head's probe medians as its probe figures; the first measured nu is the re-check's.
+        Added 2026-12-03, P5-T1i, reason D-173 (3): the baseline section names, next to the gates-run line, which
+        precondition held (P5a.G4.2b, or the P4 G4.1 fallback). If the early baseline stands, its probe figures are
+        the re-check's B medians; P5-P0's probes (5 repeats per N) are reported with their medians, their spread and
+        the ratio of each median to the re-check's B median at the same N (same commit, two sessions), read by no
+        rule (MERGE_SPEC OPEN-103 (a), D-175 (1), BC8; changed 2026-12-03, P5-T1j, reason D-175; was "which probe
+        figures the early baseline keeps when it stands, and P5-P0's probe repeats, is MERGE_SPEC OPEN-103, pending
+        human (BC8).").
+        Added 2026-12-03, P5-T1i,
+        reason D-170: a separate section "Wyatt Sieminski's fork (comparison candidate, not gated)" (MERGE_SPEC v1.55
+        WF3 as extended; layout (a), 1M / 2M, GPU) is not part of this entry's baseline, of gain_per_change or of any
+        acceptance rule.
       abs: null
       rel: null
       horizon: >-
@@ -3598,6 +3628,15 @@ P5:
         (Note 2026-12-03, P5-T1g, reason D-167, replaced 2026-12-03, P5-T1h, reason D-169; was: "the BC8 baseline
         commit is now P5-I1's merge commit; whether the profile runs on it or on the head after P5-B2 is MERGE_SPEC
         OPEN-98, pending human; the text stands until it is decided.")
+        Added 2026-12-03, P5-T1i, reason D-171 (2): the float64 share, the share of the per-step time spent in
+        64-bit arithmetic, of the step kernel's time and of the per-step time (kernel + SB1 host time), at 1M
+        layout (a) at least; input for the post-Phase 5 fast mode, read by no Phase 5 rule. Method (MERGE_SPEC
+        OPEN-104 (c), D-175 (2), PW1): always the static lower bound share_kernel >= N * n64 / (R64 * kernel time
+        per step) at 100k, 1M, 2M (n64 = float64 SASS instructions of one particle-step of the production kernel,
+        R64 = the card's float64 rate at the measured SM clock), with its assumptions; when Nsight Compute's counters
+        are accessible under WSL2, also the fp64 pipe's active-cycle fraction and the float64 instruction counts by
+        class at 1M layout (a), reported next to the bound; else "not measured", with the reason (changed 2026-12-03,
+        P5-T1j, reason D-175; was "Method and fallback: MERGE_SPEC OPEN-104, pending human (PW1).").
       abs: null
       rel: null
       horizon: >-
