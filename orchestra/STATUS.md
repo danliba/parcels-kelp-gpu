@@ -1895,3 +1895,19 @@ All items are in orchestra/briefs/P5-T1-architect-contract.md (items 0-7; D-158 
   new write-time WARNING test (runloop 129 ids); stub run other 0 (13 g33b assert, expected until P5-I1c); re-frozen,
   manifests OK. Gap noted: the "sourced field not named" half of AC12 (iv)'s test idea is untested (for the audit).
   Committed (below) so P5-I1c can merge main and run runloop.
+- 2026-12-04 P5-I1c DONE-PARTIAL (71,931 tokens, 78 tools, 6,340 s; 80-turn limit). Report
+  orchestra/reports/P5-I1c-integration-engineer.md (saved by conductor). Branch worktree-agent-a93a2f3e40192dece @
+  31fecbf6 (P5-I1b + main 8e7f2fef merged). from_sgrid source carry in src/parcels/_core/model.py
+  preprocess_sgrid_model_data; write-time WARNING warn_unsourced_forcing in kelp/io/_io.py. kelpstep 242/242, output
+  85/85 (b75dfffb). runloop full (task P5-I1) still running in its worktree (pid 627008); conductor waiting on it.
+  Left: stream -k "g53 or gb8 or g42b" and bench/test_release_case2.py (conductor runs them itself in that worktree as the pre-merge task suite; no new agent).
+- Housekeeping note for the human: the agent left 6 idle waiter shells (`while pgrep -f "check.py suite kelpstep"`;
+  they match themselves, so they loop on sleep 10 forever; tiny CPU). Not killed (no process kills without you); harmless.
+  Phase 5 · Step BUILD · Open: P5-I1 finish (runloop result, stream/bench) -> merge -> gates P5a -> P5-P0. Blockers: none.
+- 2026-12-04 P5-I1c runloop (31fecbf6, task P5-I1): 117/129; the 12 g33b still fail ("no key forcing"); signature
+  c25100290f80 3/5. Not merged. Conductor read-only trace (scratch /tmp/claude-1000/s/163865806047/scratchpad/srccheck2.py
+  via the worktree's orchestra/bin/run, MemoryMax 4G; logged): source present into and out of preprocess_sgrid_model_data,
+  lost in the next step validate_field_data (`ds.fillna(0)`, model.py l. 178) -> P5-I1d (integration, own worktree):
+  carry the source through it, scratch confirm, runloop + stream filter + bench. Brief
+  orchestra/briefs/P5-I1d-integration-source-fillna.md. P5-I1c final usage 83,544 tokens, 80 tools, 6,550 s.
+  Phase 5 · BUILD · Running: P5-I1d · Next: merge P5-I1 -> gates P5a -> P5-P0.

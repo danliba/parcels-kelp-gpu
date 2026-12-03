@@ -1,6 +1,6 @@
 # P5-T4f Logged frozen-test change for AC12 (D-183, D-185) — test-engineer (sonnet, medium)
 Brief: briefs/P5-T4f-test-engineer-ac12-helper.md · Main checkout · Commits: committed by the conductor
-Cost: at least 40,823 tokens, 34 tool uses, 579 s (interim usage before its background stub run; final figure in STATUS when returned)
+Cost: 52,886 tokens, 41 tool uses, 2,968 s (from the agent's returned usage)
 
 ## Result
 DONE. Re-frozen 170 files, manifests OK (re-checked by the conductor). No refusals.
