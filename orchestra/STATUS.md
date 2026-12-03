@@ -1789,3 +1789,39 @@ All items are in orchestra/briefs/P5-T1-architect-contract.md (items 0-7; D-158 
 - test_g01_timing[data]: second quiet-machine failure (warm 109.33 s vs 60 s, just after heavy runs), then 41.93 s and
   a 77/77 gates harness run. Flaky. -> ASKED HUMAN (no test / limit change).
 - Lesson (conductor): write no file under the checkout while a check.py gates/suite run holds evidence.
+- 2026-12-03 Freeze committed 9ad64054 (manifests OK). Phase 5 step 4 BUILD started: P5-I1 (integration, worktree)
+  ∥ P5-B1 (numerics, worktree) RUNNING from 9ad64054. P5-B1 merges only after P5-I1 + P5-P0 (OPEN-102 (a)).
+  Open: timing flake (asked human); F-B build go-ahead (asked human). Next: P5-I1 return -> branch check, task suite,
+  merge -> P5-P0 baseline brief (perf-runner) + P5-W1.
+- 2026-12-03 P5-B1 (numerics) STOPPED PARTIAL on two guard refusals. Branch worktree-agent-ac078cad127d04e1c @
+  6721308a (not merged). Done: AC3 reset hook (test_g44a 5/5 PASS); AC1 twin options via new _twin.py (NOT verified);
+  AC7 no change needed (ledger_scan 5/5); FW3 already present (time_interp 6/6). Not done: GB5 _nemo move + factory.
+- REFUSALS in P5-B1 (recorded; NOT worked around; reported to human):
+  (1) guard: `python3 - <<'EOF'` heredoc generating src/parcels/gpu/cuda/_nemo.py by slicing _kernels.py / _wdev.py:
+      "too complex to verify that it stays inside the worktree ... split it into plain, separate commands".
+  (2) guard: `orchestra/bin/run python - <<'EOF'` editing _kernels.py, then `git diff --stat; ... check.py suite stream
+      --gpu --task P5-B1 -k test_g43a_dispatcher_options`: "numerics-engineer may not write .../tests/check.py"
+      (false positive: it only runs check.py).
+  The agent asked the conductor to do the generation / run: declined (not a workaround route; conductor may not edit src/).
+- CONTRACT QUESTION (P5-B1): GB5 says the time blend stays in _step.py, but `_face` (FK4 in-kernel blend) is called by
+  `_interp` by bare global name and would move into _nemo. Needs the architect + human. -> ASKED HUMAN.
+- WAITING FOR HUMAN on P5-B1: (a) may engineers make src edits with Write / Edit only (D-178's rule extended), and run
+  check.py as its own plain command? (b) _face placement. P5-I1 still RUNNING (independent).
+- 2026-12-03 P5-I1 hit its 80-turn limit (307,907 tokens, 87 tools, 1,594 s so far) with a kelpstep suite run still in
+  the background; work uncommitted in its worktree (_registry.py, _stream.py, _run.py, _device.py, particlefile.py,
+  bench/case2.py, cold_read.py, release_case2.py + test). Waiting for its hand-back; if it ends without a report and
+  commit, resume it with a narrowed brief (commit, finish suites, report).
+- 2026-12-03 P5-I1 run 1 INCOMPLETE (331,418 tokens, 109 tools, 4,366 s). Report orchestra/reports/P5-I1-integration-engineer.md.
+  Branch worktree-agent-a9a4c87016e2f8267 @ fdf2b978; branch check OK (0 outside engineering paths). NOT merged:
+  runloop 116/128 (g33b, AC12 not applied), kelpstep 241/242 (frozen-test conflict). G4.2b passes without P5-B1; g53
+  71/71; GB8 checks pass; output 85/85.
+- REFUSALS in P5-I1 (recorded; not worked around; reported): (1) guard "too complex to verify that it stays inside the
+  worktree" on a python3 heredoc editing _io.py / _run.py (AC12). The agent left the edit as a script in the
+  conductor's scratchpad and suggested running it: NOT run. (2) guard false positive "may not write orchestra/bin/run"
+  on a heredoc editing bench/release_case2.py's docstring.
+- FROZEN-TEST CONFLICT (verified): P4a test_g23b line 71 `endswith("device=cpu")` vs v1.72 AO2 (` output_mode=` appended)
+  and test_g53_writer_error. -> ASKED HUMAN (recommend: logged AC6 frozen-test change, test-engineer; architect note).
+- Particlefile.py edited beyond "AC5 only" (async hooks in write / close / __exit__); conductor accepts as within v1.72's
+  implementation list; noted to human. BC4 "land" reading flagged (architect note).
+- BLOCKED on human: P5-I1 merge (needs AC12 edit -> needs the Write/Edit-only rule for engineers, and the g23b change),
+  hence P5-P0, P5-W1, P5-O1b, P5-B1 merge. Nothing independent left to run except asking.
