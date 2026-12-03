@@ -334,7 +334,7 @@ def forcing_paths(ds, config) -> list[str]:
 
 def warn_unsourced_forcing(ds, config) -> None:
     """Write-time WARNING (MERGE_SPEC v1.77 AC12 (iv), D-183): one per forcing field U, V, T, S, W the fieldset dataset holds
-    that has no source file in its encoding (W is covered when ``config.w_file`` names its file), on the ``parcels`` logger."""
+    that has no source file in its encoding, in that order, on the ``parcels`` logger (``config`` is unused; kept for symmetry)."""
     from parcels._logger import logger
 
     for name in ("U", "V", "T", "S", "W"):
@@ -344,8 +344,6 @@ def warn_unsourced_forcing(ds, config) -> None:
             continue
         src = var.encoding.get("source")
         if isinstance(src, str) and src:
-            continue
-        if name == "W" and getattr(config, "w_file", None) is not None:
             continue
         logger.warning(f"KELP checkpoint: no forcing identity for field {name} (no source file in its encoding); a resume "
                        f"cannot check this field's file")
