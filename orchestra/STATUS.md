@@ -1852,3 +1852,22 @@ All items are in orchestra/briefs/P5-T1-architect-contract.md (items 0-7; D-158 
 - 2026-12-03 P5-T4e DONE (44,886 tokens, 45 tools, 2,617 s). test_g23b changed (device=cpu field), stub-failures
   kelpstep other 0, re-frozen 170 files, manifests OK. Committed (below). P5-I1b will merge main (P5-T4e commit) per
   its brief. RUNNING: P5-B1b run 2, P5-I1b run 2.
+- 2026-12-03 P5-B1b run 2 DONE (221,714 tokens, 100 tools, 5,243 s). Report orchestra/reports/P5-B1b-numerics-engineer.md.
+  Branch worktree-agent-a0c597f1ad9160527 @ 3b4df88b (incl. P5-B1); branch check OK. stream g42b/g43a/g44a/g51_time_interp
+  29/29; gpu 262/263 (rt4 reader-thread sampler flake, rerun 10/10; NOTE: second flaky timing-type test, watch at
+  VERIFY); kelpstep 218/242 (g21c need P5-I1). WAITS: merge after P5-I1 merge + P5-P0 baseline (OPEN-102 (a)).
+  P5-B2 hook line recorded in the report. RUNNING: P5-I1b run 2.
+- 2026-12-03 Brief P5-P0-perf-runner-case2-baseline.md drafted (3 parts: GPU + probes; CPU + parity; KELP point). Plan
+  after P5-I1b: branch check, merge P5-I1 into main, conductor runs `check.py gates P5a` on the merge commit (no
+  checkout writes meanwhile), detached worktree at the merge commit for the baseline, spawn P5-P0-1.
+- 2026-12-03 P5-I1b run 2 hit the 80-turn limit (96,885 tokens, 93 tools, 5,432 s so far); committed d4bdb470 (AC12,
+  "path source limited, see report"; docstring) on worktree-agent-aebafe16d5c6b792f; g54 stream run still in the
+  background. Waiting for its hand-back.
+- 2026-12-03 P5-I1b DONE-PARTIAL (107,733 tokens, 110 tools, 7,053 s). Report orchestra/reports/P5-I1b-integration-engineer.md.
+  Branch worktree-agent-aebafe16d5c6b792f @ 91a7bf29. kelpstep 242/242; g54 16/16, SK7 RSS drift 61.8 MB (R-012
+  better than the 76.7 MB dry run); smoke runs OK. BLOCKER: AC12 — the frozen g33b helper builds fields with
+  `.fillna(0.0)`, which drops encoding["source"]; the fieldset carries no forcing paths, AC12 names no path source
+  (conductor checked _forcing.py l. 60-71). runloop 116/128. -> ASKED HUMAN (OPEN, recommendation (c) + architect note).
+  Refusals (2 guard false positives on read-only grep / results read; agent used Read instead) recorded.
+- BLOCKED on that answer: P5-I1 merge -> P5-P0 baseline, P5-W1, P5-O1b, P5-B1 merge. Nothing independent left
+  except waiting (no merge with a failing task suite).
