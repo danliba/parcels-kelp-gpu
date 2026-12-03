@@ -1,6 +1,6 @@
 # P5-T1n OPEN-106 (b), OPEN-107 (a), OPEN-108 (a); AC12 (i) from_sgrid_conventions note (D-185) — architect (opus, high)
 Brief: conductor spawn prompt (task P5-T1n) · Main checkout · Commits: committed by the conductor
-Cost: see the STATUS line for P5-T1n (usage recorded on arrival)
+Cost: 52,089 tokens, 30 tool uses, 134 s (from the agent's returned usage)
 
 ## Result
 DONE. MERGE_SPEC.md only, text, marked "2026-12-03, P5-T1n, reason D-185"; one change-log line.

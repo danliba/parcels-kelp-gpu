@@ -2,7 +2,7 @@
  "suite": "runloop",
  "tests_conftest_sha256": "8d8c86e66b9b80d7af5a8e291cc999f5d019b4581b7652f13cc50041ea98b6ea",
  "pyproject_sha256": "30ed80f74bde6efa751b094eb91757a540ce09eb6822ae827601d21699fd2faa",
- "count": 128,
+ "count": 129,
  "ids": [
   "tests/contract/runloop/test_g31_add_ids.py::test_a_refused_add_leaves_the_set_unchanged",
   "tests/contract/runloop/test_g31_add_ids.py::test_add_to_an_empty_set_still_offsets_by_the_high_water_mark",
@@ -121,6 +121,7 @@
   "tests/contract/runloop/test_g33a_resume_checks.py::test_slot_state_free_if_and_only_if_particle_id_is_minus_one",
   "tests/contract/runloop/test_g33a_resume_checks.py::test_the_lookahead_must_equal_floor_86400_over_abs_dt",
   "tests/contract/runloop/test_g33b_forcing_identity.py::test_a_checkpoint_without_the_key_resumes_with_the_warning",
+  "tests/contract/runloop/test_g33b_forcing_identity.py::test_a_checkpoint_written_from_a_fieldset_without_source_files_logs_a_warning_naming_each_field",
   "tests/contract/runloop/test_g33b_forcing_identity.py::test_a_copy_changed_in_one_byte_is_refused_naming_the_file_and_sha256[U]",
   "tests/contract/runloop/test_g33b_forcing_identity.py::test_a_copy_changed_in_one_byte_is_refused_naming_the_file_and_sha256[V]",
   "tests/contract/runloop/test_g33b_forcing_identity.py::test_a_copy_changed_in_one_byte_is_refused_naming_the_file_and_sha256[W]",
