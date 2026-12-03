@@ -332,6 +332,25 @@ def forcing_paths(ds, config) -> list[str]:
     return uniq
 
 
+def warn_unsourced_forcing(ds, config) -> None:
+    """Write-time WARNING (MERGE_SPEC v1.77 AC12 (iv), D-183): one per forcing field U, V, T, S, W the fieldset dataset holds
+    that has no source file in its encoding (W is covered when ``config.w_file`` names its file), on the ``parcels`` logger."""
+    from parcels._logger import logger
+
+    for name in ("U", "V", "T", "S", "W"):
+        try:
+            var = ds[name]
+        except Exception:                                                                      # noqa: BLE001
+            continue
+        src = var.encoding.get("source")
+        if isinstance(src, str) and src:
+            continue
+        if name == "W" and getattr(config, "w_file", None) is not None:
+            continue
+        logger.warning(f"KELP checkpoint: no forcing identity for field {name} (no source file in its encoding); a resume "
+                       f"cannot check this field's file")
+
+
 def forcing_identity_meta(ds, config) -> list[dict] | None:
     """The checkpoint meta key ``forcing`` (CK9, AC12): [{path, size, sha256}] in the run's order, or None when no forcing file
     path is recorded on the fieldset."""
@@ -435,6 +454,7 @@ def write_checkpoint(pset, path: str | PathLike, *, overwrite: bool = False) -> 
         "pclass_variables": [[v.name, np.dtype(v.dtype).str, v.to_write] for v in pset._pclass.variables],
         "members": ["meta", *members],
     }
+    warn_unsourced_forcing(ds, cfg)
     forcing = forcing_identity_meta(ds, cfg)
     if forcing is not None:
         meta["forcing"] = forcing

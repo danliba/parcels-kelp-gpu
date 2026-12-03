@@ -160,7 +160,12 @@ def preprocess_sgrid_model_data(ds: xr.Dataset) -> xr.Dataset:
     metadata: sgrid.SGrid2DMetadata = ds.sgrid.metadata
 
     for field_name in set(ds.data_vars) - {ds.sgrid._get_grid_topology().name}:
+        # The transpose (expand_dims) drops the variable's encoding; carry its recorded source file through
+        # (metadata only; MERGE_SPEC v1.77 AC12, D-185).
+        source = ds[field_name].encoding.get("source")
         ds[field_name] = _transpose_xfield_data_to_tzyx(ds[field_name], metadata)
+        if source is not None:
+            ds[field_name].encoding["source"] = source
     return ds
 
 
