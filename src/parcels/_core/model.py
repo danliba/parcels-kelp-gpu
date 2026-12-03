@@ -176,7 +176,12 @@ def preprocess_ugrid_model_data(ds: ux.UxDataset) -> ux.UxDataset:
 
 
 def validate_field_data(ds: xr.Dataset) -> xr.Dataset:
-    return ds.fillna(0)
+    sources = {name: ds[name].encoding.get("source") for name in ds.data_vars}
+    out = ds.fillna(0)
+    for name, source in sources.items():
+        if source is not None and name in out.data_vars:
+            out[name].encoding["source"] = source
+    return out
 
 
 class StructuredModelData(ModelData):
