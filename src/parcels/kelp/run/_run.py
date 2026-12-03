@@ -527,20 +527,27 @@ def _file_key(path) -> tuple:
     return (p, st.st_mtime_ns, st.st_size)
 
 
-def _converted_and_step_mesh(mesh_path: str, need_step: bool = True):
-    """convert_mesh (and build_step_mesh) of a mesh file, cached per file identity (the objects are immutable
-    by convention; saves the repeated conversion of one file across particle sets)."""
-    from parcels.gpu.step import interfaces as si
-    from parcels.kelp import interfaces as ki
+def _resolve_backend():
+    """K3 (1) (MERGE_SPEC v1.75 GB3): the grid backend of a set, once per set. Every mesh for which ``detect_layout`` returns a
+    ``KelpLayout`` is of the grid family "nemo" (GB2), so the name passed is "nemo"."""
+    from parcels.gpu.backend import interfaces as bi
 
+    return bi.resolve_grid_backend("nemo")
+
+
+def _converted_and_step_mesh(mesh_path: str, need_step: bool = True, backend=None):
+    """The backend's convert_mesh (and build_step_mesh) of a mesh file, cached per file identity (the objects are immutable
+    by convention; saves the repeated conversion of one file across particle sets)."""
+    if backend is None:
+        backend = _resolve_backend()
     key = _file_key(mesh_path)
     ent = _MESH_CACHE.get(key)
     if ent is None:
-        ent = {"mesh": ki.convert_mesh(mesh_path), "step": None}
+        ent = {"mesh": backend.convert_mesh(mesh_path), "step": None}
         _MESH_CACHE.clear()                          # keep at most one file: the meshes are large
         _MESH_CACHE[key] = ent
     if need_step and ent["step"] is None:
-        ent["step"] = si.build_step_mesh(ent["mesh"])
+        ent["step"] = backend.build_step_mesh(ent["mesh"])
     return ent["mesh"], ent["step"]
 
 
@@ -577,6 +584,10 @@ class _KelpRun:
         self._row_of_id = None           # dense id -> Parcels row map (or None when ids are too sparse)
         self._row_pending: list = []     # (ids, slots) of release writes since the cache was built
         self.device = "cpu"              # resolve_device() at K3 (1) / at resume (MERGE_SPEC v1.47 DM5, v1.54 RD2)
+        self.backend = None              # the set's GridBackend, resolved once at K3 (1) (MERGE_SPEC v1.75 GB3)
+        self.output_mode = "sync"        # resolve_output_mode() at K3 (1) / at resume (MERGE_SPEC v1.72 AO2)
+        self.out = None                  # parcels.gpu.stream._stream.OutputState once the set has written output (AO8)
+        self._host_step = None           # the host StepMesh of the run (GPU sets keep the device one in ``step_mesh``)
         self.gpu = None                  # the _GpuSet of a set with device "cuda" (parcels.gpu.device._device)
         self.pending_slots = np.empty(0, dtype=np.int64)    # GPU path: PENDING slots and their release steps, step ascending
         self.pending_steps = np.empty(0, dtype=np.int64)
@@ -585,6 +596,13 @@ class _KelpRun:
         self.cache: dict = {}
         self.n_record_builds = 0
         self.build_counts: dict = {}
+
+    def host_step_mesh(self):
+        """The host step mesh of the run: the one built for it, or an equal one from the backend's ``build_step_mesh`` on the
+        set's converted mesh (MERGE_SPEC v1.75 GB8; deterministic)."""
+        if self._host_step is None:
+            self._host_step = self.backend.build_step_mesh(self.mesh)
+        return self._host_step
 
     def mark_queued(self, ids: np.ndarray, value: bool) -> None:
         """SB2 (2): the per-particle queue flag, set at queue push and cleared at pop (no ``np.isin`` against the queue)."""
@@ -694,7 +712,7 @@ def _fieldset_nodes(fieldset):
     return grid, ds, lon, lat
 
 
-def _infer_mesh_from_fieldset(ds, lon, lat):
+def _infer_mesh_from_fieldset(ds, lon, lat, backend=None):
     """K3 (1) (a): (candidate path or None, reason)."""
     src_lon = ds["lon"].encoding.get("source")
     src_lat = ds["lat"].encoding.get("source")
@@ -703,7 +721,7 @@ def _infer_mesh_from_fieldset(ds, lon, lat):
     if src_lon != src_lat:
         return None, f"sources differ ({src_lon!r} vs {src_lat!r})"
     try:
-        mesh, _ = _converted_and_step_mesh(src_lon, need_step=False)
+        mesh, _ = _converted_and_step_mesh(src_lon, need_step=False, backend=backend)
     except Exception as exc:                                   # noqa: BLE001
         return None, f"convert_mesh raised {type(exc).__name__}: {exc}"
     if not (_bits_equal(mesh.glamf, lon) and _bits_equal(mesh.gphif, lat)):
@@ -711,11 +729,11 @@ def _infer_mesh_from_fieldset(ds, lon, lat):
     return src_lon, ""
 
 
-def _resolve_setup_config(ds, lon, lat):
+def _resolve_setup_config(ds, lon, lat, backend=None):
     """K3 (1): (config, mesh_source) and the logged reason line (or None)."""
     if RUN_CONFIG_ENV in os.environ:
         return load_run_config(), "file", None
-    candidate, reason = _infer_mesh_from_fieldset(ds, lon, lat)
+    candidate, reason = _infer_mesh_from_fieldset(ds, lon, lat, backend)
     if candidate is not None:
         return resolve_run_config({"mesh_path": candidate}), "fieldset", None
     try:
@@ -725,12 +743,12 @@ def _resolve_setup_config(ds, lon, lat):
     return cfg, "env", f"KELP path: mesh not inferred from the fieldset: {reason}"
 
 
-def _check_mesh(config, mesh_source, ds, lon, lat):
+def _check_mesh(config, mesh_source, ds, lon, lat, backend=None):
     """K3 (2): the mesh file exists, matches the fieldset's nodes bit for bit, and U / V have the nemo_to_sgrid dims.
     Returns (ConvertedMesh, StepMesh)."""
     if not os.path.exists(config.mesh_path):
         raise ValueError(f"mesh_path {config.mesh_path!r} ({mesh_source}) does not exist")
-    mesh, step_mesh = _converted_and_step_mesh(config.mesh_path)
+    mesh, step_mesh = _converted_and_step_mesh(config.mesh_path, backend=backend)
     if not (_bits_equal(mesh.glamf, lon) and _bits_equal(mesh.gphif, lat)):
         raise ValueError(f"mesh_path does not match the fieldset: glamf / gphif of {config.mesh_path!r} (mesh source: "
                          f"{mesh_source}) differ from the fieldset's node lon / lat")
@@ -768,6 +786,14 @@ def _resolve_run_device() -> str:
     return device
 
 
+def _resolve_output_mode(device: str) -> str:
+    """K3 (1) (MERGE_SPEC v1.72 AO2): the output mode of the set (``PARCELS_KELP_OUTPUT_MODE``), read once; ValueError for an
+    invalid value, before any state of the set exists."""
+    from parcels.gpu.stream import interfaces as si
+
+    return si.resolve_output_mode(os.environ, device)
+
+
 def _build_gpu(run: _KelpRun, host_step_mesh, capacity_request: int | None):
     """DM4 / RD2: the plan (a refused plan raises before any allocation) and the device allocations of a GPU set; returns the
     ``_GpuSet``, not yet uploaded: ``run.soa`` is allocated with the plan's capacity, then ``_finish_gpu`` uploads it."""
@@ -775,7 +801,7 @@ def _build_gpu(run: _KelpRun, host_step_mesh, capacity_request: int | None):
 
     return _device.setup_gpu_set(mesh=run.mesh, host_step_mesh=host_step_mesh, config=run.config, ds=run.ds,
                                  file_times=run.file_times, capacity_request=capacity_request, build_counts=run.build_counts,
-                                 t_run_start=run.t_run_start, dt=run.dt)
+                                 t_run_start=run.t_run_start, dt=run.dt, backend=run.backend)
 
 
 def _finish_gpu(run: _KelpRun, gpu) -> None:
@@ -783,6 +809,7 @@ def _finish_gpu(run: _KelpRun, gpu) -> None:
     from parcels.gpu.device import _device
 
     run.gpu = gpu
+    run._host_step = run.step_mesh                    # the host step mesh the plan was made from (GB8)
     run.step_mesh = gpu.step_mesh
     run.pending_slots, run.pending_steps = _pending_from_mirror(run)
     gpu.upload_setup(run.soa)
@@ -808,12 +835,14 @@ def _setup(kernel, pset) -> _KelpRun:
 
     fieldset = kernel.fieldset
     run = _KelpRun()
+    run.backend = _resolve_backend()                                          # K3 (1): the set's grid backend (GB3)
     grid, ds, lon, lat = _fieldset_nodes(fieldset)
-    config, mesh_source, reason_line = _resolve_setup_config(ds, lon, lat)
+    config, mesh_source, reason_line = _resolve_setup_config(ds, lon, lat, run.backend)
     run.device = _resolve_run_device()                                        # K3 (1), after the run config (DM5)
+    run.output_mode = _resolve_output_mode(run.device)                        # K3 (1): AO2, read once
 
     # (2) mesh
-    mesh, step_mesh = _check_mesh(config, mesh_source, ds, lon, lat)
+    mesh, step_mesh = _check_mesh(config, mesh_source, ds, lon, lat, run.backend)
 
     # (3) seam statics
     d, H = _seam_depths(mesh)
@@ -868,7 +897,7 @@ def _setup(kernel, pset) -> _KelpRun:
         run.log_lines.append(reason_line)
     run.log_lines.append(f"KELP path: mesh_path={config.mesh_path} w_source={config.w_source.value} "
                          f"w_surface={config.w_surface.value} on_exhausted={config.on_exhausted} mesh_source={mesh_source} "
-                         f"device={run.device}")
+                         f"device={run.device} output_mode={run.output_mode}")
     if gpu is not None:
         _finish_gpu(run, gpu)
     return run
@@ -881,9 +910,11 @@ def _resumed_run(fieldset, ck, config, mesh_source: str, path) -> _KelpRun:
     from parcels.kelp.io import _io
 
     run = _KelpRun()
+    run.backend = _resolve_backend()                                          # GB3
     run.device = _resolve_run_device()                                        # read anew at resume (RD2)
+    run.output_mode = _resolve_output_mode(run.device)                        # read anew at resume (AO2)
     grid, ds, lon, lat = _fieldset_nodes(fieldset)
-    mesh, step_mesh = _check_mesh(config, mesh_source, ds, lon, lat)
+    mesh, step_mesh = _check_mesh(config, mesh_source, ds, lon, lat, run.backend)
     d, H = _seam_depths(mesh)
     file_times = _record_times(fieldset, ds)
     if not _bits_equal(file_times, ck.file_times):
@@ -894,6 +925,7 @@ def _resumed_run(fieldset, ck, config, mesh_source: str, path) -> _KelpRun:
     if c.t != c.t_run_start + c.step_next * c.dt:
         raise ValueError(f"the checkpoint clock is inconsistent: t = {c.t!r} s but t_run_start + step_next * dt = "
                          f"{c.t_run_start + c.step_next * c.dt!r} s (MERGE_SPEC v1.34 CK4)")
+    _io.check_forcing_identity(ck.meta, ds, config)                           # AC12 (CK11, after step (4))
     if config.w_source is gi.WSource.FILE:
         _check_w_file(config, file_times, ds)
     run.dt = float(c.dt)
@@ -920,7 +952,7 @@ def _resumed_run(fieldset, ck, config, mesh_source: str, path) -> _KelpRun:
             raise ValueError(f"{exc}; resume of a checkpoint with capacity {cap} on the 'cuda' device (MERGE_SPEC v1.54 RD2)") from exc
     run.log_lines.append(f"KELP path: mesh_path={config.mesh_path} w_source={config.w_source.value} "
                          f"w_surface={config.w_surface.value} on_exhausted={config.on_exhausted} mesh_source={mesh_source} "
-                         f"device={run.device}")
+                         f"device={run.device} output_mode={run.output_mode}")
     run.log_lines.append(f"KELP path: resumed from checkpoint {os.fspath(path)} at step {c.step_next} device={run.device}")
     if gpu is not None:
         _finish_gpu(run, gpu)
@@ -1127,8 +1159,6 @@ def _release_write(run: _KelpRun, step_i: int):
 
 def _one_step(run: _KelpRun, step_i: int) -> None:
     """K5 (0)-(4): release write, activation, record bracket, the KELP step in place, derived Parcels state."""
-    from parcels.gpu.step import interfaces as si
-
     soa, cfg = run.soa, run.config
     _release_write(run, step_i)
     activate_pending(soa, step_i, run.t_run_start, run.dt)
@@ -1157,8 +1187,8 @@ def _one_step(run: _KelpRun, step_i: int) -> None:
     soa.kelp_status[held] = KelpStatus.NOT_RELEASED
     before = soa.kelp_status.copy()
     try:
-        si.kelp_rk4_step(soa.lon, soa.lat, soa.z, soa.kelp_status, soa.failure_reason, soa.elem, run.step_mesh,
-                         vel, vel_next, payload.dt_to_next, abs(run.dt), run.time_dir)
+        run.backend.cpu_step(soa.lon, soa.lat, soa.z, soa.kelp_status, soa.failure_reason, soa.elem, run.step_mesh,
+                             vel, vel_next, payload.dt_to_next, abs(run.dt), run.time_dir)
     finally:
         soa.kelp_status[held] = KelpStatus.ALIVE
     live = (soa.slot_state == SlotState.PENDING) | (soa.slot_state == SlotState.ACTIVE)
@@ -1262,6 +1292,8 @@ def _execute_kelp(kernel, pset, endtime: float, run):
     from parcels._core.statuscodes import StatusCode
     from parcels._core.warnings import FieldEvalWarning
 
+    from parcels.gpu.stream import _stream
+
     soa, data = run.soa, pset._data
     gpu = run.gpu
     user_kernels = kernel._kernels[1:]
@@ -1291,6 +1323,8 @@ def _execute_kelp(kernel, pset, endtime: float, run):
     for n in range(n_steps):
         if len(pset) == 0:
             break
+        if run.out is not None:                                             # AO6: a failed write of the writer thread stops the run
+            _stream.check_error(run)
         if gpu is not None:
             _one_step_gpu(run, step0 + n)
         else:

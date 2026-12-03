@@ -308,6 +308,64 @@ def _sha256_of(path: str) -> str:
     return h.hexdigest()
 
 
+def forcing_paths(ds, config) -> list[str]:
+    """The forcing files a run reads, in the run's order (MERGE_SPEC v1.77 AC12): the recorded ``encoding["source"]`` of the
+    fieldset variables U, V, T, S, W that carry one, then ``config.w_file`` (FILE source: the file ``read_tsw`` reads), each
+    realpath once. A variable whose source was dropped (for example by ``DataArray.fillna``) is not listed: the path of an
+    in-memory array cannot be recovered."""
+    out: list[str] = []
+    for name in ("U", "V", "T", "S", "W"):
+        try:
+            src = ds[name].encoding.get("source")
+        except Exception:                                                                      # noqa: BLE001
+            continue
+        if isinstance(src, str) and src:
+            out.append(src)
+    if getattr(config, "w_file", None) is not None:
+        out.append(str(config.w_file))
+    seen, uniq = set(), []
+    for p in out:
+        real = os.path.realpath(p)
+        if real not in seen:
+            seen.add(real)
+            uniq.append(real)
+    return uniq
+
+
+def forcing_identity_meta(ds, config) -> list[dict] | None:
+    """The checkpoint meta key ``forcing`` (CK9, AC12): [{path, size, sha256}] in the run's order, or None when no forcing file
+    path is recorded on the fieldset."""
+    from parcels.gpu.stream import _stream
+
+    paths = forcing_paths(ds, config)
+    if not paths:
+        return None
+    return [{"path": f.path, "size": int(f.size), "sha256": f.sha256} for f in _stream.forcing_file_identity(paths)]
+
+
+def check_forcing_identity(ck_meta: Mapping, ds, config) -> None:
+    """CK11 forcing checks (AC12, D-165), after the file-time checks: (i) no saved key -> WARNING; (ii) lists of other length ->
+    ValueError naming ``forcing`` and both lengths; (iii) per file in order, size and sha256 only (the path is not compared)."""
+    from parcels._logger import logger
+    from parcels.gpu.stream import _stream
+
+    if "forcing" not in ck_meta:
+        logger.warning("no forcing identity in checkpoint (a Phase 3 / 4 file); the forcing files are not checked "
+                       "(MERGE_SPEC v1.77 AC12)")
+        return
+    saved = list(ck_meta["forcing"])
+    now = _stream.forcing_file_identity(forcing_paths(ds, config))
+    if len(saved) != len(now):
+        raise ValueError(f"forcing: the checkpoint lists {len(saved)} forcing files, the resuming fieldset has {len(now)} "
+                         f"(MERGE_SPEC v1.77 AC12)")
+    for s, n in zip(saved, now):
+        bad = [k for k, a, b in (("size", int(s["size"]), int(n.size)), ("sha256", str(s["sha256"]), n.sha256)) if a != b]
+        if bad:
+            raise ValueError(f"forcing file {n.path!r} differs from the checkpoint's {s['path']!r} in {' and '.join(bad)} "
+                             f"(saved size {s['size']}, sha256 {s['sha256']}; now size {n.size}, sha256 {n.sha256}; "
+                             f"MERGE_SPEC v1.77 AC12)")
+
+
 def write_checkpoint(pset, path: str | PathLike, *, overwrite: bool = False) -> str:
     """Write a checkpoint of a set that has run on the KELP path (MERGE_SPEC v1.34 CK1-CK10). Atomic: a temporary file in the
     target directory, flushed and fsync'ed, then ``os.replace``d onto the path."""
@@ -377,6 +435,9 @@ def write_checkpoint(pset, path: str | PathLike, *, overwrite: bool = False) -> 
         "pclass_variables": [[v.name, np.dtype(v.dtype).str, v.to_write] for v in pset._pclass.variables],
         "members": ["meta", *members],
     }
+    forcing = forcing_identity_meta(ds, cfg)
+    if forcing is not None:
+        meta["forcing"] = forcing
     members_out = {"meta": np.array(json.dumps(meta)), **members}
 
     directory = os.path.dirname(os.path.abspath(target))
