@@ -1615,3 +1615,34 @@ All items are in orchestra/briefs/P5-T1-architect-contract.md (items 0-7; D-158 
 - INFRASTRUCTURE LIST (human-only, later): (1) guard false positive on heredoc text naming run-oracle / lock.py;
   (2) guard blocks `VAR=x orchestra/bin/run ...` on one line.
 - Blockers: none.
+
+## 2026-12-03 Resumed (conductor; human back)
+- Start checks: HEAD 4255522b, tree clean, `verify_manifests check` manifests OK; worktrees: main + wt-gate-P4 (kept).
+  No agent or check.py process running. Nothing ran after the 2026-12-02 23:48 commit.
+- HUMAN NOTE: the previous session's wait loops matched their own command line (`pgrep -f "check.py gates P5a"`), so 42
+  of them were still running at exit. RULE from now on: wait on the PID, or use a bracket pattern
+  (`pgrep -f "[c]heck.py gates P5a"`), and stop every wait loop once its job is done. None are running now (checked).
+- Phase: P5. Step: 3 REFERENCES & TESTS (contract amendment P5-T1g first, per D-167 (1)).
+- P5-T1g (architect) RUNNING: brief orchestra/briefs/P5-T1g-architect-baseline.md.
+- Next action: on return, YAML parse + review against D-167, save report, commit; then P5-T4 (test-engineer).
+- Blockers: none.
+- Open check (a) CLOSED: harness results 0000000109 (test_g01_timing, dataset "piece", lock wait 0): warm harness
+  40.69 s, data 22.83 s, mesh 4.90 s, limit 60.0 s (cold data 64.47 s, not gated). The 205 s in P5-T3b's report is the
+  full data suite on the full dataset, which G0.1 does not measure. Margin on harness ~19 s: watch, nothing to change.
+- P5-T4 split into four briefs (as P4-T4b..e): P5-T4a stream conftest + G5.1 + G4.2b/G4.3a/G4.4a; P5-T4c P5a files in
+  kelpstep/output/runloop + check.py `--order reversed` scratch only (D-167 (2)); P5-T4b G5.3/G5.4/G5.7 (after T4a);
+  P5-T4d final freeze + stub-failure confirmation + gates P5a. Order: T1g commit -> T4a || T4c -> T4b -> T4d.
+- 2026-12-03 P5-T1g DONE (141,243 tokens, 46 tools, 508 s): BC8 / v1.78 (new P5-P0 baseline item) per D-167; D-168;
+  YAML parse OK. Raised OPEN-98..OPEN-102 (pending human) + 5 "out of scope, noticed". Report
+  orchestra/reports/P5-T1g-architect.md. Draft UNCOMMITTED (contracts + DECISIONS) until the human decides the OPENs.
+- CHECKPOINT (section 10 item 1, contract change): WAITING FOR HUMAN on OPEN-98..102, the "every N" noise-band reading,
+  and whether to fold noticed items 1-5 into a short P5-T1h. P5-T4a / P5-T4c wait for the contract commit.
+- 2026-12-03 HUMAN (D-169): OPEN-98 (b), 99 (b), 100 (a), 101 (b) + P4 G4.1 fallback, 102 (a); stricter noise band;
+  P5-T1h with gap answers (a)-(e). P5-T1h (architect) RUNNING, brief orchestra/briefs/P5-T1h-architect-open98-102.md.
+- Next action: on return, YAML parse, report, commit contract + DECISIONS + reports + briefs; verify_manifests check
+  (expected tests-scope mismatches on the 3 contract files until P5-T4d's freeze); spawn P5-T4a || P5-T4c.
+- 2026-12-03 P5-T1h DONE (113,881 tokens, 69 tools, 299 s): D-169 written; YAML parse OK; no new OPENs. Report
+  orchestra/reports/P5-T1h-architect.md. Committed with P5-T1g's draft.
+- CARRIED (architect pass before P5-P0, not blocking step 3): P5-T1h noticed 1, 3, 4, 5 (who records the G4.2b/G4.1
+  fallback; P5-P0 probe figures vs re-check B medians; day-30 dump for the extra warm 2M month; one head commit for
+  P5-P1's steps).

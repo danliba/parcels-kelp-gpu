@@ -8,7 +8,9 @@
 # note amended by P4-T4a, reason D-111; P5, P5a and the `stream` suite added by P5-T1b, reasons D-152 / D-157 / D-158 /
 # D-159, P5 G5.2 text revised by P5-T1c: contract v1, approved 2026-12-01 (D-162), marks changed by P5-T1d (was
 # "DRAFT, proposed 2026-12-01, pending human (checkpoint 1, Phase 5)"); P5 block comment amended by P5-T1e, reason
-# D-163, no gate changed)
+# D-163, no gate changed; P5 G5.6 / G5.9 text amended by P5-T1g, reason D-167, and P5 G5.2 / G5.6 / G5.9 text by
+# P5-T1h, reason D-169 (MERGE_SPEC OPEN-98..OPEN-102 decided), no gate changed (added 2026-12-03, P5-T1h, reason
+# D-169))
 #
 # Read by tests/check.py `gates <phase>`. Per gate:
 #   kind:   P (pass/fail, decided by check.py from the latest results JSON of `suite` at the current commit)
@@ -150,6 +152,20 @@
 #               G5.7 is judged only with fixture F-B present, a skipped G5.7 test at the Phase 5 head is a FAIL of
 #               G5.7. Old text kept as "was". No gate, kind, suite, suite flag, heavy flag, test prefix, gpu flag,
 #               report path, case, note or contenders entry changed; no gate added or removed; P4b and P5a untouched.
+#   2026-12-03  contract v1 amendment, P5-T1g architect, reason D-167 (1) (human, 2026-12-02: the case 2 baseline runs
+#               right after P5-I1's merge, re-checked before the first performance change; MERGE_SPEC v1.68 BC8, v1.78
+#               P5-P0). Changes, text only: P5 G5.6 `case` (the D-167 re-check probe and the conditional head repeats
+#               named; old ending kept as "was") and `note` (one sentence on when the baseline runs); P5 G5.9 `case`
+#               (written as a folded scalar; one note pointing to MERGE_SPEC OPEN-98, the old text kept in full). No
+#               gate, kind, suite, suite flag, heavy flag, test prefix, test id, gpu flag, report path or contenders
+#               entry changed; no gate added or removed; P4b and P5a untouched.
+#   2026-12-03  contract v1 amendment, P5-T1h architect, reason D-169 (human, 2026-12-03: MERGE_SPEC OPEN-98..OPEN-102
+#               decided as recommended, the noise-band reading approved, P5-T1g's gaps answered). Changes, text only:
+#               header status line (D-169 (7) (e)); P5 G5.2 `case` (one sentence: the cold-read run at the head after
+#               P5-B2 and its warm 2M partner, OPEN-99 (b)); P5 G5.6 `case` (one clause: band read per N, void
+#               re-check); P5 G5.9 `case` (on the head after P5-B1 / P5-B2, OPEN-98 (b); the P5-T1g note replaced,
+#               old text kept as "was"). No gate, kind, suite, suite flag, heavy flag, test prefix, test id, gpu flag,
+#               report path, note or contenders entry changed; no gate added or removed; P4b and P5a untouched.
 #
 # Memory policy and check.py evidence task (added 2026-11-22, P3-T1a, approved 2026-11-22 (D-073); MERGE_SPEC v1.37; the
 # test-engineer implements it in tests/check.py and tests/contract/conftest.py as the first Phase 3 task):
@@ -1066,7 +1082,9 @@ P5:
       warm: the G5.6 layout (a) GPU runs at 1M and 2M and the soak G5.8; cold-read: one extra layout (a) fork_gpu
       month at 2M with the bench/ posix_fadvise wrapper (MERGE_SPEC v1.71 DW2). Revised 2026-12-01 (P5-T1c), approved
       2026-12-01 (D-162), reason brief P5-T1c item 1; was "the G5.6 layout (a) GPU runs at 1M and 2M, the soak G5.8, one 2M probe
-      (MERGE_SPEC v1.71 DW2)".
+      (MERGE_SPEC v1.71 DW2)". Added 2026-12-03, P5-T1h, reason D-169 (2), (7) (a) (MERGE_SPEC OPEN-99 (b)): the
+      cold-read run is at the head after P5-B2 (P5-P1), paired with a warm layout (a) fork_gpu 2M month on the same
+      commit (also a warm run): the re-check's head repeat at 2M if the baseline moved, else one extra warm 2M month.
     note: >-
       The GPU never waits on disk (ORCHESTRA G5.2; MERGE_SPEC v1.71 DW1-DW4): late_count == 0 expected; per record
       load the reader, upload and W-kernel times against the compute time available (margin); counters of the run
@@ -1112,10 +1130,16 @@ P5:
     case: >-
       benchmark case 2 (MERGE_SPEC v1.68): Peru, M31 (30 days, stop mode), dt 20 min, RK4 3-D, daily releases, output
       every 4 h; layouts (a) Peru release area, (b) uniform 3-D wet domain, (c) coast and open-boundary bands, each at
-      1M and 2M distinct starts, GPU and CPU; layout (a) also at 100k on the GPU; the BC13 probes
+      1M and 2M distinct starts, GPU and CPU; layout (a) also at 100k on the GPU; the BC13 probes; the D-167 re-check
+      probe and, if it is outside the noise band, the head's layout (a) GPU month repeats at 100k, 1M, 2M (added
+      2026-12-03, P5-T1g, reason D-167; was: ending at "the BC13 probes"); the band is read at each of 100k, 1M and
+      2M, and the head repeats also follow a re-check made void by a differing environment block (added 2026-12-03,
+      P5-T1h, reason D-169 (6), (7) (d))
     note: >-
       D-157 / D-158: the realistic benchmark and THE baseline (BC8) for every Phase 5 performance change, judged by
-      BC13's gain-per-change rule (same machine, 5 interleaved repeats, noise band). Per run the BC7 fields (BR3 /
+      BC13's gain-per-change rule (same machine, 5 interleaved repeats, noise band). The baseline is G5.6's first run,
+      right after P5-I1 is merged (before P5-B1 / P5-B2 and any v1.76 change; MERGE_SPEC v1.78 P5-P0), re-checked by
+      the BC13 probe before the first performance change (added 2026-12-03, P5-T1g, reason D-167). Per run the BC7 fields (BR3 /
       BR4 plus GPU name, driver, clocks (I9-1), cold / warm JIT and startup (I8-2), I/O share, dry plans T and T + S
       (I8-3)); BC9's boundary counts; BC10's GPU vs CPU parity at days 1, 10, 30 (OPEN-87 (c)). Disk, memory and
       duration precheck first (BC12); if short, the perf-runner stops for the human (ORCHESTRA section 10 item 4).
@@ -1152,7 +1176,12 @@ P5:
     kind: R
     gpu: true
     report: orchestra/perf/P5-G5.9-profile.md
-    case: the BC13 probes (layout (a), 72 steps) at 100k, 1M, 2M and layout (b) at 1M, on the BC8 baseline commit
+    case: >-
+      the BC13 probes (layout (a), 72 steps) at 100k, 1M, 2M and layout (b) at 1M, on the head after P5-B1 / P5-B2,
+      before any performance change (MERGE_SPEC OPEN-98 (b), D-169 (1); changed 2026-12-03, P5-T1h, reason D-169; was
+      "on the BC8 baseline commit (note 2026-12-03, P5-T1g, reason D-167: that commit is now P5-I1's merge commit;
+      whether the profile runs on it or on the head after P5-B2 is MERGE_SPEC OPEN-98, pending human; the text stands
+      until it is decided)")
     note: >-
       Profile first (STATUS Phase 5 input 6; MERGE_SPEC v1.76 PW1): Nsight Compute under WSL2 if it works, else
       controlled timing; registers, spills, occupancy, bytes per particle-step, the limiting resource and the ranked

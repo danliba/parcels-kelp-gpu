@@ -2732,3 +2732,55 @@ Decided by the human, 2026-12-02:
    change approved by this decision.
 2. check.py `--order reversed` is allowed in scratch mode only (as AC4 says); test-engineer change, no contract change.
 Recorded by: conductor, 2026-12-02. Approved by: human, 2026-12-02.
+
+## D-168 2026-12-03 Case 2 baseline early written into the contract (architect, P5-T1g)
+Context: D-167 (1) (option A) moved the G5.6 case 2 baseline to right after P5-I1's merge; brief
+orchestra/briefs/P5-T1g-architect-baseline.md. Written into the committed contract (4255522b) with dated marks
+"2026-12-03, P5-T1g, reason D-167", old text kept as "was".
+Decision (as approved): (1) MERGE_SPEC v1.68 BC8: the baseline (layouts a, b, c; GPU and CPU; OPEN-86's KELP point;
+the BC13 probes) runs right after P5-I1 is merged into main, before P5-B1 / P5-B2 and before any v1.76 change;
+precondition the merged P5-I1 commit with its task suite passing. Re-check before the first performance change: the
+BC13 1-day probe (interleaved, 5 repeats, 100k / 1M / 2M), baseline commit vs the head after P5-B1 / P5-B2; within
+BC13's noise band (written as median_B · (1 − ν) ≤ median_C ≤ median_B · (1 + ν) at every N) the early baseline
+stands; outside it only the GPU layout (a) month runs (100k, 1M, 2M) are repeated at the head, become the baseline,
+and the BC13 chain starts there. Was: "after G5.1-G5.4's code, before any v1.76 change". (2) v1.78 BUILD split: new
+perf-runner item P5-P0 right after P5-I1 (BC12 precheck first, stop mode only, the drivers / sampler of P5-I1; P5-O1b
+and P5-B1 alongside only as the machine lock allows); P5-P1 keeps G5.9, the G5.2 cold-read run and G5.8 after the
+P5 / P5a P gates and gains the re-check as step (1), before P5-B3. (3) Wording consequences (D-054 clarification):
+BC12 one precheck per item (conditional head repeats prechecked, no figure changed), BC13 note, PW8 "against BC8" as
+fixed by the re-check, the v1.68 tolerance row P5.G5.6 report_contents; tolerances.yaml P5.G5.6 report_contents
+(quantity, horizon, reason) and gain_per_change (reason note), P5.G5.9 (quantity note); gates.yaml G5.6 (case, note),
+G5.9 (case note). Approved by: human, 2026-12-02 (D-167).
+Raised, pending human (MERGE_SPEC v1.67, "Open items raised 2026-12-03"): OPEN-98 G5.9's commit (recommended (b): the
+head after P5-B2); OPEN-99 the cold-read run's commit and warm 2M partner (recommended (b): head, with a warm 2M month on
+the same commit); OPEN-100 B of the first BC13 pair when the early baseline stands (recommended (a): the candidate's
+parent); OPEN-101 whether P5-I1's task suite is enough as precondition (recommended (b): plus P5a.G4.2b on that
+commit); OPEN-102 merge order P5-I1 before P5-B1 (recommended (a)). Rows depending on them (PW1, DW2, BC13 (3), the
+v1.76 tolerance paragraph, tolerances.yaml P5.G5.9 / gain_per_change, gates.yaml G5.9) keep their text with a pointer
+note until decided. Status: decided, D-169 (2026-12-03, P5-T1h; was "pending human"; the pointer notes are replaced by
+the decided text, P5-T1h).
+Consequences: no tolerance number, abs, rel, threshold, metric, gate, kind, suite, gpu flag, report path, test id,
+signature or stub changed; P4b and P5a untouched; check.py and tests/ not touched (D-167 (2) is P5-T4's).
+Recorded by: architect (P5-T1g), 2026-12-03. Approved by: human, 2026-12-02 (D-167) for (1)-(3); OPEN-98..OPEN-102
+decided, D-169 (2026-12-03, P5-T1h; was "pending human").
+
+## D-169 2026-12-03 OPEN-98..OPEN-102 decided; noise-band reading; P5-T1h gap answers (human)
+Decided by the human, 2026-12-03, at the P5-T1g contract checkpoint (recommendations as put by the conductor):
+1. OPEN-98 (b): the G5.9 profile (PW1) runs on the head after P5-B2.
+2. OPEN-99 (b): the G5.2 cold-read run is at the head, paired with a warm 2M layout (a) fork_gpu month on the same
+   commit (at most one extra GPU month, ~5.6 GB, 6-26 min).
+3. OPEN-100 (a): B of the first BC13 pair is the candidate's parent (the head after P5-B2); BC8 stays the reference
+   for PW8's cumulative factor and the BC13 (7) ladder.
+4. OPEN-101 (b) with fallback: the baseline commit must also pass P5a.G4.2b; if G4.2b cannot run there without
+   P5-B1's code, P4 G4.1 must pass on that commit instead.
+5. OPEN-102 (a): P5-B1 merges after P5-I1.
+6. Noise band: the architect's stricter reading stands: B·(1−ν) ≤ C ≤ B·(1+ν) at each of 100k, 1M and 2M; a shift
+   outside it at any one N triggers the head repeats.
+7. P5-T1h (architect) writes 1-6 and these gap answers: (a) OPEN-99 (b) consequences in gates.yaml G5.2 case,
+   tolerances P5.G5.2 and DW2 (1) "no extra run"; (b) the first measured noise band ν comes from the re-check's 5
+   repeats on the baseline commit; (c) if the baseline moves to the head, the head's probe medians also become the
+   baseline's probe figures; (d) if BC13 (2)'s environment block differs between the baseline commit and the head,
+   the re-check is void and the GPU layout (a) month runs (100k, 1M, 2M) are repeated at the head and become the
+   baseline; (e) gates.yaml header status line updated.
+No tolerance number, threshold, gate kind, suite or test id changes.
+Recorded by: conductor, 2026-12-03. Approved by: human, 2026-12-03.

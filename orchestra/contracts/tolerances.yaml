@@ -15,7 +15,8 @@
 # D-157 / D-158 / D-159, P5.G5.2 text revised by P5-T1c: contract v1, approved 2026-12-01 (D-162), marks changed by
 # P5-T1d (was "DRAFT, proposed 2026-12-01, pending human (checkpoint 1, Phase 5)"), no existing entry changed;
 # P5a.G3.3b forcing_identity quantity text amended by P5-T1e, reason D-163, and by P5-T1f, reason D-165, no number
-# changed)
+# changed; P5.G5.6 and P5.G5.9 text amended by P5-T1g, reason D-167, and P5.G5.2, P5.G5.6, P5.G5.9 text by P5-T1h,
+# reason D-169, no number changed (added 2026-12-03, P5-T1h, reason D-169))
 #
 # Change log
 #   2026-11-20  contract v0 (Phase 0), P0-T0 architect. Reason: D-001 (G0.1 limit, G0.5 and G0.5b need numbers).
@@ -242,6 +243,24 @@
 #               text kept as "was". No abs, rel, scale, threshold, metric, subset, horizon, exact_expected, nan_rule,
 #               reference, dataset, test path, report path, gate, suite or status changed; no entry added or removed;
 #               P4b and P5a.G0.1d untouched.
+#   2026-12-03  contract v1 amendment, P5-T1g architect, reason D-167 (1) (human, 2026-12-02: the case 2 baseline runs
+#               right after P5-I1's merge, re-checked before the first performance change; MERGE_SPEC v1.68 BC8).
+#               Changes, text only: P5.G5.6 report_contents quantity (one sentence added), horizon (the D-167
+#               re-check probe named; written as a folded scalar) and reason (the baseline's timing); P5.G5.6
+#               gain_per_change reason (note pointing to MERGE_SPEC OPEN-100); P5.G5.9 report_contents quantity (note
+#               pointing to MERGE_SPEC OPEN-98). Old text kept as "was" where text was replaced. No abs, rel, scale,
+#               threshold, metric, subset, exact_expected, nan_rule, reference, dataset, test path, report path, gate,
+#               suite or status changed; no entry added or removed; P4b and P5a untouched.
+#   2026-12-03  contract v1 amendment, P5-T1h architect, reason D-169 (human, 2026-12-03: MERGE_SPEC OPEN-98..OPEN-102
+#               decided as recommended, the noise-band reading approved, P5-T1g's gaps answered). Changes, text only:
+#               P5.G5.2 report_contents quantity (one sentence: the cold-read run at the head after P5-B2 and its warm
+#               2M partner, OPEN-99 (b)) and horizon (one note); P5.G5.6 report_contents quantity (one sentence:
+#               band read per N, void re-check, moved probe figures, first nu) and gain_per_change reason (the
+#               P5-T1g note on OPEN-100 replaced by the decision, OPEN-100 (a), and the first measured nu); P5.G5.9
+#               report_contents quantity (the profile on the head after P5-B1 / P5-B2, OPEN-98 (b); the P5-T1g note
+#               replaced) and horizon (the commit named; written as a folded scalar). Old text kept as "was". No abs,
+#               rel, scale, threshold, metric, subset, exact_expected, nan_rule, reference, dataset, test path,
+#               report path, gate, suite or status changed; no entry added or removed; P4b and P5a untouched.
 #
 # Comparison rule (all entries unless stated otherwise):
 #   a = value under test, b = reference. Both widened to float64 (exact for float32 -> float64).
@@ -3258,11 +3277,16 @@ P5:
         every forcing file before each record read, DW2 (3)). Revised 2026-12-01 (P5-T1c), approved 2026-12-01
         (D-162), reason brief P5-T1c item 1; was "... pinned / pageable, page-cache state; on the G5.6 layout (a) GPU
         runs at 1M and 2M, the soak G5.8 and one 2M probe."
+        Added 2026-12-03, P5-T1h, reason D-169 (2), (7) (a) (MERGE_SPEC OPEN-99 (b)): the cold-read run is at the
+        head after P5-B2 (P5-P1) and its warm partner is a layout (a) fork_gpu 2M month on the same commit without
+        the wrapper, also one of the warm runs: the re-check's head repeat at 2M if the baseline moved (BC8), else
+        one extra warm 2M month (at most one extra GPU month, about 5.6 GB, 6-26 min).
       abs: null
       rel: null
       horizon: >-
         the warm runs of DW2 (1) (2160 steps each for G5.6; the soak's length for G5.8) and the cold-read 2M month of
-        DW2 (2) (2160 steps). Revised 2026-12-01 (P5-T1c); was "the runs of DW2".
+        DW2 (2) (2160 steps). Revised 2026-12-01 (P5-T1c); was "the runs of DW2". Note 2026-12-03, P5-T1h, reason
+        D-169 (2): DW2 (1)'s warm runs include the cold-read run's warm 2M partner (2160 steps, same commit).
       metric: >-
         report, judged by DW2 (5): "never waits" iff late_count == 0 and wait_s == 0.0 at every step after setup
         (a resume's cold loads excepted) in the cold-read run and in every warm run; a cold-read run whose median
@@ -3435,12 +3459,23 @@ P5:
         fields per run (BR3 / BR4 plus GPU name, driver, CUDA, clocks (I9-1), cold / warm JIT and startup (I8-2), I/O
         share, PrefetchStats, OutputStats, launch-time maximum, SB1 host time, the plan with the dry plans T and T + S
         (I8-3)); BC9's boundary counts; the baseline (BC8) and, per accepted performance change, BC13's pair table.
+        Added 2026-12-03, P5-T1g, reason D-167: the baseline is G5.6's first run, made right after P5-I1 is merged
+        (before P5-B1 / P5-B2 and any v1.76 change); before the first performance change the BC13 probe re-check
+        (baseline commit vs the head after P5-B1 / P5-B2) and its pair table; outside the noise band, the head's
+        repeated layout (a) GPU months (100k, 1M, 2M), which become the baseline (MERGE_SPEC v1.68 BC8).
+        Added 2026-12-03, P5-T1h, reason D-169 (6), (7) (b)-(d): the band is read at each of 100k, 1M and 2M; the
+        head repeats also follow when the re-check is void because BC13 (2)'s environment block differs; a moved
+        baseline takes the head's probe medians as its probe figures; the first measured nu is the re-check's.
       abs: null
       rel: null
-      horizon: the month (2160 steps) per run; the 72-step probes
+      horizon: >-
+        the month (2160 steps) per run; the 72-step probes, incl. the D-167 re-check probe (BC8) (added 2026-12-03,
+        P5-T1g, reason D-167; was "the month (2160 steps) per run; the 72-step probes")
       metric: report (judged by the conductor and the human)
       exact_expected: n/a
-      reason: ORCHESTRA case 2 and D-157 / D-158; THE baseline for every Phase 5 performance change (BC8).
+      reason: >-
+        ORCHESTRA case 2 and D-157 / D-158; THE baseline for every Phase 5 performance change (BC8; run right after
+        P5-I1's merge and re-checked before the first performance change, D-167; added 2026-12-03, P5-T1g).
       status: contract v1, approved 2026-12-01 (D-162) (P5-T1b, D-160)
     parity_report:
       report: orchestra/perf/P5-G5.6-bench-case2.md
@@ -3477,7 +3512,14 @@ P5:
       reason: >-
         A change is credited only with a gain larger than the run-to-run spread on the same machine. 0.02 is a
         floor, not a measurement: Phase 4 ran one repeat per point, and P4-P1's fork_gpu figures at 1M and 2M
-        (175-178 ns) differ by about 2 %; the baseline's measured nu replaces it when larger.
+        (175-178 ns) differ by about 2 %; the baseline's measured nu replaces it when larger. (Note 2026-12-03,
+        P5-T1g, reason D-167: the BC8 baseline is fixed by its re-check before the first change (MERGE_SPEC v1.68
+        BC8). Changed 2026-12-03, P5-T1h, reason D-169 (3), (7) (b): B of the first pair is the candidate's parent,
+        the head after P5-B1 / P5-B2, in every case (MERGE_SPEC OPEN-100 (a)); the BC8 baseline stays the reference
+        of PW8's cumulative factor and BC13 (7)'s ladder; the reference text above reads so unchanged. The first
+        measured nu comes from the re-check's 5 repeats on the baseline commit. Was: "which commit is B in the first
+        pair when the early baseline stands is MERGE_SPEC OPEN-100, pending human; the reference text stands until
+        it is decided.")
       status: contract v1, approved 2026-12-01 (D-162) (P5-T1b, D-160)
 
   G5.7:
@@ -3546,14 +3588,21 @@ P5:
     report_contents:
       report: orchestra/perf/P5-G5.9-profile.md
       quantity: >-
-        MERGE_SPEC v1.76 PW1: on the BC8 baseline commit, before any performance change: Nsight Compute on the step
+        MERGE_SPEC v1.76 PW1: on the head after P5-B1 / P5-B2, before any performance change (MERGE_SPEC OPEN-98
+        (b), D-169 (1); changed 2026-12-03, P5-T1h, reason D-169; was "on the BC8 baseline commit, before any
+        performance change"): Nsight Compute on the step
         kernel at 1M layouts (a) and (b) if it works under WSL2 (else stated, with the reason), otherwise controlled
         timing; CUDA-event kernel time per step at 100k, 1M, 2M (BC13 probe), registers per thread, spill bytes,
         theoretical occupancy at block 128, bytes moved per particle-step and implied bandwidth, listed-not-evaluated
         fraction, SB1 host time per step; the limiting resource and the ranked candidate changes PW4-PW7.
+        (Note 2026-12-03, P5-T1g, reason D-167, replaced 2026-12-03, P5-T1h, reason D-169; was: "the BC8 baseline
+        commit is now P5-I1's merge commit; whether the profile runs on it or on the head after P5-B2 is MERGE_SPEC
+        OPEN-98, pending human; the text stands until it is decided.")
       abs: null
       rel: null
-      horizon: the BC13 probes (72 steps) at 100k, 1M, 2M
+      horizon: >-
+        the BC13 probes (72 steps) at 100k, 1M, 2M, on the head after P5-B1 / P5-B2 (added 2026-12-03, P5-T1h, reason
+        D-169 (1); was "the BC13 probes (72 steps) at 100k, 1M, 2M")
       metric: report (judged by the conductor and the human before any performance code is merged)
       exact_expected: n/a
       reason: >-
