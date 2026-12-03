@@ -1825,3 +1825,25 @@ All items are in orchestra/briefs/P5-T1-architect-contract.md (items 0-7; D-158 
   implementation list; noted to human. BC4 "land" reading flagged (architect note).
 - BLOCKED on human: P5-I1 merge (needs AC12 edit -> needs the Write/Edit-only rule for engineers, and the g23b change),
   hence P5-P0, P5-W1, P5-O1b, P5-B1 merge. Nothing independent left to run except asking.
+- 2026-12-03 D-180 (human): A Write/Edit-only code edits for all roles, check.py as its own plain command; B logged
+  frozen-test change to test_g23b (device=cpu field), test-engineer + architect note; C GB5 `_face` moves to _nemo (a);
+  D timing: no change now, cold quiet rerun at the gate; F-B: build after P5-I1 merge, unlocked/unapproved.
+- RUNNING: P5-T1l (architect, BUILD notes: GB5 _face, AC6 g23b note, BC4 land -> OPEN-105 if not fixed);
+  P5-B1b (numerics, existing worktree agent-ac078cad127d04e1c: GB5 move, AC1 verify);
+  P5-I1b (integration, existing worktree agent-a9a4c87016e2f8267: AC12, smoke runs, SK7 RSS).
+  Next: P5-T1l done -> P5-T4e (test-engineer g23b + re-freeze) -> commit -> P5-I1b merges main -> merge P5-I1 ->
+  P5-P0 baseline, P5-W1, P5-O1b.
+- 2026-12-03 P5-B1b run 1 BLOCKED at step 0 (14,344 tokens, 5 tools, 33 s): engineer agents are always given their own
+  worktree; the harness refused `cd <other worktree> && git ...` and `git -C <other worktree> log` ("a worktree-
+  isolated agent's git operations must target its own worktree"). Not worked around: the brief was changed so the
+  agent works in its own worktree and merges the old local branch (the harness's own rule). P5-B1b run 2 RUNNING.
+  P5-I1b was briefed the same way and will likely stop the same; it will be relaunched likewise.
+- Conductor slip: my sed command to revise that brief carried a stray empty `python3 -` heredoc (no effect; it should
+  not have been there, and python3 must not be called directly). Noted.
+- 2026-12-03 P5-I1b run 1 BLOCKED likewise (12,985 tokens, 3 tools, 10 s; isolation refusal on `cd <P5-I1 worktree> &&
+  git ...`). Brief revised (own worktree, `git merge worktree-agent-a9a4c87016e2f8267`); P5-I1b run 2 RUNNING.
+  RUNNING now: P5-T1l (architect), P5-B1b run 2, P5-I1b run 2.
+- 2026-12-03 P5-T1l DONE (194,918 tokens, 61 tools, 388 s). Report orchestra/reports/P5-T1l-architect.md; D-181. GB5
+  _face note; test_g23b C6-field paragraph; BC4 land: no edit (all readings equal while w_c ≤ w_o). OPEN-105 raised
+  (rename the g23b test id? recommend (a) keep) -> ASK HUMAN; (a) holds meanwhile. YAML parse OK (scratch parse.py,
+  read-only use). Contract committed; P5-T4e (test-engineer) next.
