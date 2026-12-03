@@ -3036,3 +3036,9 @@ horizon, gate, kind, suite, gpu flag, report path, test path, test id, signature
 list changed. tests/ and src/ not touched.
 Recorded by: architect (P5-T1l), 2026-12-03. Approved by: human, 2026-12-03, for D-180 B and C (the requests); the row
 texts are the architect's readings for the conductor to accept; OPEN-105 pending human.
+
+## D-182 2026-12-03 OPEN-105: keep the test_g23b id (human)
+Decided by the human, 2026-12-03: OPEN-105 (a). The id
+test_cx1_a_cpu_kelp_execute_never_imports_numba_cuda_and_the_c6_line_ends_with_device_cpu is kept; the docstring and
+the assertion message state what is checked (done in P5-T4e). The architect marks OPEN-105 decided at its next pass.
+Recorded by: conductor, 2026-12-03. Approved by: human, 2026-12-03.

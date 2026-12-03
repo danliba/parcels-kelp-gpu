@@ -3,7 +3,9 @@
 This suite is gpu: false on purpose (P0-AUDIT L-8): a CUDA context opened here, outside the GPU lock, is the failure these cases
 guard against. Every import case runs in a FRESH interpreter (orchestra/bin/run python -c; never check.py, MP3).
   (1) CX1: PARCELS_KELP_DEVICE unset, `import parcels`, a 1-step CPU KELP-path execute of 10 particles on W10, then
-      `"numba.cuda" in sys.modules` is False; the C6 INFO line of that run ends with `device=cpu` (DM5).
+      `"numba.cuda" in sys.modules` is False; the C6 INFO line of that run has a
+      whitespace-separated field exactly `device=cpu` (DM5; the field's value is checked, not its position, because v1.72 AO2
+      appends ` output_mode=<value>`; D-180 B, P5-T4e).
   (2) DM1 / DM6 / CX1: importing parcels.gpu.device.interfaces, parcels.gpu.rng.interfaces and (while its implementation module
       parcels.gpu.cuda._step does not exist: unbound) parcels.gpu.cuda.interfaces, and the CPU-path modules (parcels, every
       parcels.kelp.* module, parcels.gpu.interfaces, parcels.gpu.step), leaves "numba.cuda" out of sys.modules. Once
@@ -68,7 +70,8 @@ def test_cx1_a_cpu_kelp_execute_never_imports_numba_cuda_and_the_c6_line_ends_wi
     r = _json_line(p)
     assert r["device_env"] is False, "the child must run with PARCELS_KELP_DEVICE unset"
     assert r["cuda"] is False, '"numba.cuda" is in sys.modules after a CPU KELP-path execute (CX1)'
-    assert r["c6"] is not None and r["c6"].endswith("device=cpu"), f"C6 line: {r['c6']}"
+    assert r["c6"] is not None and "device=cpu" in r["c6"].split(), \
+        f"C6 line has no whitespace-separated field exactly `device=cpu` (D-180 B): {r['c6']}"
 
 
 # ------------------------------------------------------------------------------------------------- (2) imports

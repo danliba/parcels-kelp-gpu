@@ -1847,3 +1847,8 @@ All items are in orchestra/briefs/P5-T1-architect-contract.md (items 0-7; D-158 
   _face note; test_g23b C6-field paragraph; BC4 land: no edit (all readings equal while w_c ≤ w_o). OPEN-105 raised
   (rename the g23b test id? recommend (a) keep) -> ASK HUMAN; (a) holds meanwhile. YAML parse OK (scratch parse.py,
   read-only use). Contract committed; P5-T4e (test-engineer) next.
+- 2026-12-03 D-182 (human): OPEN-105 (a), keep the g23b id; docstring + message fixed. Architect to mark OPEN-105 decided
+  at next pass (pending item).
+- 2026-12-03 P5-T4e DONE (44,886 tokens, 45 tools, 2,617 s). test_g23b changed (device=cpu field), stub-failures
+  kelpstep other 0, re-frozen 170 files, manifests OK. Committed (below). P5-I1b will merge main (P5-T4e commit) per
+  its brief. RUNNING: P5-B1b run 2, P5-I1b run 2.
