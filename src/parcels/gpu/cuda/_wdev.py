@@ -345,31 +345,16 @@ def scan_twin_ptx(kernel_name, argtypes):
 
 
 def _twin_ptx(module_globals, module_name, kernel_name, argtypes):
-    from numba.cuda.dispatcher import CUDADispatcher
+    """The scan twin of one kernel of ``module_name`` (see ``_twin.twin_ptx``); the kernel is compiled with the options
+    of its production dispatcher (AC1, MM1)."""
+    import sys
 
-    from . import _context
-    from . import _kernels as _K
+    from . import _twin
 
-    _context.ensure_live_context()
-    twin_m = types.ModuleType("parcels_gpu_cuda_mathfn_twin")
-    for name, sig in _K._TWIN_EXTERNALS:
-        setattr(twin_m, name, cuda.declare_device(f"parcels_twin_ext_{name}", sig))
-    g = dict(module_globals)
-    g["M"] = twin_m
-    kernel_fn = None
-    for name, obj in list(module_globals.items()):
-        if not isinstance(obj, CUDADispatcher) or getattr(obj.py_func, "__module__", None) != module_name:
-            continue
-        f = obj.py_func
-        fn = types.FunctionType(f.__code__, g, f.__name__, f.__defaults__, f.__closure__)
-        if obj.targetoptions.get("device"):
-            g[name] = _K._null_cache(cuda.jit(device=True, fastmath=False, lto=False, cache=True)(fn))
-        elif name == kernel_name:
-            kernel_fn = fn
-    if kernel_fn is None:
+    prod = module_globals.get(kernel_name)
+    if prod is None or not hasattr(prod, "targetoptions") or prod.targetoptions.get("device"):
         raise ValueError(f"scan_twin_ptx: {kernel_name!r} is not a kernel of {module_name}")
-    ptx, _resty = cuda.compile_ptx(kernel_fn, tuple(argtypes), device=False, fastmath=False)
-    return ptx
+    return _twin.twin_ptx(kernel_name, argtypes, prod, [_twin.dispatcher_unit(sys.modules[module_name])])
 
 
 # ================================================================================ host side (DM3, W9 refusals)

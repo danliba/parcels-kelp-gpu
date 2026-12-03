@@ -1190,27 +1190,13 @@ def scan_twin_ptx(kernel_name, argtypes):
     libdevice transcendental body enters the text. Every device function of this module is rebuilt from its own
     code object over one twin globals dict; the ``_rn`` helpers are kept (their libdevice bodies are the rounded
     instructions the scan must see)."""
-    from numba.cuda.dispatcher import CUDADispatcher
+    import sys
 
-    from . import _context
+    from . import _twin
 
-    _context.ensure_live_context()          # compile_ptx reads the current device (see _context)
-    twin_m = types.ModuleType("parcels_gpu_cuda_mathfn_twin")
-    for name, sig in _TWIN_EXTERNALS:
-        setattr(twin_m, name, cuda.declare_device(f"parcels_twin_ext_{name}", sig))
-    g = dict(globals())
-    g["M"] = twin_m
-    kernel_fn = None
-    for name, obj in list(globals().items()):
-        if not isinstance(obj, CUDADispatcher) or getattr(obj.py_func, "__module__", None) != __name__:
-            continue
-        f = obj.py_func
-        fn = types.FunctionType(f.__code__, g, f.__name__, f.__defaults__, f.__closure__)
-        if obj.targetoptions.get("device"):
-            g[name] = _null_cache(cuda.jit(device=True, fastmath=False, lto=False, cache=True)(fn))
-        elif name == kernel_name:
-            kernel_fn = fn
-    if kernel_fn is None:
+    me = sys.modules[__name__]
+    prod = getattr(me, kernel_name, None)
+    if prod is None or not hasattr(prod, "targetoptions") or prod.targetoptions.get("device"):
         raise ValueError(f"scan_twin_ptx: {kernel_name!r} is not a kernel of {__name__}")
-    ptx, _resty = cuda.compile_ptx(kernel_fn, tuple(argtypes), device=False, fastmath=False)
-    return ptx
+    # AC1 / MM1 (P5-B1): the kernel is compiled with the options of its production dispatcher, not a literal
+    return _twin.twin_ptx(kernel_name, argtypes, prod, [_twin.dispatcher_unit(me)])
