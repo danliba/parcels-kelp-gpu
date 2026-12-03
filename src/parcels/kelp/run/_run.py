@@ -925,6 +925,7 @@ def _resumed_run(fieldset, ck, config, mesh_source: str, path) -> _KelpRun:
     if c.t != c.t_run_start + c.step_next * c.dt:
         raise ValueError(f"the checkpoint clock is inconsistent: t = {c.t!r} s but t_run_start + step_next * dt = "
                          f"{c.t_run_start + c.step_next * c.dt!r} s (MERGE_SPEC v1.34 CK4)")
+    _io.check_forcing_identity(ck.meta, ds, config)                           # AC12 (CK11, after step (4))
     if config.w_source is gi.WSource.FILE:
         _check_w_file(config, file_times, ds)
     run.dt = float(c.dt)

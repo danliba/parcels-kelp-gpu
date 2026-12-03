@@ -55,7 +55,7 @@ def _mesh_fields(mesh):
 
 @functools.lru_cache(maxsize=2)
 def _converted(mesh):
-    """parcels.kelp.interfaces.convert_mesh of the mesh file (layouts b and c)."""
+    """parcels.kelp.interfaces.convert_mesh of the mesh file (layouts a, b and c: layout a needs it too, for k)."""
     from parcels.kelp import interfaces as ki
     return ki.convert_mesh(mesh)
 
