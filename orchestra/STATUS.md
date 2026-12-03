@@ -1882,3 +1882,16 @@ All items are in orchestra/briefs/P5-T1-architect-contract.md (items 0-7; D-158 
 - Conductor read-only scratch check (srccheck.py via orchestra/bin/run, memory-capped; logged): the source survives
   nemo_to_sgrid but FieldSet.from_sgrid_conventions drops it (fs.U.grid._ds and Field.data encodings empty). The fork
   must carry encoding["source"] through from_sgrid_conventions (src, metadata only) -> part of P5-I1c; told human.
+- 2026-12-03 D-185 (human): OPEN-106 (b), 107 (a), 108 (a). Next: P5-T1n (architect marks them decided, frozen-test
+  paragraph to (b)) -> P5-T4f (test-engineer) ; P5-I1c (integration: from_sgrid source carry + write WARNING) in
+  parallel on src, merges main after P5-T4f's commit.
+- 2026-12-03 RUNNING: P5-T1n (architect, marks OPEN-106..108, (b) paragraph, from_sgrid note); P5-I1c (integration,
+  own worktree: from_sgrid source carry, write WARNING, kelpstep/output; runloop after P5-T4f's commit). Next: P5-T1n
+  done -> commit -> P5-T4f (brief updated for OPEN-106 (b)).
+- 2026-12-03 P5-T1n DONE (52,089 tokens, 30 tools, 134 s); committed 4d9d91a7. P5-T4f (test-engineer) RUNNING next
+  (fixture + six resumes on F.fieldset_from_files, _forcing.py source kept, write-time WARNING test, stub run,
+  freeze-ids runloop, re-freeze). P5-I1c RUNNING (src part).
+- 2026-12-03 P5-T4f DONE. Report orchestra/reports/P5-T4f-test-engineer.md. g33b on F.fieldset_from_files, source kept,
+  new write-time WARNING test (runloop 129 ids); stub run other 0 (13 g33b assert, expected until P5-I1c); re-frozen,
+  manifests OK. Gap noted: the "sourced field not named" half of AC12 (iv)'s test idea is untested (for the audit).
+  Committed (below) so P5-I1c can merge main and run runloop.

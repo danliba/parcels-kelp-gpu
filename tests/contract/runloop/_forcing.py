@@ -64,7 +64,12 @@ def fieldset_from_files(files: dict):
     import xarray as xr
 
     def load(kind):
-        return xr.open_dataset(files[kind], decode_cf=True, mask_and_scale=True)[VARS[kind]].fillna(0.0)
+        da = xr.open_dataset(files[kind], decode_cf=True, mask_and_scale=True)[VARS[kind]]
+        filled = da.fillna(0.0)                              # fillna drops encoding["source"]: put it back (AC12 (i), D-183)
+        src = da.encoding.get("source")
+        if src:
+            filled.encoding["source"] = src
+        return filled
 
     coords = xr.open_dataset(p2lib.PERU_MESH)[["glamf", "gphif"]]
     fields = {k: load(k) for k in KINDS if k in files}

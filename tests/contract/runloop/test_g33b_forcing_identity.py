@@ -21,6 +21,7 @@ import gc
 import json
 import logging
 import re
+import tempfile
 import warnings
 from pathlib import Path
 
@@ -37,8 +38,20 @@ WARNING_TEXT = "no forcing identity in checkpoint"
 
 # ------------------------------------------------------------------------------------------------- fixtures and helpers
 @pytest.fixture(scope="module")
-def ck_path(tmp_path_factory):
-    pset = _rl.ck_pset()
+def w10_fieldset():
+    """The W10 fieldset of _forcing.fieldset_from_files: it keeps each file's path as encoding["source"] (AC12 (i); OPEN-106 (b),
+    D-185), unlike p2lib.shared_fieldset(), whose fillna drops it."""
+    p2lib.need(*p2lib.W10.values(), what="derived W10 forcing")
+    return F.fieldset_from_files(p2lib.W10)
+
+
+@pytest.fixture(scope="module")
+def ck_path(tmp_path_factory, w10_fieldset):
+    """The checkpoint of a set built and run as _rl.ck_pset() builds and runs it (ck_fresh_set, capacity 30, ck_kernels, 360
+    steps), on the module's W10 fieldset."""
+    pset = _rl.ck_fresh_set(w10_fieldset)
+    with tempfile.TemporaryDirectory() as tmp, _rl.run_env(tmp, 30):
+        _rl.run_steps(pset, _rl.ck_kernels(), 360)
     return Path(kio.write_checkpoint(pset, tmp_path_factory.mktemp("g33b") / "ck.npz"))
 
 
@@ -164,7 +177,7 @@ def test_a_copy_of_another_size_is_refused_naming_the_file_and_size(ck_path, tmp
     gc.collect()
 
 
-def test_the_recorded_path_is_not_compared(ck_path, tmp_path):
+def test_the_recorded_path_is_not_compared(ck_path, tmp_path, w10_fieldset):
     fl = saved_forcing(ck_path)
 
     def other_paths(meta):
@@ -172,11 +185,11 @@ def test_the_recorded_path_is_not_compared(ck_path, tmp_path):
         return meta
 
     bad_path = edited(ck_path, tmp_path, "other_paths", other_paths)
-    r = resume(p2lib.shared_fieldset(), bad_path)
+    r = resume(w10_fieldset, bad_path)
     assert kio.kelp_run_clock(r) == kio.kelp_run_clock(_rl.ck_pset())
 
 
-def test_the_files_are_compared_in_order(ck_path, tmp_path):
+def test_the_files_are_compared_in_order(ck_path, tmp_path, w10_fieldset):
     fl = saved_forcing(ck_path)
 
     def swap(meta):
@@ -184,12 +197,12 @@ def test_the_files_are_compared_in_order(ck_path, tmp_path):
         return meta
 
     with pytest.raises(ValueError) as e:
-        resume(p2lib.shared_fieldset(), edited(ck_path, tmp_path, "swapped", swap))
+        resume(w10_fieldset, edited(ck_path, tmp_path, "swapped", swap))
     assert "sha256" in str(e.value).lower(), str(e.value)
 
 
 # ------------------------------------------------------------------------------------------------- the old-checkpoint case
-def test_a_checkpoint_without_the_key_resumes_with_the_warning(ck_path, tmp_path):
+def test_a_checkpoint_without_the_key_resumes_with_the_warning(ck_path, tmp_path, w10_fieldset):
     saved_forcing(ck_path)                                 # the unedited checkpoint has the key
 
     def drop(meta):
@@ -198,7 +211,7 @@ def test_a_checkpoint_without_the_key_resumes_with_the_warning(ck_path, tmp_path
 
     old = edited(ck_path, tmp_path, "no_key", drop)
     assert "forcing" not in json.loads(str(_rl.npz_members(old)["meta"]))
-    r, records, warned = resume_logged(p2lib.shared_fieldset(), old)
+    r, records, warned = resume_logged(w10_fieldset, old)
     assert kio.kelp_run_clock(r) == kio.kelp_run_clock(_rl.ck_pset())
     hits = [lv for lv, m in records if WARNING_TEXT in m] + ["warnings.warn" for m in warned if WARNING_TEXT in m]
     assert hits, f'no WARNING "{WARNING_TEXT}" (log records: {[m for _, m in records][:8]}, warnings: {warned[:3]})'
@@ -206,7 +219,7 @@ def test_a_checkpoint_without_the_key_resumes_with_the_warning(ck_path, tmp_path
 
 
 # ------------------------------------------------------------------------------------------------- D-165: lists of other length
-def test_a_saved_list_with_one_entry_more_raises_naming_forcing_with_both_lengths(ck_path, tmp_path):
+def test_a_saved_list_with_one_entry_more_raises_naming_forcing_with_both_lengths(ck_path, tmp_path, w10_fieldset):
     fl = saved_forcing(ck_path)
     n = len(fl)
 
@@ -215,14 +228,14 @@ def test_a_saved_list_with_one_entry_more_raises_naming_forcing_with_both_length
         return meta
 
     with pytest.raises(ValueError) as e:
-        resume(p2lib.shared_fieldset(), edited(ck_path, tmp_path, "longer", longer))
+        resume(w10_fieldset, edited(ck_path, tmp_path, "longer", longer))
     msg = str(e.value)
     assert "forcing" in msg, f"the item `forcing` is not named: {msg}"
     assert whole_number(n + 1).search(msg) and whole_number(n).search(msg), \
         f"both lengths (saved {n + 1}, resuming {n}) must be in the message: {msg}"
 
 
-def test_a_saved_list_with_one_entry_fewer_raises_naming_forcing_with_both_lengths_before_any_per_file_check(ck_path, tmp_path):
+def test_a_saved_list_with_one_entry_fewer_raises_naming_forcing_with_both_lengths_before_any_per_file_check(ck_path, tmp_path, w10_fieldset):
     fl = saved_forcing(ck_path)
     n = len(fl)
 
@@ -232,7 +245,7 @@ def test_a_saved_list_with_one_entry_fewer_raises_naming_forcing_with_both_lengt
         return meta
 
     with pytest.raises(ValueError) as e:
-        resume(p2lib.shared_fieldset(), edited(ck_path, tmp_path, "shorter", shorter))
+        resume(w10_fieldset, edited(ck_path, tmp_path, "shorter", shorter))
     msg = str(e.value)
     assert "forcing" in msg, f"the item `forcing` is not named: {msg}"
     assert whole_number(n - 1).search(msg) and whole_number(n).search(msg), \
@@ -240,8 +253,32 @@ def test_a_saved_list_with_one_entry_fewer_raises_naming_forcing_with_both_lengt
     assert "sha256" not in msg.lower(), f"the per-file comparison ran before the length check: {msg}"
 
 
-def test_the_length_check_does_not_fire_for_a_list_of_the_resuming_length(ck_path, tmp_path):
+def test_the_length_check_does_not_fire_for_a_list_of_the_resuming_length(ck_path, tmp_path, w10_fieldset):
     fl = saved_forcing(ck_path)
     same = edited(ck_path, tmp_path, "same_length", lambda meta: dict(meta, forcing=[dict(e) for e in fl]))
-    r = resume(p2lib.shared_fieldset(), same)
+    r = resume(w10_fieldset, same)
     assert kio.kelp_run_clock(r) == kio.kelp_run_clock(_rl.ck_pset())
+
+
+# ------------------------------------------------------------------------------------------------- AC12 (iv): write-time WARNING
+def test_a_checkpoint_written_from_a_fieldset_without_source_files_logs_a_warning_naming_each_field(tmp_path):
+    """_rl.ck_pset() runs on p2lib.shared_fieldset(), whose fillna drops every encoding["source"] (AC12 (iv), D-183): U, V, W
+    have no source file. write_checkpoint logs one WARNING per such field on the `parcels` logger, and writes no key."""
+    import parcels._logger as plog
+
+    pset = _rl.ck_pset()
+    h = _Records()
+    plog.logger.addHandler(h)
+    old = plog.logger.level
+    plog.logger.setLevel(logging.DEBUG)
+    try:
+        path = Path(kio.write_checkpoint(pset, tmp_path / "nosrc.npz"))
+    finally:
+        plog.logger.removeHandler(h)
+        plog.logger.setLevel(old)
+    warned = [r.getMessage() for r in h.records if r.levelname == "WARNING"]
+    for name in ("U", "V", "W"):
+        hits = [m for m in warned if f"no forcing identity for field {name}" in m]
+        assert len(hits) == 1, f"field {name}: expected one WARNING, got {hits} (all WARNINGs: {warned})"
+    meta = json.loads(str(_rl.npz_members(path)["meta"]))
+    assert "forcing" not in meta, f"no field has a source: the key is omitted (AC12 (iii)), got {meta.get('forcing')}"
