@@ -20,7 +20,8 @@
 # P5-T1i, reasons D-170 / D-171 (2) / D-173 (3), and by P5-T1j, reason D-175 (MERGE_SPEC OPEN-103, OPEN-104 decided),
 # no number changed (added 2026-12-03, P5-T1j, reason D-175); P5.G5.3 writer_error_and_mode, P5.G5.4 leaked_slots and
 # P5.G5.7 reference_content / boundary_parity text amended by P5-T1k, reason D-176, no number changed (added
-# 2026-12-03, P5-T1k, reason D-176))
+# 2026-12-03, P5-T1k, reason D-176); P4a.G2.3b cpu_path_no_cuda quantity note added by P5-T1l, reason D-180 B, no
+# number changed (added 2026-12-03, P5-T1l, reason D-180 B))
 #
 # Change log
 #   2026-11-20  contract v0 (Phase 0), P0-T0 architect. Reason: D-001 (G0.1 limit, G0.5 and G0.5b need numbers).
@@ -292,6 +293,13 @@
 #               status line. Old text kept as "was". No abs, rel, scale, threshold, metric, subset, exact_expected,
 #               nan_rule, reference, dataset, test path, report path, gate, suite or status changed; no entry added or
 #               removed; P4b and P5a untouched.
+#   2026-12-03  contract v1 BUILD note, P5-T1l architect, reason D-180 B (human, 2026-12-03: logged frozen-test change
+#               of tests/contract/kelpstep/test_g23b_no_cuda_import.py, AC6; MERGE_SPEC v1.78 "test_g23b's C6
+#               assertion", v1.47 DM5 note, OPEN-105). Change, text only: P4a.G2.3b cpu_path_no_cuda quantity gains a
+#               dated note (the CPU C6 line holds the field device=cpu; from Phase 5 it ends with output_mode=<value>);
+#               header status line. No text replaced. No abs, rel, scale, threshold, metric, subset, horizon,
+#               exact_expected, nan_rule, reference, dataset, test path, report path, gate, suite or status changed; no
+#               entry added or removed; P4b, P5 and P5a untouched.
 #
 # Comparison rule (all entries unless stated otherwise):
 #   a = value under test, b = reference. Both widened to float64 (exact for float32 -> float64).
@@ -3123,7 +3131,12 @@ P4a:
         imports numba.cuda, replaces numba.cuda.cudadrv.devices.get_context by a raising function, then imports
         parcels.gpu.cuda._step and every module of device_kernels(): the imports succeed (no context at import);
         (4) resolve_device({}) == "cpu", {"PARCELS_KELP_DEVICE": "cuda"} == "cuda", "CUDA" and "" raise naming
-        the variable; a CPU run's C6 INFO line ends with device=cpu.
+        the variable; a CPU run's C6 INFO line ends with device=cpu. (Note 2026-12-03, P5-T1l, reason D-180 B: from
+        Phase 5 the C6 line ends with " output_mode=<value>" after device= (MERGE_SPEC v1.72 AO2, v1.25 C6), so
+        "ends with device=cpu" reads "holds the whitespace-separated field device=cpu"; the test checks that field,
+        not the line's end (logged frozen-test change, AC6, P5-T4e; MERGE_SPEC v1.78 "test_g23b's C6 assertion").
+        Test id unchanged; a rename is MERGE_SPEC OPEN-105, pending human. No case, metric or expected outcome
+        otherwise changes.)
       dataset: peru, W10 (10 particles, 1 step)
       subsets: [all]
       abs: null

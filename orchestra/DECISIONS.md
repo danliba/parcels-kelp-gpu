@@ -2986,3 +2986,59 @@ phone-friendly summary and a recommendation (not only recorded as OPEN items); w
 independent meanwhile. Frozen tests, contract numbers and golden data are not edited without the human's answer.
 Refusals are recorded AND reported to the human. Audit and gate not started without the human. A low-usage stop is
 reported to the human. F-B (new golden data): the conductor asks before building it.
+
+## D-180 2026-12-03 BUILD unblock: Write/Edit-only code edits; test_g23b change; GB5 _face; timing; F-B (human)
+Decided by the human, 2026-12-03 (by phone), after P5-I1 / P5-B1 run 1 stopped on guard refusals:
+A. All code edits, engineers included, are made with the Write and Edit tools only; no heredocs or scripts that write
+   files; check.py runs as its own plain command (D-178 extended to every role). Both engineers are resumed.
+B. A logged frozen-test change (AC6) to tests/contract/kelpstep/test_g23b_no_cuda_import.py: check the `device=cpu`
+   field of the CPU C6 line, not the line's end (v1.72 AO2 appends ` output_mode=<value>`). Made by the
+   test-engineer, stub run, re-frozen; the architect adds a contract note.
+C. GB5: `_face` (FK4 in-kernel time blend) moves into parcels.gpu.cuda._nemo with `_interp` (option (a)), written by
+   the architect as a wording clarification of GB5.
+D. As the conductor recommended: test_g01_timing[data] flake: no test / limit change now; at the gate, one rerun on a
+   cold, quiet machine with the numbers shown to the human. F-B: P5-O1b builds it after P5-I1's merge if its
+   self-checks pass; it stays unlocked and unapproved until the human approves it.
+Recorded by: conductor, 2026-12-03. Approved by: human, 2026-12-03.
+
+## D-181 2026-12-03 BUILD notes after D-180: GB5 _face, test_g23b's C6 field, BC4 land checked; OPEN-105 (architect, P5-T1l)
+Context: D-180 B and C asked the architect for contract notes after P5-I1 / P5-B1 run 1; brief
+orchestra/briefs/P5-T1l-architect-build-notes.md; inputs orchestra/reports/P5-B1-numerics-engineer.md (contract issue 1)
+and P5-I1-integration-engineer.md (contract issues 1, 3). Text-only edits in the uncommitted main checkout, each marked
+"2026-12-03, P5-T1l, reason D-180 B" or "... C"; MERGE_SPEC change-log line of the same date.
+1. D-180 C, GB5 (wording clarification, option (a)): v1.75 GB5's "time blend … stay in _step.py" means FK4's host part
+   (`step_scalars` / `StepScalars`) and the passing of its scalars and record slots A, B, N into the kernel. The FK4
+   device function `_face`, which `_interp` calls by bare global name at every face read, moves into
+   parcels.gpu.cuda._nemo with `_interp`, text unchanged (same `_rn` calls and operation order, literal fastmath=False,
+   lto=False, cache=True). Notes in v1.75 GB1 (grid-agnostic "time blend (FK4) on the device" = the rule and its
+   scalars) and in the v1.78 test map row G5.1 test_g51_time_interp. GB4, GB6, FK4, MM1-MM5 and FK9 / FK11 unchanged.
+2. D-180 B, test_g23b: v1.78 "Frozen-test changes in Phase 5" gains the paragraph "test_g23b's C6 assertion": the P4a
+   test test_cx1_a_cpu_kelp_execute_never_imports_numba_cuda_and_the_c6_line_ends_with_device_cpu checks that one of
+   the CPU C6 line's whitespace-separated fields is exactly `device=cpu`, not that the line ends with it (v1.72 AO2
+   appends ` output_mode=<value>`); logged frozen-test change (AC6) by the test-engineer in P5-T4e (Write / Edit only,
+   stub run `check.py stub-failures kelpstep`, re-freeze by the tool). Notes in v1.47 DM5's test idea and
+   tolerances.yaml P4a.G2.3b cpu_path_no_cuda (quantity). The test id does not change under D-180 B.
+3. OPEN-105 raised (v1.67 new table), pending human: rename the test, since its name's last clause still says "ends
+   with device_cpu"? (a) keep the id (recommended: expected ids, P4a evidence and reports keep matching; gates.yaml
+   lists the file, not the id); (b) rename in a logged change (id changes; a second stub run and re-freeze if decided
+   after P5-T4e). Until decided, (a) holds.
+4. BC4 "land" (P5-I1 contract issue 3): checked, no edit, no OPEN. BC4's rule already fixes the result. Eligible
+   columns are element columns wet at the surface that lie (i) within 3 cells (Chebyshev) of a land T column or (ii) in
+   element rows 1-3, rows ny−3 … ny−1 or columns 1-3. v1.6 P5: nlev = derived mbathy at wet element cells and 0 on
+   land, on R and on the whole frame row / column (section 1 C4), so on element columns nlev == 0 ⇔ mbathy == 0. The
+   frame is row 0 and column 0 (C4); a column within Chebyshev distance 3 of a frame cell has j ≤ 3 or i ≤ 3, so it is
+   already in band (ii). The union, the eligible count and the draws therefore come out the same under each of these
+   readings: frame land counted by mbathy (BC4's literal "crop raster"), the whole frame counted as land by nlev (the
+   frozen G5.7 helper tests/contract/stream/_boundarylib.py band_mask), or the frame not counted (P5-I1). This holds
+   while w_c ≤ w_o (both 3, BC4). If either width ever changes, the reading matters and needs a contract line then.
+gates.yaml quotes none of the changed text and is not edited. No tolerance number, abs, rel, threshold, metric,
+horizon, gate, kind, suite, gpu flag, report path, test path, test id, signature, dataclass field or `_CONTRACT_NAMES`
+list changed. tests/ and src/ not touched.
+Recorded by: architect (P5-T1l), 2026-12-03. Approved by: human, 2026-12-03, for D-180 B and C (the requests); the row
+texts are the architect's readings for the conductor to accept; OPEN-105 pending human.
+
+## D-182 2026-12-03 OPEN-105: keep the test_g23b id (human)
+Decided by the human, 2026-12-03: OPEN-105 (a). The id
+test_cx1_a_cpu_kelp_execute_never_imports_numba_cuda_and_the_c6_line_ends_with_device_cpu is kept; the docstring and
+the assertion message state what is checked (done in P5-T4e). The architect marks OPEN-105 decided at its next pass.
+Recorded by: conductor, 2026-12-03. Approved by: human, 2026-12-03.
