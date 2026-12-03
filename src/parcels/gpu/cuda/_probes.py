@@ -2,7 +2,7 @@
 
 Not a parity-path kernel and not listed by ``device_kernels()``: it holds the plain ``a * b + c`` on purpose (reported
 as "report_m2_plain", not gated). Every other probe uses the parity path's own device functions (``_rn`` helpers and
-``_kernels``' NumPy-semantics functions), with inputs read from a device array so that nothing is constant-folded.
+the grid device module's NumPy-semantics functions), with inputs read from a device array so that nothing is constant-folded.
 Importing this module compiles nothing and creates no CUDA context (v1.53 CX2).
 """
 from __future__ import annotations
@@ -12,8 +12,12 @@ import struct
 import numpy as np
 from numba import cuda
 
-from . import _kernels as K
+from . import _kernels as _KS
 from . import _rn
+
+# The grid device module (``_nemo`` by default, GB5) whose NumPy-semantics functions the probe kernel calls; bound by
+# ``run_probes`` before the first launch (the kernel reads this global when it compiles).
+K = None
 
 add, div, mul, sqrt = _rn.add, _rn.div, _rn.mul, _rn.sqrt
 
@@ -101,8 +105,10 @@ def _keys():
 
 
 def run_probes() -> dict:
+    global K
     from . import _ledger
 
+    K = _KS.device_module()
     x = _inputs()
     x32 = np.array([1e-40], dtype=np.float32)
     zw = np.array(ZW, dtype=np.float64)

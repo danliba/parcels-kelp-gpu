@@ -121,7 +121,7 @@ def stage_scalars(vel_next_present, dt_to_next, dt):
     if dt > dt_to_next + 1e-9:
         raise ValueError(f"step endpoint past next snapshot: dt={dt:.6f}s > dt_to_next={dt_to_next:.6f}s")
     modes, al, be = [], [], []
-    for c in _K._CPU._A:
+    for c in _K.device_module()._CPU._A:
         alpha = c * dt / dt_to_next
         al.append(alpha)
         be.append(1.0 - alpha)
@@ -161,7 +161,7 @@ def find_elements(mesh, lon, lat):
     dlat = upload(lat_a[idx], "parity")
     dout = _ledger.device_alloc((idx.size,), np.int64, "parity")
     bs = _K.BLOCK_SIZE
-    _context.live_kernel(_K._find_elements_kernel)[(idx.size + bs - 1) // bs, bs](dlon, dlat, dout, *dev.search_args())
+    _context.live_kernel(_K.device_module()._find_elements_kernel)[(idx.size + bs - 1) // bs, bs](dlon, dlat, dout, *dev.search_args())
     out[idx] = dout.copy_to_host()
     return out
 
@@ -189,7 +189,7 @@ def kelp_rk4_step(lon, lat, z, kelp_status, failure_reason, elem, mesh, vel, vel
     launch = upload(np.arange(P, dtype=np.int32), "parity")
     # eval_all = 1: every ALIVE slot is evaluated (the CPU rule, no slot_state); write_state = 0 (no state column)
     args = step_args(dev, launch, 1, 0, 0, cols, recs, 0, 0.0, 0.0, modes, salpha, sbeta, dt_f, td, diag)
-    launch_step(_K._kelp_step_kernel, P, args)
+    launch_step(_K.step_kernel(), P, args)
     lon[:] = cols[1].copy_to_host()
     lat[:] = cols[2].copy_to_host()
     z[:] = cols[3].copy_to_host()
