@@ -272,4 +272,5 @@ def main():
             sys.exit(1)
 
 
-main()
+if __name__ == "__main__":      # guarded (P5-I1) so that bench/case2.py can import this module's environment block
+    main()

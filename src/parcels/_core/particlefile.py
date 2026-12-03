@@ -110,6 +110,7 @@ class ParticleFile:
 
         self._path = path  # TODO v4: Consider https://arrow.apache.org/docs/python/getstarted.html#working-with-large-data - though a significant question becomes how to partition, perhaps using a particle variable "partition"?
         self._writer: pq.ParquetWriter | None = None
+        self._kelp_stream = None  # parcels.gpu.stream._stream.FileStream of a set on the KELP path (MERGE_SPEC v1.72)
 
         if mode not in {None, "w"}:
             raise ValueError(f"Invalid mode value {mode!r}. Expected one of None or 'w'.")
@@ -197,30 +198,55 @@ class ParticleFile:
         else:
             indices_to_write = _to_write_particles(particle_data, t)
 
-        columns = {v.name: pa.array(particle_data[v.name][indices_to_write]) for v in vars_to_write}
         if kelp:
+            # KELP path (MERGE_SPEC v1.39 O1-O7, v1.72 AO1-AO8): the rows are handed to parcels.gpu.stream._stream, which builds the
+            # Arrow table and makes the one write_table call of this write on this file's ParquetWriter, on the main thread
+            # ("sync") or on the writer thread ("async", host staging)
+            from parcels.gpu.stream import _stream
             from parcels.kelp.io import interfaces as kio
 
-            status, reason = kio.kelp_output_codes(pset, np.asarray(particle_data["particle_id"][indices_to_write]))
-            columns[kio.OUTPUT_STATUS_COLUMN] = pa.array(status)
-            columns[kio.OUTPUT_REASON_COLUMN] = pa.array(reason)
+            idx = np.asarray(indices_to_write)
+            if idx.dtype == bool:
+                idx = np.flatnonzero(idx)
+            status, reason = kio.kelp_output_codes(pset, np.asarray(particle_data["particle_id"][idx]))
+            cols = {v.name: (particle_data[v.name], idx) for v in vars_to_write}
+            cols[kio.OUTPUT_STATUS_COLUMN] = (status, None)
+            cols[kio.OUTPUT_REASON_COLUMN] = (reason, None)
+            _stream.kelp_write(self, pset, cols, t, len(pset))
+            return
+
+        columns = {v.name: pa.array(particle_data[v.name][indices_to_write]) for v in vars_to_write}
         table = pa.table(columns)
-        # one row group per write (MERGE_SPEC O1): pyarrow splits above its 1 Mi-row default; an empty write is unchanged
+        # AC5 (MERGE_SPEC v1.77, P4-AUDIT I3-1): ONE ROW GROUP PER WRITE (MERGE_SPEC O1) also on this stock path. Stock Parcels
+        # leaves the row-group size to pyarrow's default, which splits a write of more than 1,048,576 rows into several row groups;
+        # this fork writes the whole table as one row group (the file reads the same with ``read_particlefile``; only the Parquet
+        # row-group layout of writes above 1 Mi rows differs). An empty write is unchanged.
         if table.num_rows > 0:
             self._writer.write_table(table, row_group_size=table.num_rows)
         else:
             self._writer.write_table(table)
 
-    def close(self):
-        if self._writer is not None:
-            self._writer.close()
-            self._writer = None
+    def close(self, _raise_write_errors: bool = True):
+        """Close the file. On the KELP path in "async" output mode this first waits for every pending write (MERGE_SPEC v1.72 AO4);
+        a failed write is re-raised, chained and naming its output time, after the file is closed (AO6)."""
+        stream = self._kelp_stream
+        self._kelp_stream = None
+        error = None
+        try:
+            if stream is not None:
+                error = stream.finish()
+        finally:
+            if self._writer is not None:
+                self._writer.close()
+                self._writer = None
+        if error is not None and _raise_write_errors:
+            raise error                                      # chained: error.__cause__ is the writer's exception (AO6)
 
     def __enter__(self):
         return self
 
-    def __exit__(self, *args):
-        self.close()
+    def __exit__(self, exc_type=None, *args):
+        self.close(_raise_write_errors=exc_type is None)       # an exception already in flight is not masked by a write error
 
 
 def _get_vars_to_write(particle: ParticleClass) -> list[Variable]:

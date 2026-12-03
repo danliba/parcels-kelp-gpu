@@ -319,24 +319,8 @@ def check_cuda_usable() -> None:
                          f"(MERGE_SPEC v1.47 DM5; there is no silent fallback to the CPU build)") from exc
 
 
-_STATIC_PATHS = (
-    "hash_mesh._gh_offsets", "hash_mesh._gh_node_ids", "hash_mesh.nodes_lon", "hash_mesh.nodes_lat", "hash_mesh._node_xyz",
-    "hash_mesh.node_to_elems", "hash_mesh.node_to_elems_count", "hash_mesh.elem_nodes", "corners", "elem_ji", "nlev_e",
-    "e2u_f", "e1v_f", "area_f", "zw", "e3b_f", "kbu_f", "e3u_f", "kbv_f", "e3v_f", "nlev_raster")
-
-
-def static_bytes_of(step_mesh) -> dict:
-    """Array name -> ``nbytes`` of exactly the arrays FK5 uploads (v1.51 AS1: computed from the host step mesh before the upload;
-    the ledger's "static" tag then equals the sum, AS4 (1)). Arrays of the search structure that FK5 does not upload (the
-    element centres) are not counted."""
-    search = getattr(step_mesh, "search", None)
-    out: dict = {}
-    for path in _STATIC_PATHS:
-        obj = search
-        for part in path.split("."):
-            obj = getattr(obj, part)
-        out[f"search.{path}"] = int(np.ascontiguousarray(obj).nbytes)
-    return out
+# The names of the static arrays FK5 uploads and their byte counts are the grid backend's (MERGE_SPEC v1.75 GB1 (2), GB4):
+# ``GridBackend.static_bytes`` (NEMO: parcels.gpu.backend._registry), moved there unchanged from this module's ``static_bytes_of``.
 
 
 class _ReaderState:
@@ -371,28 +355,34 @@ def _reader_loop(state, req_q, res_q, ds, mesh, config, bufs) -> None:
 
 
 def setup_gpu_set(*, mesh, host_step_mesh, config, ds, file_times, capacity_request, build_counts, t_run_start: float,
-                  dt: float) -> "_GpuSet":
+                  dt: float, backend=None) -> "_GpuSet":
     """K3 / RD2 on the GPU (DM4): plan (before any allocation), the device SoA, the record ring, the GPU step mesh (statics) and the
     streams. The caller allocates the host mirror with ``plan.capacity`` and then calls ``upload_setup``. ValueError on a plan that
-    does not fit."""
+    does not fit. ``backend`` is the set's ``GridBackend`` (MERGE_SPEC v1.75 GB2; resolved here if None): the record shape and the
+    static byte counts of the plan come from it."""
     import parcels.gpu.cuda  # noqa: F401  (NumPy compatibility shim, DM7)
     from numba import cuda
     from parcels.gpu.cuda._context import ensure_live_context
     from parcels.gpu import interfaces as gi
     from parcels.gpu.cuda import interfaces as ci
 
-    K = int(np.asarray(mesh.e3t).shape[0])
-    ny, nx = (int(a) for a in np.asarray(mesh.nlev).shape)
+    if backend is None:
+        from parcels.gpu.backend import interfaces as bi
+
+        backend = bi.resolve_grid_backend("nemo")
+    K, ny, nx = (int(a) for a in backend.record_shape(mesh))
     ensure_live_context()                                                     # D-134
     free = int(cuda.current_context().get_memory_info().free)                 # creates the context on this (the main) thread
-    static = static_bytes_of(host_step_mesh)
+    static = backend.static_bytes(host_step_mesh)
     plan = plan_device_memory(capacity_request, (K, ny, nx), static, config.w_source, budget=BUDGET_BYTES, device_free=free)
     file_w = config.w_source is gi.WSource.FILE
     dsoa = ci.allocate_device_soa(plan.capacity)
     slots, w_staging = ci.allocate_record_slots(plan.ring_depth, K, ny, nx, file_w=file_w)
     step_mesh = ci.build_step_mesh(mesh)
-    return _GpuSet(ci, cuda, plan, dsoa, slots, w_staging, step_mesh, (K, ny, nx), file_w, config, ds, mesh, file_times,
-                   build_counts, t_run_start, dt)
+    gpu = _GpuSet(ci, cuda, plan, dsoa, slots, w_staging, step_mesh, (K, ny, nx), file_w, config, ds, mesh, file_times,
+                  build_counts, t_run_start, dt)
+    gpu.backend = backend       # HOOK for P5-B1 (GB5): ``backend.device_module`` names the module of grid device functions that the
+    return gpu                  # step-kernel factory takes (parcels.gpu.backend._registry.device_module_of imports it, GPU path only)
 
 
 def plan_info_line(plan: DeviceMemoryPlan) -> str:
@@ -422,6 +412,7 @@ class _GpuSet:
         self.file_times = np.asarray(file_times, dtype=np.float64)
         self.t_run_start, self.dt, self.on_exhausted = float(t_run_start), float(dt), config.on_exhausted
         self.owner = threading.get_ident()
+        self.backend = None                                     # the set's GridBackend (set by setup_gpu_set; GB2)
         self.compute = cuda.stream()
         self.copy = cuda.stream()
         self.record_host_bytes = 4 * 2 * int(np.prod(self.shape)) + (4 * int(np.prod(self.shape)) if self.file_w else 0)
