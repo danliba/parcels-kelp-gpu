@@ -71,6 +71,8 @@ plain output; no CUDA context, CX3), each "unavailable" when the tool or the val
 of the keys. (AC4) `suite <name> --order reversed` runs the tests in reversed collection order (a plugin written to a
 scratch directory); every record has `order` ("collection" or "reversed"); `reject_reason` refuses a reversed record, so
 `gates` never takes it as evidence; a record without `order` counts as "collection". `gates` never reverses.
+`--order reversed` is accepted in SCRATCH mode only (AC4, D-167 (2)); in canonical mode `suite` refuses it with an error
+on stderr and exit status 2, before anything runs.
 
 Results always go to ~/.orchestra-results/ (override: $ORCHESTRA_RESULTS), outside every checkout, so the
 conductor sees runs from the main checkout and every worktree in one place.
@@ -788,6 +790,11 @@ def main() -> int:
     a = ap.parse_args()
     if a.cmd in ("suite", "gates"):
         print(mode_line(), flush=True)                          # OV2: first line of every suite / gates output
+    if a.cmd == "suite" and a.order != "collection" and current_mode()[0] != "scratch":
+        print(f"check.py: --order {a.order} is allowed in scratch mode only (AC4, D-167 (2)); this process is in "
+              f"canonical mode (none of {', '.join(OVERRIDE_VARS)} set, default lockdir and prefix). Refused.",
+              file=sys.stderr)
+        return 2
     if a.cmd == "stub-failures":
         return stub_failures(a.name)
     if a.cmd == "freeze-ids":

@@ -2,7 +2,7 @@
  "suite": "output",
  "tests_conftest_sha256": "8d8c86e66b9b80d7af5a8e291cc999f5d019b4581b7652f13cc50041ea98b6ea",
  "pyproject_sha256": "30ed80f74bde6efa751b094eb91757a540ce09eb6822ae827601d21699fd2faa",
- "count": 80,
+ "count": 85,
  "ids": [
   "tests/contract/output/test_g32a_rows.py::test_i4_o14_the_ids_in_the_file_are_the_ids_ever_released",
   "tests/contract/output/test_g32a_rows.py::test_o13_case_i_tc_on_the_output_grid_b_equals_u_from_tc_and_a_equals_u_up_to_tc",
@@ -83,6 +83,11 @@
   "tests/contract/output/test_g32b_nonfinite.py::test_r31_each_kind_in_each_field_alone[nan-z]",
   "tests/contract/output/test_g32b_nonfinite.py::test_r31_five_slot_case_lon_nan_lat_inf_z_nan_and_two_finite",
   "tests/contract/output/test_g32b_nonfinite.py::test_r31_one_slot_with_all_three_nan",
-  "tests/contract/output/test_g32b_nonfinite.py::test_r31_planted_signs_and_payloads_are_kept"
+  "tests/contract/output/test_g32b_nonfinite.py::test_r31_planted_signs_and_payloads_are_kept",
+  "tests/contract/output/test_g32d_stock_row_groups.py::test_one_write_of_1_100_000_particles_gives_one_row_group",
+  "tests/contract/output/test_g32d_stock_row_groups.py::test_the_file_reads_with_read_particlefile",
+  "tests/contract/output/test_g32d_stock_row_groups.py::test_the_synthetic_set_is_above_the_pyarrow_default_row_group_size",
+  "tests/contract/output/test_g32d_stock_row_groups.py::test_the_table_equals_the_same_data_written_with_stocks_default_row_grouping",
+  "tests/contract/output/test_g32d_stock_row_groups.py::test_the_values_are_the_release_positions"
  ]
 }

@@ -1756,3 +1756,36 @@ All items are in orchestra/briefs/P5-T1-architect-contract.md (items 0-7; D-158 
   Scratch-script use (read-only): parse.py, stubparse.py again. Flag to human: BC9 also binds the case 2 driver to GB8
   (single definition; slightly beyond the brief; accepted by the conductor). Contract committed (below).
 - P5-T4d brief step 1 extended to P5-T1j / P5-T1k alignment. P5-T4d (test-engineer) RUNNING next.
+- 2026-12-03 P5-T4d run 1 STOPPED in step 1 (report orchestra/reports/P5-T4d-test-engineer.md). SK5 (3)/(4) +
+  non-vacuity changes made (_looplib, g54_child, test_g54; not run). Not done: _boundarylib / G5.7 / GB8 tests, AO4
+  one-write_table test. Tree NOT frozen (stream.json 55 ids; tests manifest stale).
+- GUARD REFUSAL (recorded per the human's rule; a WRITE, so outside the read-only exception): the test-engineer's
+  `python3 - <<'EOF' ... EOF` rewriting tests/contract/stream/_boundarylib.py was refused: "test-engineer may not write
+  .../bench/release_case2.py (rule /(bench|tools)/)". The path is only text inside the file (PROVENANCE sampler-path
+  check): false positive. Not worked around. Also: the command called python3 directly (brief rule slip).
+- WAITING FOR HUMAN: may the test-engineer make that edit with the Write / Edit tools (the guard then checks the real
+  target path, tests/, which the test-engineer owns)? Then P5-T4d run 2 continues from step 1.
+- 2026-12-03 D-178 (human): test edits only with Write / Edit (no file-writing heredocs / scripts); Python only via
+  orchestra/bin/run. P5-T4d run 2 (test-engineer) RUNNING from step 1 (remaining: _boundarylib / G5.7 / GB8 tests, AO4),
+  then steps 2-7.
+- 2026-12-03 D-179 (human, away 3 days): UNATTENDED MODE. Scope: P5-T4d freeze + P5a gates -> BUILD (P5-I1 ∥ P5-B1,
+  P5-P0 baseline, P5-W1/P5-P0b report-only, P5-O1b F-B built but UNLOCKED/UNAPPROVED, P5-B2, P5-P1 re-check, G5.9
+  profile, G5.8 soak, P5-B3 perf only with G4.1 parity + measured gain). No audit, no gate. Human decisions -> OPEN
+  items (STATUS "OPEN FOR HUMAN" list, evidence + recommendation), continue with independent work. Evening summary
+  daily. Low usage -> clean stop with resume note.
+- OPEN FOR HUMAN (unattended list; each with evidence and recommendation): (none yet)
+- 2026-12-03 D-179 amended (human's later message): ask the human by phone (short summary + recommendation) for every
+  decision, continue independent work while waiting; report refusals and a low-usage stop to the human. F-B build:
+  ask first (new golden data).
+- 2026-12-03 Phase 5 step 3 (P5-T4d run 2 RUNNING). Briefs drafted for BUILD: P5-I1-integration-backend-stream-bench.md,
+  P5-B1-numerics-nemo-ac1-ac3-ac7.md (spawn after the freeze commit). Next: on P5-T4d return -> report, commit
+  freeze, spawn P5-I1 ∥ P5-B1.
+- 2026-12-03 P5-T4d run 2 DONE (207,961 tokens, 127 tools, 9,196 s). Report orchestra/reports/P5-T4d-test-engineer.md.
+  FROZEN: 170 files, manifests OK. Expected ids kelpstep 242, output 85, runloop 128, stream 173 (+26 from step-1
+  alignment: SK5 1, AO4 5, G5.7 20). Stub-failures: other 0 in all four suites. Regression-lock proofs for 13 files
+  (evidence /home/danliba/oracle-scratch/p5t4d/). Gates P5a: G0.1d PASS (required); G3.2d, G4.2b PASS; G2.1c, G4.3a,
+  G4.4a FAIL as expected; G3.3b evidence REJECTED (conductor wrote two briefs during the run: lesson, no checkout
+  writes during gates runs; g33b fails on the stubs anyway, so no rerun before BUILD).
+- test_g01_timing[data]: second quiet-machine failure (warm 109.33 s vs 60 s, just after heavy runs), then 41.93 s and
+  a 77/77 gates harness run. Flaky. -> ASKED HUMAN (no test / limit change).
+- Lesson (conductor): write no file under the checkout while a check.py gates/suite run holds evidence.

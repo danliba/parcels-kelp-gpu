@@ -2957,3 +2957,32 @@ narrow _boundarylib to the fixed F-B names and keys). P5-I1 implements GB8; P5-O
 conductor checks the YAML parse and the stub import. tests/ not touched.
 Recorded by: architect (P5-T1k), 2026-12-03. Approved by: human, 2026-12-03, for D-176 (the requests, incl. the stub
 change); the row texts are the architect's readings for the conductor to accept.
+
+## D-178 2026-12-03 Test edits only with Write / Edit; Python only through orchestra/bin/run (human)
+Decided by the human, 2026-12-03, after P5-T4d run 1 stopped on a guard false positive (a `python3 -` heredoc that
+rewrote tests/contract/stream/_boundarylib.py was refused because the file text names bench/release_case2.py):
+the test-engineer makes this edit and ALL remaining test edits with the Write and Edit tools only; no Python heredoc
+or script that writes files. Python runs only through orchestra/bin/run (except `python3 -I
+orchestra/bin/verify_manifests.py`, as in the briefs). P5-T4d run 2 continues from where run 1 stopped.
+Recorded by: conductor, 2026-12-03. Approved by: human, 2026-12-03.
+
+## D-179 2026-12-03 Unattended mode for three days (human)
+Decided by the human, 2026-12-03, before a three-day absence. The conductor works unattended:
+1. Scope: finish P5-T4d (freeze and P5a gates), then Phase 5 BUILD, the case 2 baseline (P5-P0, incl. the report-only
+   P5-W1 / P5-P0b comparison run) and the soak (G5.8). The audit and the gate are NOT started.
+2. Anything needing the human's decision (a frozen test that seems wrong, a contract question, new golden data) is
+   recorded as an OPEN item with evidence and the conductor's recommendation; work continues on everything that does
+   not depend on it.
+3. Never edit frozen tests, contract numbers or golden data.
+4. F-B (P5-O1b) may be built if its self-checks pass, but stays unlocked and unapproved until the human returns.
+5. Performance changes (P5-B3) only if they keep G4.1 parity; each recorded with its measured gain.
+6. Safety-check refusals: not worked around; recorded; work continues.
+7. Heavy runs one at a time under the memory cap.
+8. A short evening summary in STATUS every day; if usage runs low, stop cleanly with a resume note.
+Recorded by: conductor, 2026-12-03. Approved by: human, 2026-12-03.
+Amended by the human, 2026-12-03 (a later message, which supersedes the text above where they differ): the human is
+reachable by phone (Remote Control; replies may take hours). Decisions are ASKED of the human with a short,
+phone-friendly summary and a recommendation (not only recorded as OPEN items); work continues on anything
+independent meanwhile. Frozen tests, contract numbers and golden data are not edited without the human's answer.
+Refusals are recorded AND reported to the human. Audit and gate not started without the human. A low-usage stop is
+reported to the human. F-B (new golden data): the conductor asks before building it.
