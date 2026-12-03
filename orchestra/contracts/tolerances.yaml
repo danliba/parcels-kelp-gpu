@@ -21,7 +21,9 @@
 # no number changed (added 2026-12-03, P5-T1j, reason D-175); P5.G5.3 writer_error_and_mode, P5.G5.4 leaked_slots and
 # P5.G5.7 reference_content / boundary_parity text amended by P5-T1k, reason D-176, no number changed (added
 # 2026-12-03, P5-T1k, reason D-176); P4a.G2.3b cpu_path_no_cuda quantity note added by P5-T1l, reason D-180 B, no
-# number changed (added 2026-12-03, P5-T1l, reason D-180 B))
+# number changed (added 2026-12-03, P5-T1l, reason D-180 B); P5a.G3.3b forcing_identity quantity note added by
+# P5-T1m, reason D-183, and P4a.G2.3b cpu_path_no_cuda note on OPEN-105 by P5-T1m, reason D-182, no number changed
+# (added 2026-12-03, P5-T1m, reasons D-182 / D-183))
 #
 # Change log
 #   2026-11-20  contract v0 (Phase 0), P0-T0 architect. Reason: D-001 (G0.1 limit, G0.5 and G0.5b need numbers).
@@ -300,6 +302,15 @@
 #               header status line. No text replaced. No abs, rel, scale, threshold, metric, subset, horizon,
 #               exact_expected, nan_rule, reference, dataset, test path, report path, gate, suite or status changed; no
 #               entry added or removed; P4b, P5 and P5a untouched.
+#   2026-12-03  contract v1 note, P5-T1m architect, reasons D-183 (human, 2026-12-03: AC12's path source is each
+#               forcing field's xarray encoding["source"]; logged frozen-test change of tests/contract/runloop/
+#               _forcing.py; a write-time WARNING for a forcing field without a source file) and D-182 (human,
+#               2026-12-03: MERGE_SPEC OPEN-105 decided (a)). Changes, text only: P5a.G3.3b forcing_identity quantity
+#               gains a dated sentence (path source, list order, key omitted without sources, the write-time WARNING
+#               and its one test; MERGE_SPEC v1.77 AC12 (i)-(iv)); P4a.G2.3b cpu_path_no_cuda quantity gains a note
+#               (OPEN-105 decided (a), the id kept); header status line. No text replaced. No abs, rel, scale,
+#               threshold, metric, subset, horizon, exact_expected, nan_rule, reference, dataset, test path, report
+#               path, gate, suite or status changed; no entry added or removed; P4b and P5 untouched.
 #
 # Comparison rule (all entries unless stated otherwise):
 #   a = value under test, b = reference. Both widened to float64 (exact for float32 -> float64).
@@ -3136,7 +3147,8 @@ P4a:
         "ends with device=cpu" reads "holds the whitespace-separated field device=cpu"; the test checks that field,
         not the line's end (logged frozen-test change, AC6, P5-T4e; MERGE_SPEC v1.78 "test_g23b's C6 assertion").
         Test id unchanged; a rename is MERGE_SPEC OPEN-105, pending human. No case, metric or expected outcome
-        otherwise changes.)
+        otherwise changes.) (Note 2026-12-03, P5-T1m, reason D-182: OPEN-105 decided (a), approved 2026-12-03,
+        human: the test id is kept; was "a rename is MERGE_SPEC OPEN-105, pending human".)
       dataset: peru, W10 (10 particles, 1 step)
       subsets: [all]
       abs: null
@@ -3806,7 +3818,12 @@ P5a:
         differs in length from the resuming fieldset's list raises ValueError naming forcing with both lengths
         (saved and resuming) in the message; this length check runs before the per-file comparison (which then
         does not run) and after the missing-key case (which only warns); was: lists of different length not
-        covered.
+        covered. Added 2026-12-03, P5-T1m, reason D-183 (the human, 2026-12-03; MERGE_SPEC v1.77 AC12 (i)-(iv),
+        v1.34 CK9 / CK11 notes): the fork learns each forcing file from the field's xarray encoding["source"]
+        (U, V, T, S, W in this order, then the run config's w_file; one entry per realpath; the key omitted when
+        no field has a source); write_checkpoint logs, for each forcing field without a source file, one WARNING
+        containing "no forcing identity for field <name>" (one test in the file above; the horizon field "resume
+        only" is left as written, this case is one checkpoint write); was: no path source, no write-time case.
       dataset: peru, W10 (scratch copies of the forcing files)
       subsets: [all]
       abs: null

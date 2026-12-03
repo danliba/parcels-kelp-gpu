@@ -3042,3 +3042,56 @@ Decided by the human, 2026-12-03: OPEN-105 (a). The id
 test_cx1_a_cpu_kelp_execute_never_imports_numba_cuda_and_the_c6_line_ends_with_device_cpu is kept; the docstring and
 the assertion message state what is checked (done in P5-T4e). The architect marks OPEN-105 decided at its next pass.
 Recorded by: conductor, 2026-12-03. Approved by: human, 2026-12-03.
+
+## D-183 2026-12-03 AC12 path source: logged frozen-test change; write-time WARNING (human)
+Decided by the human, 2026-12-03, on P5-I1b's AC12 blocker (the frozen g33b helper's `.fillna(0.0)` drops
+xarray's encoding["source"], so the fieldset carries no forcing paths; AC12 named no path source):
+(c) a logged frozen-test change (AC6): tests/contract/runloop/_forcing.py `fieldset_from_files` keeps each field's
+source (encoding["source"]) after fillna; the architect adds the AC12 note: the fork reads each forcing field's
+source file from its xarray encoding["source"]. Addition: when a checkpoint is written and a forcing field has no
+source file, the fork logs a clear WARNING at that time (not only on resume), naming the field. Then P5-I1 is merged
+if its suites pass, and the baseline (P5-P0) starts.
+Recorded by: conductor, 2026-12-03. Approved by: human, 2026-12-03.
+
+## D-184 2026-12-03 AC12 path source and write-time WARNING written; OPEN-105 closed; OPEN-106..108 (architect, P5-T1m)
+Context: D-183 (AC12 path source, logged change of tests/contract/runloop/_forcing.py, write-time WARNING) and D-182
+(OPEN-105 (a)); brief orchestra/briefs/P5-T1m-architect-ac12-source.md; input orchestra/reports/P5-I1b-integration-
+engineer.md and P5-I1b's `_io.forcing_paths` / `forcing_identity_meta` / `check_forcing_identity` (read in its
+worktree). Text-only edits in the uncommitted main checkout, each marked "2026-12-03, P5-T1m, reason D-183" or
+"… D-182"; MERGE_SPEC change-log line of the same date.
+1. v1.77 AC12 (i)-(iv) (D-183): (i) the fork learns each forcing field's file from that field's xarray
+   `encoding["source"]` on the fieldset dataset the run reads (a non-empty string; a field without one contributes no
+   entry); the run config's `w_file` (FILE W source) is a forcing file too. (ii) The list, as P5-I1b implements it:
+   U, V, T, S, W in this order, each the dataset holds with a source, then `w_file`; realpath; one entry per realpath,
+   first occurrence kept; this is CK9's "run's order" and CK11's comparison order; the resuming list by the same rule
+   with the saved config. (iii) No source at all: the key `forcing` is omitted (never an empty list); resume then warns
+   "no forcing identity in checkpoint" (CK11 order (i)). (iv) Write-time WARNING: `write_checkpoint`, when it forms the
+   meta, logs on the `parcels` logger (`parcels._logger.logger`, as C6 and the resume WARNING) one WARNING per field of
+   (ii) held without a source, in (ii)'s order: `KELP checkpoint: no forcing identity for field <name> (no source file
+   in its encoding); a resume cannot check this field's file`; fixed part `no forcing identity for field <name>`;
+   the write is not stopped. Test idea for (iv) in AC12's test column. Notes in v1.34 CK9 and CK11; v1.77
+   tolerance-proposal row P5a.G3.3b gains the write case in its metric text; tolerances.yaml P5a.G3.3b quantity note.
+2. v1.78 "Frozen-test changes in Phase 5" (AC6): new paragraph "AC12's path source in the runloop helper": `_forcing.py`
+   `fieldset_from_files` keeps each field's `encoding["source"]` after `.fillna(0.0)`; one new test in
+   test_g33b_forcing_identity.py for (iv); P5-T4f, Write / Edit only, `check.py stub-failures runloop`,
+   `freeze-ids runloop` (128 -> 129), re-freeze by the tool.
+3. OPEN-105 decided (a), approved 2026-12-03, human (D-182): resolution cell, table heading, v1.78 "test_g23b's C6
+   assertion", tolerances.yaml P4a.G2.3b note. (D-181's item 3 still reads "pending human"; D-182 supersedes it.)
+4. Raised, pending human (new v1.67 table "Open items raised 2026-12-03 (P5-T1m)"):
+   OPEN-106 (blocking G3.3b): the g33b checkpoint is written from `_rl.ck_pset()` on `p2lib.shared_fieldset()`, whose
+   `make_fieldset` applies the same `.fillna(0.0)`, and six g33b tests resume on it; with only `_forcing.py` changed the
+   checkpoint has no `forcing` key and every g33b test still fails. Options (a) the same edit in tests/contract/p2lib.py
+   `make_fieldset` (shared by kelpstep, runloop, output, gpu, stream); (b) recommended: g33b builds its checkpoint set
+   and its resumes on `F.fieldset_from_files(p2lib.W10)` (runloop files only, within P5-T4f's scope); (c) as (b) via a
+   `fieldset` argument of `_rl.ck_pset`. P5-T4f as briefed does not make G3.3b pass.
+   OPEN-107: fields the dataset holds but the run does not read (W under CONTINUITY): (a) recommended, listed (as
+   implemented); (b) only fields the run reads.
+   OPEN-108: lists formed from different field subsets: (a) recommended, no further rule (every mismatch refuses);
+   (b) plus a resume-time WARNING per sourceless field; (c) entries carry the field name (a frozen-test change).
+   Until decided, OPEN-107 and OPEN-108 read as implemented (their (a)); no frozen test depends on either.
+gates.yaml quotes none of the changed text and is not edited. No tolerance number, abs, rel, threshold, metric value,
+horizon, gate, kind, suite, gpu flag, report path, test path, existing test id, signature, dataclass field or
+`_CONTRACT_NAMES` list changed. tests/ and src/ not touched.
+Recorded by: architect (P5-T1m), 2026-12-03. Approved by: human, 2026-12-03, for D-183 and D-182 (the requests); the
+row texts (list order, logger, wording) are the architect's readings for the conductor to accept; OPEN-106..OPEN-108
+pending human.

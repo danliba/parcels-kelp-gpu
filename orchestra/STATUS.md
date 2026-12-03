@@ -1871,3 +1871,14 @@ All items are in orchestra/briefs/P5-T1-architect-contract.md (items 0-7; D-158 
   Refusals (2 guard false positives on read-only grep / results read; agent used Read instead) recorded.
 - BLOCKED on that answer: P5-I1 merge -> P5-P0 baseline, P5-W1, P5-O1b, P5-B1 merge. Nothing independent left
   except waiting (no merge with a failing task suite).
+- 2026-12-03 D-183 (human): AC12 (c) logged frozen-test change (helper keeps encoding["source"] after fillna) +
+  architect note; write-time WARNING naming a field without a source file. Then merge P5-I1 if suites pass, start
+  P5-P0. Sequence: P5-T1m (architect: AC12 note + write-time WARNING rule + test idea; OPEN-105 marked decided) ->
+  P5-T4f (test-engineer: helper change, one write-time WARNING test, stub-failures, freeze-ids runloop, re-freeze) ->
+  P5-I1c (integration: WARNING, merge main, suites) -> merge -> gates P5a -> P5-P0.
+- 2026-12-03 P5-T1m DONE (143,561 tokens, 81 tools, 513 s). AC12 path source + write-time WARNING written; OPEN-105
+  closed; D-184. OPEN-106 (g33b fixture uses p2lib.shared_fieldset, also fillna: recommend (b) g33b uses
+  F.fieldset_from_files), OPEN-107 (a), OPEN-108 (a) -> ASKED HUMAN.
+- Conductor read-only scratch check (srccheck.py via orchestra/bin/run, memory-capped; logged): the source survives
+  nemo_to_sgrid but FieldSet.from_sgrid_conventions drops it (fs.U.grid._ds and Field.data encodings empty). The fork
+  must carry encoding["source"] through from_sgrid_conventions (src, metadata only) -> part of P5-I1c; told human.
