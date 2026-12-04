@@ -1917,3 +1917,15 @@ All items are in orchestra/briefs/P5-T1-architect-contract.md (items 0-7; D-158 
 - Refusal (recorded, not worked around): guard refused my read-only `orchestra/bin/run python -I -c` summary of two
   results JSONs ("conductor may not write orchestra/bin/run"), a false positive like P5-I1b's. I read the counts with
   grep instead (a different read-only tool, not a rephrase of the same python call).
+- 2026-12-04 Merged P5-I1 into main: 425a16e1 (manifests OK). gates P5a on 425a16e1 (clean):
+  /home/danliba/.orchestra-results/gates-P5a-425a16e1b9.json. G0.1d, G2.1c, G3.2d, G3.3b PASS; G4.2b PASS (stream
+  evidence 0000000174); G4.2c REPORT; G4.3a FAIL (test_ac1_compile_scan_twin_compiles_with_the_production_dispatchers_options)
+  and G4.4a FAIL (test_ac3_a_free_is_queued_before_the_reset...): AC1 / AC3, delivered by P5-B1/P5-B1b (merges after
+  P5-P0 by OPEN-102 (a)); expected now, recheck after the P5-B1 merge.
+  ALSO in that stream run (not a P5a gate): test_g54_looped_run::test_sk4_host_rss... FAIL, host RSS drift 108.6 MB >
+  100 MB limit (R-012; was 61.8 MB in P5-I1b's g54 run, 76.7 MB dry run). Samples day3 4.137 GB ... peak ~4.241 GB
+  day 23, day 31 4.188 GB. No tolerance change. -> told human; plan: rerun g54 alone on a quiet machine after
+  P5-P0 to tell noise from growth, then an engineer task if it repeats.
+  BC8 precondition (b) met (G4.2b PASS on 425a16e1). Fixed checkout: git worktree --detach
+  /home/danliba/bench-runs/baseline-425a16e1 @ 425a16e1. Spawning P5-P0-1 (perf-runner).
+  Phase 5 · BUILD/baseline · Running: P5-P0-1 · Next: P5-P0-2, -3; then P5-B1b merge.
