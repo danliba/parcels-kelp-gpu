@@ -113,3 +113,19 @@ compares `state_day01/10/30.npz` of a GPU and a CPU case 2 run per particle_id: 
 particles ALIVE (code 1) on both, bit-identical count, code agreement and disagreement ids, matched / unmatched counts, each
 statistic against the P5.G5.6 parity_report thresholds (reported only, exit code 0), and BC9 counts side by side when the run
 JSONs are given. Tests: `bench/test_parity_case2.py`.
+
+## identity_case2.py (D-196)
+
+`orchestra/bin/run python bench/identity_case2.py --ref-dir <run dir> --cand-dir <run dir> --out <json> [--md <md>]`
+compares two case 2 run directories bitwise: `state_day01.npz` / `state_day10.npz` per particle_id (every field, raw bytes
+viewed as integers so NaN payloads count; the same set of ids) and every `traj_day*.parquet` row for row, all columns (row
+order counts). The JSON gives, per field and day, the number of differing ids, the first 20 differing ids with both values,
+and a verdict `identical` / `differs`. Exit code 0 when identical, 1 otherwise (a gate helper). No GPU. Tests:
+`bench/test_identity_case2.py`.
+
+## case2.py probe-mode loop time
+
+In probe mode the discarded warm-up execute puts its K3 setup into the same k3 bucket as the measured run's. The fields
+`execute_loop_s` and `sb1_host_outside_kernels_s_per_step` subtract only the measured run's part (`k3_total - k3_warm`,
+`loop_seconds()`); before this fix they went negative at 100k / 1M. `execute_s`, `particle_steps_released` and
+`ns_per_particle_step_released` are not changed. Test: `bench/test_case2_driver.py::test_loop_seconds_excludes_warmup_setup`.

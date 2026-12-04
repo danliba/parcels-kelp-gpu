@@ -98,6 +98,15 @@ def _timed(obj, attr, bucket, split):
     setattr(obj, attr, wrapper)
 
 
+def loop_seconds(exec_total, k3_total, k3_warm, jit_s) -> float:
+    """The time of the step loop inside the measured executes: execute time minus the measured run's own K3 setup and JIT.
+
+    ``k3_total`` is the whole k3 bucket (the discarded warm-up execute's setup is in it in probe mode); ``k3_warm`` is the
+    part the warm-up contributed, which is not inside ``exec_total`` and so must not be subtracted from it.
+    """
+    return exec_total - ((k3_total or 0.0) - (k3_warm or 0.0)) - sum(jit_s.values())
+
+
 # ======================================================================================================================== the worker
 def _fieldset():
     import parcels
@@ -424,6 +433,7 @@ def worker(a):
         del wset
         gc.collect()
         res["warmup_executes"] = 1
+    k3_warm = k3.get("k3", 0.0)                        # setup time the discarded warm-up execute put into the k3 bucket
     t1 = time.perf_counter()
     pset = _make_pset(fieldset, lon, lat, zz, rel_t)
     res["pset_s"] = time.perf_counter() - t1
@@ -546,7 +556,7 @@ def worker(a):
         res["jit_s"] = {k: float(v) for k, v in ls.jit_s.items()}
         res["kernel_time"] = {"per_step_median_s": pct(vals, 50), "per_step_p95_s": pct(vals, 95), "per_step_max_s": max(vals) if vals else None,
                               "total_s": float(sum(vals))}
-        loop = exec_total - (res["k3_setup_s"] or 0.0) - sum(res["jit_s"].values())
+        loop = loop_seconds(exec_total, res["k3_setup_s"], k3_warm, res["jit_s"])
         res["execute_loop_s"] = loop
         res["ns_per_particle_step_loop"] = loop * 1e9 / res["particle_steps_released"] if res["particle_steps_released"] and loop > 0 else None
         res["launch_time_max_s"] = max(vals) if vals else None                           # LT1's quantity on this release (I9-1)
