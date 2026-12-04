@@ -3196,3 +3196,16 @@ the fixed pre-tuning checkout of 4e8eb57e; 100k, 1M, 2M from the BC8 baseline as
 / 2M "after" points may be the final G5.6 re-run's (BC13 (7) / PW8) when it is on the same merged commit; 1k and 10k
 are added there. Other codes' runs are not repeated. Report only for 1k / 10k.
 Recorded by: conductor, 2026-12-04. Approved by: human, 2026-12-04.
+
+## D-196 2026-12-04 Tuning merges before G5.7; coastal identity check per change (human)
+Decided by the human, 2026-12-04 (option B, with an addition): a P5-B3 performance change may be merged before Monday's
+F-B unlock when every PW3 gate passes except P5.G5.7, which may fail only by its F-B skips. ADDED REQUIREMENT before each
+such merge: the change reproduces the pre-tuning GPU results on layout (c) coastal starts bit for bit per particle_id:
+a short run (100k, 10 days; F-B's starts, release file release_layout_c_100000.npz, sha256 452b7d30…79c2) on the
+candidate against the same run on 4e8eb57e (the reference, made once from the fixed checkout
+/home/danliba/bench-runs/gates-4e8eb57e): kelp_state dumps (days 1, 10) equal bitwise per id in every field, and the
+output rows equal. On Monday, after F-B is in, G5.7 runs on each merged commit; a failure is traced to its change and
+reverted. A bench identity tool (bench/, per-id bitwise compare of two case 2 run directories) is added with the
+window-close merges (P5-I3). Amends PW3's application for Phase 5's weekend only; the architect notes it at the next
+contract pass.
+Recorded by: conductor, 2026-12-04. Approved by: human, 2026-12-04.
