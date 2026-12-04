@@ -2169,3 +2169,10 @@ All items are in orchestra/briefs/P5-T1-architect-contract.md (items 0-7; D-158 
   Fix in case2.py after the D-189 window; BC13 (4) names "execute-loop ns" -> note for the architect / human at the gate.
 - 2026-12-04 D-194 (human): soak baseline days 29-31 kept; ladder = extension of D-192, same set as D-193 (no change to
   briefs). Figure re-run after each finished batch. Waiting on human: golden p5 unlock only.
+- 2026-12-04 SAFETY-CHECK REFUSAL (recorded): P5-W2 attempt 1 (60,529 tokens, 15 tools, 161 s) ran the run wrapper
+  on a scratchpad patch script (patch.py, meant to edit bench/case2.py); the orchestra guard refused it ("may not write
+  orchestra/bin/run"), same pattern as P5-O1c's refused patch script. Not worked around; the conductor does not run the
+  patch. Nothing written or committed. Attempt 2: file edits only with the Write / Edit tools (no patch scripts), the
+  run wrapper only for pytest and the smoke (as P5-I2 / P5-W1). Also refused today (guard false positive): the
+  conductor's own heredoc to STATUS naming the wrapper path; written with Edit instead. Tell the human.
+- 2026-12-04 P5-I2 (G5.9 tool) attempt 2: 31,157 tokens so far; smoke waiting on the locks.
