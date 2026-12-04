@@ -1982,3 +1982,7 @@ All items are in orchestra/briefs/P5-T1-architect-contract.md (items 0-7; D-158 
   files, manifests OK, bench tests 15/15 in its worktree). Next: P5-P0-2c parity (perf-runner), then P5-P0-3 KELP.
 - 2026-12-04 P5-P0-2c DONE (85,733 tokens, 23 tools, 122 s): BC10 parity, 6 pairs x 3 days: 0 code disagreements,
   0 unmatched, largest h max 4.34e-4 m (c 2M day 30), no threshold exceeded. Part 2 complete. Next: P5-P0-3 KELP point.
+- 2026-12-04 P5-P0-3 run 1 STOPPED (73,475 tokens, 9 tools, 26 s): case2.py has no KELP contender. KELP precheck done
+  (45 B/row, ≈ 4.2 GB). -> P5-I3 (integration, own worktree): `--build kelp` via run-oracle + worker launched from the
+  invoking checkout (fixes the 2026-12-04 finding). Fork baseline runs are finished, so a bench/ change is now allowed.
+  RUNNING: P5-I3.
