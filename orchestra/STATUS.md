@@ -2065,3 +2065,8 @@ All items are in orchestra/briefs/P5-T1-architect-contract.md (items 0-7; D-158 
   passed in 0000000184; my "skipped" was a grep misread (all 14 skips are G5.7).
 - 2026-12-04 gates P5a at ea6d5aee (P5-B2 worktree): ALL P gates PASS (gates-P5a-ea6d5aee48.json). P5-B2 cost final
   77,897 tokens, 71 tools, 7,251 s. gates P4a running there (conductor); then gates P4.
+- 2026-12-04 gates P4a and P4 at ea6d5aee: all P gates PASS (gates-P4a-ea6d5aee48.json, gates-P4-ea6d5aee48.json;
+  gpu 263/263). Branch check 1 file, manifests OK. MERGED P5-B2 into main: 4159d147 (main drift since its base:
+  tests manifest only). Phase 5 BUILD state: all P gates pass except G5.7 (F-B absent; human unlock pending).
+  Machine free of gated work -> spawning P5-O1d (stock KELP boundary, D-187) and P5-W1 (comparison adapter; its smoke
+  waits on the machine lock). Waiting on human: OPEN-109 (rec. (e)); golden p5 unlock.
