@@ -2186,3 +2186,22 @@ All items are in orchestra/briefs/P5-T1-architect-contract.md (items 0-7; D-158 
 - 2026-12-04 P5-W2 DONE (attempt 2; total 115,941 tokens): stock build on branch worktree-agent-a6888478978d89ae2 @
   17fc9469, bench 31 passed, branch check OK; smoke 1k 1 day ok (RSS 5.75 GB; rate not usable). Report saved. P5-P0d
   addendum 2: 12 h / memory stop rule for stock's larger N. Merge after the cold-read pair. Running: gates P5a only.
+
+## WEEKEND PLAN 2026-12-05 / 06 (human back at the PC Monday 2026-12-07; phone for questions)
+Rule (human): gated work, the profile, tuning and the soak first; extras (D-192/193) only in idle gaps, else after.
+Everything needing the golden p5 unlock (F-B finalize, G5.7) waits for Monday. No audit / gate without the human.
+1. gates P5a at 4e8eb57e (running) -> P5-P1f figure (gap) -> gates P5 at 4e8eb57e (G5.7 FAIL by F-B skips expected).
+2. P5-P1-1 re-check (30 one-day probes, B 425a16e1 / C 4e8eb57e). Out of band or void -> head repeats (BC12 precheck).
+3. P5-P1-2 G5.9 profile with the P5-I2 tool (layout a 100k/1M/2M, b 1M) -> conductor judges G5.9 (R) -> phone summary.
+4. P5-P1-3 cold-read pair (warm 2M month + cold-read 2M month at 4e8eb57e) -> G5.2 report.
+5. Window closes (D-189): merge P5-I2 (G5.9 tool) and P5-W2 (stock adapter); P5-T4h test-engineer: OPEN-109 SK4
+   test change + re-freeze (incl. the P5-T1p/T1q contract files); P5-I3 integration: soak SK4 values in the soak
+   driver (D-191) + case2.py probe-mode negative execute_loop_s fix; gates P5a / P5 at the new head.
+6. G5.8 soak (SK9 precheck) on that head (contract order: soak in P5-P1 before P5-B3).
+7. P5-B3 (numerics on opus): PW4-PW7 ranked by G5.9, one change per branch, P5-P2 BC13 pair per change, PW3 gates.
+   PW3 needs gates P5 (incl. G5.7) to pass at each change's commit -> question to the human (phone) on acceptance before
+   Monday.
+8. Gaps only: short extras (WY 1k/10k/100k, KELP 1k/10k, our GPU 1k/10k from the 4e8eb57e checkout). Long ones (KELP
+   2M, KELP (c) 1M, stock) after tuning.
+Monday: unlock -> P5-O1b finalize F-B, freeze golden, re-lock -> G5.7 on 4e8eb57e (and on tuned commits per the
+answer) -> Phase 5 VERIFY / AUDIT / GATE with the human.
