@@ -2058,3 +2058,8 @@ All items are in orchestra/briefs/P5-T1-architect-contract.md (items 0-7; D-158 
 - Refusal (recorded): the guard refused my Bash heredoc writing this STATUS line and the P5-T4g report, because the
   command text named the golden p5 path (rule /data/golden); false positive (orchestra files only). Not rephrased;
   same text written with the Write / Edit tools.
+- 2026-12-04 P5-B2 PARTIAL (76,144 tokens, 70 tools, turn limit): branch worktree-agent-a6b41b0e3b6612620 @ ea6d5aee,
+  hook bind_device_module(run.backend.device_module) in _run._build_gpu (string form; result-neutral). gates P5:
+  G5.1, G5.3, G5.4 PASS; G5.7 FAIL = 14 F-B skips only. gates P5a at ea6d5aee running (agent's background); then the
+  conductor runs gates P4a and P4 in that worktree, one at a time, then the merge check. CORRECTION: the AC7.2 test
+  passed in 0000000184; my "skipped" was a grep misread (all 14 skips are G5.7).
