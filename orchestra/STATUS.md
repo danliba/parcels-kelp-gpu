@@ -52,6 +52,12 @@ Finding: KELP cannot read the GLORYS mesh as is, so the mesh adapter is tools/ma
   and without the fixw surface correction (i.e. file+residual, file+fixw, continuity+residual, continuity+fixw).
   Report kind (numbers + figures, no gate). Likely owner: integration-engineer (tools/ script, reusing
   tools/report_g13_w.py and w_at_seam) + data-clerk run; prefer real forcing if it has arrived by then.
+- PL-2 (human, 2026-12-04; roadmap AFTER Phase 6; no current change): user plug-in system for kernels, CPU and GPU.
+  Users write per-particle functions in numba-compatible Python; the fork compiles the same function for CPU (numba)
+  and GPU (numba-cuda) and calls it from three slots: (1) before the step; (2) a step hook that may wrap or replace
+  the RK4 step, including sub-stepping within the fixed run dt (first user: adaptive near-coast sub-stepping);
+  (3) after the step: the existing biology hook opened to user code. Every slot off by default; with no plug-in,
+  results stay bit-identical to the current build. Needs its own PLAN / CONTRACT phase when scheduled.
 
 ## Blockers / open questions for the human
 - Guard identity fixed by the human (commit 8b6f3998); manifests OK; selftest 48/48 (no new case for the fix yet; G0.4 note).
