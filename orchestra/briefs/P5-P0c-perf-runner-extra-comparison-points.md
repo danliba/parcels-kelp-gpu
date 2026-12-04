@@ -20,3 +20,7 @@ sleep; never kill processes; a refused command: do not rephrase or split it; sto
 **Files you may write.** the two orchestra/perf/P5-G5.6-bench-case2 files (append); outputs under
 /home/danliba/bench-runs/case2/. **Attempt budget.** 2 per run.
 **Report.** Final message = section 8 report; saved as orchestra/reports/P5-P0c-perf-runner.md.
+
+**Addendum (conductor).** case2_kelp_a_100000.json already exists and is a 1-day test (out-dir kelp_a_100000_d1): do
+not overwrite it. Run 4 with `--tag month --out-dir /home/danliba/bench-runs/case2/kelp_a_100000_month` (JSON
+case2_kelp_a_100000_month.json).

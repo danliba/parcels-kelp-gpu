@@ -35,3 +35,10 @@ on runs, KELP point, section 12), the JSONs above; DECISIONS D-172 (label). **At
 **Rules.** Read files with the Read tool; one command per Bash call; a refused command: stop and report.
 **Report.** Final message: files written, the plotted values (table: code, layout, N, execute_s, speedup, ns/p-step
 released), anything missing. Saved by the conductor as orchestra/reports/P5-P1f-perf-runner.md.
+
+**Addendum (conductor, D-192).** Extra WY / KELP month runs may exist (WY (a) 100k, (b) 1M, (c) 1M; KELP (a) 100k as
+case2_kelp_a_100000_month.json, (c) 1M). The scripts pick up every status-ok WY and KELP month run automatically, one
+marker per layout as for our builds (lines only where a code has more than one N in a layout), and skip
+case2_kelp_a_100000.json (1-day test; select by the JSON's days == 30 if that field exists, else by name). Panel 3: WY
+points at every layout present (released basis); KELP stays out of panel 3 (different basis), say so in the caption.
+Rerunning the scripts later must need no change.
