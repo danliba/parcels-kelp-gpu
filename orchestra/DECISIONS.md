@@ -3167,3 +3167,15 @@ WY's not-matched list, R-010 / R-011 notes; one run at a time; never part of BC8
 WF3's "layout (a)" and OPEN-86 (a)'s "layout (a), 1M" for reporting only; the architect notes this at the next contract
 pass. Added to the case 2 figure (P5-P1f) when done.
 Recorded by: conductor, 2026-12-04. Approved by: human, 2026-12-04.
+
+## D-193 2026-12-04 Four-code ladder on case 2 layout (a), report only (human)
+Decided by the human, 2026-12-04: report-only, after gated work, one heavy run at a time, priority KELP and WY first,
+stock Parcels last: our GPU (fork_gpu) at 1k and 10k; KELP (all cores) at 1k, 10k, 100k and 2M; WY GPU (comparison) at
+1k, 10k and 100k (2M not run: 1M reserved 4.93e9 B > 4.5e9 B); stock Parcels (oracle env, 1 core, AdvectionRK4_3D) at
+1k, 10k, 100k and 1M — on a grid-edge error (R-007, GridSearchingError) the run is stopped and recorded, not retried
+or worked around. Same rules as the existing points (WF3 as extended, OPEN-86 (a), D-186 (1), D-192); never part of BC8,
+BC13, PW8 or any gate. All added to the case 2 figure with the like-for-like caveats in the caption. Stock Parcels on
+case 2 needs a bench adapter (P5-W2, bench/ only, run from its branch worktree whose src/ and tests/ equal 4e8eb57e,
+merged after the cold-read pair, D-189 window). WY (a) 100k overlaps D-192 (run once). The architect notes the
+extension of WF3 / OPEN-86 (a) at the next contract pass.
+Recorded by: conductor, 2026-12-04. Approved by: human, 2026-12-04.

@@ -42,3 +42,10 @@ marker per layout as for our builds (lines only where a code has more than one N
 case2_kelp_a_100000.json (1-day test; select by the JSON's days == 30 if that field exists, else by name). Panel 3: WY
 points at every layout present (released basis); KELP stays out of panel 3 (different basis), say so in the caption.
 Rerunning the scripts later must need no change.
+
+**Addendum 2 (conductor, D-193).** Also pick up the ladder (layout (a)): our GPU 1k, 10k; KELP 1k, 10k, 100k (month),
+2M; WY 1k, 10k, 100k; stock Parcels ("stock Parcels (1 core)", colour as in plot_g46) 1k, 10k, 100k, 1M from
+case2_parcels_stock_a_<N>.json (and any `_ladder` / `_month` tagged files; prefer the month run when both exist).
+Non-ok runs (e.g. a stock error_grid_edge) are not plotted and are named in the caption. Panel 2 may add speedup of our
+GPU over KELP and over stock at layout (a) where both exist (state the different particle-step bases). Caption adds:
+"stock Parcels: AdvectionRK4_3D, W from file, 1 core, deletes on error (R-010, R-011)".

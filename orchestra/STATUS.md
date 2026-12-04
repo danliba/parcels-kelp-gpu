@@ -2155,3 +2155,15 @@ All items are in orchestra/briefs/P5-T1-architect-contract.md (items 0-7; D-158 
 - 2026-12-04 P5-I2 (G5.9 tool) run 1 cost 73,649 tokens, 17 tools, 983 s. Smoke 100k ok (JSON
   /home/danliba/oracle-scratch/p5i2/smoke/g59_profile_a_100000.json). Finishing run spawned in the same worktree
   (check smoke, pytest bench, commit). gates P5a at 4e8eb57e still RUNNING.
+- 2026-12-04 D-193 (human): four-code ladder on case 2 layout (a), report only, after gated work, KELP / WY first, stock
+  last. Briefs: P5-W2 (stock adapter, bench/ only, branch worktree, merge after the cold-read pair), P5-P0d (ladder
+  runs, parts A/B/C), P5-P1f addendum 2 (figure). Order of the report-only queue: P5-P0c (D-192), P5-P0d A, B, then C
+  after P5-W2; the figure after each batch.
+- 2026-12-04 P5-I2 (G5.9 tool) finish run (37,489 tokens, 6 tools): stopped on a harness refusal (git in another
+  agent's worktree; it had been put in its own new worktree). Not worked around. Smoke review: regs/occupancy null
+  (signature arg bug), SM clock read idle (300 MHz) -> share bound 2.92 invalid. Attempt 2 spawned in its own worktree,
+  re-creating the files by reading them (no git in the old worktree).
+- FINDING (bench, not blocking): case2.py probe mode writes negative worker.execute_loop_s and
+  sb1_host_outside_kernels_s_per_step at 100k / 1M (P5-P0 probe JSONs r1); P5-P0's probe figures used
+  ns_per_particle_step_released (execute_s basis), which the re-check uses too, so BC13's pair table is consistent.
+  Fix in case2.py after the D-189 window; BC13 (4) names "execute-loop ns" -> note for the architect / human at the gate.

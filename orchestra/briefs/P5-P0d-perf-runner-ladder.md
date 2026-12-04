@@ -1,0 +1,25 @@
+# P5-P0d — perf-runner — four-code ladder on case 2 layout (a) (D-193; report only)
+
+**When.** Only when no gated task needs the machine; the conductor spawns each part in a gap. One run at a time; the
+driver takes the locks. Main checkout /home/danliba/parcels-gpu for gpu / kelp / wyatt (code = 4e8eb57e); part C from
+the P5-W2 worktree named in its spawn prompt.
+**Release files.** Layout (a) at 1k and 10k do not exist yet: `orchestra/bin/run python bench/case2.py release --layout a
+--n 1000 --out-dir /home/danliba/bench-runs/case2/release` (and 10000), seed as BC5's default; record sha256. 100k, 1M,
+2M exist. Never overwrite an existing JSON: if case2_<build>_a_<N>.json exists, pass `--tag ladder`.
+**Part A (priority): KELP and WY.** wyatt (a) 1k, 10k, 100k (skip 100k if P5-P0c already ran it; reuse its JSON);
+kelp (a) 1k, 10k, 100k (`--tag month`, the untagged 100k JSON is a 1-day test; reuse P5-P0c's if it exists), 2M
+(about 3.5-4 h; host memory: KELP 1M peaked 2.69 GB, check free memory before).
+**Part B: our GPU** gpu (a) 1k, 10k (month, BC10 dumps as the driver does).
+**Part C (last): stock Parcels** via `--build stock` (P5-W2) at 1k, 10k, 100k, 1M in that order. A run ending with status
+error_grid_edge (R-007): record it (position, step) and stop Part C (do not run larger N; do not retry).
+Precheck before each part (BC12 style: free -m, df -h /, bytes per row from the earlier runs, time from the rates).
+**Record.** Append to orchestra/perf/P5-G5.6-bench-case2.md a section "Four-code ladder, layout (a) (D-193, report
+only)" and key `ladder_layout_a` in the .json: per code and N: status, execute_s, wall_total_s, particle-steps and
+ns per particle-step on each code's stated basis (fork / WY / stock: released; KELP: N × 2160 all at t = 0), peak RSS
+tree, VRAM reserved (GPU codes), output bytes, rows, n_deleted, versions, not_matched_vs_bc1. Labels: "WY GPU
+(comparison)" in anything public (D-172). Never part of BC8, BC13, PW8 or any gate.
+**Rules.** Read files with the Read tool; Bash only for commands that run; one command per Bash call; no sleep /
+polling (background runs, wait for the completion notice); never kill processes; a refused command: stop and report.
+Do not commit. **Files you may write.** the two P5-G5.6-bench-case2 files (append); outputs and release files under
+/home/danliba/bench-runs/case2/. **Attempt budget.** 2 per run.
+**Report.** Final message per part = section 8 report; saved as orchestra/reports/P5-P0d-<part>-perf-runner.md.
