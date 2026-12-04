@@ -2049,3 +2049,7 @@ All items are in orchestra/briefs/P5-T1-architect-contract.md (items 0-7; D-158 
   P5-B2 brief written; spawning P5-B2 (gated work first; P5-O1d and P5-W1 wait for the machine per D-187 / D-170).
 - 2026-12-04 D-188 (human): SK4 spread is noise; architect proposes a robust measurement as an OPEN (no limit change),
   brought to the human before the gate. Spawning P5-T1o (architect). Running: P5-B2, P5-T1o.
+- 2026-12-04 P5-T1o DONE (84,105 tokens): OPEN-109 added (pending human); architect recommends (e) steady-state
+  baseline (median RSS days 10-12) + max rule + slope rule; conductor now agrees (e). SK4 text error noted (100 MB is
+  above, not below, 58.2 MB). Committed with the contract; tests manifest now mismatches MERGE_SPEC -> P5-T4g
+  (test-engineer re-freeze, text only). OPEN-109 to the human before the gate.
