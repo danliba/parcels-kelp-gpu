@@ -329,7 +329,7 @@ def device_step(dsoa, mesh, slot_a, slot_b, scalars, stream=None, diagnostics=No
     recs = (slot_a.u.reshape(-1), slot_b.u.reshape(-1), slot_n.u.reshape(-1),
             slot_a.v.reshape(-1), slot_b.v.reshape(-1), slot_n.v.reshape(-1),
             slot_a.w.reshape(-1), slot_b.w.reshape(-1), slot_n.w.reshape(-1))
-    kernel = _K._kelp_step_kernel if bio_hook is None else _K.hooked_kernel(bio_hook)
+    kernel = _K.step_kernel() if bio_hook is None else _K.hooked_kernel(bio_hook)
     # eval_all 0: evaluated iff ALIVE and slot_state != RETIRED (FK2); write_state 1; step_i 0 (no step index here)
     args = _P.step_args(dev, dsoa.launch_list, 0, 1, 0, cols, recs, scalars.outer_mode, scalars.alpha, scalars.beta,
                         scalars.stage_mode, scalars.stage_alpha, scalars.stage_beta, scalars.dt, scalars.time_dir, diag,
