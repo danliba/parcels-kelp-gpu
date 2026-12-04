@@ -2183,3 +2183,6 @@ All items are in orchestra/briefs/P5-T1-architect-contract.md (items 0-7; D-158 
   check 3 files OK; smoke ok (regs 164, spill 192 B, occupancy 0.375, SB1 host 57 ms/step at 100k). Report
   orchestra/reports/P5-I2-g59-tool-integration-engineer.md. Merge after the cold-read pair (D-189). Ready for
   P5-P1-2 (profile), which follows P5-P1-1 (re-check). Running: gates P5a at 4e8eb57e; P5-W2 attempt 2 (smoke waiting).
+- 2026-12-04 P5-W2 DONE (attempt 2; total 115,941 tokens): stock build on branch worktree-agent-a6888478978d89ae2 @
+  17fc9469, bench 31 passed, branch check OK; smoke 1k 1 day ok (RSS 5.75 GB; rate not usable). Report saved. P5-P0d
+  addendum 2: 12 h / memory stop rule for stock's larger N. Merge after the cold-read pair. Running: gates P5a only.
