@@ -2152,3 +2152,6 @@ All items are in orchestra/briefs/P5-T1-architect-contract.md (items 0-7; D-158 
   gates P5a / P5 at 4e8eb57e, P5-P1-1 re-check, P5-I2 (G5.9 tool) smoke, P5-P1-2 profile, P5-P1-3 cold-read pair;
   spawned in a gap (e.g. while waiting on the human). The figure (P5-P1f) is re-run after it to add the points.
   Architect's next pass: note D-192's extension of WF3 / OPEN-86 (a).
+- 2026-12-04 P5-I2 (G5.9 tool) run 1 cost 73,649 tokens, 17 tools, 983 s. Smoke 100k ok (JSON
+  /home/danliba/oracle-scratch/p5i2/smoke/g59_profile_a_100000.json). Finishing run spawned in the same worktree
+  (check smoke, pytest bench, commit). gates P5a at 4e8eb57e still RUNNING.
