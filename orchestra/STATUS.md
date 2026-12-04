@@ -2063,3 +2063,5 @@ All items are in orchestra/briefs/P5-T1-architect-contract.md (items 0-7; D-158 
   G5.1, G5.3, G5.4 PASS; G5.7 FAIL = 14 F-B skips only. gates P5a at ea6d5aee running (agent's background); then the
   conductor runs gates P4a and P4 in that worktree, one at a time, then the merge check. CORRECTION: the AC7.2 test
   passed in 0000000184; my "skipped" was a grep misread (all 14 skips are G5.7).
+- 2026-12-04 gates P5a at ea6d5aee (P5-B2 worktree): ALL P gates PASS (gates-P5a-ea6d5aee48.json). P5-B2 cost final
+  77,897 tokens, 71 tools, 7,251 s. gates P4a running there (conductor); then gates P4.
