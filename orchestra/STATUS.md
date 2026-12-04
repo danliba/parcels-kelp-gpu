@@ -2209,3 +2209,6 @@ answer) -> Phase 5 VERIFY / AUDIT / GATE with the human.
   candidate vs 4e8eb57e, kelp_state dumps days 1 / 10 and output rows bitwise per id). Plan additions: P5-I3 gains a
   bench identity tool; a reference run on 4e8eb57e (from the fixed checkout) in a gap before the first tuning merge;
   P5-P2 runs the identity check per change. Monday: G5.7 on every merged commit; failure -> trace and revert.
+- 2026-12-05 gates P5a at 4e8eb57e: ALL P gates PASS (gates-P5a-4e8eb57e9a.json; G0.1d, G2.1c, G3.2d, G3.3b, G4.2b,
+  G4.3a, G4.4a PASS; G4.2c REPORT). Stream 159 passed, 14 skipped (all G5.7 F-B). Smokes of P5-I2 / P5-W2 ran between
+  suites under the locks (no overlap). Next: P5-P1f figure (gap), then gates P5 at 4e8eb57e.
