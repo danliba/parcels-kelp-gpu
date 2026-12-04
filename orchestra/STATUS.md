@@ -1986,3 +1986,9 @@ All items are in orchestra/briefs/P5-T1-architect-contract.md (items 0-7; D-158 
   (45 B/row, ≈ 4.2 GB). -> P5-I3 (integration, own worktree): `--build kelp` via run-oracle + worker launched from the
   invoking checkout (fixes the 2026-12-04 finding). Fork baseline runs are finished, so a bench/ change is now allowed.
   RUNNING: P5-I3.
+- 2026-12-04 P5-I3 DONE (41,563 tokens, 24 tools, 133 s), merged 8b6bc430 (branch check 2 files, bench 18/18,
+  manifests OK). Smoke kelp 10k 1 day ok. KELP cannot release over the month: all N start at t = 0 (BC5 not matched);
+  KELP's own W treatment. Conductor reading: OPEN-86 (a)'s KELP point is a report-only external number, so it runs
+  with these differences stated, ns/particle-step = execute / (N x 2160). Told human (can discard the point).
+  P5-P0-3 run 2 (perf-runner) from the main checkout at 8b6bc430 (the fixed checkout lacks --build kelp): 100k x 1 day
+  RSS probe first, then 1M x 30 days if projected memory fits.
