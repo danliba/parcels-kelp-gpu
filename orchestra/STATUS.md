@@ -2070,3 +2070,6 @@ All items are in orchestra/briefs/P5-T1-architect-contract.md (items 0-7; D-158 
   tests manifest only). Phase 5 BUILD state: all P gates pass except G5.7 (F-B absent; human unlock pending).
   Machine free of gated work -> spawning P5-O1d (stock KELP boundary, D-187) and P5-W1 (comparison adapter; its smoke
   waits on the machine lock). Waiting on human: OPEN-109 (rec. (e)); golden p5 unlock.
+- 2026-12-04 P5-O1d DONE (110,713 tokens, 47 tools, 612 s; script 1ff2b6b8): stock KELP on F-B's 100k starts: codes
+  100,000/100,000 equal, BC9 counts equal (land 2, S 6,073, N 6,412, W 6,287, other 0) by KELP's own element lookup,
+  ALIVE positions bit-identical. Answers F-B's common-mode concern. Running: P5-W1 (smoke).
