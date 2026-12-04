@@ -2076,3 +2076,17 @@ All items are in orchestra/briefs/P5-T1-architect-contract.md (items 0-7; D-158 
 - 2026-12-04 P5-W1 DONE (67,948 tokens, 35 tools, 661 s): case2.py --build wyatt, 2M VRAM gate, bench 23/23 (conductor
   rerun on 6654bd48); smoke 10k ok. Branch check 2 files, manifests OK. MERGED 50b6f82d. Spawning P5-P0b (perf-runner,
   WY 1M then 2M if VRAM <= 4.5e9 B; report only). Waiting on human: golden p5 unlock (G5.7 / F-B); OPEN-109.
+
+## EVENING SUMMARY 2026-12-04 (conductor)
+- Done: P5-P0 case 2 baseline complete (GPU / CPU all layouts, BC9 / BC10 parity, KELP point 2963 ns/p-step);
+  P5-V1 SK4 alone 72.1 MB pass; P5-B1/B1b merged (cc9d588d), P5-B2 merged (4159d147), P5-W1 merged (50b6f82d);
+  gates P5a, P4a, P4 all P gates PASS at ea6d5aee; P5: G5.1, G5.3, G5.4 PASS, G5.7 waits on F-B. F-B computed in
+  scratch (P5-O1b run 2); independent checks D-187: band (P5-O1c) = fork, stock KELP (P5-O1d) = F-B exactly.
+  OPEN-109 (SK4 robust measurement) written, tests re-frozen (af83116b). PL-2 (user kernel plug-ins) on the roadmap.
+- Running: P5-P0b (WY GPU (comparison), 1M then maybe 2M).
+- Waiting on human: `sudo chattr -i ~/data/golden/p5` (then P5-O1b finalize, freeze, re-lock p5; G5.7 run);
+  OPEN-109 (recommend (e)).
+- Next: G5.7 once F-B is in; then the Phase 5 VERIFY / AUDIT / GATE need the human (no audit or gate without him);
+  P5-P1 (BC8 re-check, G5.9 profile, cold-read pair, G5.8 soak) after the P gates.
+- Refusals today (recorded): guard false positive on my heredoc naming the golden p5 path; P5-O1c patch script via
+  orchestra/bin/run; P5-W1 chained heredoc edit. None worked around.
