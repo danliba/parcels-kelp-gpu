@@ -2136,3 +2136,8 @@ All items are in orchestra/briefs/P5-T1-architect-contract.md (items 0-7; D-158 
   orchestra/briefs/P5-T1q-architect-soak-sk4-and-d189.md. F-B relocation question (A wait / B later) open.
 - 2026-12-04 HUMAN: F-B relocation = A (wait for the unlock; no move). Soak memory (a) confirmed (= D-191, already
   recorded; P5-T1q running). Waiting on human: golden p5 unlock only.
+- 2026-12-04 P5-I2 PARTIAL (attempt 1/3): bench/profile_g59.py + test (8 passed) + README section written, UNCOMMITTED
+  in worktree agent-a09e4d8bc82515809; smoke (100k) waiting on the locks behind gates P5a (background task
+  bcqhziatq, JSON /home/danliba/oracle-scratch/p5i2/smoke/g59_profile_a_100000.json). Stopped on a harness block of
+  `sleep 170; cat ...` (wait-pattern rule, not a safety refusal); not retried. Next: after the smoke ends, re-spawn
+  P5-I2 in that worktree to check the smoke, run pytest bench, commit.
