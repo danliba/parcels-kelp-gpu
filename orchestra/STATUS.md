@@ -2125,3 +2125,10 @@ All items are in orchestra/briefs/P5-T1-architect-contract.md (items 0-7; D-158 
   parse.py use (3), read-only, guard false positive on an inline yaml.safe_load). Open: SK4's soak (G5.8) reading ->
   human; D-189 v1.78 text -> next architect pass; tests manifest mismatch on the 3 contract files until re-freeze
   (expected; no merge planned in the D-189 window).
+- 2026-12-04 HUMAN asks: F-B to a new folder outside locked p5 (e.g. ~/data/golden/p5b/cpu_boundary) "if clean".
+  Conductor check: NOT clean now. F-B's path is hard-coded in the frozen test (tests/contract/stream/_boundarylib.py
+  FB_DIR = GOLDEN_ROOT/"p5"/"cpu_boundary") and in tolerances.yaml P5.G5.7 reference; moving it = contract edit +
+  frozen-test edit + re-freeze, a tests/ merge inside D-189's window, and G5.7 would no longer run on 4e8eb57e's
+  code. The ORCHESTRA_GOLDEN env override (p0lib) would redirect the whole golden root = a lock workaround; not used.
+  Not done. Put to the human: (A) keep waiting for the unlock (recommended); (B) move it, bundling the path change
+  with the OPEN-109 test change after the cold-read pair (one re-freeze), G5.7 then on that later commit (amends D-189).
