@@ -1,0 +1,22 @@
+# P5-P0c — perf-runner — extra report-only comparison points on case 2 (D-192)
+
+**When.** Only when no gated task needs the machine (the conductor spawns it in a gap). One run at a time; the
+driver takes the machine (exclusive) and gpu locks itself. Main checkout /home/danliba/parcels-gpu (cwd), code = main.
+**Runs** (release files /home/danliba/bench-runs/case2/release/release_layout_<L>_<N>.npz; json-dir
+/home/danliba/bench-runs/case2/json; out-dir /home/danliba/bench-runs/case2/<build>_<L>_<N>), in this order:
+1. `orchestra/bin/run python bench/case2.py run --build wyatt --layout a --n 100000 ...` (WY GPU (comparison))
+2. wyatt, layout b, 1,000,000   3. wyatt, layout c, 1,000,000
+4. `--build kelp --layout a --n 100000`   5. kelp, layout c, 1,000,000 (≈ 1.5-2 h, P5-P0-3's rate)
+Precheck first (BC12 style): free -m, df -h /; output estimates from P5-W1 (28 B/row) and P5-P0-3 (53 B/row KELP).
+Stop if disk free < 3× the total estimate. Run each in the background and wait for its completion notice.
+**Record.** Append to orchestra/perf/P5-G5.6-bench-case2.md a section "Extra comparison points (D-192, report only)"
+and key `extra_comparison_points` in the .json: per run status, execute_s, wall_total_s, particle-steps on the basis of
+its section (WY: released particle-steps; KELP: N × 2160, all at t = 0), ns per particle-step on that basis, peak RSS
+tree, VRAM reserved (WY), output bytes, rows, n_deleted (WY), fork / KELP version, not_matched_vs_bc1; side by side with
+fork_gpu at the same layout and N where it exists, stated as not like-for-like. Labels: "WY GPU (comparison)" in
+anything public (D-172). Never part of BC8, BC13, PW8 or any acceptance rule.
+**Rules.** Read files with the Read tool; Bash only for commands that run; one command per Bash call; no polling with
+sleep; never kill processes; a refused command: do not rephrase or split it; stop and report. Do not commit.
+**Files you may write.** the two orchestra/perf/P5-G5.6-bench-case2 files (append); outputs under
+/home/danliba/bench-runs/case2/. **Attempt budget.** 2 per run.
+**Report.** Final message = section 8 report; saved as orchestra/reports/P5-P0c-perf-runner.md.

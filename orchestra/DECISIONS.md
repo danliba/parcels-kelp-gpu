@@ -3158,3 +3158,12 @@ set by the architect from the soak's release schedule (SK1-SK2); the same two ru
 RSS(d) − B <= 100 MB and the fitted rise slope · (days) <= 100 MB over the remaining days, the architect states the
 window) apply after that. G5.8 stays a report (R): the flag informs, never gates. Limit 100 MB unchanged.
 Recorded by: conductor, 2026-12-04. Approved by: human, 2026-12-04.
+
+## D-192 2026-12-04 Extra report-only comparison points on case 2 (human)
+Decided by the human, 2026-12-04: after gated work and only when the machine is free, run report-only extras on case 2:
+WY GPU (comparison) at layout (a) 100k, (b) 1M, (c) 1M; KELP (all cores) at (a) 100k and (c) 1M. Same rules as the
+existing points (v1.55 WF3 as extended, OPEN-86 (a), D-186 (1): KELP releases all at t = 0, its differences stated;
+WY's not-matched list, R-010 / R-011 notes; one run at a time; never part of BC8, BC13, PW8 or any gate). They extend
+WF3's "layout (a)" and OPEN-86 (a)'s "layout (a), 1M" for reporting only; the architect notes this at the next contract
+pass. Added to the case 2 figure (P5-P1f) when done.
+Recorded by: conductor, 2026-12-04. Approved by: human, 2026-12-04.

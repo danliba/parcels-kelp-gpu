@@ -2147,3 +2147,8 @@ All items are in orchestra/briefs/P5-T1-architect-contract.md (items 0-7; D-158 
   the soak's SK4 values (with the OPEN-109 test change, after the cold-read pair); (c) the soak brief names its commit;
   (d) id clash: "P5-I2" = case2 parity (earlier) and the G5.9 tool (now; the contract text names it P5-I2); referred to
   as "P5-I2 (G5.9 tool)" from here; fix the id at the next contract pass; (e) SK7 count facts (minor, next pass).
+- 2026-12-04 D-192 (human): extra report-only points (WY (a) 100k, (b) 1M, (c) 1M; KELP (a) 100k, (c) 1M), after gated
+  work, machine free only. Brief orchestra/briefs/P5-P0c-perf-runner-extra-comparison-points.md. Queued behind:
+  gates P5a / P5 at 4e8eb57e, P5-P1-1 re-check, P5-I2 (G5.9 tool) smoke, P5-P1-2 profile, P5-P1-3 cold-read pair;
+  spawned in a gap (e.g. while waiting on the human). The figure (P5-P1f) is re-run after it to add the points.
+  Architect's next pass: note D-192's extension of WF3 / OPEN-86 (a).
