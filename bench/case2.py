@@ -42,7 +42,7 @@ OUTPUT_DT = 14400.0
 DUMP_DAYS = (1, 10, 30)
 RECORD_BYTES = 58_188_000           # u + v of one record on Peru (DW3)
 ROW_BYTES = 30                      # AS6: the default Particle's uncompressed row
-BUILDS = ("gpu", "cpu")
+BUILDS = ("gpu", "cpu", "kelp")
 
 
 def sh(cmd, **kw):
@@ -160,7 +160,84 @@ class _Bc9:
                 self.entries[pid[sl][E.partial_bottom]] = True
 
 
+def worker_kelp(a):
+    """P5-I3: KELP (oracle env, all cores) on BC1's configuration as far as KELP supports it, from the same release file.
+
+    KELP cannot match: per-particle release times (all N start at t = 0), W from continuity + residual (KELP's own vertical
+    treatment), 30 separate daily `execute` segments with their own output files (one run_tracking call, one NetCDF), the
+    parcels default Particle output (KELP's rectangular NetCDF), the state dumps (BC10 excludes KELP). Setup / execute /
+    output are not separable through the entry point: execute_s is the whole run_tracking call.
+    """
+    import numpy as np
+    import yaml
+    res = {"started_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(), "build": "kelp", "layout": a.layout, "N": a.n,
+           "probe": False, "cold_read": False}
+    out_dir = Path(a.out_dir)
+    t_imp = time.perf_counter()
+    import kelp
+    from kelp.core.config import load_config
+    from kelp.tracking import run_tracking
+    res["import_s"] = time.perf_counter() - t_imp
+    with np.load(a.release_file) as z:
+        lon, lat, zz = z["lon"], z["lat"], z["z"]
+    n = len(lon)
+    res["N_run"] = int(n)
+    ini = out_dir / "kelp_release.txt"
+    np.savetxt(ini, np.column_stack([lon, lat, zz]), fmt="%.9f %.9f %.4f")
+    n_steps = int(a.days * 86400 / DT)
+    cfg = {
+        "mode": {"Fdrift2D": False, "Fdrift3D": True, "time_dir": 1.0, "track_failure_reason": True},
+        "numerics": {"dt": DT, "integrator": "rk4", "uv_interp": "nemo_cgrid", "temporal_interp": True,
+                     "output_freq": int(OUTPUT_DT / DT)},
+        "mesh": {"type": "nemo", "nemo_grid": "cgrid", "meshpath": MESH},
+        "data": {"ncinput": M31_STEM + "T.nc", "inicloud": str(ini), "output_path": str(out_dir / "kelp_traj.nc"),
+                 "time_averaging": "instant"},
+        "time": {"start_time_idx": 0, "n_steps": n_steps, "on_exhausted": "stop"},
+    }
+    cfgp = out_dir / "kelp_config.yaml"
+    cfgp.write_text(yaml.safe_dump(cfg, sort_keys=False))
+    c = load_config(str(cfgp))
+    t0 = time.perf_counter()
+    run_tracking(c, verbose=False)
+    wall = time.perf_counter() - t0
+    res["execute_s"] = wall
+    res["execute_s_per_day"] = None
+    res["setup_split_s"] = None
+    res["output_s"] = None
+    res["io_share"] = None
+    res["n_steps"] = n_steps
+    # definition: every one of the N particles is released at t = 0 and stepped every step, alive or not (KELP steps its whole
+    # array); an upper bound of the live count x steps the fork reports.
+    res["particle_steps_released"] = int(n * n_steps)
+    traj = out_dir / "kelp_traj.nc"
+    res["output_files"] = [str(traj)]
+    res["output_bytes_on_disk"] = int(os.path.getsize(traj))
+    import xarray as xr
+    with xr.open_dataset(traj) as d:
+        dims = {k: int(v) for k, v in d.sizes.items()}
+        res["output_dims"] = dims
+        res["output_bytes_uncompressed_estimate"] = int(sum(v.size * v.dtype.itemsize for v in d.variables.values()))
+        rows = int(d["status"].size) if "status" in d else None
+        res["output_stats"] = {"mode": "kelp_netcdf", "writes": None, "rows": rows, "bytes_staged": None}
+        if "status" in d:
+            st = d["status"].isel(time=-1).values                   # 1 alive, 2 beached, 3 outside, 4 not_released
+            res["n_alive"] = int((st == 1).sum())
+            res["status_counts_final"] = {int(k): int(v) for k, v in zip(*np.unique(st, return_counts=True))}
+    res["state_dumps"] = {}
+    res["host_peak_rss_kb_self"] = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+    res["worker_files"] = {"release_file": a.release_file}
+    res["numba_threads"] = os.environ.get("NUMBA_NUM_THREADS")
+    res["versions"] = _versions(False)
+    res["versions"]["kelp_module"] = getattr(kelp, "__version__", None)
+    res["not_matched_vs_bc1"] = ["release_t (all particles released at t=0)", "W source (KELP's own, not continuity+residual)",
+                                 "30 daily execute segments / per-day output files", "output dtype / default Particle columns",
+                                 "state dumps (BC10 excludes KELP)"]
+    return res
+
+
 def worker(a):
+    if a.build == "kelp":
+        return worker_kelp(a)
     import numpy as np
     res = {"started_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(), "build": a.build, "layout": a.layout, "N": a.n,
            "probe": bool(a.probe), "cold_read": bool(a.cold_read)}
@@ -428,6 +505,10 @@ def _launch_env(a, out_dir):
             e["NUMBA_CACHE_DIR"] = str(Path(out_dir) / "numba_cache_cold")             # SU1: a fresh, empty cache
         elif a.jit_cache == "warm":
             e["NUMBA_CACHE_DIR"] = str(Path("/home/danliba/bench-runs") / "numba_cache_case2_warm")
+    elif a.build == "kelp":                            # oracle env, all cores: no fork variables, no NUMBA_NUM_THREADS cap
+        for k in ("PARCELS_KELP_DEVICE", "PARCELS_KELP_CAPACITY", "PARCELS_KELP_CONFIG", "PARCELS_KELP_MESH", "NUMBA_NUM_THREADS"):
+            e.pop(k, None)
+        return e
     else:
         e.pop("PARCELS_KELP_DEVICE", None)
         e.pop("PARCELS_KELP_CAPACITY", None)
@@ -440,8 +521,27 @@ def _launch_env(a, out_dir):
     return e
 
 
+def worker_command(a, out_dir, repo=None):
+    """The locked worker command line. Everything is under `repo` (default: the checkout of this case2.py), so the code that
+    runs is the code whose commit is recorded (P5-I3)."""
+    repo = Path(repo) if repo else REPO
+    bin_dir = repo / "orchestra" / "bin"
+    gpu = a.build == "gpu"
+    lock = [sys.executable, str(bin_dir / "lock.py"), "machine", "--exclusive", "--"]
+    if gpu:
+        lock += [sys.executable, str(bin_dir / "lock.py"), "gpu", "--"]
+    launcher = "run-oracle" if a.build == "kelp" else "run"
+    cmd = lock + ["timeout", "-s", "KILL", str(int(a.wall_limit_s)), str(bin_dir / launcher), "python",
+                  str(repo / "bench" / "case2.py"), "worker", "--build", a.build, "--layout", a.layout, "--n", str(a.n),
+                  "--release-file", a.release_file, "--out-dir", str(out_dir), "--days", str(a.days)]
+    for flag, on in (("--probe", a.probe), ("--cold-read", a.cold_read), ("--no-bc9", not a.bc9)):
+        if on:
+            cmd.append(flag)
+    return cmd
+
+
 def run(a):
-    import bench                                       # bench/bench.py: the BR4 environment block (its main() is guarded)
+    import bench                                      # bench/bench.py: the BR4 environment block (its main() is guarded)
     out_dir = Path(a.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     Path(a.json_dir).mkdir(parents=True, exist_ok=True)
@@ -451,15 +551,7 @@ def run(a):
     wj = out_dir / "worker.json"
     if wj.exists():
         wj.unlink()
-    lock = [sys.executable, str(REPO / "orchestra" / "bin" / "lock.py"), "machine", "--exclusive", "--"]
-    if gpu:
-        lock += [sys.executable, str(REPO / "orchestra" / "bin" / "lock.py"), "gpu", "--"]
-    cmd = lock + ["timeout", "-s", "KILL", str(int(a.wall_limit_s)), str(REPO / "orchestra" / "bin" / "run"), "python",
-                  str(HERE / "case2.py"), "worker", "--build", a.build, "--layout", a.layout, "--n", str(a.n),
-                  "--release-file", a.release_file, "--out-dir", str(out_dir), "--days", str(a.days)]
-    for flag, on in (("--probe", a.probe), ("--cold-read", a.cold_read), ("--no-bc9", not a.bc9)):
-        if on:
-            cmd.append(flag)
+    cmd = worker_command(a, out_dir)
     env = _launch_env(a, out_dir)
     smi_before = nvidia_smi_state() if gpu else None
     t0 = time.perf_counter()
@@ -481,7 +573,7 @@ def run(a):
         "status": status, "exit_code": rc, "wall_total_s": total, "wall_limit_s": a.wall_limit_s,
         "peak_rss_tree_kb": r1.ru_maxrss, "worker": worker_res,
         "gpu_before": smi_before, "gpu_after": smi_after,
-        "environment": bench.env_block("fork_gpu" if gpu else "fork_cpu"),
+        "environment": bench.env_block({"gpu": "fork_gpu", "cpu": "fork_cpu", "kelp": "kelp"}[a.build]),
         "env": {k: env.get(k) for k in ("PARCELS_KELP_DEVICE", "PARCELS_KELP_CAPACITY", "PARCELS_KELP_OUTPUT_MODE", "NUMBA_CACHE_DIR",
                                         "NUMBA_NUM_THREADS")},
         "run_dir": str(out_dir), "log": str(out_dir / "run.log"),
