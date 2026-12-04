@@ -2118,3 +2118,6 @@ All items are in orchestra/briefs/P5-T1-architect-contract.md (items 0-7; D-158 
   branch is bench-only, src identical to 4e8eb57e; the perf-runner runs it from that worktree; merge after the cold-read
   pair (D-189 window). Spawning P5-I2 now (its smoke waits on the machine lock). Running: gates P5a at 4e8eb57e;
   P5-T1p (architect).
+- 2026-12-04 HUMAN request: case 2 figure (3 panels, P4 style, internal + public docs/figures copy labelled "WY GPU
+  (comparison)", caveats caption), read-only, not disturbing gate runs. Brief orchestra/briefs/P5-P1f-perf-runner-g56-
+  figure.md; spawn in the gap after gates P5a finishes, before gates P5 starts.
