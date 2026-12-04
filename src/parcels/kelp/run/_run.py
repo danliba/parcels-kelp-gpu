@@ -797,8 +797,10 @@ def _resolve_output_mode(device: str) -> str:
 def _build_gpu(run: _KelpRun, host_step_mesh, capacity_request: int | None):
     """DM4 / RD2: the plan (a refused plan raises before any allocation) and the device allocations of a GPU set; returns the
     ``_GpuSet``, not yet uploaded: ``run.soa`` is allocated with the plan's capacity, then ``_finish_gpu`` uploads it."""
+    from parcels.gpu.cuda import _kernels
     from parcels.gpu.device import _device
 
+    _kernels.bind_device_module(run.backend.device_module)                  # GB5: the step kernel is built over the backend's module
     return _device.setup_gpu_set(mesh=run.mesh, host_step_mesh=host_step_mesh, config=run.config, ds=run.ds,
                                  file_times=run.file_times, capacity_request=capacity_request, build_counts=run.build_counts,
                                  t_run_start=run.t_run_start, dt=run.dt, backend=run.backend)
