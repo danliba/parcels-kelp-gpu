@@ -2113,3 +2113,8 @@ All items are in orchestra/briefs/P5-T1-architect-contract.md (items 0-7; D-158 
   orchestra/briefs/P5-T1p-architect-sk4-e.md. Test change + re-freeze after the cold-read pair (D-189). Until then
   verify_manifests check on main shows the expected tests-scope mismatch on the edited contract files (no merge is
   planned in the window). gates P5a at 4e8eb57e RUNNING.
+- 2026-12-04 Briefs: P5-P1 (perf-runner; part 1 re-check after gates P5a / P5 at 4e8eb57e; parts 2-4 later) and P5-I2
+  (integration: bench G5.9 profile tool; no ncu / nvdisasm installed -> PW1 controlled timing + PTX fallback). P5-I2's
+  branch is bench-only, src identical to 4e8eb57e; the perf-runner runs it from that worktree; merge after the cold-read
+  pair (D-189 window). Spawning P5-I2 now (its smoke waits on the machine lock). Running: gates P5a at 4e8eb57e;
+  P5-T1p (architect).
