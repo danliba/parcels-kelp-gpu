@@ -3140,3 +3140,13 @@ waits until the cold-read pair is done, then merges before the soak (G5.8), keep
 window. No tolerance, number, gate or test changes by this decision; the v1.78 text is amended by the architect at the
 next contract pass (record of the ordering).
 Recorded by: conductor, 2026-12-04. Approved by: human, 2026-12-04.
+
+## D-190 2026-12-04 OPEN-109 decided (e): SK4 steady-state baseline + slope (human)
+Decided by the human, 2026-12-04: OPEN-109 option (e). Baseline B = median of RSS(10), RSS(11), RSS(12); gate both
+max over d >= 10 of RSS(d) − B <= 100 MB and 29·s <= 100 MB, s = least-squares slope of RSS(d) over d = 10 … 32;
+report the per-day RSS list, today's day-3 max drift and s. Limit 100 MB (abs) and rel 0 unchanged. SK4's fact (3)
+text error (100 MB is above, not below, the 58.2 MB staging pair) corrected with it. The test records the full
+per-day RSS list (record_property). Order (D-189): the architect's contract text now (orchestra only); the test change
+and re-freeze (test-engineer) after P5-P1's cold-read pair, before the soak G5.8. Until the test change merges, the
+test as written (d) is what gates run.
+Recorded by: conductor, 2026-12-04. Approved by: human, 2026-12-04.

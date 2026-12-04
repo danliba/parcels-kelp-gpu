@@ -2109,3 +2109,7 @@ All items are in orchestra/briefs/P5-T1-architect-contract.md (items 0-7; D-158 
 - 2026-12-04 D-189 (human): option A. P5-P1 runs on 4e8eb57e now; G5.7 on the same code once F-B is in; OPEN-109's
   test change after the cold-read pair, before the soak. gates P5a at 4e8eb57e still RUNNING; then gates P5; then the
   P5-P1 brief (re-check, G5.9, cold-read pair). OPEN-109 summary sent to the human (phone form).
+- 2026-12-04 D-190 (human): OPEN-109 = (e). P5-T1p (architect, contract text only) spawning; brief
+  orchestra/briefs/P5-T1p-architect-sk4-e.md. Test change + re-freeze after the cold-read pair (D-189). Until then
+  verify_manifests check on main shows the expected tests-scope mismatch on the edited contract files (no merge is
+  planned in the window). gates P5a at 4e8eb57e RUNNING.
