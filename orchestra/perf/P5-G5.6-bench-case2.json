@@ -12,7 +12,7 @@
    "gpu": "RTX 2060, driver 621.40, 378 MiB used, idle clocks",
    "output_gb": {"gpu_months_total": 25.7, "gpu_100k_each": 0.28, "gpu_1M_each": 2.82, "gpu_2M_each": 5.64, "dumps": 0.82, "probes": 4.3},
    "time_estimates_gpu_month": {"100k": "20-80 s", "1M": "3.3-13 min", "2M": "6.5-26 min"},
-   "kelp_bytes_per_row": "deferred to Part 3"
+   "kelp_bytes_per_row": "deferred to Part 3 (see kelp_point.precheck)"
  },
  "cpu_2m_memory_checks": [
    {"before": "cpu a 2M", "free_m": {"total": 9948, "used": 1038, "free": 4784, "available": 8909}, "df_root": {"size": "1007G", "used": "71G", "avail": "885G"}, "decision": "proceed"},
@@ -159,5 +159,93 @@
    "cpu b 1M JSON: bench_commit 9ab1c08855c5543e3c9d81e3a78ca976d9356a78, bench_dirty false, parcels_file /home/danliba/parcels-gpu/src/parcels/__init__.py",
    "brief command used absolute paths (same arguments) because the agent cwd resets between calls",
    "no code change, no script written, nothing committed"
- ]
+ ],
+ "kelp_point": {
+   "task": "P5-P0-3 run 2 (Part 3): KELP, layout a, N = 1,000,000, 30 days, oracle env (run-oracle inside the driver), all cores; OPEN-86 (a)",
+   "command": "orchestra/bin/run python bench/case2.py run --build kelp --layout a --n 1000000 --release-file /home/danliba/bench-runs/case2/release/release_layout_a_1000000.npz --out-dir /home/danliba/bench-runs/case2/kelp_a_1000000 --json-dir /home/danliba/bench-runs/case2/json (from /home/danliba/parcels-gpu)",
+   "json": "/home/danliba/bench-runs/case2/json/case2_kelp_a_1000000.json",
+   "release_sha256": "70aecef35274fd63a16c767d3934eb48d6ecea3cb3e8fcc11e6c9168dd2b07e4",
+   "status": "ok",
+   "exit_code": 0,
+   "bench_commit": "11ad3da96f6909592ac0fb36a59818c6ea29abe4",
+   "bench_dirty": false,
+   "execute_s": 6400.74397376104,
+   "wall_total_s": 6405.2100186219905,
+   "worker_wall_s": 6404.254506502999,
+   "peak_rss_tree_kb": 2685920,
+   "n_steps": 2160,
+   "particle_steps_released_driver": 2160000000,
+   "ns_per_particle_step_kelp_definition": 2963.31,
+   "ns_per_particle_step_definition": "execute_s * 1e9 / (N * 2160), N = 1,000,000; every particle stepped at every step from t = 0 (KELP's own count)",
+   "fork_comparison_brief_values": {
+     "note": "the brief's execute-based values, defined per released particle-step; the fork denominator is the sum over days of released particles x 72, not N x 2160",
+     "fork_gpu_a_1M_ns_per_particle_step_execute": 268.2,
+     "fork_cpu_a_1M_ns_per_particle_step_execute": 3214.4,
+     "fork_cpu_a_1M_particle_steps_released": 1116007200,
+     "kelp_denominator_over_fork_cpu_denominator": 1.935
+   },
+   "output": {
+     "file": "/home/danliba/bench-runs/case2/kelp_a_1000000/kelp_traj.nc",
+     "bytes_on_disk": 7451690388,
+     "bytes_uncompressed_estimate": 9576001440,
+     "dims": {"trajectory": 1000000, "time": 180},
+     "rows": 180000000,
+     "bytes_per_row_uncompressed_estimate": 53.2,
+     "bytes_per_row_on_disk": 41.4,
+     "record_interval_s": 14400
+   },
+   "status_counts_final": {"1_alive": 992673, "3_outside": 7327},
+   "n_alive": 992673,
+   "host_memory_probe": {
+     "free_m_before_probe": {"total": 9948, "used": 998, "free": 1484, "buff_cache": 7652, "available": 8949},
+     "swap_m": {"total": 8192, "used": 282, "free": 7909},
+     "df_root": {"size": "1007G", "used": "80G", "avail": "877G", "use_pct": "9%"},
+     "probe": {"layout": "a", "N": 100000, "days": 1, "json": "/home/danliba/bench-runs/case2/json/case2_kelp_a_100000.json", "bench_commit": "470d3a08e6764e9867ce92fbee9d5108e5be676a", "peak_rss_tree_kb": 1592292, "execute_s": 46.32396002096357, "wall_total_s": 50.107066996977665, "output_rows": 600000, "output_bytes_on_disk": 28434378},
+     "smoke_10k_peak_rss_tree_kb": 1564372,
+     "linear_fit_kb_per_particle": 0.3102,
+     "linear_1M_estimate_1day_kb": 1871472,
+     "actual_30day_1M_peak_kb": 2685920,
+     "actual_over_estimate": 1.44,
+     "writer_buffering_term_kb": 0,
+     "writer_buffering_basis": "kelp/writers.py _NetCDF4Backend buffers only when flush_every > 0 (default 0: file kept open, sync per append); the driver's KELP config sets no flush option. Not read: whether run_tracking passes flush_every itself.",
+     "stop_threshold_gb": 8,
+     "decision": "estimate 1.87 GB < 8 GB: proceed"
+   },
+   "precheck": {
+     "bytes_per_row_uncompressed": 53,
+     "basis": "/home/danliba/parcels-gpu/.pixi/envs/oracle/lib/python3.13/site-packages/kelp/writers.py (format 2 schema, header l. 12-45): lon, lat, z float64 (24 B); status int32 (4 B); vel_u, vel_v, vel_w float64 (24 B, 3-D run); failure_reason int8 (1 B); zlib level 4 on per-record variables",
+     "correction_to_run1": "run 1 stated 45 B (its 37 B + 8 B arithmetic was off); 45 B is the set without vel_w, 53 B with vel_w",
+     "driver_estimate_bytes_per_row": 53.2
+   },
+   "not_matched_vs_bc1": [
+     "all particles start at t = 0 (KELP inicloud has no release time; BC5 spreads releases over the month)",
+     "W is KELP's own treatment, not continuity + residual (not confirmed from KELP source)",
+     "one run with no daily segments: one run_tracking call, one NetCDF, no per-day output files (BC1 has 30 daily executes)",
+     "KELP's NetCDF output (rectangular trajectory x time), not the parcels default Particle columns or the 30 B parquet rows",
+     "no state dumps (BC10 excludes KELP) and no BC9 counts"
+   ],
+   "environment": {
+     "machine_lock": "held exclusive via orchestra/bin/lock.py machine --exclusive (driver)",
+     "gpu_lock": "not taken (CPU build)",
+     "cpu": "Intel(R) Core(TM) i5-9400F CPU @ 2.90GHz, nproc 6, all cores",
+     "governor": "not readable (WSL2)",
+     "wslconfig": "/mnt/c/Users/danli/.wslconfig: memory=10GB, swap=8GB",
+     "kernel": "6.18.58.1-microsoft-standard-WSL2",
+     "driver_cuda": "n/a (no GPU in the KELP run)",
+     "versions": {"numba": "0.68.1", "numba-cuda": null, "numpy": "2.5.4", "xarray": "2026.9.0", "pyarrow": "26.0.1", "netCDF4": "1.7.5", "kelp_module": "1.1.0"},
+     "fork_commit_field": "11ad3da96f6909592ac0fb36a59818c6ea29abe4 (launching checkout HEAD; the KELP worker runs in the oracle env, which never sees the fork)",
+     "model_ids_of_builders": "n/a: KELP is the reference code in the oracle env",
+     "clock": "perf_counter",
+     "numba_cache_dir": "/home/danliba/parcels-gpu/.numba_cache",
+     "NUMBA_NUM_THREADS": null,
+     "PARCELS_KELP_env": null
+   },
+   "stopped_or_failed": [],
+   "caveats": [
+     "bench_commit drift: the probe JSON records 470d3a08e6764e9867ce92fbee9d5108e5be676a and the 1M JSON 11ad3da96f6909592ac0fb36a59818c6ea29abe4, both bench_dirty false, in the same checkout path; the cause is not analysed here",
+     "the 30-day 1M peak (2.69 GB) is 1.44x the 1-day linear estimate (1.87 GB); not analysed",
+     "md section 11.4 of P5-G5.6-bench-case2.md carries the run-1 precheck correction (45 B without vel_w, 53 B with it)",
+     "no code change, nothing committed"
+   ]
+ }
 }
