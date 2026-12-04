@@ -1929,3 +1929,7 @@ All items are in orchestra/briefs/P5-T1-architect-contract.md (items 0-7; D-158 
   BC8 precondition (b) met (G4.2b PASS on 425a16e1). Fixed checkout: git worktree --detach
   /home/danliba/bench-runs/baseline-425a16e1 @ 425a16e1. Spawning P5-P0-1 (perf-runner).
   Phase 5 · BUILD/baseline · Running: P5-P0-1 · Next: P5-P0-2, -3; then P5-B1b merge.
+- 2026-12-04 P5-P0-1 run 1 STOPPED (46,660 tokens, 21 tools, 83 s): precondition met, precheck partial; guard REFUSED
+  the agent's read-only `run-oracle python -c "import kelp..."` probe (KELP writer bytes/row). Not retried, not done by
+  me (no laundering). Brief addendum: KELP precheck line deferred to Part 3, taken by reading kelp/writers.py with Read;
+  driver's own locks. Told human. Run 2 spawned.

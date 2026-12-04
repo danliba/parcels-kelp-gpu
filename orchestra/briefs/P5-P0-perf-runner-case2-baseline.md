@@ -43,3 +43,14 @@ under /home/danliba/bench-runs/case2/.
 **Report.** Final message per part: what ran, the headline table (ns / particle-step per layout, build, N; probe medians
 and ν; VRAM / host peaks; parity summary), anything stopped or failed. The conductor saves it as
 orchestra/reports/P5-P0-<part>-perf-runner.md.
+
+**Addendum 2026-12-04 (conductor, after P5-P0-1 run 1; brief-level, no contract change).**
+- Run 1 stopped on a refused `orchestra/bin/run-oracle python -c "import kelp,..."` probe. Do NOT retry that probe in any
+  form. The KELP precheck line belongs to Part 3 (the KELP run); Part 1's precheck covers Part 1's runs only, with the
+  KELP line written "deferred to Part 3". In Part 3, state KELP's bytes per row by reading KELP's writer source with the
+  Read tool (/home/danliba/parcels-gpu/.pixi/envs/oracle/lib/python3*/site-packages/kelp/writers.py and the config
+  bench/worker.py run_kelp writes), no Python executed for it; if it cannot be stated that way, write "not stated" and
+  the bound (904 GB free) and continue.
+- Locking: call `orchestra/bin/run python bench/case2.py run ...` directly; the driver takes the machine (exclusive) and
+  gpu locks itself (case2.py l. 454-457). No outer lock.py wrapper (it would self-deadlock).
+- Precheck items 1-2 of run 1 stand (report orchestra/reports/P5-P0-1-perf-runner.md); copy them, do not redo them.
