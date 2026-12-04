@@ -1976,3 +1976,7 @@ All items are in orchestra/briefs/P5-T1-architect-contract.md (items 0-7; D-158 
   worktree-agent-af5a3ece5d0c4248a @ 024ef23b, tests 3/3 + 12/12; smoke a 1M GPU vs CPU: 0 code disagreements, h max
   4.9e-8 m, v max 6.8e-13 m at day 30. NOT merged until the CPU runs end (main code identical to 425a16e1 meanwhile).
   RUNNING: P5-P0-2b (CPU runs).
+- 2026-12-04 P5-P0-2b DONE (287,902 tokens, 37 tools, 25,915 s): all six CPU months ok; perf md/json written (parity
+  pending). Speedup execute 11.7-12.2x. BC9 GPU = CPU everywhere. Caveat: cpu a/b 1M JSONs name main commits
+  0d52c893 / 9ab1c088 (code-identical to 425a16e1, checked). No bench run active -> merging P5-I2 (branch check 3
+  files, manifests OK, bench tests 15/15 in its worktree). Next: P5-P0-2c parity (perf-runner), then P5-P0-3 KELP.

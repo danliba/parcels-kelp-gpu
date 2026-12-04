@@ -1,0 +1,123 @@
+{
+ "task": "P5-P0 (Parts 1 and 2) perf-runner, case 2 baseline",
+ "date": "2026-12-04",
+ "fixed_checkout": "/home/danliba/bench-runs/baseline-425a16e1",
+ "baseline_commit": "425a16e1b946a7ca25bec80681d0a168950ef286",
+ "driver": "bench/case2.py",
+ "precondition_b": "P5a.G4.2b PASS on 425a16e1b9 (gates-P5a-425a16e1b9.json, sequence 0000000174)",
+ "bc12_precheck_part1": {
+   "source": "orchestra/reports/P5-P0-1-perf-runner.md (run 1)",
+   "disk_free": "904 GB on /",
+   "memory": "free -g total 9 GiB, available 8 GiB, swap 8 GiB total / 7 GiB free",
+   "gpu": "RTX 2060, driver 621.40, 378 MiB used, idle clocks",
+   "output_gb": {"gpu_months_total": 25.7, "gpu_100k_each": 0.28, "gpu_1M_each": 2.82, "gpu_2M_each": 5.64, "dumps": 0.82, "probes": 4.3},
+   "time_estimates_gpu_month": {"100k": "20-80 s", "1M": "3.3-13 min", "2M": "6.5-26 min"},
+   "kelp_bytes_per_row": "deferred to Part 3"
+ },
+ "cpu_2m_memory_checks": [
+   {"before": "cpu a 2M", "free_m": {"total": 9948, "used": 1038, "free": 4784, "available": 8909}, "df_root": {"size": "1007G", "used": "71G", "avail": "885G"}, "decision": "proceed"},
+   {"before": "cpu b 2M", "free_m": {"total": 9948, "used": 970, "free": 5384, "available": 8977}, "df_root": {"size": "1007G", "used": "74G", "avail": "883G"}, "decision": "proceed"},
+   {"before": "cpu c 2M", "free_m": {"total": 9948, "used": 957, "free": 5502, "available": 8990}, "df_root": {"size": "1007G", "used": "77G", "avail": "880G"}, "decision": "proceed"}
+ ],
+ "release_sha256": {
+   "a_100000": "ad1a161917ccbea32dc734311e75adee652faf5ae67a4c44ecdee46511e3c2a8",
+   "a_1000000": "70aecef35274fd63a16c767d3934eb48d6ecea3cb3e8fcc11e6c9168dd2b07e4",
+   "b_1000000": "124249f195694e388a5101e25d8c6d6fe751c000129f912e2b495e7010691fda",
+   "c_1000000": "70b6b08f9b85c36cc43d4754904c1dfaf421892acbd7bff1488ada076f2ca8b4",
+   "a_2000000": "64f05cfdd0ca0434117c439d47cb53b2776ebba0910c29ee9be38eed77ba14ce",
+   "b_2000000": "82631ed8fb0eddb974e23f1c6d05d7db057063d3fa83654289c1136d13599085",
+   "c_2000000": "6f4ab051a80afa2c4e43ad43235110e063777d046e26f5e8137c0f9d48d8f86a"
+ },
+ "gpu_month_runs": [
+   {"layout": "a", "N": 100000, "ns_per_particle_step_loop": 276.18, "execute_s": 79.28, "wall_total_s": 127.84, "peak_rss_tree_kb": 5962024, "device_peak_used_minus_baseline_bytes": 515899392, "ledger_peak_bytes": 499088468, "json": "case2_gpu_a_100000.json"},
+   {"layout": "a", "N": 1000000, "ns_per_particle_step_loop": 253.44, "execute_s": 299.29, "wall_total_s": 373.31, "peak_rss_tree_kb": 6383680, "device_peak_used_minus_baseline_bytes": 574619648, "ledger_peak_bytes": 551963468, "json": "case2_gpu_a_1000000.json"},
+   {"layout": "a", "N": 2000000, "ns_per_particle_step_loop": 251.34, "execute_s": 571.76, "wall_total_s": 724.31, "peak_rss_tree_kb": 6314556, "device_peak_used_minus_baseline_bytes": 637534208, "ledger_peak_bytes": 610713468, "json": "case2_gpu_a_2000000.json"},
+   {"layout": "b", "N": 1000000, "ns_per_particle_step_loop": 258.43, "execute_s": 302.39, "wall_total_s": 418.49, "peak_rss_tree_kb": 6364208, "device_peak_used_minus_baseline_bytes": 574619648, "ledger_peak_bytes": 551963468, "json": "case2_gpu_b_1000000.json"},
+   {"layout": "b", "N": 2000000, "ns_per_particle_step_loop": 260.49, "execute_s": 596.38, "wall_total_s": 746.32, "peak_rss_tree_kb": 6363100, "device_peak_used_minus_baseline_bytes": 637534208, "ledger_peak_bytes": 610713468, "json": "case2_gpu_b_2000000.json"},
+   {"layout": "c", "N": 1000000, "ns_per_particle_step_loop": 195.50, "execute_s": 240.34, "wall_total_s": 358.97, "peak_rss_tree_kb": 6309936, "device_peak_used_minus_baseline_bytes": 574619648, "ledger_peak_bytes": 551963468, "json": "case2_gpu_c_1000000.json"},
+   {"layout": "c", "N": 2000000, "ns_per_particle_step_loop": 193.59, "execute_s": 454.89, "wall_total_s": 629.92, "peak_rss_tree_kb": 6319384, "device_peak_used_minus_baseline_bytes": 637534208, "ledger_peak_bytes": 610713468, "json": "case2_gpu_c_2000000.json"}
+ ],
+ "gpu_probes_part1": {
+   "source": "orchestra/reports/P5-P0-1-perf-runner.md (run 3); metric ns_per_particle_step_released, day 1, warm-up discarded",
+   "a_100000": {"r": [744.10, 687.96, 660.62, 684.53, 696.92], "median": 684.53, "nu": 0.122},
+   "a_1000000": {"r": [310.80, 305.66, 306.76, 308.12, 296.74], "median": 306.76, "nu": 0.046},
+   "a_2000000": {"r": [283.44, 287.00, 288.59, 286.28, 290.01], "median": 287.00, "nu": 0.023},
+   "b_1000000": {"r": [315.24], "median": null, "nu": null, "note": "one probe, OPEN-85 (c)"},
+   "device_peaks_mb": [513.8, 572.5, 635.4],
+   "host_peak_rss_tree_gb": "6.19-6.33"
+ },
+ "cpu_month_runs": [
+   {"layout": "a", "N": 1000000, "ns_per_particle_step_execute": 3214.4, "execute_s": 3587.34, "wall_total_s": 3682.89, "peak_rss_tree_kb": 5872232, "status": "ok", "exit_code": 0, "fork_commit": "0d52c893d18a3455e278898a1f27cfea6580131f", "fork_dirty": true, "json": "case2_cpu_a_1000000.json"},
+   {"layout": "b", "N": 1000000, "ns_per_particle_step_execute": 3297.8, "execute_s": 3680.34, "wall_total_s": 3792.92, "peak_rss_tree_kb": 5798488, "status": "ok", "exit_code": 0, "fork_commit": "9ab1c08855c5543e3c9d81e3a78ca976d9356a78", "fork_dirty": false, "json": "case2_cpu_b_1000000.json"},
+   {"layout": "c", "N": 1000000, "ns_per_particle_step_execute": 2603.5, "execute_s": 2905.55, "wall_total_s": 3043.80, "peak_rss_tree_kb": 5872740, "status": "ok", "exit_code": 0, "fork_commit": "425a16e1b946a7ca25bec80681d0a168950ef286", "fork_dirty": false, "json": "case2_cpu_c_1000000.json"},
+   {"layout": "a", "N": 2000000, "ns_per_particle_step_execute": 3077.9, "execute_s": 6869.79, "wall_total_s": 7021.97, "peak_rss_tree_kb": 5957920, "status": "ok", "exit_code": 0, "fork_commit": "425a16e1b946a7ca25bec80681d0a168950ef286", "fork_dirty": false, "json": "case2_cpu_a_2000000.json"},
+   {"layout": "b", "N": 2000000, "ns_per_particle_step_execute": 3130.4, "execute_s": 6986.99, "wall_total_s": 7164.62, "peak_rss_tree_kb": 5884348, "status": "ok", "exit_code": 0, "fork_commit": "425a16e1b946a7ca25bec80681d0a168950ef286", "fork_dirty": false, "json": "case2_cpu_b_2000000.json"},
+   {"layout": "c", "N": 2000000, "ns_per_particle_step_execute": 2431.7, "execute_s": 5427.60, "wall_total_s": 5579.71, "peak_rss_tree_kb": 5923020, "status": "ok", "exit_code": 0, "fork_commit": "425a16e1b946a7ca25bec80681d0a168950ef286", "fork_dirty": false, "json": "case2_cpu_c_2000000.json"}
+ ],
+ "cpu_ns_per_particle_step_definition": "execute_s * 1e9 / particle_steps_released (1,116,007,200 at 1M; 2,232,007,200 at 2M); not the GPU loop definition",
+ "bc9_side_by_side": {
+   "source": "bc9.dumps in each run JSON (days 1, 10, 30)",
+   "gpu_equals_cpu_all_pairs": true,
+   "pairs": ["a 1M", "b 1M", "c 1M", "a 2M", "b 2M", "c 2M"],
+   "partial_bottom_entries": {"a_1000000": 822, "b_1000000": 27752, "c_1000000": 156240, "a_2000000": 1638, "b_2000000": 55915, "c_2000000": 312243},
+   "gpu_a_100000_only": {
+     "day1": {"n": 6668, "land": 0, "open_edge_exit": {"south": 0, "north": 0, "west": 0}, "outside": 0, "partial_bottom_at_t": 0, "code_pairs": {"1/0": 3334, "4/0": 3334}},
+     "day10": {"n": 36673, "land": 0, "open_edge_exit": {"south": 0, "north": 0, "west": 0}, "outside": 0, "partial_bottom_at_t": 3, "code_pairs": {"1/0": 33340, "4/0": 3333}},
+     "day30": {"n": 100000, "land": 0, "open_edge_exit": {"south": 37, "north": 3, "west": 160}, "outside": 200, "partial_bottom_at_t": 9, "code_pairs": {"1/0": 99800, "3/1": 200}}
+   },
+   "rows": {
+     "a_1000000": {
+       "day1": {"n": 66668, "land": 0, "open_edge_exit": {"south": 0, "north": 0, "west": 0}, "outside": 0, "partial_bottom_at_t": 0, "code_pairs": {"1/0": 33334, "4/0": 33334}},
+       "day10": {"n": 366673, "land": 0, "open_edge_exit": {"south": 0, "north": 0, "west": 0}, "outside": 0, "partial_bottom_at_t": 29, "code_pairs": {"1/0": 333340, "4/0": 33333}},
+       "day30": {"n": 1000000, "land": 1, "open_edge_exit": {"south": 381, "north": 16, "west": 1675}, "outside": 2072, "partial_bottom_at_t": 94, "code_pairs": {"1/0": 997928, "3/1": 2072}}
+     },
+     "b_1000000": {
+       "day1": {"n": 66668, "land": 0, "open_edge_exit": {"south": 28, "north": 10, "west": 60}, "outside": 98, "partial_bottom_at_t": 1306, "code_pairs": {"1/0": 33236, "3/1": 98, "4/0": 33334}},
+       "day10": {"n": 366673, "land": 1, "open_edge_exit": {"south": 1275, "north": 760, "west": 2966}, "outside": 5001, "partial_bottom_at_t": 6817, "code_pairs": {"1/0": 328339, "3/1": 5001, "4/0": 33333}},
+       "day30": {"n": 1000000, "land": 3, "open_edge_exit": {"south": 8642, "north": 4711, "west": 20984}, "outside": 34337, "partial_bottom_at_t": 18001, "code_pairs": {"1/0": 965663, "3/1": 34334, "3/2": 3}}
+     },
+     "c_1000000": {
+       "day1": {"n": 66668, "land": 1, "open_edge_exit": {"south": 310, "north": 318, "west": 296}, "outside": 924, "partial_bottom_at_t": 4159, "code_pairs": {"1/0": 32410, "3/1": 924, "4/0": 33334}},
+       "day10": {"n": 366673, "land": 10, "open_edge_exit": {"south": 12892, "north": 14495, "west": 13394}, "outside": 40781, "partial_bottom_at_t": 20182, "code_pairs": {"1/0": 292559, "3/1": 40776, "3/2": 5, "4/0": 33333}},
+       "day30": {"n": 1000000, "land": 16, "open_edge_exit": {"south": 66755, "north": 72207, "west": 65575}, "outside": 204537, "partial_bottom_at_t": 52257, "code_pairs": {"1/0": 795463, "3/1": 204508, "3/2": 29}}
+     },
+     "a_2000000": {
+       "day1": {"n": 133334, "land": 0, "open_edge_exit": {"south": 0, "north": 0, "west": 0}, "outside": 0, "partial_bottom_at_t": 3, "code_pairs": {"1/0": 66667, "4/0": 66667}},
+       "day10": {"n": 733337, "land": 0, "open_edge_exit": {"south": 0, "north": 0, "west": 3}, "outside": 3, "partial_bottom_at_t": 51, "code_pairs": {"1/0": 666667, "3/1": 3, "4/0": 66667}},
+       "day30": {"n": 2000000, "land": 0, "open_edge_exit": {"south": 744, "north": 34, "west": 3376}, "outside": 4154, "partial_bottom_at_t": 237, "code_pairs": {"1/0": 1995846, "3/1": 4154}}
+     },
+     "b_2000000": {
+       "day1": {"n": 133334, "land": 0, "open_edge_exit": {"south": 43, "north": 13, "west": 101}, "outside": 157, "partial_bottom_at_t": 2675, "code_pairs": {"1/0": 66510, "3/1": 157, "4/0": 66667}},
+       "day10": {"n": 733337, "land": 1, "open_edge_exit": {"south": 2613, "north": 1430, "west": 6021}, "outside": 10064, "partial_bottom_at_t": 13855, "code_pairs": {"1/0": 656606, "3/1": 10064, "4/0": 66667}},
+       "day30": {"n": 2000000, "land": 2, "open_edge_exit": {"south": 17340, "north": 9384, "west": 41805}, "outside": 68529, "partial_bottom_at_t": 36142, "code_pairs": {"1/0": 1931471, "3/1": 68522, "3/2": 7}}
+     },
+     "c_2000000": {
+       "day1": {"n": 133334, "land": 0, "open_edge_exit": {"south": 600, "north": 672, "west": 622}, "outside": 1894, "partial_bottom_at_t": 8111, "code_pairs": {"1/0": 64773, "3/1": 1894, "4/0": 66667}},
+       "day10": {"n": 733337, "land": 5, "open_edge_exit": {"south": 25563, "north": 29191, "west": 26823}, "outside": 81577, "partial_bottom_at_t": 40157, "code_pairs": {"1/0": 585093, "3/1": 81573, "3/2": 4, "4/0": 66667}},
+       "day30": {"n": 2000000, "land": 28, "open_edge_exit": {"south": 133433, "north": 144584, "west": 130763}, "outside": 408780, "partial_bottom_at_t": 103833, "code_pairs": {"1/0": 1591220, "3/1": 408728, "3/2": 52}}
+     }
+   }
+ },
+ "bc10_parity": "pending: computed by bench/parity_case2.py (P5-I2) after the CPU runs",
+ "environment": {
+   "machine_lock": "held exclusive via orchestra/bin/lock.py machine --exclusive (driver); gpu lock also for GPU runs",
+   "cpu": "Intel(R) Core(TM) i5-9400F CPU @ 2.90GHz, nproc 6",
+   "governor": "not readable (WSL2)",
+   "host_memory": {"free_m_total": 9948, "MemTotal_kB": 10186856, "SwapTotal_kB": 8388608},
+   "wslconfig": "/mnt/c/Users/danli/.wslconfig: memory=10GB, swap=8GB",
+   "kernel": "6.18.58.1-microsoft-standard-WSL2",
+   "gpu": {"name": "NVIDIA GeForce RTX 2060", "vram_total_bytes": 6442450944, "driver": "621.40"},
+   "versions": {"numba": "0.68.1", "numba-cuda": "0.30.4", "numpy": "2.5.4", "xarray": "2026.9.0", "pyarrow": "26.0.1", "netCDF4": "1.7.5"},
+   "backend": "nemo",
+   "clock": "perf_counter",
+   "numba_cache_dir": {"cpu_jsons": "/home/danliba/parcels-gpu/.numba_cache", "gpu_jsons": "/home/danliba/bench-runs/baseline-425a16e1/.numba_cache"},
+   "orchestra_md_section_7": "not present in the checkout; block filled from run JSON fields and the P4-G4.6 BR4 format"
+ },
+ "stopped_or_failed": [],
+ "caveats": [
+   "cpu a 1M JSON: bench_commit 0d52c893d18a3455e278898a1f27cfea6580131f, bench_dirty true, parcels_file /home/danliba/parcels-gpu/src/parcels/__init__.py",
+   "cpu b 1M JSON: bench_commit 9ab1c08855c5543e3c9d81e3a78ca976d9356a78, bench_dirty false, parcels_file /home/danliba/parcels-gpu/src/parcels/__init__.py",
+   "brief command used absolute paths (same arguments) because the agent cwd resets between calls",
+   "no code change, no script written, nothing committed"
+ ]
+}
