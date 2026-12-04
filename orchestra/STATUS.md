@@ -2228,3 +2228,9 @@ answer) -> Phase 5 VERIFY / AUDIT / GATE with the human.
   uncommitted, untested in worktree agent-a2791421493b1f70c (cause of the negative probe fields found: the k3 setup
   bucket includes the warm-up's setup; fix touches execute_loop_s / sb1 only). Attempt 2 spawned in a new worktree,
   re-creating the files by reading them (no git in the old worktree).
+- 2026-12-05 P5-I4 DONE (attempt 2; 68,010 tokens total): branch worktree-agent-ae4be1ef1b9828e74 @ 338efa77, bench
+  30 passed, branch check OK. Report saved. Merge after the cold-read pair; GPU probe confirmation after merge.
+- 2026-12-05 SAFETY-CHECK REFUSAL (recorded): P5-I3 attempt 1 (87,580 tokens, 15 tools, 210 s) bundled ls / a bare
+  python3 heredoc reading orchestra/perf/P5-G5.6-bench-case2.json / grep / df in one Bash call; the orchestra guard
+  refused it ("may not write ... orchestra/perf/..."). Against its brief (one command per call, run wrapper only). Not
+  worked around; nothing written. Attempt 2 spawned with the case 2 rates given in the prompt (no need to read them).
