@@ -2001,3 +2001,6 @@ All items are in orchestra/briefs/P5-T1-architect-contract.md (items 0-7; D-158 
   Next (one heavy run at a time): P5-V1 (perf-runner) SK4 g54 rerun alone (D-186); then P5-O1b F-B (unlocked,
   unapproved); P5-W1/P5-P0b; P5-B1b merge + G4.3a/G4.4a recheck; P5-B2; P5-P1.
   Phase 5 · BUILD/baseline done · Running: P5-V1 · Blockers: none.
+- 2026-12-04 P5-O1b brief written (orchestra/briefs/P5-O1b-oracle-keeper-fb.md): F-B at gate-P4 (worktree
+  /home/danliba/bench-runs/p5o1/wt-gate-P4), sampler from main (release_case2.py @ d4bdb470), manifest freeze, NO chattr,
+  unapproved (D-180 D). Spawns after P5-V1 ends (one heavy run at a time). Running: P5-V1.
