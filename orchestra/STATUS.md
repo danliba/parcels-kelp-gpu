@@ -2014,3 +2014,8 @@ All items are in orchestra/briefs/P5-T1-architect-contract.md (items 0-7; D-158 
   /home/danliba/oracle-scratch/p5o1b/, bc9 sums check); ~/data/golden/p5 is chattr +i so cpu_boundary/ cannot be
   created. BLOCKER (human): `sudo chattr -i ~/data/golden/p5` (then re-apply after F-B; F-B itself stays unlocked).
   oracle/p5_cpu_boundary.py untracked in main (agent's; committed with F-B later). Next while waiting: P5-B1b merge check.
+- 2026-12-04 P5-B1b merge check (P5-P0 done, OPEN-102 (a) allows it): branch check 10 files, 0 outside engineering
+  paths; manifests OK. Test merge in worktree /home/danliba/bench-runs/merge-p5b1 (branch p5b1-merge @ d2db2bd6 = main
+  11186f3a + no-ff merge, clean, no conflicts). Suites there, one at a time: gpu (running), kelpstep, stream
+  -k "g42b or g43a or g44a or g51_time_interp". If all pass: main fast-forwards to d2db2bd6; then gates P5a for
+  G4.3a / G4.4a. Waiting on human: chattr -i ~/data/golden/p5 (F-B); optional independent checks.
