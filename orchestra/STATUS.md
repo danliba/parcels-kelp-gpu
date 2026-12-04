@@ -2073,3 +2073,6 @@ All items are in orchestra/briefs/P5-T1-architect-contract.md (items 0-7; D-158 
 - 2026-12-04 P5-O1d DONE (110,713 tokens, 47 tools, 612 s; script 1ff2b6b8): stock KELP on F-B's 100k starts: codes
   100,000/100,000 equal, BC9 counts equal (land 2, S 6,073, N 6,412, W 6,287, other 0) by KELP's own element lookup,
   ALIVE positions bit-identical. Answers F-B's common-mode concern. Running: P5-W1 (smoke).
+- 2026-12-04 P5-W1 DONE (67,948 tokens, 35 tools, 661 s): case2.py --build wyatt, 2M VRAM gate, bench 23/23 (conductor
+  rerun on 6654bd48); smoke 10k ok. Branch check 2 files, manifests OK. MERGED 50b6f82d. Spawning P5-P0b (perf-runner,
+  WY 1M then 2M if VRAM <= 4.5e9 B; report only). Waiting on human: golden p5 unlock (G5.7 / F-B); OPEN-109.
