@@ -2037,3 +2037,8 @@ All items are in orchestra/briefs/P5-T1-architect-contract.md (items 0-7; D-158 
   4 starts above gdepw-based H by <= 6.7 mm, explained by zw (contract cumsum(e3t_1d)) vs gdepw_0; no action, told human.
 - 2026-12-04 merge test d2db2bd6: gpu 263/263 (gpu/0000000177, 1,082 s). kelpstep running; then stream subset.
 - 2026-12-04 merge test d2db2bd6: kelpstep 242/242 (kelpstep/0000000178). Stream subset running.
+- 2026-12-04 MERGED P5-B1/P5-B1b into main: cc9d588d (no-ff of tested merge d2db2bd6; main had only orchestra/oracle
+  commits since its base, git diff of src/tests/bench/tools d2db2bd6..cc9d588d empty). Merge test: gpu 263/263
+  (0000000177), kelpstep 242/242 (0000000178), stream subset 29/29 (0000000179); branch check 10 files, manifests OK.
+  gates P5a running on cc9d588d in clean detached worktree /home/danliba/bench-runs/gates-cc9d588d (main has untracked
+  oracle/p5_cpu_boundary.py from P5-O1b) to recheck G4.3a / G4.4a. Then P5-O1d (stock KELP boundary), P5-B2.
