@@ -2223,3 +2223,8 @@ answer) -> Phase 5 VERIFY / AUDIT / GATE with the human.
   Briefs P5-I3 (bench/soak.py, SK1-SK9 + D-191 reading) and P5-I4 (D-196 identity tool + case2.py probe-field fix);
   both bench-only branches, code + unit tests only (no GPU smoke while gated perf runs), merge after the cold-read
   pair. Spawning both now.
+- 2026-12-05 SAFETY-CHECK REFUSAL (recorded): P5-I4 attempt 1 appended to bench/README.md with a shell heredoc
+  (against its brief's Write / Edit rule); the auto-mode classifier refused it. Not worked around. Code written,
+  uncommitted, untested in worktree agent-a2791421493b1f70c (cause of the negative probe fields found: the k3 setup
+  bucket includes the warm-up's setup; fix touches execute_loop_s / sb1 only). Attempt 2 spawned in a new worktree,
+  re-creating the files by reading them (no git in the old worktree).
