@@ -105,3 +105,11 @@ from_sgrid_conventions, ParticleFile every 4 h, AdvectionRK4_3D + an array-API D
 boundary; perf_counter only. JSON: `worker.prefetcher`, `worker.vram` (torch max_memory_allocated / max_memory_reserved),
 `worker.versions` (torch, torch_cuda, device_name, fork_sha), `environment.fork_commit` (the fork's SHA). Not like for like with
 fork_gpu: stock interpolation scheme, eager torch ops, float32 / float64 per the fork's defaults.
+
+## parity_case2.py (BC10)
+
+`orchestra/bin/run python bench/parity_case2.py --gpu-dir <run dir> --cpu-dir <run dir> --out <json> [--md <md>] [--gpu-json <run json> --cpu-json <run json>]`
+compares `state_day01/10/30.npz` of a GPU and a CPU case 2 run per particle_id: h and v separations (median, p95, max) of
+particles ALIVE (code 1) on both, bit-identical count, code agreement and disagreement ids, matched / unmatched counts, each
+statistic against the P5.G5.6 parity_report thresholds (reported only, exit code 0), and BC9 counts side by side when the run
+JSONs are given. Tests: `bench/test_parity_case2.py`.
