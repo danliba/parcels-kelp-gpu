@@ -263,17 +263,18 @@ class KernelInfo:
 def device_kernels():
     """Every parity-path kernel with the argument type signatures it is launched with (FK11 (1)). The W, RNG and SoA
     kernels are added by P4-B2b / P4-B2c. Lists only; compiles nothing, creates no context (CX2)."""
+    nemo = _K.device_module()           # the grid device module bound by the registry (GB5; default _nemo)
     return (
-        KernelInfo(name="_kelp_step_kernel", py_func=_K._kelp_step_kernel,
-                   signatures=(_K.step_kernel_signature("float32"), _K.step_kernel_signature("float64"))),
-        KernelInfo(name="_find_elements_kernel", py_func=_K._find_elements_kernel,
-                   signatures=(_K.find_kernel_signature(),)),
-    ) + _module_kernels(_WD) + _module_kernels(_RD)
+        KernelInfo(name="_kelp_step_kernel", py_func=_K.step_kernel(nemo),
+                   signatures=(_K.step_kernel_signature("float32", nemo), _K.step_kernel_signature("float64", nemo))),
+        KernelInfo(name="_find_elements_kernel", py_func=nemo._find_elements_kernel,
+                   signatures=(nemo.find_kernel_signature(),)),
+    ) + _module_kernels(nemo) + _module_kernels(_RD)
 
 
 def _module_kernels(mod):
-    """KernelInfo of every kernel of a helper module that exposes ``kernel_signatures()`` and ``scan_twin_ptx``
-    (P4-B2b: ``_wdev``, ``_rngdev``)."""
+    """KernelInfo of every kernel of a device module that exposes ``kernel_signatures()`` and ``scan_twin_ptx``
+    (the grid device module's W kernels, GB5; ``_rngdev``)."""
     return tuple(KernelInfo(name=name, py_func=getattr(mod, name), signatures=sigs)
                  for name, sigs in mod.kernel_signatures().items())
 

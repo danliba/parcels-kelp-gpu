@@ -64,9 +64,11 @@ def ensure_live_context(devnum: int = 0) -> bool:
 # _stream_finalizer -> add_item -> clear), and cuMemFree / cuMemFreeHost of an old address frees whatever the NEW
 # context has allocated at that address since (the next copy or launch then fails with CUDA_ERROR_UNKNOWN /
 # ILLEGAL_ADDRESS, and the context is lost for every later test).
-# ``install_reset_hook`` wraps ``numba ... driver.Context.reset`` once per process: after the original reset (which still
-# flushes the queues while the context is alive) both queues of that context are retired, i.e. emptied and made to drop
-# every later item. Nothing is leaked on the device: the driver has already destroyed those resources with the context.
+# ``install_reset_hook`` wraps ``numba ... driver.Device.reset`` (the close path, which destroys the primary context) once
+# per process: after the original reset (which still flushes the queues while the context is alive) both queues of that
+# context are retired, i.e. emptied and made to drop every later item. Nothing is leaked on the device: the driver has
+# already destroyed those resources with the context. A direct ``Context.reset`` of a live context retires nothing (AC3,
+# P5-B1: the queue keeps working, later frees are not dropped).
 _HOOK = {"installed": False, "resets": 0}
 
 
@@ -109,7 +111,15 @@ def _drop_launch_configurations() -> None:
 
 
 def install_reset_hook() -> bool:
-    """Wrap numba's ``Context.reset`` so that a closed context's deferred-deallocation queues are retired (see above).
+    """Wrap numba's ``Context.reset`` and ``Device.reset`` once per process (MERGE_SPEC v1.77 AC3, P4-AUDIT I2-2).
+
+    ``Context.reset`` (what ``current_context().reset()`` calls, and the first step of ``Device.reset``) cleans the
+    context's resources while the context stays usable: the wrapper empties numba-cuda's launch-configuration cache
+    before it and rebinds every kernel library after it, but it does NOT retire the deferred-deallocation queues: frees
+    queued after a direct reset of a live context are still queued (a device memory leak otherwise).
+    ``Device.reset`` (``numba.cuda.close()`` in the main thread: ``Context.reset``, release of the primary context,
+    ``cuDevicePrimaryCtxReset``) destroys the context: only the wrapper of that one retires the queues of the destroyed
+    context afterwards (see above).
     Imports numba.cuda's driver module only if numba.cuda is already imported. Returns True if the hook is in place."""
     if _HOOK["installed"]:
         return True
@@ -119,7 +129,7 @@ def install_reset_hook() -> bool:
 
     with _LOCK:
         orig = drv.Context.reset
-        if getattr(orig, "_parcels_retires_deallocations", False):
+        if getattr(orig, "_parcels_hook", False):
             _HOOK["installed"] = True
             return True
 
@@ -128,17 +138,31 @@ def install_reset_hook() -> bool:
             try:
                 return orig(self)
             finally:
-                retire_deallocations(self)
                 _HOOK["resets"] += 1
                 try:
-                    _rebind_all_libraries()         # kernels: no function of the destroyed context stays cached
+                    _rebind_all_libraries()         # kernels: no function of the reset context stays cached
                 except Exception:                   # pragma: no cover - live_kernel rebinds per dispatcher instead
                     pass
 
-        reset._parcels_retires_deallocations = True
+        reset._parcels_hook = True
         reset.__wrapped__ = orig
         reset.__doc__ = orig.__doc__
         drv.Context.reset = reset
+
+        orig_dev = drv.Device.reset
+
+        def dev_reset(self):
+            ctx = getattr(self, "primary_context", None)    # the context this reset destroys
+            try:
+                return orig_dev(self)
+            finally:
+                if ctx is not None:
+                    retire_deallocations(ctx)
+
+        dev_reset._parcels_hook = True
+        dev_reset.__wrapped__ = orig_dev
+        dev_reset.__doc__ = orig_dev.__doc__
+        drv.Device.reset = dev_reset
         _HOOK["installed"] = True
     return True
 

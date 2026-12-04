@@ -6,7 +6,7 @@ One module of named float64 wrappers: device code of ``parcels.gpu.cuda`` calls 
 (``compile_scan_twin``) replaces these wrappers by external device functions, so that no libdevice body enters the
 scanned PTX (OPEN-52 (a)).
 
-``fmod`` is C ``fmod`` (exact); NumPy / Numba float ``%`` is built from it in ``_kernels._pymod``.
+``fmod`` is C ``fmod`` (exact); NumPy / Numba float ``%`` is built from it in ``_nemo._pymod``.
 Device functions only; importing this module compiles nothing and creates no CUDA context (v1.53 CX2).
 """
 import math
