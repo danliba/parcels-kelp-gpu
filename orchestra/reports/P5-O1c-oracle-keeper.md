@@ -1,5 +1,5 @@
 # P5-O1c independent BC4 band check of F-B's release file (D-187 (1)) — oracle-keeper — run 1 PARTIAL
-Brief: briefs/P5-O1c-oracle-keeper-band-check.md · Cost: run 1 see STATUS
+Brief: briefs/P5-O1c-oracle-keeper-band-check.md · Cost: run 1 36,846 tokens, 17 tool uses, 97 s (from the agent's returned usage)
 - oracle/p5_band_check.py via run-oracle (numpy + xarray only; raw mesh hgr/zgr, Peru crop ys 1117:1507, xs 2232:2605;
   rule 4 east column land, 7 cells as PROVENANCE crop_rule4_landed). Derived mesh only as cross-check: nlev 0 differ,
   bottom e3t equal.
