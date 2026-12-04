@@ -2219,3 +2219,7 @@ answer) -> Phase 5 VERIFY / AUDIT / GATE with the human.
 - 2026-12-05 P5-P1f DONE (figure internal + public, 57238bf0; report d852c165). gates P5 at 4e8eb57e:
   G5.1, G5.3, G5.4 PASS; G5.7 FAIL = the 14 F-B skips only (gates-P5-4e8eb57e9a.json; stream evidence 0000000196,
   shared with gates P5a). D-189 precondition met -> spawning P5-P1-1 (BC8 re-check).
+- 2026-12-05 P5-P1-1 RUNNING (re-check, 30 probes). GAP FOUND: no BUILD item wrote a soak driver (bench/ has none).
+  Briefs P5-I3 (bench/soak.py, SK1-SK9 + D-191 reading) and P5-I4 (D-196 identity tool + case2.py probe-field fix);
+  both bench-only branches, code + unit tests only (no GPU smoke while gated perf runs), merge after the cold-read
+  pair. Spawning both now.
