@@ -1,5 +1,5 @@
 # P5-V1 SK4 rerun of test_g54_looped_run alone (D-186) — perf-runner — DONE
-Brief: briefs/P5-V1-perf-runner-sk4-rerun.md · Cost: see STATUS (usage arrives with the completion notice)
+Brief: briefs/P5-V1-perf-runner-sk4-rerun.md · Cost: 16,962 tokens, 8 tool uses, 569 s (from the agent's returned usage)
 - Quiet check: load 0.28 / 2.18 / 3.95; mem available 8934 MB, swap 273 MB used; GPU RTX 2060 357 MiB used, 2 %, P8.
 - `check.py suite stream --gpu -k g54 --task P5-V1 --budget 1`: 16/16 passed, 583 s, canonical, commit f3d5bc68
   (orchestra-only successor of a948b85a), clean. Results:
