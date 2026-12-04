@@ -12,7 +12,9 @@
 # P5-T1h, reason D-169 (MERGE_SPEC OPEN-98..OPEN-102 decided), no gate changed (added 2026-12-03, P5-T1h, reason
 # D-169); P5 G5.6 / G5.9 notes amended by P5-T1i, reasons D-170 / D-171 (2) / D-173 (3), and by P5-T1j, reason
 # D-175 (MERGE_SPEC OPEN-103, OPEN-104 decided), no gate changed (added 2026-12-03, P5-T1j, reason D-175); P5 G5.3 /
-# G5.4 / G5.7 notes amended by P5-T1k, reason D-176, no gate changed (added 2026-12-03, P5-T1k, reason D-176))
+# G5.4 / G5.7 notes amended by P5-T1k, reason D-176, no gate changed (added 2026-12-03, P5-T1k, reason D-176); P5
+# G5.4 note amended by P5-T1p, reason D-190 (MERGE_SPEC OPEN-109 decided (e)), no gate changed (added 2026-12-04,
+# P5-T1p, reason D-190))
 #
 # Read by tests/check.py `gates <phase>`. Per gate:
 #   kind:   P (pass/fail, decided by check.py from the latest results JSON of `suite` at the current commit)
@@ -188,6 +190,13 @@
 #               counts by kelp_element_lookup, v1.75 GB8); header status line. No gate, kind, suite, suite flag, heavy
 #               flag, test prefix, test id, gpu flag, report path, case or contenders entry changed; no gate added or
 #               removed; P4b and P5a untouched.
+#   2026-12-04  contract v1 amendment, P5-T1p architect, reason D-190 (human, 2026-12-04: MERGE_SPEC OPEN-109 decided
+#               (e), the SK4 steady-state baseline plus slope; limit 100 MB unchanged). Changes, text only: P5 G5.4
+#               `note` (host RSS rule: baseline median of days 10-12, max drift and 29 * slope over days 10-32, both
+#               <= 100 MB; was "host RSS drift <= 100 MB after day 3"; the frozen test gates until the test change
+#               merges, D-189); header status line. No gate, kind, suite, suite flag, heavy flag, test prefix, test
+#               id, gpu flag, report path, case or contenders entry changed; no gate added or removed; P4b and P5a
+#               untouched.
 #
 # Memory policy and check.py evidence task (added 2026-11-22, P3-T1a, approved 2026-11-22 (D-073); MERGE_SPEC v1.37; the
 # test-engineer implements it in tests/check.py and tests/contract/conftest.py as the first Phase 3 task):
@@ -1140,10 +1149,15 @@ P5:
     note: >-
       30-day looped run, no memory growth, no leaked slots (ORCHESTRA G5.4; MERGE_SPEC v1.73 SK3-SK7, written for
       OPEN-90 (a)): 32 days on M31 in cycle mode (crossing the wrap), 20,000 releases per day, lifetime 10 days,
-      capacity 275,000, own child process; ledger drift 0 B, host RSS drift <= 100 MB after day 3, leaked slots 0,
+      capacity 275,000, own child process; ledger drift 0 B, host RSS drift <= 100 MB from the steady baseline
+      (median of days 10-12) over days 10-32 and fitted rise 29 * slope <= 100 MB over days 10-32, leaked slots 0,
       restart inside the wrap bracket bitwise (CK13). Contract v1, approved 2026-12-01 (D-162) (OPEN-90 (a) decided).
       Added 2026-12-03, P5-T1k, reason D-176 (3): SK5 (3) and (4) are checked in the observable form MERGE_SPEC v1.73
-      SK5 states, from the day samples of kelp_state and the release schedule; no other accessor.
+      SK5 states, from the day samples of kelp_state and the release schedule; no other accessor. Changed 2026-12-04,
+      P5-T1p, reason D-190 (MERGE_SPEC OPEN-109 decided (e); v1.73 SK4): the host RSS rule; was "host RSS drift <=
+      100 MB after day 3". Until the test-engineer's change of test_g54_looped_run.py merges (after P5-P1's cold-read
+      pair, before G5.8; D-189), this gate runs the frozen test, i.e. the rule after day 3. Kind, suite, gpu flag and
+      test file unchanged.
 
   G5.6:
     kind: R

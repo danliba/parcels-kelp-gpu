@@ -2121,3 +2121,7 @@ All items are in orchestra/briefs/P5-T1-architect-contract.md (items 0-7; D-158 
 - 2026-12-04 HUMAN request: case 2 figure (3 panels, P4 style, internal + public docs/figures copy labelled "WY GPU
   (comparison)", caveats caption), read-only, not disturbing gate runs. Brief orchestra/briefs/P5-P1f-perf-runner-g56-
   figure.md; spawn in the gap after gates P5a finishes, before gates P5 starts.
+- 2026-12-04 P5-T1p DONE (118,344 tokens): SK4 (e) written (contract text; limit unchanged); YAML parse OK (scratch
+  parse.py use (3), read-only, guard false positive on an inline yaml.safe_load). Open: SK4's soak (G5.8) reading ->
+  human; D-189 v1.78 text -> next architect pass; tests manifest mismatch on the 3 contract files until re-freeze
+  (expected; no merge planned in the D-189 window).

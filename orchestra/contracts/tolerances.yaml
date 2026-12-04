@@ -23,7 +23,9 @@
 # 2026-12-03, P5-T1k, reason D-176); P4a.G2.3b cpu_path_no_cuda quantity note added by P5-T1l, reason D-180 B, no
 # number changed (added 2026-12-03, P5-T1l, reason D-180 B); P5a.G3.3b forcing_identity quantity note added by
 # P5-T1m, reason D-183, and P4a.G2.3b cpu_path_no_cuda note on OPEN-105 by P5-T1m, reason D-182, no number changed
-# (added 2026-12-03, P5-T1m, reasons D-182 / D-183))
+# (added 2026-12-03, P5-T1m, reasons D-182 / D-183); P5.G5.4 host_rss_drift quantity, reference, horizon, metric and
+# reason text amended by P5-T1p, reason D-190 (MERGE_SPEC OPEN-109 decided (e)), abs and rel unchanged (added
+# 2026-12-04, P5-T1p, reason D-190))
 #
 # Change log
 #   2026-11-20  contract v0 (Phase 0), P0-T0 architect. Reason: D-001 (G0.1 limit, G0.5 and G0.5b need numbers).
@@ -311,6 +313,16 @@
 #               (OPEN-105 decided (a), the id kept); header status line. No text replaced. No abs, rel, scale,
 #               threshold, metric, subset, horizon, exact_expected, nan_rule, reference, dataset, test path, report
 #               path, gate, suite or status changed; no entry added or removed; P4b and P5 untouched.
+#   2026-12-04  contract v1 amendment, P5-T1p architect, reason D-190 (human, 2026-12-04: MERGE_SPEC OPEN-109
+#               decided (e), the SK4 steady-state baseline plus slope; limit unchanged). Changes, text only, in
+#               P5.G5.4 host_rss_drift: reference RSS(3) -> B = median of RSS(10), RSS(11), RSS(12); horizon "day 3 ->
+#               day 32 (30 samples)" -> "day 10 -> day 32 (23 samples)"; metric -> both max over d = 10 .. 32 of RSS(d)
+#               - B <= abs and 29 * s <= abs (s the least-squares slope over d = 10 .. 32); quantity (the slope
+#               formula, the reported per-day list, the frozen test gates until the test change merges, D-189);
+#               reason (the ramp, the corrected staging-pair comparison, the leak sizes over days 10 .. 32); header
+#               status line. Old text kept as "was". abs (100000000 B) and rel (0) unchanged; no scale, threshold,
+#               subset, exact_expected, nan_rule, dataset, test path, report path, gate, suite or status changed; no
+#               entry added or removed; P4b and P5a untouched.
 #
 # Comparison rule (all entries unless stated otherwise):
 #   a = value under test, b = reference. Both widened to float64 (exact for float32 -> float64).
@@ -3443,22 +3455,49 @@ P5:
     host_rss_drift:
       tests: tests/contract/stream/test_g54_looped_run.py
       quantity: >-
-        MERGE_SPEC v1.73 SK4: host RSS of the SK7 child process sampled at every day boundary after the day's output
-        write completed; RSS(d) - RSS(3) for d = 3 .. 32.
-      reference: RSS(3) (after warm-up)
+        MERGE_SPEC v1.73 SK4: host RSS (VmRSS, integer bytes) of the SK7 child process sampled at every day boundary
+        d = 0 .. 32 after the day's output write completed; RSS(d) - B for d = 10 .. 32, and the least-squares slope s
+        (bytes per day) of RSS(d) on d over d = 10 .. 32 (23 samples): s = sum((d - 21) * (RSS(d) - mean)) / 1012,
+        1012 = sum((d - 21)^2), float64 from the integer bytes. Every sample of days 10 .. 32 must exist (a missing
+        one fails). Reported, not gated: RSS(0) .. RSS(32), B, max RSS(d) - B, s, 29 * s, and the day-3 max drift
+        max over d >= 3 of RSS(d) - RSS(3) with RSS(3). (Changed 2026-12-04, P5-T1p, reason D-190 (OPEN-109 decided
+        (e), approved 2026-12-04, human). Was: "MERGE_SPEC v1.73 SK4: host RSS of the SK7 child process sampled at
+        every day boundary after the day's output write completed; RSS(d) - RSS(3) for d = 3 .. 32." Until the
+        test-engineer's change of the test merges, after P5-P1's cold-read pair and before G5.8 (D-189 / D-190), the
+        frozen test applies the old rule.)
+      reference: >-
+        B = median of RSS(10), RSS(11), RSS(12) (the middle one of the three integers; after the SK7 population
+        ramp). (Changed 2026-12-04, P5-T1p, reason D-190; was: "RSS(3) (after warm-up)".)
       dataset: peru, M31 cycle mode (the SK7 scenario)
       subsets: [all]
-      abs: 100000000   # bytes (100 MB of 10^6 B)
+      abs: 100000000   # bytes (100 MB of 10^6 B); unchanged by D-190
       rel: 0
-      horizon: day 3 -> day 32 (30 samples, 2088 steps)
-      metric: max over d >= 3 of RSS(d) - RSS(3) <= abs (one-sided; shrinking is fine)
+      horizon: >-
+        day 10 -> day 32 (23 samples, 1584 steps; baseline days 10, 11, 12). (Changed 2026-12-04, P5-T1p, reason
+        D-190; was: "day 3 -> day 32 (30 samples, 2088 steps)".)
+      metric: >-
+        both, one-sided (a fall is fine): max over d = 10 .. 32 of RSS(d) - B <= abs AND 29 * s <= abs (the rate
+        s <= abs / 29 days, about 3.45 MB per day). (Changed 2026-12-04, P5-T1p, reason D-190; was: "max over d >= 3
+        of RSS(d) - RSS(3) <= abs (one-sided; shrinking is fine)".)
       exact_expected: n/a
       nan_rule: n/a
       reason: >-
-        A leaked u + v staging pair (58.2 MB) per record load reaches 1.7 GB over the 29 days; a leaked staging
+        The rule from day 3 counted the SK7 population ramp (about 100,000 -> 220,000 ACTIVE + PENDING by about day
+        10, lifetime 10 days) as growth: five runs gave 61.8 to 108.6 MB, noise around the limit (D-188); in
+        0000000174 the drift from day 11 was <= 17.2 MB at its recorded days against 108.6 MB from day 3. The
+        baseline after the ramp removes it; a median of three days is not moved by a one-day peak or dip. One
+        record's u + v staging pair is 58.2 MB, below the 100 MB limit: one leaked record passes, a leaked pair of
+        records (116.4 MB step) fails the max part. A leaked staging pair per record load reaches about 1.2 GB over
+        days 10 .. 32, a leaked staging buffer per write (about 6.6 MB at 220k rows) about 140 MB: both fail both
+        parts. A step h at the wrap (days 30 .. 32) counts in full in the max part and adds about 0.86 h to 29 * s.
+        The slope part keeps the slow-leak bound of 100 MB per 29 days (about 48 KB per step); the max part alone
+        would allow about 63 KB per step, hence both. Allocator and page-cache noise is a few MB. The soak G5.8 (7200
+        steps) reports the RSS slope for slower leaks. If later runs show the ramp ending after day 10, the baseline
+        days move, not the limit (a contract change for the human). (Changed 2026-12-04, P5-T1p, reason D-190; was:
+        "A leaked u + v staging pair (58.2 MB) per record load reaches 1.7 GB over the 29 days; a leaked staging
         buffer per write (about 6.6 MB at 220k rows) 190 MB; both fail. Allocator and page-cache noise is a few MB.
         Leaks below about 48 KB per step pass this gate; the soak G5.8 (7200 steps) reports the RSS slope for them.
-        The queue and Parcels' data shrink during the run, so a correct run does not grow.
+        The queue and Parcels' data shrink during the run, so a correct run does not grow.")
       status: contract v1, approved 2026-12-01 (D-162) (P5-T1b, D-160)
     leaked_slots:
       tests: tests/contract/stream/test_g54_looped_run.py
