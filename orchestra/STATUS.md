@@ -1959,3 +1959,20 @@ All items are in orchestra/briefs/P5-T1-architect-contract.md (items 0-7; D-158 
   c_2000000 6f4ab051a80afa2c4e43ad43235110e063777d046e26f5e8137c0f9d48d8f86a.
   Conductor slip: my run-3 prompt forbade writes in the main checkout, which blocked the brief's
   orchestra/perf/P5-G5.6-bench-case2.md/.json; moved to Part 2. Spawning P5-P0-2 (CPU months + BC10 parity + BC9).
+- 2026-12-04 FINDING (conductor, read-only /proc check): bench/case2.py `run` launches its worker as
+  /home/danliba/parcels-gpu/orchestra/bin/run python /home/danliba/parcels-gpu/bench/case2.py worker (cwd = MAIN checkout,
+  PYTHONPATH main src), not the fixed checkout, while the run JSON records fork_commit/bench_commit 425a16e1. Impact now:
+  none — `git diff 425a16e1 HEAD -- src bench tools tests` is empty and main's tree has no code edits, so the code run
+  is byte-identical to 425a16e1 (true for all Part 1 runs too). RULE until P5-P0 ends: no merge or edit touching
+  src/ bench/ tools/ tests/ in main (P5-B1b waits anyway, OPEN-102 (a)). Driver fix (worker from the invoking
+  checkout) -> integration task later; recorded for the audit and the human.
+- P5-P0-2 hit the perf-runner 30-turn limit (105,593 tokens, 39 tools so far) while its first CPU run (a 1M) runs; it
+  will hand back after; continuation runs as needed.
+- 2026-12-04 P5-P0-2 run 1 PARTIAL (110,679 tokens, 54 tools, 3,656 s): cpu a 1M done, b 1M running. GAP: no tool
+  for BC10 parity -> P5-I2 (integration, own worktree): NEW bench/parity_case2.py + test (no edit to case2.py /
+  worker.py; merged only after the CPU runs end). P5-P0-2b (perf-runner): c 1M, a/b/c 2M one at a time, CPU + BC9
+  tables, writes orchestra/perf/P5-G5.6-bench-case2.md/.json (parity pending). RUNNING: P5-P0-2b, P5-I2.
+- 2026-12-04 P5-I2 DONE (27,656 tokens, 24 tools, 118 s): bench/parity_case2.py on branch
+  worktree-agent-af5a3ece5d0c4248a @ 024ef23b, tests 3/3 + 12/12; smoke a 1M GPU vs CPU: 0 code disagreements, h max
+  4.9e-8 m, v max 6.8e-13 m at day 30. NOT merged until the CPU runs end (main code identical to 425a16e1 meanwhile).
+  RUNNING: P5-P0-2b (CPU runs).
