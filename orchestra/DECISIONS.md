@@ -3150,3 +3150,11 @@ per-day RSS list (record_property). Order (D-189): the architect's contract text
 and re-freeze (test-engineer) after P5-P1's cold-read pair, before the soak G5.8. Until the test change merges, the
 test as written (d) is what gates run.
 Recorded by: conductor, 2026-12-04. Approved by: human, 2026-12-04.
+
+## D-191 2026-12-04 SK4's reading on the soak G5.8 (human)
+Decided by the human, 2026-12-04 (option (a) of the conductor's question after P5-T1p): on the ~100-day soak, SK8's
+SK4 flag uses a baseline = median of the RSS of the 3 days just after the soak's population build-up ends, the days
+set by the architect from the soak's release schedule (SK1-SK2); the same two rules as SK4 (max over the later days of
+RSS(d) − B <= 100 MB and the fitted rise slope · (days) <= 100 MB over the remaining days, the architect states the
+window) apply after that. G5.8 stays a report (R): the flag informs, never gates. Limit 100 MB unchanged.
+Recorded by: conductor, 2026-12-04. Approved by: human, 2026-12-04.

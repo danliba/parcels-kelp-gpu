@@ -2132,3 +2132,5 @@ All items are in orchestra/briefs/P5-T1-architect-contract.md (items 0-7; D-158 
   code. The ORCHESTRA_GOLDEN env override (p0lib) would redirect the whole golden root = a lock workaround; not used.
   Not done. Put to the human: (A) keep waiting for the unlock (recommended); (B) move it, bundling the path change
   with the OPEN-109 test change after the cold-read pair (one re-freeze), G5.7 then on that later commit (amends D-189).
+- 2026-12-04 D-191 (human): soak SK4 reading (a). P5-T1q (architect: D-191 + D-189's v1.78 text) spawning; brief
+  orchestra/briefs/P5-T1q-architect-soak-sk4-and-d189.md. F-B relocation question (A wait / B later) open.
