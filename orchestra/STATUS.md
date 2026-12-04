@@ -1994,3 +1994,10 @@ All items are in orchestra/briefs/P5-T1-architect-contract.md (items 0-7; D-158 
   RSS probe first, then 1M x 30 days if projected memory fits.
 - 2026-12-04 D-186 (human): KELP point kept with its differences stated; (also records "Ok kill": SK4 rerun plan,
   shells killed). KELP 100k x 1 day probe: peak RSS 1.59 GB (10k 1.56 GB), execute 46.3 s; 1M x 30 days RUNNING.
+- 2026-12-04 P5-P0-3 run 2 DONE (167,982 tokens, 22 tools, 6,209 s): KELP point layout (a) 1M x 30 days, status ok,
+  execute 6400.74 s, 2963.3 ns/particle-step (N x 2160), peak RSS 2.69 GB, output 7.45 GB on disk (53 B/row
+  uncompressed; run 1's 45 B lacked vel_w). JSON commits 470d3a08/11ad3da9 = orchestra-only drift, code = 8b6bc430
+  (git diff empty). Committed a948b85a (perf md section 11, json kelp_point, report). P5-P0 COMPLETE.
+  Next (one heavy run at a time): P5-V1 (perf-runner) SK4 g54 rerun alone (D-186); then P5-O1b F-B (unlocked,
+  unapproved); P5-W1/P5-P0b; P5-B1b merge + G4.3a/G4.4a recheck; P5-B2; P5-P1.
+  Phase 5 · BUILD/baseline done · Running: P5-V1 · Blockers: none.
