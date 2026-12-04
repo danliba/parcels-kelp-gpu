@@ -2216,3 +2216,6 @@ answer) -> Phase 5 VERIFY / AUDIT / GATE with the human.
   REFUSAL (recorded): auto-mode classifier refused `sed 's/Wyatt fork GPU (comparison candidate)/WY GPU (comparison)/'
   orchestra/perf/plot_g56.py > docs/figures/plot_g56_public.py` (+ grep). Not worked around. Run 2: public script
   written with the Write tool (standard method), then the public PNG and the Figure section.
+- 2026-12-05 P5-P1f DONE (figure internal + public, 57238bf0; report d852c165). gates P5 at 4e8eb57e:
+  G5.1, G5.3, G5.4 PASS; G5.7 FAIL = the 14 F-B skips only (gates-P5-4e8eb57e9a.json; stream evidence 0000000196,
+  shared with gates P5a). D-189 precondition met -> spawning P5-P1-1 (BC8 re-check).
