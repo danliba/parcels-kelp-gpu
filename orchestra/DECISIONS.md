@@ -3112,3 +3112,12 @@ only. (2) "Ok kill" (2026-12-04): the G5.4 SK4 RSS failure (108.6 MB > 100 MB in
 is rerun alone on a quiet machine after P5-P0; an engineer task follows if it repeats; no tolerance change. The six idle
 waiter shells left by P5-I1c were killed.
 Recorded by: conductor, 2026-12-04. Approved by: human, 2026-12-04.
+
+## D-187 2026-12-04 F-B independent checks (report only); golden/p5 unlock by the human
+Decided by the human, 2026-12-04, after P5-O1b's common-mode note (fork convert_mesh shared by F-B and the GPU build):
+yes to both independent checks, report only, never gating: (1) P5-O1c: the layout-(c) coast / open-boundary band
+(BC4) recomputed from the raw Peru mesh with numpy / xarray only (run-oracle, no fork code) and compared with F-B's
+release file; (2) P5-O1d: stock KELP on the same 100,000 starts (run-oracle), comparing per-id status codes and
+BC9-style boundary counts with F-B; run only when no gated task needs the machine. The human unlocks
+~/data/golden/p5 (chattr -i) when at the PC; other work continues meanwhile. F-B's Addendum 1 exception stands.
+Recorded by: conductor, 2026-12-04. Approved by: human, 2026-12-04.

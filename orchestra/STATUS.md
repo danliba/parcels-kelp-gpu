@@ -2021,3 +2021,6 @@ All items are in orchestra/briefs/P5-T1-architect-contract.md (items 0-7; D-158 
   G4.3a / G4.4a. Waiting on human: chattr -i ~/data/golden/p5 (F-B); optional independent checks.
 - Conductor slip: first gpu run omitted --gpu (conftest refused, 0/0; results gpu/0000000176; logged as P5-B1 attempt,
   signature 3eb1718df2f5, 2/8 used incl. the earlier rt4 flake). Rerun with --gpu running.
+- 2026-12-04 D-187 (human): yes to both F-B independent checks, report only: P5-O1c band check (light, now) and P5-O1d
+  stock-KELP boundary run (only when no gated task needs the machine: after the P5-B1b merge suites). Human unlocks
+  ~/data/golden/p5 when at the PC. Spawning P5-O1c. Running: gpu suite (merge test), P5-O1c.
