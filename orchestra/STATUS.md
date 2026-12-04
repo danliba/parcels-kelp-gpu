@@ -2019,3 +2019,5 @@ All items are in orchestra/briefs/P5-T1-architect-contract.md (items 0-7; D-158 
   11186f3a + no-ff merge, clean, no conflicts). Suites there, one at a time: gpu (running), kelpstep, stream
   -k "g42b or g43a or g44a or g51_time_interp". If all pass: main fast-forwards to d2db2bd6; then gates P5a for
   G4.3a / G4.4a. Waiting on human: chattr -i ~/data/golden/p5 (F-B); optional independent checks.
+- Conductor slip: first gpu run omitted --gpu (conftest refused, 0/0; results gpu/0000000176; logged as P5-B1 attempt,
+  signature 3eb1718df2f5, 2/8 used incl. the earlier rt4 flake). Rerun with --gpu running.
