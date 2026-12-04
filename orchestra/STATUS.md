@@ -2010,3 +2010,7 @@ All items are in orchestra/briefs/P5-T1-architect-contract.md (items 0-7; D-158 
   sampler, run and counts). Conductor: contract makes F-B fork-built (v1.78, D-162, D-180 D; precedent F-C/F-W/F-G);
   brief addendum 1 = written exception, common-mode note in PROVENANCE.md. Independent check (numpy band mask, stock
   KELP boundary run) -> asked human as optional report-only item. Run 2 spawned.
+- 2026-12-04 P5-O1b run 2 STOPPED at finalize (64,091 tokens, 32 tools, 475 s): release + gate-P4 CPU run done (scratch
+  /home/danliba/oracle-scratch/p5o1b/, bc9 sums check); ~/data/golden/p5 is chattr +i so cpu_boundary/ cannot be
+  created. BLOCKER (human): `sudo chattr -i ~/data/golden/p5` (then re-apply after F-B; F-B itself stays unlocked).
+  oracle/p5_cpu_boundary.py untracked in main (agent's; committed with F-B later). Next while waiting: P5-B1b merge check.
