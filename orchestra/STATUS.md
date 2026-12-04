@@ -2094,3 +2094,15 @@ All items are in orchestra/briefs/P5-T1-architect-contract.md (items 0-7; D-158 
   particle-step (fork_gpu 268.2, not like-for-like), VRAM reserved 4.93e9 B > 4.5e9 -> 2M not run. Perf md section 12
   / json wyatt_comparison committed. Finding: run executed from the P5-W1 worktree (my session cwd), code identical to
   main (diff empty); worktree kept. Nothing running. Waiting on human: golden p5 unlock; OPEN-109.
+- 2026-12-04 HUMAN asks to start work that does not depend on F-B or OPEN-109 (G5.9 profile, tuning, check 2, soak),
+  gated work first. Conductor check: check 2 = P5-O1d, already DONE (codes / BC9 counts / positions identical to F-B).
+  The rest is P5-P1 (re-check, G5.9, cold-read pair, soak) and P5-B3, which v1.78 schedules "after the P5 / P5a P gates
+  pass" on "the commit at which the P gates passed", with no src/bench/tests merge until the cold-read pair is done.
+  G5.7 (F-B) is a P gate still failing; OPEN-109's SK4 test change would be a tests/ merge inside that window.
+  Starting P5-P1 now = an ordering change of an approved contract row -> PUT TO THE HUMAN (recommend option A below).
+  Option A: fix P5-P1's commit at main 4e8eb57e (code = ea6d5aee's gates code + P5-W1 bench adapter + af83116b test
+  re-freeze); gates P5a / P5 there now (G5.7 FAIL by F-B skips only expected); G5.7 rerun on the same commit once F-B is
+  in; OPEN-109's test change waits until the cold-read pair is done (before the soak). Option B: wait as written.
+  Meanwhile (needed under A, harmless otherwise): gates P5a RUNNING at 4e8eb57e in clean detached worktree
+  /home/danliba/bench-runs/gates-4e8eb57e (log /home/danliba/bench-runs/gates-4e8eb57e.P5a.txt); then gates P5.
+  Waiting on human: A or B; golden p5 unlock; OPEN-109.
