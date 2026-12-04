@@ -1992,3 +1992,5 @@ All items are in orchestra/briefs/P5-T1-architect-contract.md (items 0-7; D-158 
   with these differences stated, ns/particle-step = execute / (N x 2160). Told human (can discard the point).
   P5-P0-3 run 2 (perf-runner) from the main checkout at 8b6bc430 (the fixed checkout lacks --build kelp): 100k x 1 day
   RSS probe first, then 1M x 30 days if projected memory fits.
+- 2026-12-04 D-186 (human): KELP point kept with its differences stated; (also records "Ok kill": SK4 rerun plan,
+  shells killed). KELP 100k x 1 day probe: peak RSS 1.59 GB (10k 1.56 GB), execute 46.3 s; 1M x 30 days RUNNING.

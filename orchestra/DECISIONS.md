@@ -3103,3 +3103,12 @@ forcing list keeps every sourced field the dataset holds, as implemented. OPEN-1
 Conductor note (P5-T1m report): FieldSet.from_sgrid_conventions drops encoding["source"], so P5-I1c also makes the
 fork carry each variable's source through it (src, metadata only).
 Recorded by: conductor, 2026-12-03. Approved by: human, 2026-12-03.
+
+## D-186 2026-12-04 KELP point kept with its stated differences; SK4 rerun plan; idle shells killed (human)
+(1) OPEN-86 (a)'s KELP point (layout (a), 1M, all cores) is kept although KELP cannot match BC1/BC5: all N particles
+start at t = 0 (no release schedule), KELP's own W treatment, one run with one NetCDF (no daily segments), no state dumps
+or BC9. Reported in G5.6 with these differences stated and ns per particle-step = execute_s x 1e9 / (N x 2160); report
+only. (2) "Ok kill" (2026-12-04): the G5.4 SK4 RSS failure (108.6 MB > 100 MB in the gates P5a stream run at 425a16e1)
+is rerun alone on a quiet machine after P5-P0; an engineer task follows if it repeats; no tolerance change. The six idle
+waiter shells left by P5-I1c were killed.
+Recorded by: conductor, 2026-12-04. Approved by: human, 2026-12-04.
