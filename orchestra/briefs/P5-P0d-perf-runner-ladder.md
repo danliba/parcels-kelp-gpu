@@ -28,3 +28,9 @@ Do not commit. **Files you may write.** the two P5-G5.6-bench-case2 files (appen
 "before tuning") runs FROM the fixed pre-tuning checkout /home/danliba/bench-runs/gates-4e8eb57e (absolute paths to
 its orchestra/bin/run and bench/case2.py), whenever it runs, so it stays on 4e8eb57e's code even after tuning merges.
 Record its commit. An "after tuning" ladder (1k-2M) is a separate later task.
+
+**Addendum 2 (conductor, after P5-W2).** Part C runs from the P5-W2 worktree (branch worktree-agent-a6888478978d89ae2
+@ 17fc9469). The smoke's rate is not usable (fixed costs dominate a 1-day 1k run); the 1k month gives the rate. Before
+each larger N: precheck time = 1116·N × the 1k month's ns per released particle-step and memory (1k peaked 5.75 GB
+RSS). If a run's estimate exceeds 12 h, or memory would exceed free RAM + swap headroom, STOP and report (the conductor
+asks the human). Set --wall-limit-s to 1.5 × the estimate.
