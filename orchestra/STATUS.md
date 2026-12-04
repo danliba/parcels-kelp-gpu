@@ -2141,3 +2141,9 @@ All items are in orchestra/briefs/P5-T1-architect-contract.md (items 0-7; D-158 
   bcqhziatq, JSON /home/danliba/oracle-scratch/p5i2/smoke/g59_profile_a_100000.json). Stopped on a harness block of
   `sleep 170; cat ...` (wait-pattern rule, not a safety refusal); not retried. Next: after the smoke ends, re-spawn
   P5-I2 in that worktree to check the smoke, run pytest bench, commit.
+- 2026-12-04 P5-T1q DONE (129,061 tokens): soak SK4 reading (B = median RSS(29..31); max + 71·s over days 29-100;
+  flag only) and D-189 ordering text in v1.78 / BC8. YAML parse OK (scratch parse.py use (4)). Carried: (a) for the
+  human: wrap + checkpoint fall inside the soak baseline days 29-31 (days 32-34 avoid them); (b) a bench task to compute
+  the soak's SK4 values (with the OPEN-109 test change, after the cold-read pair); (c) the soak brief names its commit;
+  (d) id clash: "P5-I2" = case2 parity (earlier) and the G5.9 tool (now; the contract text names it P5-I2); referred to
+  as "P5-I2 (G5.9 tool)" from here; fix the id at the next contract pass; (e) SK7 count facts (minor, next pass).

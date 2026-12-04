@@ -25,7 +25,8 @@
 # P5-T1m, reason D-183, and P4a.G2.3b cpu_path_no_cuda note on OPEN-105 by P5-T1m, reason D-182, no number changed
 # (added 2026-12-03, P5-T1m, reasons D-182 / D-183); P5.G5.4 host_rss_drift quantity, reference, horizon, metric and
 # reason text amended by P5-T1p, reason D-190 (MERGE_SPEC OPEN-109 decided (e)), abs and rel unchanged (added
-# 2026-12-04, P5-T1p, reason D-190))
+# 2026-12-04, P5-T1p, reason D-190); P5.G5.8 report_contents metric and reason text amended by P5-T1q, reason D-191
+# (SK4's reading on the soak), no number changed (added 2026-12-04, P5-T1q, reason D-191))
 #
 # Change log
 #   2026-11-20  contract v0 (Phase 0), P0-T0 architect. Reason: D-001 (G0.1 limit, G0.5 and G0.5b need numbers).
@@ -323,6 +324,14 @@
 #               status line. Old text kept as "was". abs (100000000 B) and rel (0) unchanged; no scale, threshold,
 #               subset, exact_expected, nan_rule, dataset, test path, report path, gate, suite or status changed; no
 #               entry added or removed; P4b and P5a untouched.
+#   2026-12-04  contract v1 note, P5-T1q architect, reason D-191 (human, 2026-12-04: SK4's reading on the soak G5.8,
+#               option (a); MERGE_SPEC v1.73 SK8). Changes, text only, in P5.G5.8 report_contents: metric (old text
+#               kept, then SK4 on the soak: B = median of RSS(29), RSS(30), RSS(31); max part and 71 * s over d = 29
+#               .. 100, 72 samples, each flagged above 100 MB; missing samples flagged; flag only; was quoted) and
+#               reason (one sentence added; the plain scalars of both became folded blocks); header status line. abs
+#               and rel (null) unchanged; no number, scale, threshold, subset, horizon, exact_expected, nan_rule,
+#               reference, dataset, test path, report path, gate, suite or status changed; no entry added or
+#               removed; P4b and P5a untouched. D-189 (also in the P5-T1q brief) changes no text here.
 #
 # Comparison rule (all entries unless stated otherwise):
 #   a = value under test, b = reference. Both widened to float64 (exact for float32 -> float64).
@@ -3699,9 +3708,22 @@ P5:
       abs: null
       rel: null
       horizon: 100 simulated days (7200 steps)
-      metric: report; SK3-SK5 violations, late_count > 0 or a restart difference are flagged for the human
+      metric: >-
+        report; SK3-SK5 violations, late_count > 0 or a restart difference are flagged for the human. SK4 on the
+        soak (MERGE_SPEC v1.73 SK8, D-191): RSS(d) = VmRSS (integer bytes) of the soak's run process at day
+        boundaries d = 0 .. 100 after the day's output write; build-up over at boundary 29 at the latest (ACTIVE +
+        PENDING level from boundary 28 or 29, SK1-SK2); B = median of RSS(29), RSS(30), RSS(31); max part: max over
+        d = 29 .. 100 of RSS(d) - B; slope part: 71 * s, s = sum((d - 64.5) * (RSS(d) - mean)) / 31098 over
+        d = 29 .. 100 (72 samples), float64 from the integer bytes; each one-sided and flagged above 100 MB
+        (100000000 B, SK4's limit, unchanged); a missing sample of days 29 .. 100 is flagged. Flag only, never
+        gating (G5.8 is R). The report lists RSS(0) .. RSS(100), B, the max part and its day, s and 71 * s. (Added
+        2026-12-04, P5-T1q, reason D-191; was: "report; SK3-SK5 violations, late_count > 0 or a restart difference
+        are flagged for the human".)
       exact_expected: n/a
-      reason: D-152 (1) (one ~100-day soak on looped October forcing, no new data); OPEN-88 (a).
+      reason: >-
+        D-152 (1) (one ~100-day soak on looped October forcing, no new data); OPEN-88 (a). SK4's reading on the
+        soak: D-191 (baseline days from the soak's release schedule, after the build-up; the two rules of SK4 over
+        the remaining days; 100 MB as SK4). (Added 2026-12-04, P5-T1q, reason D-191.)
       status: contract v1, approved 2026-12-01 (D-162) (P5-T1b, D-160)
 
   G5.9:

@@ -14,7 +14,8 @@
 # D-175 (MERGE_SPEC OPEN-103, OPEN-104 decided), no gate changed (added 2026-12-03, P5-T1j, reason D-175); P5 G5.3 /
 # G5.4 / G5.7 notes amended by P5-T1k, reason D-176, no gate changed (added 2026-12-03, P5-T1k, reason D-176); P5
 # G5.4 note amended by P5-T1p, reason D-190 (MERGE_SPEC OPEN-109 decided (e)), no gate changed (added 2026-12-04,
-# P5-T1p, reason D-190))
+# P5-T1p, reason D-190); P5 G5.8 note amended by P5-T1q, reason D-191 (SK4's reading on the soak), no gate changed
+# (added 2026-12-04, P5-T1q, reason D-191))
 #
 # Read by tests/check.py `gates <phase>`. Per gate:
 #   kind:   P (pass/fail, decided by check.py from the latest results JSON of `suite` at the current commit)
@@ -197,6 +198,13 @@
 #               merges, D-189); header status line. No gate, kind, suite, suite flag, heavy flag, test prefix, test
 #               id, gpu flag, report path, case or contenders entry changed; no gate added or removed; P4b and P5a
 #               untouched.
+#   2026-12-04  contract v1 note, P5-T1q architect, reason D-191 (human, 2026-12-04: SK4's reading on the soak G5.8,
+#               option (a); MERGE_SPEC v1.73 SK8). Changes, text only: P5 G5.8 `note` (one sentence appended: the host
+#               RSS flag, baseline median of days 29-31, max drift and 71 * slope over days 29-100, flag only); header
+#               status line. No gate, kind, suite, suite flag, heavy flag, test prefix, test id, gpu flag, report path,
+#               case or contenders entry changed; no gate added or removed; P4b and P5a untouched. D-189 (also in the
+#               P5-T1q brief) changes no text here: the G5.4 note already places the test change after the cold-read
+#               pair, before G5.8.
 #
 # Memory policy and check.py evidence task (added 2026-11-22, P3-T1a, approved 2026-11-22 (D-073); MERGE_SPEC v1.37; the
 # test-engineer implements it in tests/check.py and tests/contract/conftest.py as the first Phase 3 task):
@@ -1220,7 +1228,10 @@ P5:
       G5.5 proxy). Memory stability (ledger, device-wide, host RSS slope), churn and slot reuse, restarts across the
       wrap bitwise, PrefetchStats across each wrap, OutputStats. Disk and duration estimate first (SK9); if short,
       the perf-runner stops for the human. Raw numbers: orchestra/perf/P5-G5.8-soak.json. Contract v1, approved
-      2026-12-01 (D-162).
+      2026-12-01 (D-162). Added 2026-12-04, P5-T1q, reason D-191: the host RSS flag reads SK4 on the soak as
+      MERGE_SPEC v1.73 SK8 states (baseline median of days 29-31, after the build-up; max drift and fitted rise
+      71 * slope over days 29-100, each flagged above 100 MB; flag only, never gating). Kind, gpu flag and report
+      path unchanged.
 
   G5.9:
     kind: R
