@@ -3129,3 +3129,14 @@ more robust measurement WITHOUT loosening the 100 MB limit (e.g. median of 3 run
 warm-up, which is what a real leak shows). Brought to the human before the gate. No contract or test change until
 the human decides the OPEN.
 Recorded by: conductor, 2026-12-04. Approved by: human, 2026-12-04.
+
+## D-189 2026-12-04 P5-P1 starts before G5.7 is green, on 4e8eb57e (order change, human)
+Decided by the human, 2026-12-04 (option A of the conductor's question, STATUS 2026-12-04): v1.78's P5-P1 ("after the
+P5 / P5a P gates pass") starts now, while G5.7 waits only on the F-B fixture. P5-P1's fixed commit ("the head after
+P5-B1 / P5-B2") is main 4e8eb57e (code = ea6d5aee's gates code + P5-W1's bench adapter + af83116b's test re-freeze),
+on a checkout fixed at it; gates P5a / P5 run there first (G5.7 FAIL by F-B skips only is expected). Once F-B is in,
+G5.7 runs on that same code, so all P gates pass on P5-P1's commit. OPEN-109's SK4 test change (whatever is decided)
+waits until the cold-read pair is done, then merges before the soak (G5.8), keeping v1.78's no src/bench/tests merge
+window. No tolerance, number, gate or test changes by this decision; the v1.78 text is amended by the architect at the
+next contract pass (record of the ordering).
+Recorded by: conductor, 2026-12-04. Approved by: human, 2026-12-04.

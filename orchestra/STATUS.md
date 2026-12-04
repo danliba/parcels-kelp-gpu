@@ -2106,3 +2106,6 @@ All items are in orchestra/briefs/P5-T1-architect-contract.md (items 0-7; D-158 
   Meanwhile (needed under A, harmless otherwise): gates P5a RUNNING at 4e8eb57e in clean detached worktree
   /home/danliba/bench-runs/gates-4e8eb57e (log /home/danliba/bench-runs/gates-4e8eb57e.P5a.txt); then gates P5.
   Waiting on human: A or B; golden p5 unlock; OPEN-109.
+- 2026-12-04 D-189 (human): option A. P5-P1 runs on 4e8eb57e now; G5.7 on the same code once F-B is in; OPEN-109's
+  test change after the cold-read pair, before the soak. gates P5a at 4e8eb57e still RUNNING; then gates P5; then the
+  P5-P1 brief (re-check, G5.9, cold-read pair). OPEN-109 summary sent to the human (phone form).
