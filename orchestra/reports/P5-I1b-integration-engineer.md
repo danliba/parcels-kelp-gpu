@@ -1,6 +1,6 @@
 # P5-I1b finish P5-I1: AC12, smoke runs, G5.4 figure — integration-engineer (sonnet, high) — PARTIAL
 Brief: briefs/P5-I1b-integration-finish.md · Branch worktree-agent-aebafe16d5c6b792f @ 91a7bf29 (merge of main fdbc81ab into d4bdb470; d4bdb470 on the merge cd323839 of P5-I1's fdf2b978) · Not merged
-Cost: run 1 12,985 tokens, 3 tool uses, 10 s (blocked by worktree isolation); run 2 107,733 tokens, 110 tool uses,
+Cost: run 1 12,985 tokens, 3 tool uses, 10 s (blocked by worktree isolation); run 2 110,125 tokens, 110 tool uses (final, after its waiter shells ended),
 7,053 s (hit the 80-turn limit once, then handed back after its background g54 run) (from the agents' returned usage)
 
 ## Result

@@ -1936,3 +1936,26 @@ All items are in orchestra/briefs/P5-T1-architect-contract.md (items 0-7; D-158 
 - 2026-12-04 P5-P0-1 run 2 STOPPED: guard refused a read-only Bash line on bench/README.md (main checkout path; "may not
   write ... rule /(bench|tools)/"), false positive like earlier ones. Not retried. Addendum 2: perf-runner reads files
   with its Read tool in the fixed checkout, Bash only for commands that run. Run 3 spawned. Told human.
+
+## EVENING SUMMARY 2026-12-03 (written early 2026-12-04, conductor)
+- Done: P5-T4d freeze; AC12 path source decided (D-183/D-185) and implemented (P5-T1m/n, P5-T4f, P5-I1c/d);
+  P5-I1 merged (425a16e1); gates P5a: G4.2b PASS (baseline precondition met), G4.3a/G4.4a FAIL (AC1/AC3, P5-B1
+  unmerged by design); SK4 RSS 108.6 MB > 100 MB in that stream run (to rerun alone after P5-P0; asked human).
+- Running: P5-P0-1 run 3 (perf-runner, fixed checkout /home/danliba/bench-runs/baseline-425a16e1); runs 1-2 stopped on
+  guard refusals of read-only commands (recorded).
+- Waiting on human: ok for the SK4 rerun plan; "kill" for 6 idle waiter shells.
+- Next: P5-P0-2 (CPU + parity), P5-P0-3 (KELP); then P5-B1b merge, P5-B2; P5-W1/P5-P0b; F-B (P5-O1b); soak.
+- 2026-12-04 Human: "Ok kill" -> (1) SK4 RSS plan approved: rerun g54 alone on a quiet machine after P5-P0, engineer
+  task if it repeats, no tolerance change; (2) killed the 6 idle waiter shells left by P5-I1c (pids 599710, 599850,
+  600006, 600225, 600472, 600799; confirmed gone). P5-P0-1 run 3 still running (background runs).
+- 2026-12-04 P5-P0-1 DONE (run 3: 68,256 tokens, 91 tools, 5,173 s). 7 fork_gpu months + 16 probes OK. Loop ns/p-step:
+  a 276/253/251 (100k/1M/2M), b 258/260, c 196/194. Probe medians (a): 684.5 (ν 0.122), 306.8 (0.046), 287.0 (0.023);
+  b 1M 315.2. Release sha256: a_100000 ad1a161917ccbea32dc734311e75adee652faf5ae67a4c44ecdee46511e3c2a8,
+  a_1000000 70aecef35274fd63a16c767d3934eb48d6ecea3cb3e8fcc11e6c9168dd2b07e4,
+  a_2000000 64f05cfdd0ca0434117c439d47cb53b2776ebba0910c29ee9be38eed77ba14ce,
+  b_1000000 124249f195694e388a5101e25d8c6d6fe751c000129f912e2b495e7010691fda,
+  b_2000000 82631ed8fb0eddb974e23f1c6d05d7db057063d3fa83654289c1136d13599085,
+  c_1000000 70b6b08f9b85c36cc43d4754904c1dfaf421892acbd7bff1488ada076f2ca8b4,
+  c_2000000 6f4ab051a80afa2c4e43ad43235110e063777d046e26f5e8137c0f9d48d8f86a.
+  Conductor slip: my run-3 prompt forbade writes in the main checkout, which blocked the brief's
+  orchestra/perf/P5-G5.6-bench-case2.md/.json; moved to Part 2. Spawning P5-P0-2 (CPU months + BC10 parity + BC9).
