@@ -2027,3 +2027,5 @@ All items are in orchestra/briefs/P5-T1-architect-contract.md (items 0-7; D-158 
 - 2026-12-04 P5-O1c run 1 PARTIAL: band mask 5328 = fork 5328, every start in its own-mask column; 4 starts with z
   outside [0, H) undiagnosed (ids 31465, 38215, 45912, 99689); partial bottom 6.26 %. Refusal: patch script via
   orchestra/bin/run (recorded). Run 2 (per-id z print via Edit + run-oracle, commit) spawned.
+- 2026-12-04 P5-O1c DONE (run 2 27,123 tokens; commit 5d6a72bd): independent band = fork band (5328), all starts in it;
+  4 starts above gdepw-based H by <= 6.7 mm, explained by zw (contract cumsum(e3t_1d)) vs gdepw_0; no action, told human.

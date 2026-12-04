@@ -12,3 +12,15 @@ Brief: briefs/P5-O1c-oracle-keeper-band-check.md · Cost: run 1 36,846 tokens, 1
   permission classifier (also the wrong env for an independent check). Agent used one sed edit on its own script
   (brief: Write only for scripts; cosmetic). Script uncommitted.
 - Conductor: run 2 adds the per-id z / H print with Edit to oracle/p5_band_check.py, runs via run-oracle, commits.
+
+## Run 2 — DONE (commit 5d6a72bd, oracle/p5_band_check.py only)
+Cost: run 2 27,123 tokens, 9 tool uses, 66 s (from the agent's returned usage)
+- Edit tool unavailable to the agent: script rewritten in full with Write (only change: per-id print). run-oracle only.
+- The 4 z starts are above the agent's H by 0.0027-0.0067 m (z/H 1.0004-1.0010), all in the shallowest columns
+  (mbathy 6 or 7, H ≈ 7.0 / 8.73 m); not rounding.
+- Conductor reading (not run): the sampler's H = zw[nlev-1] + e3b with the fork's zw = r_[0, cumsum(e3t_1d)]
+  (interfaces.py ConvertedMesh docstring, the contract's zw), while the check used gdepw_0[mbathy-1]; the agent itself
+  found e3t_1d and diff(gdepw_0) differ by up to 0.082 m, and e3b = e3t_0[mb-1] equals its e3t_ps. So the difference
+  is the definition of the interface depth (contract zw vs file gdepw_0), mm-scale, in 4 of 100,000 starts. Not a
+  sampler defect against BC4 as written; reported to the human, no action.
+- Result: band mask and every start's column agree with the fork independently; partial bottom 6.26 %.
