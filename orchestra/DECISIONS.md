@@ -3186,3 +3186,13 @@ wrap and the SK6 checkpoint fall inside it). (2) The human restated the four-cod
 is the same set as D-193 (KELP (a) 100k and WY (a) 100k come from D-192's list, run once). D-193's rules and order
 stand: KELP and WY first, stock Parcels last; points added to the figure as they finish.
 Recorded by: conductor, 2026-12-04. Approved by: human, 2026-12-04.
+
+## D-195 2026-12-04 Queue order; before / after tuning ladder for our GPU (human)
+(1) Order: gated work, then the tuning (P5-B3 with P5-P2 per change) and the soak (G5.8) go BEFORE the report-only
+extras (D-192 / D-193 / D-194); the extras only fill gaps (machine idle, e.g. waiting on the human) and otherwise run
+afterwards. (2) Final case 2 figure: our GPU ladder on layout (a) at 1k, 10k, 100k, 1M, 2M (month runs, BC1 settings)
+re-run after the tuning is merged, shown next to the "before tuning" ladder (1k and 10k from D-193 part B, run from
+the fixed pre-tuning checkout of 4e8eb57e; 100k, 1M, 2M from the BC8 baseline as fixed by the re-check). The 100k / 1M
+/ 2M "after" points may be the final G5.6 re-run's (BC13 (7) / PW8) when it is on the same merged commit; 1k and 10k
+are added there. Other codes' runs are not repeated. Report only for 1k / 10k.
+Recorded by: conductor, 2026-12-04. Approved by: human, 2026-12-04.

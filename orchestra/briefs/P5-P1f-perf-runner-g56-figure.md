@@ -49,3 +49,8 @@ case2_parcels_stock_a_<N>.json (and any `_ladder` / `_month` tagged files; prefe
 Non-ok runs (e.g. a stock error_grid_edge) are not plotted and are named in the caption. Panel 2 may add speedup of our
 GPU over KELP and over stock at layout (a) where both exist (state the different particle-step bases). Caption adds:
 "stock Parcels: AdvectionRK4_3D, W from file, 1 core, deletes on error (R-010, R-011)".
+
+**Addendum 3 (conductor, D-195).** Our GPU on layout (a) is shown twice when both exist: "before tuning" (4e8eb57e /
+baseline commit: 1k, 10k ladder + 100k, 1M, 2M baseline months) and "after tuning" (the merged tuned commit: 1k-2M),
+distinguished by line style and labelled with their commits; select by the JSON's fork commit (or tag), never by file
+date. Speedup / ns panels show both. Other codes once.

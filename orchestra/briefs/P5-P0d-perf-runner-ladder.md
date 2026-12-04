@@ -23,3 +23,8 @@ polling (background runs, wait for the completion notice); never kill processes;
 Do not commit. **Files you may write.** the two P5-G5.6-bench-case2 files (append); outputs and release files under
 /home/danliba/bench-runs/case2/. **Attempt budget.** 2 per run.
 **Report.** Final message per part = section 8 report; saved as orchestra/reports/P5-P0d-<part>-perf-runner.md.
+
+**Addendum (conductor, D-195).** These runs fill gaps only; tuning and the soak go first. Part B (our GPU 1k, 10k =
+"before tuning") runs FROM the fixed pre-tuning checkout /home/danliba/bench-runs/gates-4e8eb57e (absolute paths to
+its orchestra/bin/run and bench/case2.py), whenever it runs, so it stays on 4e8eb57e's code even after tuning merges.
+Record its commit. An "after tuning" ladder (1k-2M) is a separate later task.
