@@ -1933,3 +1933,6 @@ All items are in orchestra/briefs/P5-T1-architect-contract.md (items 0-7; D-158 
   the agent's read-only `run-oracle python -c "import kelp..."` probe (KELP writer bytes/row). Not retried, not done by
   me (no laundering). Brief addendum: KELP precheck line deferred to Part 3, taken by reading kelp/writers.py with Read;
   driver's own locks. Told human. Run 2 spawned.
+- 2026-12-04 P5-P0-1 run 2 STOPPED: guard refused a read-only Bash line on bench/README.md (main checkout path; "may not
+  write ... rule /(bench|tools)/"), false positive like earlier ones. Not retried. Addendum 2: perf-runner reads files
+  with its Read tool in the fixed checkout, Bash only for commands that run. Run 3 spawned. Told human.

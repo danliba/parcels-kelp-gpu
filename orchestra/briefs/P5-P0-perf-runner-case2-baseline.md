@@ -54,3 +54,8 @@ orchestra/reports/P5-P0-<part>-perf-runner.md.
 - Locking: call `orchestra/bin/run python bench/case2.py run ...` directly; the driver takes the machine (exclusive) and
   gpu locks itself (case2.py l. 454-457). No outer lock.py wrapper (it would self-deadlock).
 - Precheck items 1-2 of run 1 stand (report orchestra/reports/P5-P0-1-perf-runner.md); copy them, do not redo them.
+- (Addendum 2, after run 2.) Read files ONLY with the Read tool, and read them in the fixed checkout
+  (/home/danliba/bench-runs/baseline-425a16e1/bench/README.md, bench/case2.py, ...), never in /home/danliba/parcels-gpu.
+  Bash is for commands that run something: `orchestra/bin/run python bench/case2.py <sub> --help` / `... run ...`,
+  nvidia-smi, free, df, `git -C /home/danliba/bench-runs/baseline-425a16e1 status --short`. No cat / sed / ls / grep on
+  repo paths in Bash (the guard treats bench/ paths in a Bash line as writes). The gates JSON: Read tool.

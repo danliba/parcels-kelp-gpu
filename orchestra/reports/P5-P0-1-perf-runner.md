@@ -14,3 +14,9 @@ Cost: run 1 46,660 tokens, 21 tool uses, 83 s (from the agent's returned usage)
 - Slip: `python3 -I orchestra/bin/run bench/case2.py --help` (SyntaxError; nothing ran).
 - Nothing run under /home/danliba/bench-runs/case2/.
 Conductor: brief addendum (KELP line deferred to Part 3 by reading writers.py; driver's own locks); run 2 spawned.
+
+## Run 2 STOPPED (refusal)
+- guard refused a read-only Bash line (ls bench; sed -n bench/README.md; gates JSON read) in the MAIN checkout:
+  "perf-runner may not write /home/danliba/parcels-gpu/bench/README.md (rule /(bench|tools)/)". Not retried.
+- `orchestra/bin/run python bench/case2.py --help` ran (subcommands release, run, worker). Nothing else ran.
+Conductor: addendum 2 (files read with the Read tool, in the fixed checkout; Bash only for commands that run); run 3.
