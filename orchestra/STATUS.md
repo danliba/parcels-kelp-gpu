@@ -2024,3 +2024,6 @@ All items are in orchestra/briefs/P5-T1-architect-contract.md (items 0-7; D-158 
 - 2026-12-04 D-187 (human): yes to both F-B independent checks, report only: P5-O1c band check (light, now) and P5-O1d
   stock-KELP boundary run (only when no gated task needs the machine: after the P5-B1b merge suites). Human unlocks
   ~/data/golden/p5 when at the PC. Spawning P5-O1c. Running: gpu suite (merge test), P5-O1c.
+- 2026-12-04 P5-O1c run 1 PARTIAL: band mask 5328 = fork 5328, every start in its own-mask column; 4 starts with z
+  outside [0, H) undiagnosed (ids 31465, 38215, 45912, 99689); partial bottom 6.26 %. Refusal: patch script via
+  orchestra/bin/run (recorded). Run 2 (per-id z print via Edit + run-oracle, commit) spawned.
