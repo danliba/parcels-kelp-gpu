@@ -2047,3 +2047,5 @@ All items are in orchestra/briefs/P5-T1-architect-contract.md (items 0-7; D-158 
   F-B; 1 AC7.2 device-wide test skipped in the full run, passed alone in 0000000175: P5-B2 to explain). SK4 drift in
   this run 98.4 MB (limit 100; earlier 61.8 / 76.7 / 108.6 / 72.1): close to the limit, flag for the gate and human.
   P5-B2 brief written; spawning P5-B2 (gated work first; P5-O1d and P5-W1 wait for the machine per D-187 / D-170).
+- 2026-12-04 D-188 (human): SK4 spread is noise; architect proposes a robust measurement as an OPEN (no limit change),
+  brought to the human before the gate. Spawning P5-T1o (architect). Running: P5-B2, P5-T1o.

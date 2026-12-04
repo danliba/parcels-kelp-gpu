@@ -3121,3 +3121,11 @@ release file; (2) P5-O1d: stock KELP on the same 100,000 starts (run-oracle), co
 BC9-style boundary counts with F-B; run only when no gated task needs the machine. The human unlocks
 ~/data/golden/p5 (chattr -i) when at the PC; other work continues meanwhile. F-B's Addendum 1 exception stands.
 Recorded by: conductor, 2026-12-04. Approved by: human, 2026-12-04.
+
+## D-188 2026-12-04 SK4 measurement: ask the architect for a robust form (human)
+Decided by the human, 2026-12-04: the SK4 host RSS drift spread (61.8, 76.7, 108.6, 72.1, 98.4 MB in five g54 runs,
+limit 100 MB) is noise around the limit. The architect proposes, as an OPEN with the conductor's recommendation, a
+more robust measurement WITHOUT loosening the 100 MB limit (e.g. median of 3 runs, or the growth slope after a
+warm-up, which is what a real leak shows). Brought to the human before the gate. No contract or test change until
+the human decides the OPEN.
+Recorded by: conductor, 2026-12-04. Approved by: human, 2026-12-04.
