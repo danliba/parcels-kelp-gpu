@@ -2090,3 +2090,7 @@ All items are in orchestra/briefs/P5-T1-architect-contract.md (items 0-7; D-158 
   P5-P1 (BC8 re-check, G5.9 profile, cold-read pair, G5.8 soak) after the P gates.
 - Refusals today (recorded): guard false positive on my heredoc naming the golden p5 path; P5-O1c patch script via
   orchestra/bin/run; P5-W1 chained heredoc edit. None worked around.
+- 2026-12-04 late: P5-P0b DONE (77,074 tokens): WY GPU (comparison) 1M layout (a) ok, 549.6 ns per released
+  particle-step (fork_gpu 268.2, not like-for-like), VRAM reserved 4.93e9 B > 4.5e9 -> 2M not run. Perf md section 12
+  / json wyatt_comparison committed. Finding: run executed from the P5-W1 worktree (my session cwd), code identical to
+  main (diff empty); worktree kept. Nothing running. Waiting on human: golden p5 unlock; OPEN-109.

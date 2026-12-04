@@ -247,5 +247,66 @@
      "md section 11.4 of P5-G5.6-bench-case2.md carries the run-1 precheck correction (45 B without vel_w, 53 B with it)",
      "no code change, nothing committed"
    ]
+ },
+ "wyatt_comparison": {
+   "label": "WY GPU (comparison)",
+   "status_of_section": "comparison candidate, not gated; report only (D-172); never part of BC8, BC13, PW8 or any acceptance rule",
+   "task": "P5-P0b (perf-runner, brief orchestra/briefs/P5-P0b-perf-runner-wy-case2.md)",
+   "contender": "wyatt_gpu",
+   "fork_sha": "bc714add26d31b8d93c08c6a1561d2d28c68d5d4",
+   "bench_commit": "6654bd480e71de070bea0a873172a3620fd4feb3",
+   "bench_dirty": false,
+   "precheck": {"disk_avail": "869G on /", "free_m": {"total": 9948, "used": 985, "free": 690, "available": 8962}, "output_estimate": "28 B per row uncompressed, zstd Parquet; 1M about 5.0 GB and 2M about 10 GB upper bound (P5-W1)"},
+   "runs": {
+     "a_1000000": {
+       "status": "ok",
+       "exit_code": 0,
+       "execute_s": 613.395517900004,
+       "wall_total_s": 756.7330882099923,
+       "particle_steps_released": 1116007200,
+       "ns_per_particle_step_execute": 549.6,
+       "peak_rss_tree_kb": 6198808,
+       "max_memory_reserved_bytes": 4930404352,
+       "max_memory_allocated_bytes": 3554071040,
+       "output_bytes_on_disk": 1363600025,
+       "output_bytes_uncompressed_estimate": 2599681672,
+       "rows": 92845774,
+       "n_deleted": 19556,
+       "json": "/home/danliba/bench-runs/case2/json/case2_wyatt_gpu_a_1000000.json"
+     },
+     "a_2000000": {
+       "status": "not run",
+       "reason": "1M max_memory_reserved_bytes 4930404352 > 4.5e9 gate (brief step 3)"
+     }
+   },
+   "not_matched_vs_bc1": [
+     "W source: the fork's AdvectionRK4_3D reads vovecrtz (the file's W), not continuity + residual",
+     "RK4 3-D KELP path (the fork's stock AdvectionRK4_3D; no KELP status / failure reasons / bottom-cell treatment)",
+     "no user kernel: a DeleteOnError kernel is needed (errors otherwise raise); deleted particles are logged (id, status)",
+     "30 daily execute segments / per-day output files: one execute over the whole run, one output file",
+     "state dumps (BC10 not required; the fork exposes no cheap positions + codes dump)",
+     "BC9 counts (kelp_element_lookup is KELP-side)",
+     "probe / cold-read modes",
+     "output format: the fork's Parquet (zstd, default Particle: t f64, z,y,x f32, particle_id i64) vs the KELP build's rows",
+     "stop mode at the end of the forcing: the fork's own end-of-data behaviour (30 d = 2,592,000 s fits inside records 0-30)",
+     "release over the month: per-particle t passed to ParticleSet; the fork's own handling of not-yet-released particles",
+     "setup / output split (writes happen inside execute), kernel-event times (no CUDA events), ledger, prefetch statistics"
+   ],
+   "side_by_side_fork_gpu_a_1000000": {
+     "fork_gpu_ns_per_particle_step_execute": 268.2,
+     "fork_gpu_definition": "execute_s 299.29 x 1e9 / 1,116,007,200 released particle-steps (section 11.2 basis); the loop figure 253.44 (section 4) is a different definition",
+     "wyatt_ns_per_particle_step_execute": 549.6,
+     "like_for_like": false,
+     "note": "different schemes (R-010, R-011) and different output / kernel structure; shown side by side only"
+   },
+   "R_notes": {
+     "R-010": "KELP and the bit-identical fork move 0.0710 % faster than stock Parcels' scheme (OPEN-47, accepted); the Wyatt fork builds on stock Parcels' scheme",
+     "R-011": "open: stock-style code 60 deletions in the lower part of the deepest Peru cells (below stock's last depthw); n_deleted 19556 at 1M, not analysed"
+   },
+   "stopped_or_failed": [],
+   "caveats": [
+     "run with absolute path of orchestra/bin/run from the main checkout; driver takes the machine and gpu locks",
+     "no code change, nothing committed"
+   ]
  }
 }
