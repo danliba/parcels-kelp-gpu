@@ -98,7 +98,47 @@
      }
    }
  },
- "bc10_parity": "pending: computed by bench/parity_case2.py (P5-I2) after the CPU runs",
+ "bc10_parity": {
+   "tool": "bench/parity_case2.py (P5-I2, merged e7240d0e)",
+   "gpu": "fork_gpu", "cpu": "fork_cpu",
+   "outputs": "/home/danliba/bench-runs/case2/parity/parity_<layout>_<N>.json and .md",
+   "thresholds": {"horizontal_m": {"median": 0.1, "p95": 1.0, "max": 10.0}, "vertical_m": {"median": 0.01, "p95": 0.1, "max": 1.0}},
+   "exceedances": [],
+   "code_disagree_ids": [],
+   "unmatched": "0 GPU / 0 CPU in every pair and day",
+   "pairs": {
+     "a_1000000": {
+       "1": {"matched": 66668, "alive_both": 33334, "bit_identical": 33327, "code_disagree": 0, "h": {"median": 0, "p95": 0, "max": 1.97389e-10}, "v": {"median": 0, "p95": 0, "max": 1.42109e-13}},
+       "10": {"matched": 366673, "alive_both": 333340, "bit_identical": 333177, "code_disagree": 0, "h": {"median": 0, "p95": 0, "max": 5.93628e-09}, "v": {"median": 0, "p95": 0, "max": 2.13163e-13}},
+       "30": {"matched": 1000000, "alive_both": 997928, "bit_identical": 996845, "code_disagree": 0, "h": {"median": 0, "p95": 0, "max": 4.91237e-08}, "v": {"median": 0, "p95": 0, "max": 6.82121e-13}}
+     },
+     "a_2000000": {
+       "1": {"matched": 133334, "alive_both": 66667, "bit_identical": 66659, "code_disagree": 0, "h": {"median": 0, "p95": 0, "max": 3.94778e-10}, "v": {"median": 0, "p95": 0, "max": 1.7053e-13}},
+       "10": {"matched": 733337, "alive_both": 666667, "bit_identical": 666313, "code_disagree": 0, "h": {"median": 0, "p95": 0, "max": 3.08883e-09}, "v": {"median": 0, "p95": 0, "max": 3.9222e-12}},
+       "30": {"matched": 2000000, "alive_both": 1995846, "bit_identical": 1993560, "code_disagree": 0, "h": {"median": 0, "p95": 0, "max": 6.98756e-08}, "v": {"median": 0, "p95": 0, "max": 4.9738e-12}}
+     },
+     "b_1000000": {
+       "1": {"matched": 66668, "alive_both": 33236, "bit_identical": 33228, "code_disagree": 0, "h": {"median": 0, "p95": 0, "max": 1.97389e-10}, "v": {"median": 0, "p95": 0, "max": 1.81899e-12}},
+       "10": {"matched": 366673, "alive_both": 328339, "bit_identical": 328061, "code_disagree": 0, "h": {"median": 0, "p95": 0, "max": 1.57543e-09}, "v": {"median": 0, "p95": 0, "max": 2.04636e-12}},
+       "30": {"matched": 1000000, "alive_both": 965663, "bit_identical": 964249, "code_disagree": 0, "h": {"median": 0, "p95": 0, "max": 1.11327e-07}, "v": {"median": 0, "p95": 0, "max": 2.72848e-12}}
+     },
+     "b_2000000": {
+       "1": {"matched": 133334, "alive_both": 66510, "bit_identical": 66499, "code_disagree": 0, "h": {"median": 0, "p95": 0, "max": 3.94778e-10}, "v": {"median": 0, "p95": 0, "max": 2.27374e-13}},
+       "10": {"matched": 733337, "alive_both": 656606, "bit_identical": 656105, "code_disagree": 0, "h": {"median": 0, "p95": 0, "max": 1.97389e-09}, "v": {"median": 0, "p95": 0, "max": 2.72848e-12}},
+       "30": {"matched": 2000000, "alive_both": 1931471, "bit_identical": 1928585, "code_disagree": 0, "h": {"median": 0, "p95": 0, "max": 5.60584e-08}, "v": {"median": 0, "p95": 0, "max": 4.09273e-12}}
+     },
+     "c_1000000": {
+       "1": {"matched": 66668, "alive_both": 32410, "bit_identical": 32405, "code_disagree": 0, "h": {"median": 0, "p95": 0, "max": 0}, "v": {"median": 0, "p95": 0, "max": 7.10543e-14}},
+       "10": {"matched": 366673, "alive_both": 292559, "bit_identical": 292271, "code_disagree": 0, "h": {"median": 0, "p95": 0, "max": 1.22381e-08}, "v": {"median": 0, "p95": 0, "max": 1.36424e-12}},
+       "30": {"matched": 1000000, "alive_both": 795463, "bit_identical": 794251, "code_disagree": 0, "h": {"median": 0, "p95": 0, "max": 3.90323e-05}, "v": {"median": 0, "p95": 0, "max": 9.18021e-12}}
+     },
+     "c_2000000": {
+       "1": {"matched": 133334, "alive_both": 64773, "bit_identical": 64766, "code_disagree": 0, "h": {"median": 0, "p95": 0, "max": 3.94778e-10}, "v": {"median": 0, "p95": 0, "max": 2.84217e-14}},
+       "10": {"matched": 733337, "alive_both": 585093, "bit_identical": 584537, "code_disagree": 0, "h": {"median": 0, "p95": 0, "max": 5.63434e-08}, "v": {"median": 0, "p95": 0, "max": 2.72848e-12}},
+       "30": {"matched": 2000000, "alive_both": 1591220, "bit_identical": 1588873, "code_disagree": 0, "h": {"median": 0, "p95": 0, "max": 0.000433905}, "v": {"median": 0, "p95": 0, "max": 2.57501e-11}}
+     }
+   }
+ },
  "environment": {
    "machine_lock": "held exclusive via orchestra/bin/lock.py machine --exclusive (driver); gpu lock also for GPU runs",
    "cpu": "Intel(R) Core(TM) i5-9400F CPU @ 2.90GHz, nproc 6",

@@ -26,3 +26,11 @@ Caveats: (1) cpu a 1M JSON records bench_commit 0d52c893 (bench_dirty true) and 
 driver via the main checkout). Conductor check: `git diff 425a16e1 <c> -- src bench tools tests` is empty for both, and the
 dirt was uncommitted orchestra/ files only, so the code run is 425a16e1's. (2) The agent did not find ORCHESTRA.md (it is
 at the repo root, not orchestra/); md section 9 environment block filled from run JSON fields, flagged in the md.
+
+## Run 3 (P5-P0-2c) BC10 parity DONE
+Cost: 85,733 tokens, 23 tool uses, 122 s (from the agent's returned usage)
+bench/parity_case2.py (main e7240d0e, post-processing) on the six pairs; outputs /home/danliba/bench-runs/case2/parity/.
+All 18 (pair, day) rows: unmatched 0, code disagreements 0, h/v median and p95 0; no threshold exceeded. Largest h max:
+c 2M day 30 4.34e-4 m, c 1M day 30 3.90e-5 m; all others ≤ 1.11e-7 m; v max ≤ 2.6e-11 m. Bit-identical ≥ 99.85 % of
+ALIVE-on-both everywhere. Perf md section 8 and json bc10_parity filled (conductor: diff removes only the "pending" line;
+json parses).

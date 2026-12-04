@@ -1980,3 +1980,5 @@ All items are in orchestra/briefs/P5-T1-architect-contract.md (items 0-7; D-158 
   pending). Speedup execute 11.7-12.2x. BC9 GPU = CPU everywhere. Caveat: cpu a/b 1M JSONs name main commits
   0d52c893 / 9ab1c088 (code-identical to 425a16e1, checked). No bench run active -> merging P5-I2 (branch check 3
   files, manifests OK, bench tests 15/15 in its worktree). Next: P5-P0-2c parity (perf-runner), then P5-P0-3 KELP.
+- 2026-12-04 P5-P0-2c DONE (85,733 tokens, 23 tools, 122 s): BC10 parity, 6 pairs x 3 days: 0 code disagreements,
+  0 unmatched, largest h max 4.34e-4 m (c 2M day 30), no threshold exceeded. Part 2 complete. Next: P5-P0-3 KELP point.
