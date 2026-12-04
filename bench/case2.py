@@ -42,7 +42,12 @@ OUTPUT_DT = 14400.0
 DUMP_DAYS = (1, 10, 30)
 RECORD_BYTES = 58_188_000           # u + v of one record on Peru (DW3)
 ROW_BYTES = 30                      # AS6: the default Particle's uncompressed row
-BUILDS = ("gpu", "cpu", "kelp")
+BUILDS = ("gpu", "cpu", "kelp", "wyatt")
+WYATT_ENV_PY = "/home/danliba/parcels-wyatt-env/.pixi/envs/default/bin/python"   # WF3 env as approved (D-153), as bench/bench.py
+WYATT_SRC = "/home/danliba/parcels-wyatt/src"
+WYATT_2M_VRAM_LIMIT_BYTES = 4.5e9   # P5-W1: 2M only if the 1M run's max_memory_reserved <= 4.5 GB (decimal; the stricter reading)
+WYATT_ROW_BYTES_PRECHECK = 28       # BC12-style precheck, read from the fork's writer settings: t f64 + z,y,x f32 + particle_id i64
+CONTENDER_ID = {"gpu": "fork_gpu", "cpu": "fork_cpu", "kelp": "kelp", "wyatt": "wyatt_gpu"}
 
 
 def sh(cmd, **kw):
@@ -235,9 +240,134 @@ def worker_kelp(a):
     return res
 
 
+def wyatt_2m_gate(one_m_json) -> tuple:
+    """P5-W1: the 2M wyatt run is allowed only if the 1M run's `max_memory_reserved` <= 4.5 GB. `one_m_json`: the 1M run's JSON path.
+    Returns (allowed, reserved_bytes, reason)."""
+    try:
+        d = json.load(open(one_m_json))
+        v = d["worker"]["vram"]["max_memory_reserved_bytes"]
+    except Exception as exc:                                                                 # noqa: BLE001
+        return False, None, f"1M JSON unreadable or without max_memory_reserved: {type(exc).__name__}: {exc}"
+    return (v <= WYATT_2M_VRAM_LIMIT_BYTES), int(v), f"1M max_memory_reserved {v} vs limit {WYATT_2M_VRAM_LIMIT_BYTES:.0f}"
+
+
+WYATT_NOT_MATCHED = [
+    "W source: the fork's AdvectionRK4_3D reads vovecrtz (the file's W), not continuity + residual",
+    "RK4 3-D KELP path (the fork's stock AdvectionRK4_3D; no KELP status / failure reasons / bottom-cell treatment)",
+    "no user kernel: a DeleteOnError kernel is needed (errors otherwise raise); deleted particles are logged (id, status)",
+    "30 daily execute segments / per-day output files: one execute over the whole run, one output file",
+    "state dumps (BC10 not required; the fork exposes no cheap positions + codes dump)",
+    "BC9 counts (kelp_element_lookup is KELP-side)",
+    "probe / cold-read modes",
+    "output format: the fork's Parquet (zstd, default Particle: t f64, z,y,x f32, particle_id i64) vs the KELP build's rows",
+    "stop mode at the end of the forcing: the fork's own end-of-data behaviour (30 d = 2,592,000 s fits inside records 0-30)",
+    "release over the month: per-particle t passed to ParticleSet; the fork's own handling of not-yet-released particles",
+    "setup / output split (writes happen inside execute), kernel-event times (no CUDA events), ledger, prefetch statistics",
+]
+
+
+def worker_wyatt(a):
+    """P5-W1: Wyatt Sieminski's fork (WF3 env, torch on CUDA, NoPrefetcher) on BC1's case 2 as far as the fork supports it. Runs in
+    the WF3 env's python (PYTHONPATH = the read-only clone); nothing of the fork is imported outside this process. Fields that do not
+    apply are null."""
+    import csv
+    import numpy as np
+    import torch
+    res = {"started_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(), "build": "wyatt", "contender": "wyatt_gpu",
+           "layout": a.layout, "N": a.n, "probe": False, "cold_read": False}
+    out_dir = Path(a.out_dir)
+    t_imp = time.perf_counter()
+    import parcels
+    from parcels._prefetch import NoPrefetcher
+    res["import_s"] = time.perf_counter() - t_imp
+    torch.cuda.synchronize()
+    torch.cuda.reset_peak_memory_stats()
+    t0 = time.perf_counter()
+    with np.load(a.release_file) as z:
+        lon, lat, zz, rel_t = z["lon"], z["lat"], z["z"], z["release_t"]
+    n = len(lon)
+    res["N_run"] = int(n)
+    fieldset = _fieldset()
+    fieldset.to_windowed_arrays(torch, device="cuda", prefetcher=NoPrefetcher)
+    deleted = []
+
+    def DeleteOnError(particles, fieldset):
+        """Delete-on-error recovery kernel (array API: torch tensors); the log is reduced to (id, status)."""
+        err = particles.state >= parcels.StatusCode.Error
+        if bool(err.any()):
+            for pid, st in zip(particles.particle_id[err].tolist(), particles.state[err].tolist()):
+                deleted.append((int(pid), int(st)))
+        particles.state = torch.where(err, torch.as_tensor(parcels.StatusCode.Delete, dtype=particles.state.dtype,
+                                                           device=particles.state.device), particles.state)
+
+    t = np.rint(np.asarray(rel_t, np.float64)).astype(np.int64).astype("timedelta64[s]")
+    pset = parcels.ParticleSet(fieldset=fieldset, t=t, x=np.array(lon, np.float64), y=np.array(lat, np.float64),
+                               z=np.array(zz, np.float64))
+    path = out_dir / "traj.parquet"
+    pfile = parcels.ParticleFile(path, outputdt=np.timedelta64(int(OUTPUT_DT), "s"), mode="w")
+    torch.cuda.synchronize()
+    res["setup_s"] = time.perf_counter() - t0
+    runtime_s = int(a.days) * 86400
+    t1 = time.perf_counter()
+    pset.execute([parcels.kernels.AdvectionRK4_3D, DeleteOnError], runtime=np.timedelta64(runtime_s, "s"),
+                 dt=np.timedelta64(int(DT), "s"), output_file=pfile, verbose_progress=False)
+    torch.cuda.synchronize()
+    res["execute_s"] = time.perf_counter() - t1
+    res["execute_s_per_day"] = None
+    res["setup_split_s"] = None
+    res["output_s"] = None                                  # writes happen inside execute
+    res["io_share"] = None
+    res["n_steps"] = int(runtime_s / DT)
+    # definition: released particles x steps after release (particle k contributes floor((T - release_t_k) / dt) steps when
+    # release_t_k < T), regardless of later deletion: an upper bound of the live count x steps.
+    steps = np.clip(np.floor((runtime_s - np.asarray(rel_t, np.float64)) / DT), 0, None)
+    res["particle_steps_released"] = int(steps.sum())
+    res["n_released_by_end"] = int((np.asarray(rel_t, np.float64) < runtime_s).sum())
+    res["n_deleted"] = len(deleted)
+    with open(out_dir / "deletions.csv", "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["particle_id", "status_code"])
+        w.writerows(deleted)
+    import pyarrow.parquet as pq
+    pf = pq.ParquetFile(str(path))
+    rows = int(pf.metadata.num_rows)
+    row_bytes = sum(fld.type.bit_width // 8 for fld in pf.schema_arrow)
+    res["output_files"] = [str(path)]
+    res["output_bytes_on_disk"] = int(os.path.getsize(path))
+    res["output_row_bytes"] = int(row_bytes)
+    res["output_bytes_uncompressed_estimate"] = int(rows * row_bytes)
+    res["output_stats"] = {"mode": "wyatt_parquet", "writes": None, "rows": rows, "bytes_staged": None,
+                           "compression": "zstd (ParticleFile default)", "schema": [f"{fld.name}:{fld.type}" for fld in pf.schema_arrow]}
+    res["vram"] = {"max_memory_allocated_bytes": int(torch.cuda.max_memory_allocated()),
+                   "max_memory_reserved_bytes": int(torch.cuda.max_memory_reserved())}
+    res["prefetcher"] = "NoPrefetcher"
+    res["array_library"] = "torch"
+    res["device"] = "cuda"
+    res["state_dumps"] = {}
+    res["host_peak_rss_kb_self"] = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+    res["worker_files"] = {"release_file": a.release_file}
+    from importlib import metadata
+    vv = _versions(True)
+    for nm in ("torch", "array-api-compat", "zarr", "dask", "parcels"):
+        try:
+            vv[nm] = metadata.version(nm)
+        except Exception:                                                                    # noqa: BLE001
+            vv[nm] = None
+    vv.update({"parcels_module": parcels.__version__, "torch_module": torch.__version__, "torch_cuda": torch.version.cuda,
+               "device_name": torch.cuda.get_device_name(0)})
+    res["versions"] = vv
+    res["fork_sha"] = sh(["git", "-C", "/home/danliba/parcels-wyatt", "rev-parse", "HEAD"])
+    res["parcels_file"] = parcels.__file__
+    res["kernel"] = "AdvectionRK4_3D"
+    res["not_matched_vs_bc1"] = WYATT_NOT_MATCHED
+    return res
+
+
 def worker(a):
     if a.build == "kelp":
         return worker_kelp(a)
+    if a.build == "wyatt":
+        return worker_wyatt(a)
     import numpy as np
     res = {"started_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(), "build": a.build, "layout": a.layout, "N": a.n,
            "probe": bool(a.probe), "cold_read": bool(a.cold_read)}
@@ -496,6 +626,12 @@ def _versions(gpu):
 # ======================================================================================================================== the driver
 def _launch_env(a, out_dir):
     e = dict(os.environ)
+    if a.build == "wyatt":                             # WF3: the fork from source via PYTHONPATH, no KELP device env
+        for k in ("PARCELS_KELP_DEVICE", "PARCELS_KELP_CAPACITY", "PARCELS_KELP_CONFIG", "PARCELS_KELP_MESH"):
+            e.pop(k, None)
+        e["PYTHONPATH"] = WYATT_SRC
+        e["ORCHESTRA_GPU_LOCK"] = "held"
+        return e
     if a.build == "gpu":
         e["PARCELS_KELP_DEVICE"] = "cuda"
         e["ORCHESTRA_GPU_LOCK"] = "held"
@@ -526,12 +662,13 @@ def worker_command(a, out_dir, repo=None):
     runs is the code whose commit is recorded (P5-I3)."""
     repo = Path(repo) if repo else REPO
     bin_dir = repo / "orchestra" / "bin"
-    gpu = a.build == "gpu"
+    gpu = a.build in ("gpu", "wyatt")
     lock = [sys.executable, str(bin_dir / "lock.py"), "machine", "--exclusive", "--"]
     if gpu:
         lock += [sys.executable, str(bin_dir / "lock.py"), "gpu", "--"]
-    launcher = "run-oracle" if a.build == "kelp" else "run"
-    cmd = lock + ["timeout", "-s", "KILL", str(int(a.wall_limit_s)), str(bin_dir / launcher), "python",
+    launcher = ([WYATT_ENV_PY] if a.build == "wyatt"
+                else [str(bin_dir / ("run-oracle" if a.build == "kelp" else "run")), "python"])
+    cmd = lock + ["timeout", "-s", "KILL", str(int(a.wall_limit_s)), *launcher,
                   str(repo / "bench" / "case2.py"), "worker", "--build", a.build, "--layout", a.layout, "--n", str(a.n),
                   "--release-file", a.release_file, "--out-dir", str(out_dir), "--days", str(a.days)]
     for flag, on in (("--probe", a.probe), ("--cold-read", a.cold_read), ("--no-bc9", not a.bc9)):
@@ -545,9 +682,20 @@ def run(a):
     out_dir = Path(a.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     Path(a.json_dir).mkdir(parents=True, exist_ok=True)
-    gpu = a.build == "gpu"
+    gpu = a.build in ("gpu", "wyatt")
+    gate = None
+    if a.build == "wyatt":
+        if a.probe or a.cold_read:
+            print("[case2] wyatt: --probe / --cold-read are not supported by the fork adapter")
+            return 2
+        if a.n >= 2_000_000:                           # P5-W1: the 2M gate on the 1M VRAM peak
+            ok, v, why = wyatt_2m_gate(a.gate_1m_json) if a.gate_1m_json else (False, None, "no --gate-1m-json given")
+            gate = {"allowed": ok, "one_m_max_memory_reserved_bytes": v, "reason": why}
+            if not ok:
+                print(f"[case2] wyatt N={a.n} refused by the 2M gate: {why}")
+                return 3
     tag = f"_{a.tag}" if a.tag else ""
-    jp = Path(a.json_dir) / f"case2_{a.build}_{a.layout}_{a.n}{'_probe' if a.probe else ''}{tag}.json"
+    jp = Path(a.json_dir) / f"case2_{CONTENDER_ID[a.build] if a.build == 'wyatt' else a.build}_{a.layout}_{a.n}{'_probe' if a.probe else ''}{tag}.json"
     wj = out_dir / "worker.json"
     if wj.exists():
         wj.unlink()
@@ -573,11 +721,18 @@ def run(a):
         "status": status, "exit_code": rc, "wall_total_s": total, "wall_limit_s": a.wall_limit_s,
         "peak_rss_tree_kb": r1.ru_maxrss, "worker": worker_res,
         "gpu_before": smi_before, "gpu_after": smi_after,
-        "environment": bench.env_block({"gpu": "fork_gpu", "cpu": "fork_cpu", "kelp": "kelp"}[a.build]),
+        "environment": bench.env_block(CONTENDER_ID[a.build]),
         "env": {k: env.get(k) for k in ("PARCELS_KELP_DEVICE", "PARCELS_KELP_CAPACITY", "PARCELS_KELP_OUTPUT_MODE", "NUMBA_CACHE_DIR",
                                         "NUMBA_NUM_THREADS")},
         "run_dir": str(out_dir), "log": str(out_dir / "run.log"),
     }
+    if a.build == "wyatt":
+        out["contender"] = "wyatt_gpu"
+        out["fork_sha"] = worker_res.get("fork_sha")
+        out["gate_2m"] = gate
+        out["max_memory_reserved_bytes"] = (worker_res.get("vram") or {}).get("max_memory_reserved_bytes")
+        out["not_matched_vs_bc1"] = worker_res.get("not_matched_vs_bc1", WYATT_NOT_MATCHED)
+        out["output_row_bytes_precheck"] = WYATT_ROW_BYTES_PRECHECK
     if gpu and smi_before:
         out["gpu_name"], out["driver_version"] = smi_before.get("name"), smi_before.get("driver_version")
     json.dump(out, open(jp, "w"), indent=1)
@@ -618,6 +773,7 @@ def main():
             p.add_argument("--output-mode", choices=["async", "sync"], default=None)
             p.add_argument("--wall-limit-s", type=float, default=21600.0)
             p.add_argument("--tag", default="")
+            p.add_argument("--gate-1m-json", default=None, help="wyatt, N >= 2M: the 1M run's JSON (VRAM gate, <= 4.5 GB reserved)")
     a = ap.parse_args()
     if a.cmd == "release":
         release(a)
