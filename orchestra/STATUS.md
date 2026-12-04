@@ -2042,3 +2042,8 @@ All items are in orchestra/briefs/P5-T1-architect-contract.md (items 0-7; D-158 
   (0000000177), kelpstep 242/242 (0000000178), stream subset 29/29 (0000000179); branch check 10 files, manifests OK.
   gates P5a running on cc9d588d in clean detached worktree /home/danliba/bench-runs/gates-cc9d588d (main has untracked
   oracle/p5_cpu_boundary.py from P5-O1b) to recheck G4.3a / G4.4a. Then P5-O1d (stock KELP boundary), P5-B2.
+- 2026-12-04 gates P5a on cc9d588d: ALL P gates PASS (gates-P5a-cc9d588d99.json): G0.1d, G2.1c, G3.2d, G3.3b, G4.2b,
+  G4.3a, G4.4a PASS (G4.3a / G4.4a now pass with P5-B1); G4.2c REPORT. Stream 159 passed, 14 skipped (13 G5.7 without
+  F-B; 1 AC7.2 device-wide test skipped in the full run, passed alone in 0000000175: P5-B2 to explain). SK4 drift in
+  this run 98.4 MB (limit 100; earlier 61.8 / 76.7 / 108.6 / 72.1): close to the limit, flag for the gate and human.
+  P5-B2 brief written; spawning P5-B2 (gated work first; P5-O1d and P5-W1 wait for the machine per D-187 / D-170).
