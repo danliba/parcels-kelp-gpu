@@ -2167,3 +2167,5 @@ All items are in orchestra/briefs/P5-T1-architect-contract.md (items 0-7; D-158 
   sb1_host_outside_kernels_s_per_step at 100k / 1M (P5-P0 probe JSONs r1); P5-P0's probe figures used
   ns_per_particle_step_released (execute_s basis), which the re-check uses too, so BC13's pair table is consistent.
   Fix in case2.py after the D-189 window; BC13 (4) names "execute-loop ns" -> note for the architect / human at the gate.
+- 2026-12-04 D-194 (human): soak baseline days 29-31 kept; ladder = extension of D-192, same set as D-193 (no change to
+  briefs). Figure re-run after each finished batch. Waiting on human: golden p5 unlock only.

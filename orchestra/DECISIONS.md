@@ -3179,3 +3179,10 @@ case 2 needs a bench adapter (P5-W2, bench/ only, run from its branch worktree w
 merged after the cold-read pair, D-189 window). WY (a) 100k overlaps D-192 (run once). The architect notes the
 extension of WF3 / OPEN-86 (a) at the next contract pass.
 Recorded by: conductor, 2026-12-04. Approved by: human, 2026-12-04.
+
+## D-194 2026-12-04 Soak baseline days kept; ladder confirmed as an extension of D-192 (human)
+(1) The soak's SK4 baseline stays on days 29-31 (P5-T1q's text as written; days 32-34 not adopted, although the first
+wrap and the SK6 checkpoint fall inside it). (2) The human restated the four-code ladder as an extension of D-192; it
+is the same set as D-193 (KELP (a) 100k and WY (a) 100k come from D-192's list, run once). D-193's rules and order
+stand: KELP and WY first, stock Parcels last; points added to the figure as they finish.
+Recorded by: conductor, 2026-12-04. Approved by: human, 2026-12-04.
