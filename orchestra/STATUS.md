@@ -2134,3 +2134,5 @@ All items are in orchestra/briefs/P5-T1-architect-contract.md (items 0-7; D-158 
   with the OPEN-109 test change after the cold-read pair (one re-freeze), G5.7 then on that later commit (amends D-189).
 - 2026-12-04 D-191 (human): soak SK4 reading (a). P5-T1q (architect: D-191 + D-189's v1.78 text) spawning; brief
   orchestra/briefs/P5-T1q-architect-soak-sk4-and-d189.md. F-B relocation question (A wait / B later) open.
+- 2026-12-04 HUMAN: F-B relocation = A (wait for the unlock; no move). Soak memory (a) confirmed (= D-191, already
+  recorded; P5-T1q running). Waiting on human: golden p5 unlock only.
