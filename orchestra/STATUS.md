@@ -2004,3 +2004,5 @@ All items are in orchestra/briefs/P5-T1-architect-contract.md (items 0-7; D-158 
 - 2026-12-04 P5-O1b brief written (orchestra/briefs/P5-O1b-oracle-keeper-fb.md): F-B at gate-P4 (worktree
   /home/danliba/bench-runs/p5o1/wt-gate-P4), sampler from main (release_case2.py @ d4bdb470), manifest freeze, NO chattr,
   unapproved (D-180 D). Spawns after P5-V1 ends (one heavy run at a time). Running: P5-V1.
+- 2026-12-04 P5-V1 DONE: g54 alone 16/16, SK4 drift 72.1 MB < 100 MB (results stream/0000000175). The 108.6 MB was
+  noise; no engineer task (D-186). Spawning P5-O1b (F-B; unlocked, unapproved). Running: P5-O1b.
