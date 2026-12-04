@@ -2205,3 +2205,7 @@ Everything needing the golden p5 unlock (F-B finalize, G5.7) waits for Monday. N
    2M, KELP (c) 1M, stock) after tuning.
 Monday: unlock -> P5-O1b finalize F-B, freeze golden, re-lock -> G5.7 on 4e8eb57e (and on tuned commits per the
 answer) -> Phase 5 VERIFY / AUDIT / GATE with the human.
+- 2026-12-04 D-196 (human): option B + coastal identity check per change (layout (c) 100k 10 days on F-B's starts,
+  candidate vs 4e8eb57e, kelp_state dumps days 1 / 10 and output rows bitwise per id). Plan additions: P5-I3 gains a
+  bench identity tool; a reference run on 4e8eb57e (from the fixed checkout) in a gap before the first tuning merge;
+  P5-P2 runs the identity check per change. Monday: G5.7 on every merged commit; failure -> trace and revert.
