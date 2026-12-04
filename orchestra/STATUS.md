@@ -2179,3 +2179,7 @@ All items are in orchestra/briefs/P5-T1-architect-contract.md (items 0-7; D-158 
 - 2026-12-04 D-195 (human): order = gated work, then tuning (P5-B3 / P5-P2) and the soak, THEN report-only extras
   (gap-fill only). Final figure: our GPU ladder (a) 1k-2M before and after tuning; "after" ladder = a later perf task
   after the tuning merges (1k, 10k added to the final G5.6 re-run). Briefs P5-P0d / P5-P1f amended.
+- 2026-12-04 P5-I2 (G5.9 tool) DONE: branch worktree-agent-a6a25b3d75aa22886 @ 07b3a125, bench 33 passed, branch
+  check 3 files OK; smoke ok (regs 164, spill 192 B, occupancy 0.375, SB1 host 57 ms/step at 100k). Report
+  orchestra/reports/P5-I2-g59-tool-integration-engineer.md. Merge after the cold-read pair (D-189). Ready for
+  P5-P1-2 (profile), which follows P5-P1-1 (re-check). Running: gates P5a at 4e8eb57e; P5-W2 attempt 2 (smoke waiting).
