@@ -45,3 +45,17 @@ tests/golden/MANIFEST.sha256 (via freeze only); scratch /home/danliba/oracle-scr
 **Report.** Final message = section 8 report (files with bytes and sha256, PROVENANCE bc9_counts, self-checks, run
 time, peak memory if measured). Saved by the conductor as orchestra/reports/P5-O1b-oracle-keeper.md. Commit
 oracle/p5_cpu_boundary.py and the MANIFEST in main with a plain `git commit` of those paths only.
+
+## Addendum 1 (conductor, 2026-12-04) — written exception: F-B is a fork-built reference
+Run 1 stopped (correctly, per the role rule) on the common-mode risk: the sampler, the gate-P4 CPU run and the BC9
+counts all use the fork's convert_mesh, shared with the GPU build G5.7 compares. Conductor answer:
+- F-B is by contract a FORK-BUILT parity reference, not an independent oracle: MERGE_SPEC v1.78 F-B row ("CPU build at
+  tag gate-P4"), "F-B layout" (sampler = bench/release_case2.py; bc9_counts with gate-P4's convert_mesh /
+  build_step_mesh / find_elements), contract v1 approved by the human (D-162), F-B build ordered by the human (D-180 D).
+  G5.7 tests GPU vs CPU parity of the same fork; mesh-adapter correctness is covered elsewhere (R-001, G0.5b vs Fix_W).
+  Same pattern as F-C (P4-T2) and F-W / F-G (P5-O1), built with a gate tag's orchestra/bin/run.
+- Exception granted for this task only: steps 1-3 run the fork code through orchestra/bin/run (main for the sampler,
+  the gate-P4 worktree's for the run and the counts), exactly as the brief says. Record the common-mode risk in
+  PROVENANCE.md (one paragraph: what is shared, why G5.7 cannot see a convert_mesh fault, R-001 / G0.5b) and in the report.
+- Your proposed independent checks (numpy band mask; stock-KELP boundary run) are NOT part of this task; the conductor
+  takes them to the human as an optional report-only item.

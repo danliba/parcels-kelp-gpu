@@ -2006,3 +2006,7 @@ All items are in orchestra/briefs/P5-T1-architect-contract.md (items 0-7; D-158 
   unapproved (D-180 D). Spawns after P5-V1 ends (one heavy run at a time). Running: P5-V1.
 - 2026-12-04 P5-V1 DONE: g54 alone 16/16, SK4 drift 72.1 MB < 100 MB (results stream/0000000175). The 108.6 MB was
   noise; no engineer task (D-186). Spawning P5-O1b (F-B; unlocked, unapproved). Running: P5-O1b.
+- 2026-12-04 P5-O1b run 1 STOPPED (50,295 tokens, 16 tools, 35 s): role rule on common-mode risk (fork convert_mesh in
+  sampler, run and counts). Conductor: contract makes F-B fork-built (v1.78, D-162, D-180 D; precedent F-C/F-W/F-G);
+  brief addendum 1 = written exception, common-mode note in PROVENANCE.md. Independent check (numpy band mask, stock
+  KELP boundary run) -> asked human as optional report-only item. Run 2 spawned.
