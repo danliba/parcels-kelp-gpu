@@ -2388,3 +2388,7 @@ answer) -> Phase 5 VERIFY / AUDIT / GATE with the human.
   deferred until P5-T1s is committed) RUNNING; P5-P2a (perf-runner: PW5 BC13 pair B = 8afbc759 vs C = 33d7b800, fixed
   checkouts gates-8afbc759 / cand-33d7b800, + D-196 identity) RUNNING (queues behind the gpu suite).
   Merge of PW5 after: P5-T4i committed, BC13 (6) met, identity identical, PW3 gates (P4a, P4, P5a, P5) at the merge.
+- 2026-12-05 evening: P5-T1s proposal committed 409d6428 (built-in lifetime BL1-BL11, PW10, OPEN-110..115; D-200
+  pending human; 7 questions sent). P5-T1t gate P5a G4.4b committed 10f4a552 (D-201 pending human). P5-T4i test +
+  re-freeze committed 92bdb157 (manifests OK; G4.4b red on main until PW5 merges: no other PW merge before PW5).
+  Next PW9 change after PW5 (within D-197): _check_transfer np.unique (≈ 42 % of soak execute). Running: P5-P2a.

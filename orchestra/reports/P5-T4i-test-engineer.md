@@ -8,3 +8,6 @@ returned usage).
 - Stub failure on main (seq 0000000209): (1) AttributeError: no pw5_table_mismatches; (2) assert: plan lacks
   pw5.node_sc. gpu suite 263 passed, 2 failed (the new tests), 982 s.
 - No gate selects the file (G4.1-G4.5 list exact paths) -> P5-T1t (architect) adds the gate entry; then one freeze.
+- Freeze step (9,390 tokens, 4 tool uses, 109 s): 171 files; manifests OK; committed 92bdb157 (test + expected_ids +
+  manifest; covers P5-T1s / P5-T1t contract text). main's gpu suite / P5a G4.4b are red on the 2 new tests until PW5
+  merges (expected).
