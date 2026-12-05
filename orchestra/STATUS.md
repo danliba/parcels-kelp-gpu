@@ -2291,3 +2291,7 @@ answer) -> Phase 5 VERIFY / AUDIT / GATE with the human.
 - 2026-12-05 P5-T1r DONE (145,696 tokens; f681a656): PW9 (host work per step) added; P5-B3 order PW5, PW9, PW6, PW4,
   PW7; notes for D-192..D-196 and the bench tasks; YAML parse OK (scratch parse.py use (5)). Tests manifest mismatch
   on the 3 contract files until P5-T4h's re-freeze (expected). Running: P5-P1-3 cold-read pair only.
+- 2026-12-05 P5-P1-3 DONE (85,058 tokens): cold-read pair ok, cold evidence achieved, late 0, small waits (≈ 8 ms) at
+  steps 1 / 84 / 156 in both runs; DW3 margin not recorded (gap). G5.2 files committed. D-189 WINDOW CLOSED.
+  Order now: P5-T4h (SK4 test + re-freeze; clears the 3 expected manifest mismatches) -> merge P5-T4h -> merge the
+  bench branch P5-I5 -> gates at the new head -> soak G5.8 -> P5-B3. Spawning P5-T4h from main.
