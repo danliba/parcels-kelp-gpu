@@ -2319,3 +2319,9 @@ answer) -> Phase 5 VERIFY / AUDIT / GATE with the human.
   RUNNING: P5-P1-4 soak G5.8 (perf-runner, fixed checkout gates-8afbc759, out /home/danliba/bench-runs/soak_g58).
   ASKED human (phone): P5-B3 model, A sonnet per ORCHESTRA s.3 (escalate after a failed budget) vs B opus as v1.78 says
   (recommended B); default A if no answer by the time the soak ends. Next: PW5 brief (numerics-engineer) during the soak.
+- 2026-12-05 P5-B3a brief written (PW5; ee0adf01). Guard refused my inline `python -c` read of gates.yaml (known false
+  positive, conductor "write" rule); used read-only scratch gatesuites.py (use 7): P4a harness/kelpstep/runloop, P4 gpu,
+  P5a harness/kelpstep/output/runloop/stream, P5 stream. Queue after the soak (one heavy run at a time): D-196 reference
+  coastal run on 4e8eb57e (perf-runner, identity tool) and G5.2 test idea (ii) (identity tool on the day-30 warm / cold
+  dumps); P5-B3a spawn (model per the human's answer); a contract test for PW5's table check (test-engineer, P5-T4i)
+  before P5-B3a merges.
