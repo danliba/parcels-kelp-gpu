@@ -2274,3 +2274,8 @@ answer) -> Phase 5 VERIFY / AUDIT / GATE with the human.
 - 2026-12-05 P5-P1-1 DONE (run 2, 112,125 tokens): EARLY BASELINE STANDS (all N in band; medians B/C 702/672,
   314/309, 298/295 ns; ν 0.247 / 0.033 / 0.035). Section + bc8_recheck added by the conductor (6fb86280). No head
   repeats needed. Next: P5-P1-2 G5.9 profile (tool from the P5-I2 worktree), then soak smokes, then the cold-read pair.
+- 2026-12-05 P5-P1-2 G5.9 DONE (134,625 tokens): f64-bound kernel (≥ 43-49 %), occupancy 37.5 % (164 regs, spill),
+  DRAM ≈ 1 %; SB1 host 29-35 % of execute at 1M-2M (66 % at 100k), not targeted by PW4-PW7. fma 1680 in linked PTX =
+  libdevice bodies, not an MM2 violation (judgement in the report). Ranking PW5 > PW6 > PW4 > PW7. QUESTION to the
+  human (phone): may a change targeting SB1 host time enter Phase 5 (contract line via the architect)? Next: soak smokes
+  (perf-runner from the P5-I3s worktree), then the cold-read pair.
