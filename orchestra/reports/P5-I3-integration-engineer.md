@@ -1,17 +1,25 @@
-# P5-I3 soak driver (G5.8) — integration-engineer — CODE DONE, GPU smokes pending (merge after the cold-read pair)
-Brief: briefs/P5-I3-integration-soak-driver.md · Branch worktree-agent-ae8b5a7be2a025338 @ 9046825d (base main,
-src/bench/tests = 4e8eb57e). Cost: attempt 1 87,580 tokens / 15 tools / 210 s (stopped: guard refusal of a bundled
-read command against its brief; recorded); attempt 2 117,298 / 39 / 370 s. Total 204,878 tokens.
-- bench/soak.py (run / chain / worker / resume), bench/test_soak.py (24), README section; bench 45 passed (branch);
-  branch check 3 files, 0 outside engineering paths; src / tests diff empty. No GPU run.
-- SK1 (g54_child pattern; day-0 one-step execute; splits 30.5 / 32.5 / 61.5 / 63.5; draw_case2_starts; age float64 +
-  SL7 lifetime kernel with an int32 deletion array; cycle mode; async output), SK2 (2,475,000 enforced unscaled), SK3 /
-  SK5 ported pure functions, SK4 soak reading per D-191 (flag only), SK6 (checkpoints 30.5 / 61.5, resume children 2
-  days, dumps and overlapping segments bitwise), SK8 per-day fields, SK9 precheck (exit 4 if short).
-- Stated approximations: releases / sweeps from SK5's written_by / room_writes rule; reader timing on the U file
-  only; particle-steps per day from the mean of ACTIVE + PENDING at the day's two ends (stated in the JSON); timeout
-  -s KILL kills only the chain's direct child (check for orphans after a timeout).
-- SK9 for the real run: 1.219e10 particle-steps, GPU ≈ 53 min (band 36-102 min); disk 7.26 GB; host need 6.14 GB vs
-  9.27 GB available.
-- Smokes (conductor schedules, gaps): `--days 3 --r 2000 --lifetime-s 172800 --tag smoke3`; `--days 34 --r 2000
-  --tag smoke34` (wrap + SK6 pair 1). Not yet verified on the GPU: launch stats, PrefetchStats, resume, async output.
+# P5-I3 case 2 driver: KELP contender; worker from the invoking checkout — integration-engineer (sonnet, high) — DONE
+Brief: briefs/P5-I3-integration-case2-kelp-driver.md · Branch worktree-agent-a6c28c36116ed11a6 @ daca32d7 (bench/case2.py
++116/-12, bench/test_case2_driver.py new) · Merged (see STATUS)
+Cost: 41,563 tokens, 24 tool uses, 133 s (from the agent's returned usage)
+
+## Changes
+- `case2.py run --build kelp`: worker_kelp in the oracle env via orchestra/bin/run-oracle, machine lock exclusive only
+  (no gpu lock), same timeout wall limit; release npz -> KELP inicloud text; config as worker.py run_kelp (rk4,
+  nemo_cgrid, Fdrift3D, instant averaging, on_exhausted stop, dt 1200, output_freq 12 = 14,400 s, start idx 0); M31
+  stem; n_steps = days*72; one run_tracking call; PARCELS_KELP_* and NUMBA_NUM_THREADS cleared (all cores).
+- worker_command(): lock.py, launcher and bench/case2.py all under the invoking checkout (no main hard-code);
+  bench_commit / fork_commit from git rev-parse in that checkout.
+## Tests
+bench/ 18/18 (3 new: kelp parses; kelp uses run-oracle, no gpu lock; gpu/cpu/kelp commands under a fake checkout).
+Conductor rerun in the worktree: 18/18.
+## Smoke (kelp, layout a, 10k, 1 day; /home/danliba/oracle-scratch/p5i3/json/case2_kelp_a_10000.json)
+status ok, bench_commit daca32d7 clean; wall 38.6 s, execute 34.2 s (whole run_tracking incl. load + JIT); 72 steps;
+particle_steps_released 720,000 (= N x n_steps); peak RSS tree 1.56 GB; output 2.93 MB on disk (3.54 MB uncompr.);
+10k x 6 times; all alive.
+## Definitions / not matched vs BC1 (also in JSON worker.not_matched_vs_bc1)
+particle_steps_released = N x n_steps (all particles every step); rows = KELP's rectangular trajectory x time.
+Not matched: all N start at t = 0 (KELP inicloud has no release time; BC5 spreads releases over the month); KELP's own
+W treatment (not continuity + residual; not confirmed from source); one run / one NetCDF, no daily segments; KELP NetCDF
+dtypes, not 30 B parquet rows; no state dumps, no BC9.
+Env note: the JSON's env.NUMBA_CACHE_DIR is the driver's; run-oracle overrides it for the worker.
