@@ -2265,3 +2265,9 @@ answer) -> Phase 5 VERIFY / AUDIT / GATE with the human.
   else can run (soak smokes, profile not started). The agent is idle waiting for the command's completion notice.
   Killing the tree (shell 751521) needs the human's OK (precedent D-186 (2)) -> asked by phone. After the kill: the
   agent resumes on the failed command; brief addendum (no outer lock) before any rerun.
+- 2026-12-05 HUMAN: kill approved. Killed 751534 / 751528 / 751527 / 751521; machine and gpu locks confirmed free
+  (flock -n test). P5-P1-1 run 1 cost 39,229 tokens, 9 tools (27,909 s wall, idle). Root cause: the perf-runner
+  definition (.claude/agents/perf-runner.md l. 16) mandates `lock.py machine --exclusive -- ...` around every
+  benchmark, while bench drivers take the locks themselves; my P5-P1 brief did not override it (P5-P0's did). Locking
+  rule added to every perf brief (P5-P0c, P5-P0d, P5-P1f, P5-P1). Suggest to the human: amend the definition (human's
+  file). Restarting P5-P1-1 (run 2).
