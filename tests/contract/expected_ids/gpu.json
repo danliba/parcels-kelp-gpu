@@ -2,7 +2,7 @@
  "suite": "gpu",
  "tests_conftest_sha256": "8d8c86e66b9b80d7af5a8e291cc999f5d019b4581b7652f13cc50041ea98b6ea",
  "pyproject_sha256": "30ed80f74bde6efa751b094eb91757a540ce09eb6822ae827601d21699fd2faa",
- "count": 263,
+ "count": 265,
  "ids": [
   "tests/contract/gpu/test_g41_bio_hook.py::test_a_hook_that_moves_z_changes_the_result_so_the_comparison_can_fail",
   "tests/contract/gpu/test_g41_bio_hook.py::test_bh4_noop_hook_leaves_72_steps_of_the_w10_10k_set_bitwise_unchanged",
@@ -266,6 +266,8 @@
   "tests/contract/gpu/test_g45_launch_time.py::test_tm2_event_time_is_not_above_the_host_cross_check_for_every_timed_launch",
   "tests/contract/gpu/test_g45_launch_time.py::test_tm2_the_first_launch_of_the_step_kernel_compiled_and_is_excluded_and_listed_with_its_jit_time",
   "tests/contract/gpu/test_g45_launch_time.py::test_tm3_host_waits_and_soa_transfers_are_reported_per_run",
-  "tests/contract/gpu/test_g45_launch_time.py::test_tm3_the_run_reports_per_step_median_p95_max_and_particles_per_second_of_kernel_time"
+  "tests/contract/gpu/test_g45_launch_time.py::test_tm3_the_run_reports_per_step_median_p95_max_and_particles_per_second_of_kernel_time",
+  "tests/contract/gpu/test_pw5_tables.py::test_pw5_every_table_entry_equals_the_inline_expression_bitwise_on_the_peru_mesh",
+  "tests/contract/gpu/test_pw5_tables.py::test_pw5_the_plan_static_bytes_include_the_three_tables"
  ]
 }
