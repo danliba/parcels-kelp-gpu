@@ -1,5 +1,5 @@
 # P5-P1r D-196 reference coastal run + cold-pair identity — perf-runner — DONE
-Brief: spawn prompt (conductor, 2026-12-05) · Cost: usage pending at filing (interim 11,120 tokens).
+Brief: spawn prompt (conductor, 2026-12-05) · Cost: 34,219 tokens, 21 tool uses, 2,229 s (from the agent's returned usage).
 File orchestra/perf/P5-D196-identity-reference.md.
 - Release file /home/danliba/oracle-scratch/p5o1b/release_layout_c_100000.npz, sha256 452b7d30…79c2 (matches D-196).
 - Reference run 4e8eb57e (gates-4e8eb57e), GPU, layout (c), 100k, 10 days: ok, execute 22.7 s (34 min wall incl.
