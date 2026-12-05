@@ -133,7 +133,7 @@
   "tests/contract/stream/test_g54_looped_run.py::test_device_wide_the_33_daily_samples_exist_and_ac7_2_is_reported",
   "tests/contract/stream/test_g54_looped_run.py::test_fw6_a_checkpoint_inside_the_wrap_bracket_stores_t_and_file_times_and_nothing_new",
   "tests/contract/stream/test_g54_looped_run.py::test_sk3_the_ledger_equals_the_plan_total_at_every_day_boundary",
-  "tests/contract/stream/test_g54_looped_run.py::test_sk4_host_rss_does_not_grow_by_more_than_the_tolerance_after_day_3",
+  "tests/contract/stream/test_g54_looped_run.py::test_sk4_host_rss_stays_within_the_tolerance_of_the_day_10_to_12_baseline_and_its_slope_is_bounded",
   "tests/contract/stream/test_g54_looped_run.py::test_sk5_no_leaked_slots_at_any_day_boundary",
   "tests/contract/stream/test_g54_looped_run.py::test_sk5_the_room_rule_and_the_sweep_forms_of_3_and_4_report_planted_violations",
   "tests/contract/stream/test_g54_looped_run.py::test_sk6_the_output_rows_after_the_split_equal_the_unbroken_runs",
