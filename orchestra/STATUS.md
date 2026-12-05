@@ -58,6 +58,14 @@ Finding: KELP cannot read the GLORYS mesh as is, so the mesh adapter is tools/ma
   the RK4 step, including sub-stepping within the fixed run dt (first user: adaptive near-coast sub-stepping);
   (3) after the step: the existing biology hook opened to user code. Every slot off by default; with no plug-in,
   results stay bit-identical to the current build. Needs its own PLAN / CONTRACT phase when scheduled.
+- PL-3 (human, 2026-12-05; after Phase 6, or a quiet gap if cheap; no current change): CPU path speed-up. (1) Port the
+  GPU's per-particle in-kernel time blend (D-084) to the CPU step, replacing the full-field blend (P3-P1 fix 1);
+  (2) trim per-step Python overhead in the run loop. Target: >= KELP's speed at 1M (case 2: fork CPU (a) 1M 3587 s vs
+  KELP 6401 s execute today, different bases) and faster than stock Parcels at 1k-10k; results bit-identical to the
+  current CPU build and to KELP where they are bit-identical today. Conductor note: (1) changes where the time blend is
+  evaluated; bit-identity holds only if the per-particle blend uses the same operations in the same order as the
+  field blend (the GPU path's G4.1 / G4.2 parity suggests it can); a perf-runner baseline (case 1 and case 2 small N)
+  and a numerics task with CPU parity gates when scheduled. Needs a PLAN step (contract rows for the CPU step).
 
 ## Blockers / open questions for the human
 - Guard identity fixed by the human (commit 8b6f3998); manifests OK; selftest 48/48 (no new case for the fix yet; G0.4 note).
