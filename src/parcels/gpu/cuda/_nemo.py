@@ -50,6 +50,14 @@ Searches (FK6): ``_nearest_node`` (KELP's exact grid-hash nearest node, ``_grid_
 ``_containing_element`` (``_find_containing_element_local``) are separate device functions, reused by the step kernel
 and ``_find_elements_kernel`` (and later the Phase 6 sampler, v1.31 TR4).
 
+PW5 per-cell tables (MERGE_SPEC v1.76 PW5, P5-B3a): the cell-only expressions of the search are evaluated once per cell
+at build_step_mesh by ``_pw5_node_kernel`` / ``_pw5_elem_kernel``, which call the very lines the search used to evaluate
+in the step (moved unchanged into the device functions ``_node_sc`` and ``_elem_geom`` / ``_polygon_frame`` /
+``_tri_terms``), and are read in the step instead: ``node_sc`` (sin, cos of each node's latitude, ``_cap_extents``),
+``elem_geom`` (each element's bounding box, local frame and barycentric triangle terms) and ``elem_n`` (its vertex
+count). No per-particle quantity is tabulated (OPEN-93, MM6). The tables are arguments after the search statics
+(``table_types()``); ``_pw5_check_kernel`` recomputes them for the bitwise check (``_probes.pw5_table_mismatches``).
+
 The seam W (v1.5 W1-W11): one thread per (j, i) column (M5); the column device functions hold the whole arithmetic of a
 column, every float64 operation through the ``_rn`` helpers (FK10), in the CPU's order (``parcels.gpu._wfield``):
 
@@ -287,12 +295,20 @@ def _nearest_3x3(lon_p, lat_p, gh_offsets, gh_node_ids, cell_size, lon_min, lat_
 
 
 @cuda.jit(device=True, fastmath=False, lto=False, cache=True)
-def _cap_extents(lon_p, lat_p, lon_n, lat_n):
-    lat_pr = mul(lat_p, DEG2RAD)
+def _node_sc(lat_n):
+    """PW5 table ``node_sc`` (cell-only part of ``_cap_extents``): (np.sin(lat_nr), np.cos(lat_nr)) of a node's
+    latitude, lat_nr = lat_n * DEG2RAD. Evaluated once per node by ``_pw5_node_kernel`` (and ``_pw5_check_kernel``)."""
     lat_nr = mul(lat_n, DEG2RAD)
+    return M.sin(lat_nr), M.cos(lat_nr)
+
+
+@cuda.jit(device=True, fastmath=False, lto=False, cache=True)
+def _cap_extents(lon_p, lat_p, lon_n, sin_n, cos_n):
+    # sin_n, cos_n = _node_sc(lat_n), read from the PW5 table node_sc
+    lat_pr = mul(lat_p, DEG2RAD)
     # np.sin(lat_pr) * np.sin(lat_nr) + np.cos(lat_pr) * np.cos(lat_nr) * np.cos((lon_p - lon_n) * DEG2RAD)
-    cosd = add(mul(M.sin(lat_pr), M.sin(lat_nr)),
-               mul(mul(M.cos(lat_pr), M.cos(lat_nr)), M.cos(mul(sub(lon_p, lon_n), DEG2RAD))))
+    cosd = add(mul(M.sin(lat_pr), sin_n),
+               mul(mul(M.cos(lat_pr), cos_n), M.cos(mul(sub(lon_p, lon_n), DEG2RAD))))
     if cosd > 1.0:
         cosd = 1.0
     if cosd < -1.0:
@@ -311,8 +327,8 @@ def _cap_extents(lon_p, lat_p, lon_n, lat_n):
 
 @cuda.jit(device=True, fastmath=False, lto=False, cache=True)
 def _anchor_provable_rect(lon_p, lat_p, node, rx, ry, cell_size, lon_min, lat_min, nx, ny, wrap_lon,
-                          nodes_lon, nodes_lat):
-    theta_deg, ext_lon = _cap_extents(lon_p, lat_p, nodes_lon[node], nodes_lat[node])
+                          nodes_lon, node_sc):
+    theta_deg, ext_lon = _cap_extents(lon_p, lat_p, nodes_lon[node], node_sc[node, 0], node_sc[node, 1])
     if theta_deg <= 0.0:
         return 0
     dlon = _gh_fold_dlon(lon_p, cell_size, lon_min, nx, wrap_lon)
@@ -415,8 +431,9 @@ def _nearest_widened(lon_p, lat_p, gh_offsets, gh_node_ids, cell_size, lon_min, 
 
 @cuda.jit(device=True, fastmath=False, lto=False, cache=True)
 def _nearest_node(lon_p, lat_p, gh_offsets, gh_node_ids, cell_size, lon_min, lat_min, nx, ny, wrap_lon,
-                  nodes_lon, nodes_lat, node_xyz, far_rows):
-    """_search._grid_hash_nearest_exact (the batch path's exact mode, ``mesh.exact_nearest`` True)."""
+                  nodes_lon, node_sc, node_xyz, far_rows):
+    """_search._grid_hash_nearest_exact (the batch path's exact mode, ``mesh.exact_nearest`` True); the nodes'
+    latitude sin / cos are read from the PW5 table ``node_sc`` (``_node_sc``)."""
     far = mul(float(far_rows), cell_size)
     # lat_p < lat_min - far or lat_p > lat_min + ny * cell_size + far
     if lat_p < sub(lat_min, far) or lat_p > add(add(lat_min, mul(float(ny), cell_size)), far):
@@ -427,10 +444,10 @@ def _nearest_node(lon_p, lat_p, gh_offsets, gh_node_ids, cell_size, lon_min, lat
     code = 0
     if best >= 0:
         code = _anchor_provable_rect(lon_p, lat_p, best, 1, 1, cell_size, lon_min, lat_min, nx, ny, wrap_lon,
-                                     nodes_lon, nodes_lat)
+                                     nodes_lon, node_sc)
         if code == 0:
             return best
-        theta_deg, _ext = _cap_extents(lon_p, lat_p, nodes_lon[best], nodes_lat[best])
+        theta_deg, _ext = _cap_extents(lon_p, lat_p, nodes_lon[best], node_sc[best, 0], node_sc[best, 1])
         if theta_deg > far:
             return best
     ci, cj = _gh_cell_of(lon_p, lat_p, cell_size, lon_min, lat_min, nx, ny, wrap_lon)
@@ -454,7 +471,7 @@ def _nearest_node(lon_p, lat_p, gh_offsets, gh_node_ids, cell_size, lon_min, lat
     while True:
         if best >= 0 and code == 0:
             code = _anchor_provable_rect(lon_p, lat_p, best, rx, ry, cell_size, lon_min, lat_min, nx, ny,
-                                         wrap_lon, nodes_lon, nodes_lat)
+                                         wrap_lon, nodes_lon, node_sc)
             if code == 0:
                 return best
         # 2.0 * np.arcsin(0.5 * np.sqrt(best_d2)) * RAD2DEG > far
@@ -577,24 +594,98 @@ def _nearest_node(lon_p, lat_p, gh_offsets, gh_node_ids, cell_size, lon_min, lat
 
 
 # ================================================================================ containing element (_search.py)
+# PW5 (MERGE_SPEC v1.76; P5-B3a): the cell-only part of the element test (the vertex gather, the bounding box of
+# _element_contains, the local frame of _polygon_contains and the per-triangle terms of _bary_inside) is evaluated once
+# per element by ``_elem_geom`` (lines moved unchanged from those functions: same ``_rn`` / ``_mathfn`` calls, same
+# operation order) into the table ``elem_geom`` (one row of ELEM_GEOM_WIDTH float64 per element, columns G_*) and
+# ``elem_n`` (the vertex count n, int32); the per-particle part reads the row. Row layout:
+G_LON_REF, G_DMIN, G_DMAX, G_LMIN, G_LMAX = 0, 1, 2, 3, 4      # _element_contains: lon_n[0], dlon and lat bounds
+G_LON0, G_LAT0, G_COS_LAT0 = 5, 6, 7                            # _polygon_contains: the local frame
+G_TRI = 8                                                       # triangle t's terms at G_TRI + TRI_W * t
+T_CX, T_CY, T_BY_CY, T_CX_BX, T_CY_AY, T_AX_CX, T_DENOM = 0, 1, 2, 3, 4, 5, 6
+TRI_W = 7                                                       # cx, cy, by-cy, cx-bx, cy-ay, ax-cx, denom
+N_TRI = 2                                                       # triangles (0, 1, 2), (0, 2, 3) of a quad
+ELEM_GEOM_WIDTH = G_TRI + TRI_W * N_TRI                         # 22
+
+
 @cuda.jit(device=True, fastmath=False, lto=False, cache=True)
-def _bary_inside(px, py, ax, ay, bx, by, cx, cy):
-    """_barycentric_weights_tri, then np.all(w >= _BARY_EPS)."""
+def _tri_terms(ax, ay, bx, by, cx, cy, geom, c, o):
+    """The cell-only terms of _bary_inside for the triangle (a, b, c) into geom[c, o:o + TRI_W] (PW5)."""
+    s_bc = sub(by, cy)
+    s_cb = sub(cx, bx)
+    s_ac = sub(ax, cx)
     # (by - cy) * (ax - cx) + (cx - bx) * (ay - cy)
-    denom = add(mul(sub(by, cy), sub(ax, cx)), mul(sub(cx, bx), sub(ay, cy)))
+    denom = add(mul(s_bc, s_ac), mul(s_cb, sub(ay, cy)))
+    geom[c, o + T_CX] = cx
+    geom[c, o + T_CY] = cy
+    geom[c, o + T_BY_CY] = s_bc
+    geom[c, o + T_CX_BX] = s_cb
+    geom[c, o + T_CY_AY] = sub(cy, ay)
+    geom[c, o + T_AX_CX] = s_ac
+    geom[c, o + T_DENOM] = denom
+
+
+@cuda.jit(device=True, fastmath=False, lto=False, cache=True)
+def _bary_inside(px, py, geom, c, o):
+    """_barycentric_weights_tri, then np.all(w >= _BARY_EPS); the triangle's cell-only terms (``_tri_terms``) are read
+    from geom[c, o:o + TRI_W]."""
+    cx = geom[c, o + T_CX]
+    cy = geom[c, o + T_CY]
+    denom = geom[c, o + T_DENOM]
     if abs(denom) < AREA_TOL:
         return -1.0 >= BARY_EPS
-    w1 = div(add(mul(sub(by, cy), sub(px, cx)), mul(sub(cx, bx), sub(py, cy))), denom)
-    w2 = div(add(mul(sub(cy, ay), sub(px, cx)), mul(sub(ax, cx), sub(py, cy))), denom)
+    dpx = sub(px, cx)
+    dpy = sub(py, cy)
+    # ((by - cy) * (px - cx) + (cx - bx) * (py - cy)) / denom
+    w1 = div(add(mul(geom[c, o + T_BY_CY], dpx), mul(geom[c, o + T_CX_BX], dpy)), denom)
+    # ((cy - ay) * (px - cx) + (ax - cx) * (py - cy)) / denom
+    w2 = div(add(mul(geom[c, o + T_CY_AY], dpx), mul(geom[c, o + T_AX_CX], dpy)), denom)
     w3 = sub(sub(1.0, w1), w2)
     return w1 >= BARY_EPS and w2 >= BARY_EPS and w3 >= BARY_EPS
 
 
 @cuda.jit(device=True, fastmath=False, lto=False, cache=True)
-def _polygon_contains(lon_n, lat_n, n, lon_p, lat_p):
-    """_polygon_contains_bool with _project_to_local_xy, on the first n (3 or 4) entries of lon_n, lat_n."""
+def _polygon_contains(geom, c, n, lon_p, lat_p):
+    """_polygon_contains_bool with _project_to_local_xy for element c of n (3 or 4) vertices; the frame and the
+    triangles' terms (``_polygon_frame``) are read from geom[c]."""
     if n < 3:
         return False
+    lon0 = geom[c, G_LON0]
+    lat0 = geom[c, G_LAT0]
+    cos_lat0 = geom[c, G_COS_LAT0]
+    dlon_p = sub(_pymod(add(sub(lon_p, lon0), 180.0), 360.0), 180.0)
+    dlat_p = sub(lat_p, lat0)
+    px = mul(mul(mul(dlon_p, DEG2RAD), R_EARTH), cos_lat0)
+    py = mul(mul(dlat_p, DEG2RAD), R_EARTH)
+    if n == 3:
+        return _bary_inside(px, py, geom, c, G_TRI)
+    for i in range(1, n - 1):
+        # triangle (0, i, i + 1)
+        if _bary_inside(px, py, geom, c, G_TRI + TRI_W * (i - 1)):
+            return True
+    return False
+
+
+@cuda.jit(device=True, fastmath=False, lto=False, cache=True)
+def _element_contains(c, lon_p, lat_p, elem_geom, elem_n):
+    """The bounding-box test of _find_containing_element_local, then _polygon_contains; the element's cell-only
+    quantities are read from the PW5 tables (``_elem_geom``)."""
+    n = elem_n[c]
+    if n < 3:
+        return False
+    dlon_p = sub(_pymod(add(sub(lon_p, elem_geom[c, G_LON_REF]), 180.0), 360.0), 180.0)
+    if dlon_p > elem_geom[c, G_DMAX] or dlon_p < elem_geom[c, G_DMIN]:
+        return False
+    if lat_p > elem_geom[c, G_LMAX] or lat_p < elem_geom[c, G_LMIN]:
+        return False
+    return _polygon_contains(elem_geom, c, n, lon_p, lat_p)
+
+
+@cuda.jit(device=True, fastmath=False, lto=False, cache=True)
+def _polygon_frame(lon_n, lat_n, n, geom, c):
+    """PW5 (cell-only part of _polygon_contains, lines unchanged): the local frame (lon0, lat0, cos_lat0) of the first
+    n (3 or 4) entries of lon_n, lat_n, the vertices' local x, y, and each triangle's terms (``_tri_terms``) into
+    geom[c]."""
     lo = lon_n[0]
     hi = lon_n[0]
     for k in range(n):
@@ -626,20 +717,22 @@ def _polygon_contains(lon_n, lat_n, n, lon_p, lat_p):
         dlat = sub(lat_n[k], lat0)
         xs[k] = mul(mul(mul(dlon, DEG2RAD), R_EARTH), cos_lat0)   # dlon_n * DEG2RAD * R * cos_lat0
         ys[k] = mul(mul(dlat, DEG2RAD), R_EARTH)
-    dlon_p = sub(_pymod(add(sub(lon_p, lon0), 180.0), 360.0), 180.0)
-    dlat_p = sub(lat_p, lat0)
-    px = mul(mul(mul(dlon_p, DEG2RAD), R_EARTH), cos_lat0)
-    py = mul(mul(dlat_p, DEG2RAD), R_EARTH)
-    if n == 3:
-        return _bary_inside(px, py, xs[0], ys[0], xs[1], ys[1], xs[2], ys[2])
+    geom[c, G_LON0] = lon0
+    geom[c, G_LAT0] = lat0
+    geom[c, G_COS_LAT0] = cos_lat0
     for i in range(1, n - 1):
-        if _bary_inside(px, py, xs[0], ys[0], xs[i], ys[i], xs[i + 1], ys[i + 1]):
-            return True
-    return False
+        # triangle (0, i, i + 1): _polygon_contains's _bary_inside(px, py, xs[0], ys[0], xs[i], ys[i], xs[i + 1], ...)
+        _tri_terms(xs[0], ys[0], xs[i], ys[i], xs[i + 1], ys[i + 1], geom, c, G_TRI + TRI_W * (i - 1))
 
 
 @cuda.jit(device=True, fastmath=False, lto=False, cache=True)
-def _element_contains(c, lon_p, lat_p, elem_nodes, nodes_lon, nodes_lat):
+def _elem_geom(c, elem_nodes, nodes_lon, nodes_lat, geom):
+    """PW5 tables of element c (cell-only part of _element_contains, lines unchanged): the vertex gather, the bounding
+    box, then ``_polygon_frame``, into geom[c] (every entry written: 0.0 where unused); returns the vertex count n (the
+    ``elem_n`` entry; n < 3: the element contains no point and the row is all 0.0). Evaluated once per element by
+    ``_pw5_elem_kernel`` (and ``_pw5_check_kernel``)."""
+    for k in range(geom.shape[1]):
+        geom[c, k] = 0.0
     nv = elem_nodes.shape[1]
     lon_n = cuda.local.array(4, dtype=M_F64)
     lat_n = cuda.local.array(4, dtype=M_F64)
@@ -654,7 +747,7 @@ def _element_contains(c, lon_p, lat_p, elem_nodes, nodes_lon, nodes_lat):
         lat_n[n] = nodes_lat[v]
         n += 1
     if n < 3:
-        return False
+        return n
     lon_ref = lon_n[0]
     dmax = 0.0
     dmin = 0.0
@@ -676,17 +769,17 @@ def _element_contains(c, lon_p, lat_p, elem_nodes, nodes_lon, nodes_lat):
                 lmax = lat_n[k]
             if lat_n[k] < lmin:
                 lmin = lat_n[k]
-    dlon_p = sub(_pymod(add(sub(lon_p, lon_ref), 180.0), 360.0), 180.0)
-    if dlon_p > dmax or dlon_p < dmin:
-        return False
-    if lat_p > lmax or lat_p < lmin:
-        return False
-    return _polygon_contains(lon_n, lat_n, n, lon_p, lat_p)
+    geom[c, G_LON_REF] = lon_ref
+    geom[c, G_DMIN] = dmin
+    geom[c, G_DMAX] = dmax
+    geom[c, G_LMIN] = lmin
+    geom[c, G_LMAX] = lmax
+    _polygon_frame(lon_n, lat_n, n, geom, c)
+    return n
 
 
 @cuda.jit(device=True, fastmath=False, lto=False, cache=True)
-def _containing_element(lon_p, lat_p, nn_node, node_to_elems, node_to_elems_count, elem_nodes, nodes_lon,
-                        nodes_lat):
+def _containing_element(lon_p, lat_p, nn_node, node_to_elems, node_to_elems_count, elem_nodes, elem_geom, elem_n):
     """_find_containing_element_local: (element, found)."""
     count = int(node_to_elems_count[nn_node])
     if count == 0:
@@ -695,7 +788,7 @@ def _containing_element(lon_p, lat_p, nn_node, node_to_elems, node_to_elems_coun
         c = int(node_to_elems[nn_node, k])
         if c < 0:
             continue
-        if _element_contains(c, lon_p, lat_p, elem_nodes, nodes_lon, nodes_lat):
+        if _element_contains(c, lon_p, lat_p, elem_geom, elem_n):
             return c, True
     for k in range(count):
         e = int(node_to_elems[nn_node, k])
@@ -717,19 +810,20 @@ def _containing_element(lon_p, lat_p, nn_node, node_to_elems, node_to_elems_coun
                         break
                 if touches_nn:
                     continue
-                if _element_contains(c, lon_p, lat_p, elem_nodes, nodes_lon, nodes_lat):
+                if _element_contains(c, lon_p, lat_p, elem_geom, elem_n):
                     return c, True
     return -1, False
 
 
 @cuda.jit(device=True, fastmath=False, lto=False, cache=True)
 def _find(lon_p, lat_p, gh_offsets, gh_node_ids, cell_size, lon_min, lat_min, gnx, gny, wrap_lon, far_rows,
-          nodes_lon, nodes_lat, node_xyz, node_to_elems, node_to_elems_count, elem_nodes):
-    """find_nearest_nodes then find_containing_elements for one point: (nearest node, element or -1, found)."""
+          nodes_lon, nodes_lat, node_xyz, node_to_elems, node_to_elems_count, elem_nodes, node_sc, elem_geom, elem_n):
+    """find_nearest_nodes then find_containing_elements for one point: (nearest node, element or -1, found). The
+    arguments are the search statics (``static_types()[0]``; nodes_lat is read through its PW5 table) followed by the
+    PW5 tables (``table_types()``)."""
     nn = _nearest_node(lon_p, lat_p, gh_offsets, gh_node_ids, cell_size, lon_min, lat_min, gnx, gny, wrap_lon,
-                       nodes_lon, nodes_lat, node_xyz, far_rows)
-    e, ok = _containing_element(lon_p, lat_p, nn, node_to_elems, node_to_elems_count, elem_nodes, nodes_lon,
-                                nodes_lat)
+                       nodes_lon, node_sc, node_xyz, far_rows)
+    e, ok = _containing_element(lon_p, lat_p, nn, node_to_elems, node_to_elems_count, elem_nodes, elem_geom, elem_n)
     if not ok:
         e = -1
     return nn, e, ok
@@ -737,13 +831,59 @@ def _find(lon_p, lat_p, gh_offsets, gh_node_ids, cell_size, lon_min, lat_min, gn
 
 @cuda.jit(fastmath=False, lto=False, cache=True)
 def _find_elements_kernel(lon, lat, out, gh_offsets, gh_node_ids, cell_size, lon_min, lat_min, gnx, gny, wrap_lon,
-                          far_rows, nodes_lon, nodes_lat, node_xyz, node_to_elems, node_to_elems_count, elem_nodes):
+                          far_rows, nodes_lon, nodes_lat, node_xyz, node_to_elems, node_to_elems_count, elem_nodes,
+                          node_sc, elem_geom, elem_n):
     t = cuda.grid(1)
     if t >= lon.shape[0]:
         return
     nn, e, ok = _find(lon[t], lat[t], gh_offsets, gh_node_ids, cell_size, lon_min, lat_min, gnx, gny, wrap_lon,
-                      far_rows, nodes_lon, nodes_lat, node_xyz, node_to_elems, node_to_elems_count, elem_nodes)
+                      far_rows, nodes_lon, nodes_lat, node_xyz, node_to_elems, node_to_elems_count, elem_nodes,
+                      node_sc, elem_geom, elem_n)
     out[t] = e if ok else -1
+
+
+# ================================================================================ PW5 table kernels (a thread per cell)
+@cuda.jit(fastmath=False, lto=False, cache=True)
+def _pw5_node_kernel(nodes_lat, node_sc):
+    """PW5 table ``node_sc`` (n_nodes, 2): (sin, cos) of each node's latitude, ``_node_sc``; at build_step_mesh."""
+    t = cuda.grid(1)
+    if t >= nodes_lat.shape[0]:
+        return
+    s, c = _node_sc(nodes_lat[t])
+    node_sc[t, 0] = s
+    node_sc[t, 1] = c
+
+
+@cuda.jit(fastmath=False, lto=False, cache=True)
+def _pw5_elem_kernel(elem_nodes, nodes_lon, nodes_lat, elem_geom, elem_n):
+    """PW5 tables ``elem_geom`` (n_elem, ELEM_GEOM_WIDTH) and ``elem_n`` (n_elem,): ``_elem_geom`` of each element; at
+    build_step_mesh."""
+    t = cuda.grid(1)
+    if t >= elem_nodes.shape[0]:
+        return
+    elem_n[t] = _elem_geom(t, elem_nodes, nodes_lon, nodes_lat, elem_geom)
+
+
+@cuda.jit(fastmath=False, lto=False, cache=True)
+def _pw5_check_kernel(nodes_lat, elem_nodes, nodes_lon, node_sc, elem_geom, elem_n):
+    """The PW5 bitwise check's recomputation (``parcels.gpu.cuda._probes.pw5_table_mismatches``; not a parity-path
+    kernel): thread t evaluates the cell-only expressions inline, ``_node_sc`` of node t and ``_elem_geom`` of element
+    t, in a kernel other than the table kernels, into the given output arrays (shapes of the tables)."""
+    t = cuda.grid(1)
+    if t < nodes_lat.shape[0]:
+        s, c = _node_sc(nodes_lat[t])
+        node_sc[t, 0] = s
+        node_sc[t, 1] = c
+    if t < elem_nodes.shape[0]:
+        elem_n[t] = _elem_geom(t, elem_nodes, nodes_lon, nodes_lat, elem_geom)
+
+
+def pw5_table_shapes(n_nodes, n_elem):
+    """{table name: (shape, NumPy dtype name)} of the PW5 tables of a mesh of n_nodes nodes and n_elem elements, in the
+    order of ``table_types()`` (the byte counts of the plan are ``parcels.gpu.backend._registry.pw5_table_bytes``)."""
+    return {"node_sc": ((int(n_nodes), 2), "float64"),
+            "elem_geom": ((int(n_elem), ELEM_GEOM_WIDTH), "float64"),
+            "elem_n": ((int(n_elem),), "int32")}
 
 
 # ================================================================================ face values (FK4)
@@ -775,15 +915,15 @@ def _e3face(zw, kb_f, e3_f, f, k):
 
 @cuda.jit(device=True, fastmath=False, lto=False, cache=True)
 def _interp(xp, yp, zp, nn_node, elem_hint, time_dir,
-            node_to_elems, node_to_elems_count, elem_nodes, nodes_lon, nodes_lat, corners, elem_ji, nlev_e, nx,
-            e2u_f, e1v_f, area_f, zw, e3b_f, kbu_f, e3u_f, kbv_f, e3v_f,
+            node_to_elems, node_to_elems_count, elem_nodes, nodes_lon, nodes_lat, elem_geom, elem_n, corners, elem_ji,
+            nlev_e, nx, e2u_f, e1v_f, area_f, zw, e3b_f, kbu_f, e3u_f, kbv_f, e3v_f,
             uA, uB, uN, vA, vB, vN, wA, wB, wN, outer, alpha, beta, smode, salpha, sbeta):
     """_interp_nemo_cgrid_core (3-D, e2u / e1v present): (U, V, ds/dt, ok)."""
     if elem_hint >= 0:
         e = elem_hint
     else:
         e, in_dom = _containing_element(xp, yp, nn_node, node_to_elems, node_to_elems_count, elem_nodes,
-                                        nodes_lon, nodes_lat)
+                                        elem_geom, elem_n)
         if not in_dom:
             return 0.0, 0.0, 0.0, False
     if nlev_e[e] <= 0:
@@ -1185,18 +1325,30 @@ def static_types():
     return search, cgrid
 
 
+def table_types():
+    """Argument types of the PW5 tables (node_sc, elem_geom, elem_n), in the order of the kernels' argument lists
+    (after the search statics, before the C-grid statics)."""
+    from numba import types as nt
+    return (_arr(nt.float64, 2), _arr(nt.float64, 2), _arr(nt.int32))
+
+
 def find_kernel_signature():
     from numba import types as nt
     search, _ = static_types()
-    return (_arr(nt.float64), _arr(nt.float64), _arr(nt.int64)) + search
+    return (_arr(nt.float64), _arr(nt.float64), _arr(nt.int64)) + search + table_types()
 
 
 def kernel_signatures():
-    """{kernel name: (argument types,)} of the W kernels as the host functions of ``_wdev`` launch them."""
+    """{kernel name: (argument types,)} of the W kernels as the host functions of ``_wdev`` launch them, and of the PW5
+    table kernels as ``parcels.gpu.cuda._parity.PW5Tables`` launches them."""
     from numba import types as nt
     f8, f4, i4, i8 = nt.float64, nt.float32, nt.int32, nt.int64
     a3, a2, n2 = _arr(f8, 3), _arr(f8, 2), _arr(i4, 2)
     return {
+        # nodes_lat, node_sc
+        "_pw5_node_kernel": ((_arr(f8), a2),),
+        # elem_nodes, nodes_lon, nodes_lat, elem_geom, elem_n
+        "_pw5_elem_kernel": ((n2, _arr(f8), _arr(f8), a2, _arr(i4)),),
         "_w_continuity_kernel": ((a3, a3, a2, n2, a3),),
         "_w_surface_fix_kernel": ((a3, a3, a2, n2, a3, a3),),
         "_w_seam_continuity_kernel": ((a3, a3, a2, n2, i8, a3),),
@@ -1209,8 +1361,8 @@ def kernel_signatures():
 
 
 def scan_twin_ptx(kernel_name, argtypes):
-    """FK11 (1): the PTX of ``kernel_name`` (``_find_elements_kernel`` or a W kernel of this module) compiled from the
-    same source with the options of its production dispatcher (AC1, MM1), with every ``_mathfn`` wrapper replaced by an
+    """FK11 (1): the PTX of ``kernel_name`` (``_find_elements_kernel``, a W or PW5 kernel of this module) compiled from
+    the same source with the options of its production dispatcher (AC1, MM1), with every ``_mathfn`` wrapper replaced by an
     external device function (``cuda.declare_device``, no body), so no libdevice transcendental body enters the text.
     Every device function of this module is rebuilt from its own code object over one twin globals dict (``_twin``);
     the ``_rn`` helpers are kept (their libdevice bodies are the rounded instructions the scan must see)."""
