@@ -2352,6 +2352,6 @@ answer) -> Phase 5 VERIFY / AUDIT / GATE with the human.
   then a soak host-time breakdown to aim PW9; extras (P5-P0c / P0d) in gaps afterwards.
 - Waiting on the human: nothing until Monday's ~/data/golden/p5 unlock (F-B finalize, G5.7), then the Phase 5
   VERIFY / AUDIT / GATE with the human (G0.1 timing re-run on a quiet cold machine).
-- Refusals / deviations today (recorded above): P5-B3a attempt 1 chained command; P5-I5 merge-check refusal of the
+- Refusals / deviations today (recorded above): P5-B3a attempt 1 chained command; P5-T4h merge-check refusal of the
   tests branch (route P5-T4f used); conductor inline gates.yaml read (scratch script use 7); perf-runner inline
   python -c edits (G5.9, G5.8).
