@@ -14,6 +14,14 @@ def _args(build):
                               bc9=True, wall_limit_s=60.0)
 
 
+def test_loop_seconds_excludes_warmup_setup():
+    # probe at 100k: k3 bucket 27.76 s holds the warm-up's setup (26.9 s) and the measured run's (0.86 s); execute is 5.36 s
+    loop = case2.loop_seconds(5.36, 27.76, 26.9, {})
+    assert abs(loop - (5.36 - 0.86)) < 1e-9 and loop > 0
+    assert case2.loop_seconds(5.0, 1.0, 0.0, {"a": 0.5}) == 3.5          # no warm-up: the old formula
+    assert case2.loop_seconds(5.0, None, None, {}) == 5.0
+
+
 def test_kelp_build_parses():
     r = subprocess.run([sys.executable, str(HERE / "case2.py"), "run", "--build", "kelp", "--layout", "a", "--n", "10",
                         "--release-file", "r.npz", "--out-dir", "o", "--json-dir", "j", "--help"], capture_output=True, text=True)

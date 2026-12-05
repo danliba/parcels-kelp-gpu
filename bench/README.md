@@ -160,3 +160,19 @@ The PTX is also written to `<out-dir>/step_kernel.ptx`. Tests: `bench/test_profi
 Note: case2.py's own `execute_loop_s` and `sb1_host_outside_kernels_s_per_step` (under `profile.case2_worker`) can be negative in probe mode. That is a
 case2.py issue, not fixed here (D-189 window). Quote the tool's own `profile.timing` section (`host_outside_kernels_s_per_step_SB1`, execute and
 kernel event times per step), not those fields.
+
+## identity_case2.py (D-196)
+
+`orchestra/bin/run python bench/identity_case2.py --ref-dir <run dir> --cand-dir <run dir> --out <json> [--md <md>]`
+compares two case 2 run directories bitwise: `state_day01.npz` / `state_day10.npz` per particle_id (every field, raw bytes
+viewed as integers so NaN payloads count; the same set of ids) and every `traj_day*.parquet` row for row, all columns (row
+order counts). The JSON gives, per field and day, the number of differing ids, the first 20 differing ids with both values,
+and a verdict `identical` / `differs`. Exit code 0 when identical, 1 otherwise (a gate helper). No GPU. Tests:
+`bench/test_identity_case2.py`.
+
+## case2.py probe-mode loop time
+
+In probe mode the discarded warm-up execute puts its K3 setup into the same k3 bucket as the measured run's. The fields
+`execute_loop_s` and `sb1_host_outside_kernels_s_per_step` subtract only the measured run's part (`k3_total - k3_warm`,
+`loop_seconds()`); before this fix they went negative at 100k / 1M. `execute_s`, `particle_steps_released` and
+`ns_per_particle_step_released` are not changed. Test: `bench/test_case2_driver.py::test_loop_seconds_excludes_warmup_setup`.
