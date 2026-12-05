@@ -46,3 +46,8 @@ processes. A refused command: do not rephrase or split it; stop and report it. D
 .json, orchestra/perf/P5-G5.2-*.md, orchestra/perf/P5-G5.8-soak.md; outputs under /home/danliba/bench-runs/case2/.
 **Attempt budget.** 2 per part. **Report.** Final message per part = section 8 report; the conductor saves it as
 orchestra/reports/P5-P1-<part>-perf-runner.md.
+
+**Addendum (conductor, 2026-12-05, after a deadlock).** NEVER wrap bench/case2.py, bench/profile_g59.py or
+bench/soak.py in orchestra/bin/lock.py: each driver takes the machine (exclusive) and gpu locks itself; an outer lock
+deadlocks it (P5-P1-1's first probe hung 8 h this way). Call the driver directly with the checkout's
+orchestra/bin/run. If a run shows no progress for 2× its expected time, report it; never kill anything.

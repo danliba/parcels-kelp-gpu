@@ -2258,3 +2258,10 @@ answer) -> Phase 5 VERIFY / AUDIT / GATE with the human.
   report overwrote it. Restored byte-identical (aad42f47); the soak driver is "P5-I3s" from here (report
   orchestra/reports/P5-I3-soak-integration-engineer.md, brief P5-I3-integration-soak-driver.md). Checked the other new
   ids (T1p, T1q, W2, P0c, P0d, I4, P1f): no other clash. Rule for me: check briefs/ and reports/ before using an id.
+- 2026-12-05 BLOCKER: P5-P1-1 DEADLOCKED since 00:52 (~8 h). The perf-runner wrapped its first probe (B, 100k) in an
+  outer `lock.py machine --exclusive -- ... case2.py run ...`; case2.py takes the machine lock itself (P5-P0 addendum's
+  self-deadlock warning, which my P5-P1 brief did not repeat: conductor's brief gap). Outer lock (pid 751527) holds the
+  machine; the driver's inner lock (pid 751534) waits forever. No probe result; the machine lock is held, so nothing
+  else can run (soak smokes, profile not started). The agent is idle waiting for the command's completion notice.
+  Killing the tree (shell 751521) needs the human's OK (precedent D-186 (2)) -> asked by phone. After the kill: the
+  agent resumes on the failed command; brief addendum (no outer lock) before any rerun.
