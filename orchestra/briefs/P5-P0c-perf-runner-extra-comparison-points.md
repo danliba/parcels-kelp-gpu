@@ -24,3 +24,9 @@ sleep; never kill processes; a refused command: do not rephrase or split it; sto
 **Addendum (conductor).** case2_kelp_a_100000.json already exists and is a 1-day test (out-dir kelp_a_100000_d1): do
 not overwrite it. Run 4 with `--tag month --out-dir /home/danliba/bench-runs/case2/kelp_a_100000_month` (JSON
 case2_kelp_a_100000_month.json).
+
+**Locking rule (conductor, 2026-12-05; overrides .claude/agents/perf-runner.md line 16 for these drivers).** Do NOT
+wrap bench/case2.py, bench/profile_g59.py or bench/soak.py in orchestra/bin/lock.py (machine or gpu): each driver
+takes the machine (exclusive) and gpu locks itself, and an outer lock deadlocks it (P5-P1-1 hung 8 h, 2026-12-05).
+Call the driver directly with the checkout's own run wrapper. If a run shows no progress for 2× its expected time,
+report it; never kill anything.

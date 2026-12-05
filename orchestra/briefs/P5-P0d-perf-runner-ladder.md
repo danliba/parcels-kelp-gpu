@@ -34,3 +34,9 @@ Record its commit. An "after tuning" ladder (1k-2M) is a separate later task.
 each larger N: precheck time = 1116·N × the 1k month's ns per released particle-step and memory (1k peaked 5.75 GB
 RSS). If a run's estimate exceeds 12 h, or memory would exceed free RAM + swap headroom, STOP and report (the conductor
 asks the human). Set --wall-limit-s to 1.5 × the estimate.
+
+**Locking rule (conductor, 2026-12-05; overrides .claude/agents/perf-runner.md line 16 for these drivers).** Do NOT
+wrap bench/case2.py, bench/profile_g59.py or bench/soak.py in orchestra/bin/lock.py (machine or gpu): each driver
+takes the machine (exclusive) and gpu locks itself, and an outer lock deadlocks it (P5-P1-1 hung 8 h, 2026-12-05).
+Call the driver directly with the checkout's own run wrapper. If a run shows no progress for 2× its expected time,
+report it; never kill anything.

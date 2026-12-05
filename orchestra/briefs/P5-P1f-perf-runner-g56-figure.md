@@ -54,3 +54,7 @@ GPU over KELP and over stock at layout (a) where both exist (state the different
 baseline commit: 1k, 10k ladder + 100k, 1M, 2M baseline months) and "after tuning" (the merged tuned commit: 1k-2M),
 distinguished by line style and labelled with their commits; select by the JSON's fork commit (or tag), never by file
 date. Speedup / ns panels show both. Other codes once.
+
+**Locking rule (conductor, 2026-12-05).** This task runs no benchmark. If any later version runs bench/case2.py,
+bench/profile_g59.py or bench/soak.py: never wrap them in orchestra/bin/lock.py (they take the locks themselves; an
+outer lock deadlocks them), overriding .claude/agents/perf-runner.md line 16 for these drivers.

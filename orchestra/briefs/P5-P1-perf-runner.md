@@ -51,3 +51,8 @@ orchestra/reports/P5-P1-<part>-perf-runner.md.
 bench/soak.py in orchestra/bin/lock.py: each driver takes the machine (exclusive) and gpu locks itself; an outer lock
 deadlocks it (P5-P1-1's first probe hung 8 h this way). Call the driver directly with the checkout's
 orchestra/bin/run. If a run shows no progress for 2× its expected time, report it; never kill anything.
+
+**Locking rule (conductor, 2026-12-05; overrides .claude/agents/perf-runner.md line 16 for these drivers).** Do NOT
+wrap bench/case2.py, bench/profile_g59.py or bench/soak.py in orchestra/bin/lock.py (machine or gpu): each driver
+takes the machine (exclusive) and gpu locks itself, and an outer lock deadlocks it. Call the driver directly with the
+checkout's own run wrapper and driver path. Only commands that are not these drivers get the definition's lock wrapper.
