@@ -58,6 +58,12 @@ Finding: KELP cannot read the GLORYS mesh as is, so the mesh adapter is tools/ma
   the RK4 step, including sub-stepping within the fixed run dt (first user: adaptive near-coast sub-stepping);
   (3) after the step: the existing biology hook opened to user code. Every slot off by default; with no plug-in,
   results stay bit-identical to the current build. Needs its own PLAN / CONTRACT phase when scheduled.
+  Addition (human, 2026-12-05; future, not needed for the current study): an interaction option, either (a) a per-step
+  particle-density field (counts per grid cell) readable by plug-ins, or (b) a neighbour slot giving a plug-in access to
+  the particles in its own and adjacent cells, built on PW4's cell sort. Conductor note: (b) depends on PW4 (cell
+  sorting, not yet built; ranked 4th in P5-B3) or an equivalent per-cell index; either option makes a particle's result
+  depend on other particles, so FK1's order independence and the per-id parity tests need a contract rule (e.g. the
+  density / neighbour view is taken at the step start and is read-only within the step).
 - PL-3 (human, 2026-12-05; after Phase 6, or a quiet gap if cheap; no current change): CPU path speed-up. (1) Port the
   GPU's per-particle in-kernel time blend (D-084) to the CPU step, replacing the full-field blend (P3-P1 fix 1);
   (2) trim per-step Python overhead in the run loop. Target: >= KELP's speed at 1M (case 2: fork CPU (a) 1M 3587 s vs
