@@ -2331,3 +2331,10 @@ answer) -> Phase 5 VERIFY / AUDIT / GATE with the human.
   step-1 list made, no code. Addendum 1: tabulate #1-#4 (node sin/cos, element bbox / polygon frame / barycentric
   denominators), #5 face ratios OUT (≈ 233-291 MB), check function pw5_table_mismatches in _probes; contract test by
   P5-T4i after the commit. Attempt 2 (opus) RUNNING. Running: soak G5.8; P5-B3a attempt 2.
+- 2026-12-05 P5-P1-4 soak G5.8 DONE (138,930 tokens): all flags false (SK3 0 B, SK4 max 2.6 MB / 71·s −577 MB, SK5
+  clean, SK6 0 differences on both pairs, late 0); wall 2.65 h; SB1 0.83 s/step vs kernel 0.39 s (GPU idle 71 %) ->
+  PW9 input; live_expected list wording -> architect. Agent deviation: inline python -c edit of its report.
+- P5-B3a attempt 2: commit 33d7b800 on worktree-agent-a286e6935368e9981 (tables + check function); suites running.
+- D-196 release file found: /home/danliba/oracle-scratch/p5o1b/release_layout_c_100000.npz (sha256 452b7d30…79c2,
+  matches). P5-P1r (perf-runner) RUNNING: reference coastal run on 4e8eb57e (layout c 100k, 10 d) + identity tool on
+  the cold-read pair (G5.2 (ii)).
