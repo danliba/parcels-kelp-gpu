@@ -2314,3 +2314,8 @@ answer) -> Phase 5 VERIFY / AUDIT / GATE with the human.
 - 2026-12-05 gates P5 @ 8afbc759: G5.1 / G5.3 / G5.4 PASS (stream 159 passed, 14 skipped; SK4 (e)), G5.7 FAIL by the 14
   F-B skips only (as expected, D-196), R gates listed. /home/danliba/.orchestra-results/gates-P5-8afbc75927.json.
   RUNNING: gates P5a @ 8afbc759.
+- 2026-12-05 gates P5a @ 8afbc759: all P gates PASS (G0.1d, G2.1c, G3.2d, G3.3b, G4.2b, G4.3a, G4.4a; harness exit 1 =
+  P0 G0.1 timing, outside P5a). /home/danliba/.orchestra-results/gates-P5a-8afbc75927.json.
+  RUNNING: P5-P1-4 soak G5.8 (perf-runner, fixed checkout gates-8afbc759, out /home/danliba/bench-runs/soak_g58).
+  ASKED human (phone): P5-B3 model, A sonnet per ORCHESTRA s.3 (escalate after a failed budget) vs B opus as v1.78 says
+  (recommended B); default A if no answer by the time the soak ends. Next: PW5 brief (numerics-engineer) during the soak.
