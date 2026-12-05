@@ -2382,3 +2382,9 @@ answer) -> Phase 5 VERIFY / AUDIT / GATE with the human.
   _warn_outputdt_release_desync (particleset.py l. 528, 4.3 %, O(N_total) Python per execute). D-199 condition holds.
   P5-T1s (architect) RUNNING: proposed contract for a built-in GPU lifetime + the warn-check host fix (pending human).
   Running: P5-B3a suites; P5-T1s.
+- 2026-12-05 (after the usage-limit reset 19:10): check of cut-off agents: only P5-T1s (architect) was cut off, with
+  no edits (main clean); P5-B3a attempt 2 had finished (33d7b800, suites pass; report filed 4c7a103d). Nothing running
+  at the reset. Re-run: P5-T1s attempt 2 RUNNING. New: P5-T4i (test-engineer, PW5 table contract test in main; freeze
+  deferred until P5-T1s is committed) RUNNING; P5-P2a (perf-runner: PW5 BC13 pair B = 8afbc759 vs C = 33d7b800, fixed
+  checkouts gates-8afbc759 / cand-33d7b800, + D-196 identity) RUNNING (queues behind the gpu suite).
+  Merge of PW5 after: P5-T4i committed, BC13 (6) met, identity identical, PW3 gates (P4a, P4, P5a, P5) at the merge.
