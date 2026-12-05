@@ -2327,3 +2327,7 @@ answer) -> Phase 5 VERIFY / AUDIT / GATE with the human.
   before P5-B3a merges.
 - 2026-12-05 D-198 (human): P5-B3 on opus. P5-B3a (numerics-engineer, opus, own worktree) RUNNING: code work now; its
   GPU suites queue behind the soak's machine lock. Running: soak G5.8; P5-B3a.
+- 2026-12-05 P5-B3a attempt 1 STOPPED (161,328 tokens): refused chained Bash call (worktree-isolation check; recorded);
+  step-1 list made, no code. Addendum 1: tabulate #1-#4 (node sin/cos, element bbox / polygon frame / barycentric
+  denominators), #5 face ratios OUT (≈ 233-291 MB), check function pw5_table_mismatches in _probes; contract test by
+  P5-T4i after the commit. Attempt 2 (opus) RUNNING. Running: soak G5.8; P5-B3a attempt 2.
