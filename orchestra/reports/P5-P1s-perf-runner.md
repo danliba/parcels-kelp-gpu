@@ -1,6 +1,6 @@
 # P5-P1s soak driver GPU smokes — perf-runner — DONE (both ok)
 Brief: briefs/P5-P1s-perf-runner-soak-smokes.md · P5-I3s worktree @ 9046825d (src/tests = 4e8eb57e)
-Cost: final usage not yet returned at filing (≥ 16,873 tokens).
+Cost: 76,863 tokens, 12 tool uses, 414 s (from the agent's returned usage).
 - smoke3 (3 d, R 2000, lifetime 2 d): ok, 126 s; all SK8 day fields present; SK3 drift 0 B; SK5 clean; SK4 not
   evaluable; SK6 not run; late 0; peak RSS tree 5.8 GiB. JSON /home/danliba/bench-runs/soak_json/soak_gpu_3d_smoke3.json.
 - smoke34 (34 d, R 2000, lifetime 29 d): ok, 237 s; 35 samples complete; SK3 0 B; SK5 clean; SK4 evaluable (B =
