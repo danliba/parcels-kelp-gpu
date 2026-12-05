@@ -308,5 +308,23 @@
      "run with absolute path of orchestra/bin/run from the main checkout; driver takes the machine and gpu locks",
      "no code change, nothing committed"
    ]
+ },
+ "bc8_recheck": {
+   "task": "P5-P1-1 run 2 (conductor added from the agent's report; agent had no Edit tool)",
+   "date": "2026-12-05",
+   "B_commit": "425a16e1b946a7ca25bec80681d0a168950ef286",
+   "C_commit": "4e8eb57e9a6a40e0cd5dea740b69a6ca18bb77f4",
+   "metric": "worker.ns_per_particle_step_released (probe, layout a, 1 day, warm-up discarded)",
+   "environment_block": "identical B r1 vs C r1 except bench/fork commit and parcels_file; not void",
+   "N": {
+     "100000": {"B": [758.73, 668.35, 801.86, 628.28, 702.34], "C": [697.38, 671.58, 647.01, 713.13, 664.98], "B_median": 702.34, "C_median": 671.58, "nu": 0.247, "band": [528.8, 875.9], "verdict": "in band"},
+     "1000000": {"B": [316.48, 313.94, 319.09, 310.94, 308.72], "C": [308.58, 309.92, 314.36, 306.15, 308.17], "B_median": 313.94, "C_median": 308.58, "nu": 0.033, "band": [303.6, 324.3], "verdict": "in band"},
+     "2000000": {"B": [298.36, 298.29, 308.59, 305.41, 298.21], "C": [302.91, 291.96, 295.29, 298.61, 293.70], "B_median": 298.36, "C_median": 295.29, "nu": 0.035, "band": [288.0, 308.8], "verdict": "in band"}
+   },
+   "verdict": "early baseline stands (BC8); B medians are the baseline probe figures (OPEN-103 (a))",
+   "open103_ratio_p50_over_recheckB": {"100000": 0.975, "1000000": 0.977, "2000000": 0.962},
+   "outputs": "/home/danliba/bench-runs/case2/recheck2/, /home/danliba/bench-runs/case2/json-recheck2/",
+   "notes": ["execute_loop_s / sb1 fields negative in probe mode (known bench issue, P5-I4 fix pending merge); not used",
+             "100k B spread wide (nu 0.247; B r3 801.86 started in GPU state P3)"]
  }
 }
