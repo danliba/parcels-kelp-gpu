@@ -3237,3 +3237,10 @@ up the round trip. A built-in deletion is new behaviour beyond PW9's current tex
 contract line from the architect (API, where the age test sits, identity test against the Python kernel) before any
 build; the conductor brings the profile result and the architect's proposal to the human.
 Recorded by: conductor, 2026-12-05. Stated by: human, 2026-12-05 (direction; contract text pending).
+
+## D-200 2026-12-05 Built-in lifetime (D-199) and PW10: proposal recorded (pending human)
+MERGE_SPEC v1.79 BL1-BL11, PW10, OPEN-110..OPEN-115; tolerances.yaml / gates.yaml group P5b; all proposed, pending
+human. Architect's recommendations: OPEN-110 (a) host retirement schedule (no kernel change), OPEN-111 (a)
+KelpRunConfig.lifetime_s, OPEN-112 (a) |dt|, OPEN-113 (a) Phase 5 gate group P5b, OPEN-114 (a) own row PW10,
+OPEN-115 (a) 32-day profiled run first. Report orchestra/reports/P5-T1s-architect.md.
+Recorded by: conductor, 2026-12-05. Proposed by: architect (P5-T1s). Decision: pending human.

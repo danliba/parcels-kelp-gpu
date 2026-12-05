@@ -28,7 +28,8 @@
 # 2026-12-04, P5-T1p, reason D-190); P5.G5.8 report_contents metric and reason text amended by P5-T1q, reason D-191
 # (SK4's reading on the soak), no number changed (added 2026-12-04, P5-T1q, reason D-191); P5.G5.6 report_contents
 # and gain_per_change text notes added by P5-T1r, reasons D-197 (MERGE_SPEC v1.76 PW9) and D-192..D-196, no number
-# changed (added 2026-12-05, P5-T1r, reason D-197))
+# changed (added 2026-12-05, P5-T1r, reason D-197); group P5b added by P5-T1s, reason D-199: PROPOSED, PENDING HUMAN
+# (D-199), no existing entry changed (added 2026-12-05, P5-T1s, reason D-199))
 #
 # Change log
 #   2026-11-20  contract v0 (Phase 0), P0-T0 architect. Reason: D-001 (G0.1 limit, G0.5 and G0.5b need numbers).
@@ -343,6 +344,16 @@
 #               rel (0.02), metric, horizon, reference, scale, threshold, subset, exact_expected, nan_rule, dataset,
 #               test path, report path, gate, suite and status unchanged; no entry added or removed; P4b and P5a
 #               untouched.
+#   2026-12-05  contract v1 PROPOSAL, P5-T1s architect, reason D-199 (human, 2026-12-05: a built-in lifetime with
+#               results identical to the Python Lifetime kernel; contract line first) and the P5-P1p soak host profile
+#               (orchestra/perf/P5-PW9-soak-host-profile.md). Changes: new top-level group P5b at the end of this file
+#               (G2.3c release_desync_warning, release_desync_speed; G3.1b lifetime_config, retirement_step,
+#               cpu_identity, cpu_restart; G4.2d gpu_identity, cpu_gpu_bookkeeping, sync_points, host_work,
+#               gpu_restart; MERGE_SPEC v1.79), every entry with status "proposed, pending human (D-199)"; header status
+#               line. The two restart entries copy P3.G3.3 restart_continuation and P4.G4.2 gpu_restart_continuation
+#               (abs 0, rel 0) with the source named (MERGE_SPEC v1.67 CV12). No existing abs, rel, scale, threshold,
+#               metric, subset, horizon, exact_expected, nan_rule, reference, dataset, test path, report path, gate,
+#               suite or status changed; no entry removed; P0-P5a untouched.
 #
 # Comparison rule (all entries unless stated otherwise):
 #   a = value under test, b = reference. Both widened to float64 (exact for float32 -> float64).
@@ -4009,3 +4020,240 @@ P5a:
       nan_rule: n/a
       reason: I2-2 - a dropped free is a silent device memory leak, which G5.4 / G5.8 would see only as drift.
       status: contract v1, approved 2026-12-01 (D-162) (P5-T1b, D-160)
+
+# P5b: PROPOSED, PENDING HUMAN (D-199). Added 2026-12-05, P5-T1s architect, reason D-199 (MERGE_SPEC v1.79: the built-in
+# lifetime BL1-BL11 and PW10, the release-desync warning). Gates: gates.yaml P5b (proposed). No entry here is gated
+# until the human approves; no existing entry is changed.
+P5b:
+
+  G2.3c:
+    release_desync_warning:
+      tests: tests/contract/kelpstep/test_g23c_release_desync_warning.py
+      quantity: >-
+        MERGE_SPEC v1.79 PW10: the new _warn_outputdt_release_desync against the old one (copied verbatim into the
+        test as the reference) on the input table: release times empty, a list, float64 / float32 / int64 arrays,
+        all on the outputdt grid, one off-grid value at the end of 10^6, NaN, +inf, -inf, -0.0, 1e300; outputdt None,
+        0, 0.0, 3600.0, 14400.0, nan, inf; starttime 0.0, 7200.0, -86400.0, nan. Equal per case: whether a
+        ParticleSetWarning is emitted, its message text, the reported filename and lineno (stacklevel); with
+        simplefilter("always") no other warning recorded by the new function that the old did not emit; under
+        np.errstate(all="raise") both raise or neither. One stock-path ParticleSet.execute with an off-grid release
+        warns once at the caller's line.
+      reference: the old function (src/parcels/_core/particleset.py l. 528-537 at main, 2026-12-05), copied into the test
+      dataset: synthetic arrays; one stock-path execute on the analytic fieldset of the kelpstep suite
+      subsets: [all]
+      abs: null
+      rel: null
+      horizon: static
+      metric: boolean (every case identical)
+      exact_expected: n/a
+      nan_rule: NaN and inf release times are part of the table (never warned on by themselves, as the old code)
+      reason: >-
+        A warning is control flow, not a number; the stock path's behaviour must not change (MERGE_SPEC v1.24 K2),
+        and the function is shared by the stock, CPU KELP and GPU KELP paths.
+      status: proposed, pending human (D-199) (P5-T1s)
+    release_desync_speed:
+      tests: tests/contract/kelpstep/test_g23c_release_desync_warning.py
+      quantity: >-
+        MERGE_SPEC v1.79 PW10: median of 3 calls of the new function divided by the median of 3 calls of the
+        reference, both on the same 10^6 on-grid float64 release times (no warning), in one process; the 6.6 M-row
+        times of both are reported.
+      reference: the old function, copied into the test
+      dataset: synthetic arrays
+      subsets: [all]
+      abs: null
+      rel: 0.1
+      horizon: 10^6 release times, 3 calls each
+      metric: ratio median(new) / median(old) <= rel (0.1)
+      exact_expected: n/a
+      nan_rule: n/a
+      reason: >-
+        A NumPy-vectorised test is about two orders of magnitude faster than a per-row Python generator (about 1.3
+        microseconds per row today: 87.9 s over 33 calls of about 2.1 M rows in the P5-P1p profile), so 0.1 leaves a
+        10x margin for machine noise; a ratio in one process does not depend on the machine's absolute speed; the
+        gated ratio makes the test fail on today's code (ratio about 1), as new tests must.
+      status: proposed, pending human (D-199) (P5-T1s)
+
+  G3.1b:
+    lifetime_config:
+      tests: tests/contract/runloop/test_g31b_builtin_lifetime.py
+      quantity: >-
+        MERGE_SPEC v1.79 BL1, BL7, BL8: resolve_run_config / load_run_config with lifetime_s absent (None), 2505600
+        (-> 2505600.0, float), 8640000.0 from a TOML file; refusals naming lifetime_s for 0, -1.0, nan, inf, True,
+        "29d", 2.0**52 + 2.0; the C6 INFO line unchanged without the key and ending with " lifetime_s=<value>"
+        with it; the checkpoint meta config holds lifetime_s only when set; a checkpoint without the key resumes
+        with lifetime_s None; resume keeps the saved value when PARCELS_KELP_CONFIG names a file without it.
+      dataset: peru, W10 (short executes); TOML files in a temporary directory
+      subsets: [all]
+      abs: null
+      rel: null
+      horizon: static (resolver calls), one checkpoint write and resume
+      metric: boolean (each case returns or raises as stated; message names the key)
+      exact_expected: n/a
+      nan_rule: nan is a refused value
+      reason: A config value or a refusal is a rule, not a quantity (as P2.G2.3 run_config_resolver).
+      status: proposed, pending human (D-199) (P5-T1s)
+    retirement_step:
+      tests: tests/contract/runloop/test_g31b_builtin_lifetime.py
+      quantity: >-
+        MERGE_SPEC v1.79 BL2: K_T for (T, abs(dt)) = (2505600.0, 1200) -> 2088, (2505600.5, 1200) -> 2089,
+        (1200.0, 1200) -> 1, (600.0, 1200) -> 1, (1e-300, 1200) -> 1, (86400.0, 1200) -> 72, (2.0**52, 1) -> 2**52,
+        each equal to the first k at which a float64 sum of k copies of abs(dt) is >= T (direct loop for the small
+        cases); per particle_id in scenarios BL-A..BL-F the step after which its slot is RETIRED == r + K_T - 1, and
+        equal to the reference run's.
+      dataset: synthetic (the table); peru, W10 (the scenarios)
+      subsets: [all]
+      abs: 0
+      rel: 0
+      horizon: the table; every particle of BL-A..BL-F
+      metric: exact (integers)
+      exact_expected: true
+      nan_rule: n/a
+      reason: >-
+        Integer arithmetic on exact values: abs(dt) is an integer value (K3 (5)) and every partial sum is an integer
+        below 2^53, so the float64 idiom and the integer rule agree exactly; one step off is a logic error.
+      status: proposed, pending human (D-199) (P5-T1s)
+    cpu_identity:
+      tests: tests/contract/runloop/test_g31b_builtin_lifetime.py
+      quantity: >-
+        MERGE_SPEC v1.79 BL10 (1)-(6), CPU build: run X (built-in, lifetime_s = T, no age Variable) vs run Y (the
+        reference: Variable age float64 initial 0.0 and LifetimeRef(T) listed right after AdvectionRK4_3D_KELP:
+        age = age + abs(dt), state = 30 where age >= T), same capacity, releases, add calls, dt, outputdt and
+        execute segments: every kelp_state column of every slot, Parcels' particle data (every array except age,
+        row order included) and _pos64, kelp_run_clock and kelp_release_queue, the output rows (every column except
+        age, row order), the retirement step per particle_id and each execute call's returned status. Scenarios
+        BL-A (SL8-like set: 100 per day at days 0..5, one add of 50 for day 4 at day 3, one R31 start, one particle
+        leaving the box, T = 2 days, capacity = CS1's C_min), BL-B (T = 2 days + 0.5 s), BL-C (T = 600 s), BL-D
+        (backward, dt -1200 s), BL-E (a listed user kernel adding 1.0 m to z), BL-F (all at t = 0, T = 1 day, 2 days:
+        the set empties); also capacity C_min - 1 in BL-A: both runs raise the same SL5 ValueError at the same step.
+      reference: run Y (same build, same process or a child process)
+      dataset: peru, W10, dt 1200 s (BL-D -1200 s)
+      subsets: [all]
+      abs: 0
+      rel: 0
+      horizon: every execute return (4 h segments) and single-step executes around each retirement step, up to 6 days
+      metric: exact per particle_id and per slot (bit pattern), every compared value; max over all
+      exact_expected: true
+      nan_rule: by bit pattern (MERGE_SPEC v1.40 SC6 (3)); the R31 particle's kept NaN included
+      reason: >-
+        X and Y run the same step arithmetic (no device or kernel change, MERGE_SPEC v1.79 BL11) and retire the same
+        slots at the same step by integer bookkeeping (BL2-BL4), so sweeps, slot choice and output rows coincide;
+        any difference is a logic error and a tolerance would hide it.
+      status: proposed, pending human (D-199) (P5-T1s)
+    cpu_restart:
+      tests: tests/contract/runloop/test_g31b_builtin_lifetime.py
+      quantity: >-
+        MERGE_SPEC v1.79 BL7, BL10 (7): BL-A with the built-in, checkpoints at the end of steps 142 and 143 (day 0's
+        cohort retires in step 143), each resumed in a new process (orchestra/bin/run) to day 6: CK13 (1)-(4)
+        against the unbroken built-in run, and BL10 (1)-(5) against the reference run resumed the same way.
+      reference: the unbroken built-in run; the resumed reference run
+      dataset: peru, W10
+      subsets: [all]
+      abs: 0
+      rel: 0
+      horizon: from the end of step 142 or 143 to day 6 (step 432 at 1200 s)
+      metric: CK13 (1)-(4) exact (bit pattern; NaN by pattern)
+      exact_expected: true
+      nan_rule: by bit pattern (MERGE_SPEC v1.40 SC6 (3))
+      reason: >-
+        Copied from P3.G3.3 restart_continuation (abs 0, rel 0): one build and host, deterministic arithmetic,
+        float64 stored exactly (CK10); the retirement schedule is rebuilt from stored items and the saved config
+        (BL7), so nothing new may differ.
+      status: proposed, pending human (D-199) (P5-T1s)
+
+  G4.2d:
+    gpu_identity:
+      tests: tests/contract/stream/test_g42d_builtin_lifetime_gpu.py
+      quantity: >-
+        MERGE_SPEC v1.79 BL10 (1)-(6) on the GPU build: the built-in run X_gpu vs the reference run Y_gpu (the
+        LifetimeRef kernel, so Y_gpu takes the HD2 (iv) path), scenarios BL-A, BL-B, BL-D and BL-E of
+        P5b.G3.1b cpu_identity, every compared value of that entry.
+      reference: run Y_gpu (same build and device, child process)
+      dataset: peru, W10
+      subsets: [all]
+      abs: 0
+      rel: 0
+      horizon: every execute return and single-step executes around each retirement step, up to 6 days
+      metric: exact per particle_id and per slot (bit pattern), every compared value; max over all
+      exact_expected: true
+      nan_rule: by bit pattern (MERGE_SPEC v1.40 SC6 (3))
+      reason: >-
+        Same device and build in X and Y (M5, MM5: GPU vs GPU bit-identical per particle id); the retirement is host
+        bookkeeping (DS2) at the same step; the plain path's settlement at HD2 (vi) gives the same Parcels arrays as
+        the per-step path (exact integer clock, _finish_plain_call); any difference is a logic error.
+      status: proposed, pending human (D-199) (P5-T1s)
+    cpu_gpu_bookkeeping:
+      tests: tests/contract/stream/test_g42d_builtin_lifetime_gpu.py
+      quantity: >-
+        MERGE_SPEC v1.79 BL6, v1.49 DS2: BL-A with the built-in on the CPU and the GPU build, the same
+        PARCELS_KELP_CAPACITY: slot_state and particle_id of every slot at every day boundary and the retirement step
+        of every particle_id equal. Positions are not compared here (P4.G4.1 gates them).
+      reference: the CPU build's run (child process, PARCELS_KELP_DEVICE=cpu)
+      dataset: peru, W10
+      subsets: [all]
+      abs: 0
+      rel: 0
+      horizon: every day boundary, 6 days
+      metric: exact (integers)
+      exact_expected: true
+      nan_rule: n/a
+      reason: >-
+        DS2: the same host code decides every slot operation on both builds; integer bookkeeping has no rounding.
+      status: proposed, pending human (D-199) (P5-T1s)
+    sync_points:
+      tests: tests/contract/stream/test_g42d_builtin_lifetime_gpu.py
+      quantity: >-
+        MERGE_SPEC v1.79 BL5, v1.47 HD2 / HD4: a plain GPU run (kernels [AdvectionRK4_3D_KELP] only) on W10, 3 days,
+        daily releases of 1,000, T = 1 day, outputdt 4 h (18 execute calls): from kelp_prefetch_stats, D2H count ==
+        18 (HD2 (vi)) plus one per kelp_state call, no transfer key "user_kernel", h2d:lifetime count == 3 (steps
+        71, 143, 215) with slot_state bytes == the retired count; no D2H in any other step.
+      dataset: peru, W10
+      subsets: [all]
+      abs: 0
+      rel: 0
+      horizon: 216 steps (3 days at 1200 s)
+      metric: exact counts and bytes
+      exact_expected: true
+      nan_rule: n/a
+      reason: >-
+        HD2 is exhaustive; a per-step transfer is the defect the built-in removes (the round trip was 88.7 % of the
+        soak's sampled host time, P5-P1p).
+      status: proposed, pending human (D-199) (P5-T1s)
+    host_work:
+      tests: tests/contract/stream/test_g42d_builtin_lifetime_gpu.py
+      quantity: >-
+        MERGE_SPEC v1.79 BL5, v1.63 SB1 / SB3: a GPU run on W10 of 3 days with 10 particles active (T = 1 day, so
+        they retire in step 71) and 1,000,000 queued for release at day 9, no Python user kernel; numpy's
+        searchsorted, isin, sort, argsort, unique, concatenate, copy, ndarray.copy, nonzero, flatnonzero and where
+        wrapped to record, per step, the largest argument length of calls made from parcels/kelp/** and
+        parcels/gpu/** modules: between two release writes no call has an argument of length >= 1,000,000. The mean
+        host time per non-release step and the host time of the retirement step are reported.
+      dataset: peru, W10
+      subsets: [all]
+      abs: 0
+      rel: 0
+      horizon: 216 steps
+      metric: count of offending calls == 0 (exact); times reported
+      exact_expected: true
+      nan_rule: n/a
+      reason: >-
+        SB1: no host work proportional to the particle count, queue or capacity in a step outside its exceptions;
+        same form and threshold as SB3 (P4a), here with the built-in lifetime on.
+      status: proposed, pending human (D-199) (P5-T1s)
+    gpu_restart:
+      tests: tests/contract/stream/test_g42d_builtin_lifetime_gpu.py
+      quantity: >-
+        MERGE_SPEC v1.79 BL7, BL10 (7) on the GPU build: as P5b.G3.1b cpu_restart (checkpoints at the end of steps 142
+        and 143 of BL-A, resume in a new process to day 6), CK13 (1)-(4) against the unbroken GPU built-in run.
+      reference: the unbroken GPU built-in run (same build and device)
+      dataset: peru, W10
+      subsets: [all]
+      abs: 0
+      rel: 0
+      horizon: from the end of step 142 or 143 to day 6 (step 432 at 1200 s)
+      metric: CK13 (1)-(4) exact (bit pattern; NaN by pattern)
+      exact_expected: true
+      nan_rule: by bit pattern (MERGE_SPEC v1.40 SC6 (3))
+      reason: >-
+        Copied from P4.G4.2 gpu_restart_continuation (abs 0, rel 0): one build and device, deterministic arithmetic
+        (M5, RT7), float64 stored exactly (CK10); the schedule is rebuilt from stored items (BL7).
+      status: proposed, pending human (D-199) (P5-T1s)

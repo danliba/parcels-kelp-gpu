@@ -16,7 +16,9 @@
 # G5.4 note amended by P5-T1p, reason D-190 (MERGE_SPEC OPEN-109 decided (e)), no gate changed (added 2026-12-04,
 # P5-T1p, reason D-190); P5 G5.8 note amended by P5-T1q, reason D-191 (SK4's reading on the soak), no gate changed
 # (added 2026-12-04, P5-T1q, reason D-191); P5 G5.6 / G5.7 notes amended by P5-T1r, reasons D-197 (MERGE_SPEC v1.76
-# PW9) and D-192..D-196, no gate changed (added 2026-12-05, P5-T1r, reason D-197))
+# PW9) and D-192..D-196, no gate changed (added 2026-12-05, P5-T1r, reason D-197); group P5b (G2.3c, G3.1b, G4.2d)
+# added by P5-T1s, reason D-199: PROPOSED, PENDING HUMAN (D-199), not part of any phase gate rule until approved, no
+# existing gate changed (added 2026-12-05, P5-T1s, reason D-199))
 #
 # Read by tests/check.py `gates <phase>`. Per gate:
 #   kind:   P (pass/fail, decided by check.py from the latest results JSON of `suite` at the current commit)
@@ -214,6 +216,14 @@
 #               rule unchanged); header status line. No text replaced. No gate, kind, suite, suite flag, heavy flag,
 #               test prefix, test id, gpu flag, report path, case or contenders entry changed; no gate added or
 #               removed; P4b and P5a untouched.
+#   2026-12-05  contract v1 PROPOSAL, P5-T1s architect, reason D-199 (human, 2026-12-05: a built-in lifetime with
+#               results identical to the Python Lifetime kernel as PW9's preferred fix; contract line first) and the
+#               P5-P1p soak host profile (orchestra/perf/P5-PW9-soak-host-profile.md). Changes: new top-level group
+#               P5b at the end of this file (G2.3c kelpstep, G3.1b runloop, G4.2d stream; all kind P; MERGE_SPEC v1.79
+#               BL1-BL11, PW10), marked PROPOSED, PENDING HUMAN (D-199) in its comment and in every note; header status
+#               line. No existing gate, kind, suite, suite flag, heavy flag, test prefix, test id, gpu flag, report
+#               path, case or contenders entry changed; no gate removed; P0-P5a untouched. P5b enters a phase gate rule
+#               only by the human's decision (MERGE_SPEC OPEN-113).
 #
 # Memory policy and check.py evidence task (added 2026-11-22, P3-T1a, approved 2026-11-22 (D-073); MERGE_SPEC v1.37; the
 # test-engineer implements it in tests/check.py and tests/contract/conftest.py as the first Phase 3 task):
@@ -1366,3 +1376,49 @@ P5a:
       P4-AUDIT I2-2 (MERGE_SPEC v1.77 AC3): the Context.reset hook retires deallocation queues only on the fork's
       close path; no silent drop of frees on a direct reset. Child process. Contract v1, approved 2026-12-01
       (D-162).
+
+# P5b: PROPOSED, PENDING HUMAN (D-199). Added 2026-12-05, P5-T1s architect, reason D-199 (built-in lifetime with results
+# identical to the Python Lifetime kernel; MERGE_SPEC v1.79 BL1-BL11) and the P5-P1p soak host profile (PW10, the
+# release-desync warning). Tolerances: tolerances.yaml P5b (proposed). Not part of any phase gate rule: if the human
+# approves MERGE_SPEC OPEN-113 (a), the Phase 5 gate rule adds `check.py gates P5b`. New gate ids (next free letters),
+# so no closed gate changes membership. The tests do not exist yet; until they are written and frozen, `gates P5b`
+# FAILs as "missing" (intended).
+P5b:
+
+  G2.3c:
+    kind: P
+    suite: kelpstep
+    gpu: false
+    tests:
+      - tests/contract/kelpstep/test_g23c_release_desync_warning.py
+    note: >-
+      PROPOSED, PENDING HUMAN (D-199) (P5-T1s, 2026-12-05; MERGE_SPEC v1.79 PW10, OPEN-114 (a)). The vectorised
+      release-desync warning of ParticleSet.execute (shared by the stock, CPU KELP and GPU KELP paths): warning
+      cases, category, message text and reported line identical to the old generator on the PW10 input table; no
+      extra NumPy warning; speed ratio new / old <= 0.1 on 10^6 release times (fails on today's code).
+
+  G3.1b:
+    kind: P
+    suite: runloop
+    gpu: false
+    tests:
+      - tests/contract/runloop/test_g31b_builtin_lifetime.py
+    note: >-
+      PROPOSED, PENDING HUMAN (D-199) (P5-T1s, 2026-12-05; MERGE_SPEC v1.79 BL1-BL4, BL6-BL8, BL10, OPEN-110 (a),
+      OPEN-111 (a), OPEN-112 (a)). CPU build: the lifetime_s config key (values and refusals), the retirement step
+      (K_T table), and BL10's identity of the built-in run against the reference run with the Python lifetime kernel
+      per particle_id and per slot (SoA, Parcels data except age, clock, queue, output rows except age, retirement
+      step), scenarios BL-A..BL-F on W10, plus the checkpoint / resume continuation in a new process (CK13).
+
+  G4.2d:
+    kind: P
+    suite: stream
+    gpu: true
+    tests:
+      - tests/contract/stream/test_g42d_builtin_lifetime_gpu.py
+    note: >-
+      PROPOSED, PENDING HUMAN (D-199) (P5-T1s, 2026-12-05; MERGE_SPEC v1.79 BL5, BL6, BL7, BL10, BL11). GPU build:
+      BL10's identity against the GPU reference run, built-in CPU vs GPU slot bookkeeping and retirement steps,
+      HD2 sync-point counts (no per-step D2H; h2d:lifetime only at retirement steps), the SB3-type host-work check
+      with 1,000,000 queued particles, and the GPU restart continuation. Child processes as the stream suite's
+      other runs (GS2, CX5).
