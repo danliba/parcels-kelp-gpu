@@ -2405,3 +2405,49 @@ answer) -> Phase 5 VERIFY / AUDIT / GATE with the human.
   stream 159 + 14 F-B skips), P5 PASS except G5.7 (exactly the 14 F-B skips; D-196). PW5 STANDS. Logs
   /home/danliba/bench-runs/gates-c24cfb8c-<P>.log; results ~/.orchestra-results/gates-<P>-c24cfb8cc8.json.
   (P5-T1u's contract text 44bfa5fe was committed after these gates: main's tests manifest mismatches until re-freeze.)
+
+## RESUME FROM HERE (clean stop 2026-12-06, human at 90 % weekly usage; resume ≈ Wednesday 2026-12-09, maybe another account)
+Read order on resume: ORCHESTRA.md, this note, DECISIONS D-189..D-202, the reports named below.
+**State of main:** head = this commit (orchestra-only commits after 44bfa5fe). src = PW5 merged (c24cfb8c) on top of
+4e8eb57e. Nothing running; no agent active; no lock held. Untracked oracle/p5_cpu_boundary.py (not ours, leave it).
+**KNOWN RED ON MAIN:** `verify_manifests.py check` FAILS on the tests manifest (MERGE_SPEC.md, gates.yaml,
+tolerances.yaml changed by P5-T1u 44bfa5fe after the last freeze 92bdb157). Expected; first resume step fixes it.
+**Done since the last summary (all committed):**
+- Soak G5.8 at 8afbc759: all flags false (P5-P1-4). Soak host profile (P5-P1p): user-kernel round trip 88.7 %; P3-AUDIT
+  9.3 sites 0.37 % (negligible after SB2); np.unique in _check_transfer ≈ 42 % of execute; warn check 4.3 %.
+- PW5 (per-cell tables) MERGED c24cfb8c: BC13 1M −21.5 %, 2M −22.5 %, 100k in noise; D-196 coastal identity
+  identical; PW3 gates at c24cfb8c: P4a / P4 / P5a PASS, P5 PASS except G5.7's 14 F-B skips. PW5 contract test P5a
+  G4.4b (D-201) passes.
+- Contract: PW9 (D-197), built-in lifetime BL1-BL11 + PW10 + gate group P5b (D-199, D-200, D-202: all (a)), approval
+  text (P5-T1u). Order: PW5 (merged), PW10, built-in lifetime, PW9, PW6, PW4, PW7.
+- D-196 reference coastal run on 4e8eb57e: /home/danliba/bench-runs/identity_ref/ref_c_100000_10d (release file
+  /home/danliba/oracle-scratch/p5o1b/release_layout_c_100000.npz, sha256 452b7d30…79c2). Cold-read pair identical.
+- WY precision noted (float32 particles and fields). PL-2 interaction option added.
+**Ready but not merged:** PW9 change 1 (np.unique fast path), branch worktree-agent-a17d271f6b6f4bbad @ 99532bb8, suites
+pass (report P5-B3b). Waits its turn (after PW10 and the lifetime, D-202); needs P5-P2b (BC13 pair vs its parent +
+D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at its merge; rebase on main first.
+**Interrupted:** nothing (all agents finished; no partial output left).
+**Next steps, in order:**
+1. Re-freeze tests (test-engineer in the main checkout: `verify_manifests.py freeze tests`, `check` -> OK; conductor
+   commits). Covers P5-T1u.
+2. Architect: the remaining "On approval" notes (v1.13 lifetime sentence, SL11 / K5 (6a), HD4 h2d:lifetime, C2 key
+   lifetime_s, C6, CK7 / CK8, SK8) and the stub KelpRunConfig.lifetime_s in src/parcels/kelp/run/interfaces.py (must
+   precede the BL build). Then re-freeze again.
+3. Test-engineer: the three P5b test files (G2.3c kelpstep test_g23c_release_desync_warning.py, G3.1b runloop
+   test_g31b_builtin_lifetime.py, G4.2d stream test_g42d_builtin_lifetime_gpu.py) in main, stub-failure proof, freeze.
+4. PW10 (numerics-engineer, opus, D-198): vectorised _warn_outputdt_release_desync (particleset.py l. 528); BC13 pair
+   (P5-P2), G2.3c, PW3 gates; merge.
+5. Built-in lifetime (integration-engineer, OPEN-113 (a)): BL1-BL11; judged by gates P5b + PW3 sets (not BC13); then
+   bench/soak.py deletion record from the schedule (BL9) and a 32-day profiled soak with the built-in vs P5-P1p
+   (OPEN-115 (a)); human decides a 100-day G5.8 re-run.
+6. PW9 change 1 (above), then further PW9 (faster exact fallback), PW6, PW4, PW7, each with BC13 + D-196 identity + gates.
+7. BC13 (7) after each accepted change: BC8 ladder months 100k / 1M / 2M + layout (b) 1M probe (not yet run for PW5).
+8. Extras (P5-P0c, P5-P0d ladder) in gaps; after-tuning ladder (D-195); figure re-run.
+9. Monday-type items still open: human unlock of ~/data/golden/p5 -> P5-O1b finalize F-B, freeze golden, re-lock; G5.7
+   on every merged tuning commit; then the Phase 5 VERIFY / AUDIT / GATE with the human (G0.1 timing re-run on a quiet
+   cold machine).
+**Open decisions for the human:**
+- Confirm PW10's builder = numerics-engineer on opus (v1.79 said integration-engineer; P5-T1u recorded numerics per
+  D-198).
+- Whether P5b joins PW3's gate sets for later PW changes once the lifetime merges (architect noted; contract decision).
+- F-B unlock (as before). Suggest amending .claude/agents/perf-runner.md line 16 (outer lock deadlocks bench drivers).

@@ -1,7 +1,6 @@
 # P5-B3b PW9 change 1: transfer slot check — numerics-engineer (opus, D-198) — DONE (not merged; waits its turn)
 Brief: briefs/P5-B3b-numerics-pw9-transfer-check.md · Branch worktree-agent-a17d271f6b6f4bbad @ 99532bb8 (base 366fa7bc)
-Cost: ≥ 70,853 tokens, ≥ 44 tool uses, ≈ 12,400 s incl. long waits on the gate runs (last interim usage; final not
-returned before the stop).
+Cost: 74,307 tokens, 45 tool uses, 14,272 s incl. long waits on the gate runs (from the agent's returned usage).
 - Change (_devrun._check_transfer, +8 / −3): O(n) strictly-increasing test; increasing lists returned as is (np.unique
   of a strictly increasing int64 array is the array itself), others still np.unique; range check via s[0] / s[-1] only
   when increasing (same condition and message). No caller, signature, device code or copy-order change. Host-only
