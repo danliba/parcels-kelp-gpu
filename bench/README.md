@@ -106,6 +106,21 @@ boundary; perf_counter only. JSON: `worker.prefetcher`, `worker.vram` (torch max
 `worker.versions` (torch, torch_cuda, device_name, fork_sha), `environment.fork_commit` (the fork's SHA). Not like for like with
 fork_gpu: stock interpolation scheme, eager torch ops, float32 / float64 per the fork's defaults.
 
+## case2.py --build stock (P5-W2; D-193)
+
+Stock Parcels (oracle env via `orchestra/bin/run-oracle`, 1 core: NUMBA / OMP / MKL / OPENBLAS threads = 1, `PARCELS_KELP_*`
+removed), `AdvectionRK4_3D`, case 2 from the BC5 release file (per-particle release_t passed as the ParticleSet `t`, which stock
+supports), M31 fieldset built as case 1 builds it (U, V, W from the files), one execute over `--days`, output every 4 h, dt 1200 s.
+Machine lock exclusive, no gpu lock. Contender id `parcels_stock`; JSON `case2_parcels_stock_<layout>_<N>.json`.
+Run: `orchestra/bin/run python bench/case2.py run --build stock --layout a --n N --release-file F --out-dir D --json-dir J [--days 1]`.
+
+Only code 60 (ErrorOutOfBounds, R-011) is deleted. Code 52 (GridSearchingError, R-007) is never deleted or worked around: the worker
+records `status: error_grid_edge` with `grid_edge` (particle id, x, y, z, t, step) and ends cleanly; the driver JSON carries the same
+status (exit 1). `particle_steps_released` = sum over released of floor((T - release_t)/dt) (WY's basis). `not_matched_vs_bc1`
+lists R-010 (scheme), R-011 and the rest. `precheck_layout_a`: rows (94 per particle), bytes (28 B/row), particle-steps (1116 per
+particle) and time from the run's own ns per released particle-step, for N = 1k, 10k, 100k, 1M. `--probe` / `--cold-read` are
+refused (exit 2). Tests: `bench/test_case2_stock.py` (no oracle run).
+
 ## parity_case2.py (BC10)
 
 `orchestra/bin/run python bench/parity_case2.py --gpu-dir <run dir> --cpu-dir <run dir> --out <json> [--md <md>] [--gpu-json <run json> --cpu-json <run json>]`
