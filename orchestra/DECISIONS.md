@@ -3226,3 +3226,14 @@ Decided by the human, 2026-12-05 (option B): the P5-B3 performance changes (PW5,
 numerics-engineer with the opus model from the first attempt, as MERGE_SPEC v1.78 P5-B3 says, extending ORCHESTRA
 section 3's fused-kernel exception (Phase 4) to Phase 5's changes of the fused step kernel and its run path.
 Recorded by: conductor, 2026-12-05. Approved by: human, 2026-12-05.
+
+## D-199 2026-12-05 PW9 direction if the user-kernel round trip dominates (human)
+Stated by the human, 2026-12-05: the soak's Lifetime-style deletion is the ordinary production case (every production
+run deletes larvae at a maximum age, 100 days; Phase 6 adds temperature mortality). If the soak profile (P5-I6 tool,
+perf-runner run) shows the HD2 (iv) user-kernel round trip dominating host time per step, PW9's preferred fix is a
+built-in GPU-side lifetime: max-age deletion done in the kernel (via the biology hook or a run option), with results
+identical to the Python Lifetime kernel (per id bitwise: deletion step, codes, output rows), rather than only speeding
+up the round trip. A built-in deletion is new behaviour beyond PW9's current text (host code only), so it needs a
+contract line from the architect (API, where the age test sits, identity test against the Python kernel) before any
+build; the conductor brings the profile result and the architect's proposal to the human.
+Recorded by: conductor, 2026-12-05. Stated by: human, 2026-12-05 (direction; contract text pending).
