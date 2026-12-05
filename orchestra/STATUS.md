@@ -2362,3 +2362,8 @@ answer) -> Phase 5 VERIFY / AUDIT / GATE with the human.
   absent from the G5.9 probe (likely the bulk of 0.83 s/step; to be measured). P5-I6 (integration-engineer: soak.py
   --profile with pyinstrument + category table) RUNNING; then perf-runner: profiled soak at full rate, 32 days
   (steady state from day 28, one wrap), after PW5's runs (one heavy run at a time).
+- 2026-12-05 D-199 (human direction): if the user-kernel round trip dominates, PW9's preferred fix = built-in GPU-side
+  lifetime (max-age deletion in the kernel), results identical to the Python Lifetime kernel; needs an architect
+  contract line first. P5-I6 MERGED 4969aaf7 (bench 75 passed, manifests OK). Fixed checkout
+  /home/danliba/bench-runs/prof-4969aaf7. P5-P1p (perf-runner) RUNNING: profiled soak 32 d full rate; queues behind
+  PW5's suites. Running: P5-B3a suites; P5-P1p.
