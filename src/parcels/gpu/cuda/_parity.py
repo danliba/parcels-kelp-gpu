@@ -78,11 +78,59 @@ class DeviceStatics:
                 a["e3b_f"], a["kbu_f"], a["e3u_f"], a["kbv_f"], a["e3v_f"], a["nlev_raster"])
 
 
+class PW5Tables:
+    """The PW5 per-cell tables (MERGE_SPEC v1.76 PW5; P5-B3a) of one GPU StepMesh: ``node_sc``, ``elem_geom`` and
+    ``elem_n`` (see ``_nemo``), built once on the device from the uploaded statics by the device module's table kernels
+    (``_pw5_node_kernel``, ``_pw5_elem_kernel``), which call the very device functions that held these expressions in
+    the step. One ledger allocation per table, tag "static" (AS1, AS4 (1)); their bytes are in the plan's statics
+    (``parcels.gpu.backend._registry.pw5_table_bytes``, checked here). Held by the StepMesh (attribute ``pw5``),
+    outside ``StepMesh.search``: FK5's uploaded statics are the CPU arrays bit for bit, these are derived."""
+
+    NAMES = ("node_sc", "elem_geom", "elem_n")
+
+    def __init__(self, dev):
+        from numba import cuda
+
+        from parcels.gpu.backend import _registry
+
+        nemo = _K.device_module()
+        a = dev.arrays
+        n_nodes = int(dev.host["nodes_lat"].shape[0])
+        n_elem = int(dev.host["elem_nodes"].shape[0])
+        shapes = nemo.pw5_table_shapes(n_nodes, n_elem)
+        if tuple(shapes) != self.NAMES:
+            raise ValueError(f"PW5Tables: the device module's tables are {tuple(shapes)}, expected {self.NAMES}")
+        self.arrays = {name: _ledger.device_alloc(shape, dtype, "static") for name, (shape, dtype) in shapes.items()}
+        self.nbytes = {name: int(arr.nbytes) for name, arr in self.arrays.items()}
+        planned = _registry.pw5_table_bytes(n_nodes, n_elem)
+        if {f"pw5.{k}": v for k, v in self.nbytes.items()} != planned:
+            raise ValueError(f"PW5Tables: table bytes {self.nbytes} differ from the plan's {planned} (AS1)")
+        st = cuda.default_stream()
+        bs = _K.BLOCK_SIZE
+        _context.live_kernel(nemo._pw5_node_kernel)[(n_nodes + bs - 1) // bs, bs, st](
+            a["nodes_lat"], self.arrays["node_sc"])
+        _context.live_kernel(nemo._pw5_elem_kernel)[(n_elem + bs - 1) // bs, bs, st](
+            a["elem_nodes"], a["nodes_lon"], a["nodes_lat"], self.arrays["elem_geom"], self.arrays["elem_n"])
+        st.synchronize()            # once, at build_step_mesh: every later stream sees complete tables
+
+    def args(self):
+        """(node_sc, elem_geom, elem_n): the tables in the order of the device module's ``table_types()``."""
+        return tuple(self.arrays[n] for n in self.NAMES)
+
+
 def device_statics(mesh):
     dev = getattr(getattr(mesh, "search", None), "device", None)
     if not isinstance(dev, DeviceStatics):
         raise ValueError("the GPU step needs a StepMesh from parcels.gpu.cuda's build_step_mesh (device statics, FK5)")
     return dev
+
+
+def device_tables(mesh):
+    """The PW5 tables of a GPU StepMesh (``build_step_mesh``)."""
+    tab = getattr(mesh, "pw5", None)
+    if not isinstance(tab, PW5Tables):
+        raise ValueError("the GPU step needs a StepMesh from parcels.gpu.cuda's build_step_mesh (PW5 tables)")
+    return tab
 
 
 def launch_step(kernel, n, args, block_size=None, max_chunk=None, stream=None, timings=None):
@@ -129,12 +177,13 @@ def stage_scalars(vel_next_present, dt_to_next, dt):
     return tuple(modes), tuple(al), tuple(be)
 
 
-def step_args(dev, launch, eval_all, write_state, step_i, cols, recs, outer, alpha, beta, modes, salpha, sbeta, dt,
-              time_dir, diag, want_diag=True):
-    """The argument tuple of ``_kelp_step_kernel`` (order of ``_kernels.step_kernel_signature``); cols =
-    (particle_id, lon, lat, z, kelp_status, failure_reason, slot_state, elem, state) device arrays."""
+def step_args(dev, tables, launch, eval_all, write_state, step_i, cols, recs, outer, alpha, beta, modes, salpha, sbeta,
+              dt, time_dir, diag, want_diag=True):
+    """The argument tuple of ``_kelp_step_kernel`` (order of ``_kernels.step_kernel_signature``); dev, tables = the
+    StepMesh's DeviceStatics and PW5Tables; cols = (particle_id, lon, lat, z, kelp_status, failure_reason, slot_state,
+    elem, state) device arrays."""
     return ((launch, 0, 0, int(eval_all), int(write_state), int(step_i)) + tuple(cols)
-            + dev.search_args() + dev.cgrid_args() + tuple(recs)
+            + dev.search_args() + tables.args() + dev.cgrid_args() + tuple(recs)
             + (int(outer), float(alpha), float(beta)) + tuple(int(m) for m in modes)
             + tuple(float(a) for a in salpha) + tuple(float(b) for b in sbeta) + (float(dt), float(time_dir))
             + (bool(want_diag),) + tuple(diag))
@@ -145,6 +194,9 @@ def build_step_mesh(mesh):
 
     sm = _cpu.build_step_mesh(mesh)
     sm.search.device = DeviceStatics(sm.search)
+    # PW5: the tables are derived on the device, not uploaded, so they are held outside StepMesh.search (FK5); the
+    # StepMesh dataclass is frozen, hence object.__setattr__ (its fields are unchanged)
+    object.__setattr__(sm, "pw5", PW5Tables(sm.search.device))
     return sm
 
 
@@ -153,6 +205,7 @@ def find_elements(mesh, lon, lat):
     if lon_a.dtype != np.float64 or lat_a.dtype != np.float64 or lon_a.ndim != 1 or lon_a.shape != lat_a.shape:
         raise ValueError("find_elements: lon and lat must be 1-D float64 arrays of equal shape")
     dev = device_statics(mesh)
+    tables = device_tables(mesh)
     out = np.full(lon_a.shape, -1, dtype=np.int64)
     idx = np.flatnonzero(np.isfinite(lon_a) & np.isfinite(lat_a))
     if idx.size == 0:
@@ -161,7 +214,8 @@ def find_elements(mesh, lon, lat):
     dlat = upload(lat_a[idx], "parity")
     dout = _ledger.device_alloc((idx.size,), np.int64, "parity")
     bs = _K.BLOCK_SIZE
-    _context.live_kernel(_K.device_module()._find_elements_kernel)[(idx.size + bs - 1) // bs, bs](dlon, dlat, dout, *dev.search_args())
+    _context.live_kernel(_K.device_module()._find_elements_kernel)[(idx.size + bs - 1) // bs, bs](
+        dlon, dlat, dout, *dev.search_args(), *tables.args())
     out[idx] = dout.copy_to_host()
     return out
 
@@ -173,6 +227,7 @@ def kelp_rk4_step(lon, lat, z, kelp_status, failure_reason, elem, mesh, vel, vel
                                        dt_to_next, dt, time_dir)
     modes, salpha, sbeta = stage_scalars(vel_next is not None, dt_to_next, dt_f)
     dev = device_statics(mesh)
+    tables = device_tables(mesh)
     P = lon.shape[0]
     u_out, v_out, w_out = np.zeros(P), np.zeros(P), np.zeros(P)
     if P == 0 or not (kelp_status == _K.ALIVE).any():
@@ -188,7 +243,7 @@ def kelp_rk4_step(lon, lat, z, kelp_status, failure_reason, elem, mesh, vel, vel
     diag = tuple(_ledger.device_alloc((P,), np.float64, "parity") for _ in range(3))
     launch = upload(np.arange(P, dtype=np.int32), "parity")
     # eval_all = 1: every ALIVE slot is evaluated (the CPU rule, no slot_state); write_state = 0 (no state column)
-    args = step_args(dev, launch, 1, 0, 0, cols, recs, 0, 0.0, 0.0, modes, salpha, sbeta, dt_f, td, diag)
+    args = step_args(dev, tables, launch, 1, 0, 0, cols, recs, 0, 0.0, 0.0, modes, salpha, sbeta, dt_f, td, diag)
     launch_step(_K.step_kernel(), P, args)
     lon[:] = cols[1].copy_to_host()
     lat[:] = cols[2].copy_to_host()

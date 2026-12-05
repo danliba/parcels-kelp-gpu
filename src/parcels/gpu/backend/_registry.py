@@ -77,10 +77,22 @@ def _nemo_record_shape(mesh) -> tuple[int, int, int]:
     return K, ny, nx
 
 
+#: The PW5 per-cell tables built on the device at build_step_mesh (MERGE_SPEC v1.76 PW5, AS1; P5-B3a): name -> (row count
+#: source, entries per row, bytes per entry). ``parcels.gpu.cuda._nemo.pw5_table_shapes`` gives the same shapes (checked when
+#: the tables are allocated, ``parcels.gpu.cuda._parity.PW5Tables``).
+PW5_TABLES = (("node_sc", "nodes", 2, 8), ("elem_geom", "elems", 22, 8), ("elem_n", "elems", 1, 4))
+
+
+def pw5_table_bytes(n_nodes: int, n_elem: int) -> dict:
+    """Plan key ("pw5.<table>") -> ``nbytes`` of the PW5 tables of a mesh of n_nodes nodes and n_elem elements."""
+    rows = {"nodes": int(n_nodes), "elems": int(n_elem)}
+    return {f"pw5.{name}": rows[src] * width * size for name, src, width, size in PW5_TABLES}
+
+
 def _nemo_static_bytes(step_mesh) -> dict:
-    """Array name -> ``nbytes`` of exactly the arrays FK5 uploads (v1.51 AS1: computed from the host step mesh before the upload;
-    the ledger's "static" tag then equals the sum, AS4 (1)). Arrays of the search structure that FK5 does not upload (the
-    element centres) are not counted."""
+    """Array name -> ``nbytes`` of exactly the arrays FK5 uploads and the PW5 tables built on the device (v1.51 AS1: computed
+    from the host step mesh before the upload; the ledger's "static" tag then equals the sum, AS4 (1)). Arrays of the search
+    structure that FK5 does not upload (the element centres) are not counted."""
     search = getattr(step_mesh, "search", None)
     out: dict = {}
     for path in _STATIC_PATHS:
@@ -88,6 +100,8 @@ def _nemo_static_bytes(step_mesh) -> dict:
         for part in path.split("."):
             obj = getattr(obj, part)
         out[f"search.{path}"] = int(np.ascontiguousarray(obj).nbytes)
+    hm = search.hash_mesh
+    out.update(pw5_table_bytes(np.asarray(hm.nodes_lat).shape[0], np.asarray(hm.elem_nodes).shape[0]))
     return out
 
 

@@ -3,6 +3,7 @@
 Not a parity-path kernel and not listed by ``device_kernels()``: it holds the plain ``a * b + c`` on purpose (reported
 as "report_m2_plain", not gated). Every other probe uses the parity path's own device functions (``_rn`` helpers and
 the grid device module's NumPy-semantics functions), with inputs read from a device array so that nothing is constant-folded.
+``pw5_table_mismatches`` is the bitwise check of the PW5 per-cell tables (MERGE_SPEC v1.76 PW5; P5-B3a).
 Importing this module compiles nothing and creates no CUDA context (v1.53 CX2).
 """
 from __future__ import annotations
@@ -127,3 +128,42 @@ def run_probes() -> dict:
     cpu = _cpu_values(x)
     assert len(cpu) == len(keys) == gpu.shape[0]
     return {k: (_bits(cv), _bits(gv)) for k, cv, gv in zip(keys, cpu, gpu)}
+
+
+# ============================================================================ PW5 table check (MERGE_SPEC v1.76 PW5)
+def pw5_table_mismatches(mesh) -> dict:
+    """{table name: number of table entries that differ bitwise from the inline expression} of the PW5 per-cell tables
+    (``node_sc``, ``elem_geom``, ``elem_n``; P5-B3a) of ``mesh``: a GPU StepMesh of
+    ``parcels.gpu.cuda.interfaces.build_step_mesh`` (its tables are checked), or a ``ConvertedMesh`` (a GPU StepMesh is
+    built from it first). The device module's ``_pw5_check_kernel`` evaluates the cell-only expressions inline at every
+    node and element (``_node_sc``, ``_elem_geom``) from the uploaded statics into "probe" arrays of the tables' shapes;
+    each table and its recomputation are downloaded and compared entry by entry as raw bits (float64 as uint64, int32 as
+    uint32), so NaN payloads and signed zeros count. 0 for every table is the PW5 claim (table value == in-kernel E)."""
+    from numba import cuda
+
+    from . import _context
+    from . import _ledger
+    from . import _parity as _P
+
+    if getattr(mesh, "search", None) is None:
+        mesh = _P.build_step_mesh(mesh)
+    dev = _P.device_statics(mesh)
+    tab = _P.device_tables(mesh)
+    nemo = _KS.device_module()
+    out = {name: _ledger.device_alloc(tuple(arr.shape), arr.dtype, "probe") for name, arr in tab.arrays.items()}
+    a = dev.arrays
+    n = max(int(a["nodes_lat"].shape[0]), int(a["elem_nodes"].shape[0]))
+    bs = _KS.BLOCK_SIZE
+    st = cuda.default_stream()
+    _context.live_kernel(nemo._pw5_check_kernel)[(n + bs - 1) // bs, bs, st](
+        a["nodes_lat"], a["elem_nodes"], a["nodes_lon"], out["node_sc"], out["elem_geom"], out["elem_n"])
+    st.synchronize()
+    result = {}
+    for name in tab.NAMES:
+        table = tab.arrays[name].copy_to_host()
+        inline = out[name].copy_to_host()
+        u = np.dtype(f"u{table.dtype.itemsize}")
+        if table.shape != inline.shape or table.dtype != inline.dtype:
+            raise ValueError(f"pw5_table_mismatches: {name} {table.dtype}{table.shape} vs {inline.dtype}{inline.shape}")
+        result[name] = int(np.count_nonzero(table.view(u) != inline.view(u)))
+    return result

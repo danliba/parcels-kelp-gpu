@@ -84,8 +84,8 @@ MAX_CHUNK = 262_144         # v1.60 LT2, OPEN-64 (a)
 # The names the skeleton's device code takes from the device module (checked by ``step_kernel``).
 GRID_API = ("_find", "_nearest_node", "_interp", "_z0", "_z_to_s", "_s_to_z", "_cell_thickness", "_wrap_lon",
             "_clamp_lat", "_np_maximum", "add", "sub", "mul", "div", "sqrt", "floor", "A1", "A2", "A3", "B0", "B1",
-            "B2", "B3", "MPD", "static_types", "find_kernel_signature", "kernel_signatures", "scan_twin_ptx",
-            "_find_elements_kernel")
+            "B2", "B3", "MPD", "static_types", "table_types", "find_kernel_signature", "kernel_signatures",
+            "scan_twin_ptx", "_find_elements_kernel")
 
 _DEVICE_MODULE = "parcels.gpu.cuda._nemo"
 
@@ -126,6 +126,7 @@ def _derive_state(before, after, reason):
 def _step_slot(p, eval_all, lon, lat, z, kelp_status, failure_reason, slot_state, elem,
                gh_offsets, gh_node_ids, cell_size, lon_min, lat_min, gnx, gny, wrap_lon, far_rows,
                nodes_lon, nodes_lat, node_xyz, node_to_elems, node_to_elems_count, elem_nodes,
+               node_sc, elem_geom, elem_n,
                corners, elem_ji, nlev_e, nx, e2u_f, e1v_f, area_f, zw, e3b_f, kbu_f, e3u_f, kbv_f, e3v_f, nlev_raster,
                uA, uB, uN, vA, vB, vN, wA, wB, wN, outer, alpha, beta,
                sm0, sm1, sm2, sm3, sa0, sa1, sa2, sa3, sb0, sb1, sb2, sb3, dt, time_dir,
@@ -149,14 +150,15 @@ def _step_slot(p, eval_all, lon, lat, z, kelp_status, failure_reason, slot_state
         elem[p] = -1
         return True
     nn0, e0, ok0 = _find(lon0, lat0, gh_offsets, gh_node_ids, cell_size, lon_min, lat_min, gnx, gny, wrap_lon,
-                         far_rows, nodes_lon, nodes_lat, node_xyz, node_to_elems, node_to_elems_count, elem_nodes)
+                         far_rows, nodes_lon, nodes_lat, node_xyz, node_to_elems, node_to_elems_count, elem_nodes,
+                         node_sc, elem_geom, elem_n)
     s0 = _z_to_s(z0, e0, ok0, elem_ji, nx, nlev_raster, e3b_f, zw)
     ok = True
     # stage 1 at the start point, start element as the hint (np.where(ok0, e0, -1))
     hint0 = e0 if ok0 else -1
     U1, V1, W1, okn = _interp(lon0, lat0, s0, nn0, hint0, time_dir,
-                              node_to_elems, node_to_elems_count, elem_nodes, nodes_lon, nodes_lat, corners, elem_ji,
-                              nlev_e, nx, e2u_f, e1v_f, area_f, zw, e3b_f, kbu_f, e3u_f, kbv_f, e3v_f,
+                              node_to_elems, node_to_elems_count, elem_nodes, nodes_lon, nodes_lat, elem_geom, elem_n,
+                              corners, elem_ji, nlev_e, nx, e2u_f, e1v_f, area_f, zw, e3b_f, kbu_f, e3u_f, kbv_f, e3v_f,
                               uA, uB, uN, vA, vB, vN, wA, wB, wN, outer, alpha, beta, sm0, sa0, sb0)
     ok = ok and okn
     # ks = (dt * U / _z0(lat_s), dt * V / METERS_PER_DEG_LAT, dt * W)
@@ -178,9 +180,10 @@ def _step_slot(p, eval_all, lon, lat, z, kelp_status, failure_reason, slot_state
         lat_s = _clamp_lat(add(lat0, mul(A1, kt1)))
         s_s = add(s0, mul(A1, ks1))
         nn = _nearest_node(lon_s, lat_s, gh_offsets, gh_node_ids, cell_size, lon_min, lat_min, gnx, gny, wrap_lon,
-                           nodes_lon, nodes_lat, node_xyz, far_rows)
+                           nodes_lon, node_sc, node_xyz, far_rows)
         U, V, W, okn = _interp(lon_s, lat_s, s_s, nn, -1, time_dir,
-                               node_to_elems, node_to_elems_count, elem_nodes, nodes_lon, nodes_lat, corners,
+                               node_to_elems, node_to_elems_count, elem_nodes, nodes_lon, nodes_lat, elem_geom,
+                               elem_n, corners,
                                elem_ji, nlev_e, nx, e2u_f, e1v_f, area_f, zw, e3b_f, kbu_f, e3u_f, kbv_f, e3v_f,
                                uA, uB, uN, vA, vB, vN, wA, wB, wN, outer, alpha, beta, sm1, sa1, sb1)
         ok = ok and okn
@@ -192,9 +195,10 @@ def _step_slot(p, eval_all, lon, lat, z, kelp_status, failure_reason, slot_state
         lat_s = _clamp_lat(add(lat0, mul(A2, kt2)))
         s_s = add(s0, mul(A2, ks2))
         nn = _nearest_node(lon_s, lat_s, gh_offsets, gh_node_ids, cell_size, lon_min, lat_min, gnx, gny, wrap_lon,
-                           nodes_lon, nodes_lat, node_xyz, far_rows)
+                           nodes_lon, node_sc, node_xyz, far_rows)
         U, V, W, okn = _interp(lon_s, lat_s, s_s, nn, -1, time_dir,
-                               node_to_elems, node_to_elems_count, elem_nodes, nodes_lon, nodes_lat, corners,
+                               node_to_elems, node_to_elems_count, elem_nodes, nodes_lon, nodes_lat, elem_geom,
+                               elem_n, corners,
                                elem_ji, nlev_e, nx, e2u_f, e1v_f, area_f, zw, e3b_f, kbu_f, e3u_f, kbv_f, e3v_f,
                                uA, uB, uN, vA, vB, vN, wA, wB, wN, outer, alpha, beta, sm2, sa2, sb2)
         ok = ok and okn
@@ -206,9 +210,10 @@ def _step_slot(p, eval_all, lon, lat, z, kelp_status, failure_reason, slot_state
         lat_s = _clamp_lat(add(lat0, mul(A3, kt3)))
         s_s = add(s0, mul(A3, ks3))
         nn = _nearest_node(lon_s, lat_s, gh_offsets, gh_node_ids, cell_size, lon_min, lat_min, gnx, gny, wrap_lon,
-                           nodes_lon, nodes_lat, node_xyz, far_rows)
+                           nodes_lon, node_sc, node_xyz, far_rows)
         U, V, W, okn = _interp(lon_s, lat_s, s_s, nn, -1, time_dir,
-                               node_to_elems, node_to_elems_count, elem_nodes, nodes_lon, nodes_lat, corners,
+                               node_to_elems, node_to_elems_count, elem_nodes, nodes_lon, nodes_lat, elem_geom,
+                               elem_n, corners,
                                elem_ji, nlev_e, nx, e2u_f, e1v_f, area_f, zw, e3b_f, kbu_f, e3u_f, kbv_f, e3v_f,
                                uA, uB, uN, vA, vB, vN, wA, wB, wN, outer, alpha, beta, sm3, sa3, sb3)
         ok = ok and okn
@@ -234,7 +239,8 @@ def _step_slot(p, eval_all, lon, lat, z, kelp_status, failure_reason, slot_state
     lat_n = _clamp_lat(add(lat0, d_lat))
     s_n = _np_maximum(add(s0, d_s), 0.0)
     nn1, e1, in_dom = _find(lon_n, lat_n, gh_offsets, gh_node_ids, cell_size, lon_min, lat_min, gnx, gny, wrap_lon,
-                            far_rows, nodes_lon, nodes_lat, node_xyz, node_to_elems, node_to_elems_count, elem_nodes)
+                            far_rows, nodes_lon, nodes_lat, node_xyz, node_to_elems, node_to_elems_count, elem_nodes,
+                            node_sc, elem_geom, elem_n)
     if not in_dom:
         # all stages inside, end point in no element: OUT_OF_BOUNDS, reverted
         kelp_status[p] = OUTSIDE
@@ -256,6 +262,7 @@ def _kelp_step_kernel(launch_list, list_offset, n_launch, eval_all, write_state,
                       particle_id, lon, lat, z, kelp_status, failure_reason, slot_state, elem, state,
                       gh_offsets, gh_node_ids, cell_size, lon_min, lat_min, gnx, gny, wrap_lon, far_rows,
                       nodes_lon, nodes_lat, node_xyz, node_to_elems, node_to_elems_count, elem_nodes,
+                      node_sc, elem_geom, elem_n,
                       corners, elem_ji, nlev_e, nx, e2u_f, e1v_f, area_f, zw, e3b_f, kbu_f, e3u_f, kbv_f, e3v_f,
                       nlev_raster, uA, uB, uN, vA, vB, vN, wA, wB, wN, outer, alpha, beta,
                       sm0, sm1, sm2, sm3, sa0, sa1, sa2, sa3, sb0, sb1, sb2, sb3, dt, time_dir,
@@ -268,6 +275,7 @@ def _kelp_step_kernel(launch_list, list_offset, n_launch, eval_all, write_state,
     _step_slot(p, eval_all, lon, lat, z, kelp_status, failure_reason, slot_state, elem,
                gh_offsets, gh_node_ids, cell_size, lon_min, lat_min, gnx, gny, wrap_lon, far_rows,
                nodes_lon, nodes_lat, node_xyz, node_to_elems, node_to_elems_count, elem_nodes,
+               node_sc, elem_geom, elem_n,
                corners, elem_ji, nlev_e, nx, e2u_f, e1v_f, area_f, zw, e3b_f, kbu_f, e3u_f, kbv_f, e3v_f, nlev_raster,
                uA, uB, uN, vA, vB, vN, wA, wB, wN, outer, alpha, beta,
                sm0, sm1, sm2, sm3, sa0, sa1, sa2, sa3, sb0, sb1, sb2, sb3, dt, time_dir,
@@ -280,6 +288,7 @@ def _kelp_step_kernel_hooked(launch_list, list_offset, n_launch, eval_all, write
                              particle_id, lon, lat, z, kelp_status, failure_reason, slot_state, elem, state,
                              gh_offsets, gh_node_ids, cell_size, lon_min, lat_min, gnx, gny, wrap_lon, far_rows,
                              nodes_lon, nodes_lat, node_xyz, node_to_elems, node_to_elems_count, elem_nodes,
+                             node_sc, elem_geom, elem_n,
                              corners, elem_ji, nlev_e, nx, e2u_f, e1v_f, area_f, zw, e3b_f, kbu_f, e3u_f, kbv_f,
                              e3v_f, nlev_raster, uA, uB, uN, vA, vB, vN, wA, wB, wN, outer, alpha, beta,
                              sm0, sm1, sm2, sm3, sa0, sa1, sa2, sa3, sb0, sb1, sb2, sb3, dt, time_dir,
@@ -293,6 +302,7 @@ def _kelp_step_kernel_hooked(launch_list, list_offset, n_launch, eval_all, write
     evaluated = _step_slot(p, eval_all, lon, lat, z, kelp_status, failure_reason, slot_state, elem,
                            gh_offsets, gh_node_ids, cell_size, lon_min, lat_min, gnx, gny, wrap_lon, far_rows,
                            nodes_lon, nodes_lat, node_xyz, node_to_elems, node_to_elems_count, elem_nodes,
+                           node_sc, elem_geom, elem_n,
                            corners, elem_ji, nlev_e, nx, e2u_f, e1v_f, area_f, zw, e3b_f, kbu_f, e3u_f, kbv_f,
                            e3v_f, nlev_raster, uA, uB, uN, vA, vB, vN, wA, wB, wN, outer, alpha, beta,
                            sm0, sm1, sm2, sm3, sa0, sa1, sa2, sa3, sb0, sb1, sb2, sb3, dt, time_dir,
@@ -383,12 +393,14 @@ def hooked_kernel(bio_hook, nemo=None):
 # ================================================================================ signatures and the scan twin (FK11)
 def step_kernel_signature(record_dtype, nemo=None):
     """Argument types of the step kernel for float64 (parity API) or float32 (run path) u, v records; w is
-    float64 on both (OPEN-53)."""
+    float64 on both (OPEN-53). The grid statics are the device module's search statics, its PW5 tables
+    (``table_types``) and its C-grid statics, in that order."""
     from numba import types as nt
     i1, u1, i4, i8, f8 = nt.int8, nt.uint8, nt.int32, nt.int64, nt.float64
     nemo = device_module() if nemo is None else nemo
     rec = nt.float64 if record_dtype == "float64" else nt.float32
     search, cgrid = nemo.static_types()
+    search = search + nemo.table_types()
     head = (_arr(i4), i8, i8, i8, i8, i8, _arr(i8), _arr(f8), _arr(f8), _arr(f8), _arr(i1), _arr(i1), _arr(u1),
             _arr(i4), _arr(i4))
     recs = (_arr(rec),) * 6 + (_arr(f8),) * 3

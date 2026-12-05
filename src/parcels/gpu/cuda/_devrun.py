@@ -296,6 +296,7 @@ def device_step(dsoa, mesh, slot_a, slot_b, scalars, stream=None, diagnostics=No
         raise ValueError(f"device_step: next record {nxt} is neither bracket slot's record "
                          f"({slot_a.record}, {slot_b.record})")
     dev = _P.device_statics(mesh)
+    tables = _P.device_tables(mesh)
     cap = int(dsoa.capacity)
     want = (dev.K, dev.ny, dev.nx)
     for s in (slot_a, slot_b):
@@ -331,9 +332,9 @@ def device_step(dsoa, mesh, slot_a, slot_b, scalars, stream=None, diagnostics=No
             slot_a.w.reshape(-1), slot_b.w.reshape(-1), slot_n.w.reshape(-1))
     kernel = _K.step_kernel() if bio_hook is None else _K.hooked_kernel(bio_hook)
     # eval_all 0: evaluated iff ALIVE and slot_state != RETIRED (FK2); write_state 1; step_i 0 (no step index here)
-    args = _P.step_args(dev, dsoa.launch_list, 0, 1, 0, cols, recs, scalars.outer_mode, scalars.alpha, scalars.beta,
-                        scalars.stage_mode, scalars.stage_alpha, scalars.stage_beta, scalars.dt, scalars.time_dir, diag,
-                        want_diag)
+    args = _P.step_args(dev, tables, dsoa.launch_list, 0, 1, 0, cols, recs, scalars.outer_mode, scalars.alpha,
+                        scalars.beta, scalars.stage_mode, scalars.stage_alpha, scalars.stage_beta, scalars.dt,
+                        scalars.time_dir, diag, want_diag)
     if n > 0:
         _P.launch_step(kernel, n, args, block_size=block_size, max_chunk=max_chunk, stream=st, timings=timings)
     elif block_size is not None or max_chunk is not None:
