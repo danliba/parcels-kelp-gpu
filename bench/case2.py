@@ -42,12 +42,17 @@ OUTPUT_DT = 14400.0
 DUMP_DAYS = (1, 10, 30)
 RECORD_BYTES = 58_188_000           # u + v of one record on Peru (DW3)
 ROW_BYTES = 30                      # AS6: the default Particle's uncompressed row
-BUILDS = ("gpu", "cpu", "kelp", "wyatt")
+BUILDS = ("gpu", "cpu", "kelp", "wyatt", "stock")
 WYATT_ENV_PY = "/home/danliba/parcels-wyatt-env/.pixi/envs/default/bin/python"   # WF3 env as approved (D-153), as bench/bench.py
 WYATT_SRC = "/home/danliba/parcels-wyatt/src"
 WYATT_2M_VRAM_LIMIT_BYTES = 4.5e9   # P5-W1: 2M only if the 1M run's max_memory_reserved <= 4.5 GB (decimal; the stricter reading)
 WYATT_ROW_BYTES_PRECHECK = 28       # BC12-style precheck, read from the fork's writer settings: t f64 + z,y,x f32 + particle_id i64
-CONTENDER_ID = {"gpu": "fork_gpu", "cpu": "fork_cpu", "kelp": "kelp", "wyatt": "wyatt_gpu"}
+CONTENDER_ID = {"gpu": "fork_gpu", "cpu": "fork_cpu", "kelp": "kelp", "wyatt": "wyatt_gpu", "stock": "parcels_stock"}
+STOCK_ROW_BYTES_PRECHECK = 28       # P5-W2: stock's ParticleFile default Particle row: t f64 + z,y,x f32 + particle_id i64
+STOCK_ROWS_PER_PARTICLE_A = 94      # layout (a), 30 days, output every 4 h, daily releases
+STOCK_STEPS_PER_PARTICLE_A = 1116   # layout (a): released particle-steps per particle (WY's definition)
+STOCK_DELETE_CODE = 60              # StatusCode.ErrorOutOfBounds: the only code stock's own scheme is deleted on (R-011)
+STOCK_GRID_SEARCH_CODE = 52         # StatusCode.ErrorGridSearching: R-007, never deleted, never worked around
 
 
 def sh(cmd, **kw):
@@ -96,6 +101,15 @@ def _timed(obj, attr, bucket, split):
 
     wrapper.__wrapped__ = fn
     setattr(obj, attr, wrapper)
+
+
+def loop_seconds(exec_total, k3_total, k3_warm, jit_s) -> float:
+    """The time of the step loop inside the measured executes: execute time minus the measured run's own K3 setup and JIT.
+
+    ``k3_total`` is the whole k3 bucket (the discarded warm-up execute's setup is in it in probe mode); ``k3_warm`` is the
+    part the warm-up contributed, which is not inside ``exec_total`` and so must not be subtracted from it.
+    """
+    return exec_total - ((k3_total or 0.0) - (k3_warm or 0.0)) - sum(jit_s.values())
 
 
 # ======================================================================================================================== the worker
@@ -363,9 +377,143 @@ def worker_wyatt(a):
     return res
 
 
+STOCK_NOT_MATCHED = [
+    "R-010 (scheme): stock Parcels' own velocity scheme, not KELP's (KELP moves 0.0710 % faster); no KELP status / failure reasons",
+    "R-011 (deletion below the last depthw): stock deletes (code 60) particles in the lower part of the deepest cells that KELP tracks",
+    "W source: stock's AdvectionRK4_3D reads vovecrtz (the file's W), not continuity + residual",
+    "no user advection kernel; a delete kernel for code 60 only: other error codes are not deleted (R-007: code 52 GridSearchingError "
+    "ends the run with status error_grid_edge; no nudging, no continue)",
+    "30 daily execute segments / per-day output files: one execute over the whole run, one output file",
+    "state dumps (BC10) and BC9 counts (kelp_element_lookup is KELP-side)",
+    "probe / cold-read modes",
+    "output format: stock's Parquet (default Particle: t f64, z,y,x f32, particle_id i64)",
+    "release over the month: per-particle t passed to ParticleSet (stock supports it); stock's own handling of not-yet-released particles",
+    "1 core (NUMBA / OMP / MKL / OPENBLAS threads = 1); setup / output split (writes happen inside execute), no kernel-event times",
+]
+
+
+def worker_stock(a):
+    """P5-W2: stock Parcels (oracle env, 1 core), AdvectionRK4_3D, case 2 as far as stock supports it. Code 60 is deleted (R-011);
+    code 52 (R-007) raises: the worker records status error_grid_edge with the particle's id, position and step and ends cleanly."""
+    import csv
+    import numpy as np
+    res = {"started_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(), "build": "stock", "contender": "parcels_stock",
+           "layout": a.layout, "N": a.n, "probe": False, "cold_read": False, "status": "ok"}
+    out_dir = Path(a.out_dir)
+    t_imp = time.perf_counter()
+    import parcels
+    from parcels._core.statuscodes import GridSearchingError
+    res["import_s"] = time.perf_counter() - t_imp
+    t0 = time.perf_counter()
+    with np.load(a.release_file) as z:
+        lon, lat, zz, rel_t = z["lon"], z["lat"], z["z"], z["release_t"]
+    n = len(lon)
+    res["N_run"] = int(n)
+    fieldset = _fieldset()
+    deleted, edge = [], []
+
+    def RecordGridEdge(particles, fieldset):
+        """Records (id, t, x, y, z) of particles whose state is ErrorGridSearching; changes nothing (the error still raises)."""
+        st = np.asarray(particles.state)
+        hit = st == STOCK_GRID_SEARCH_CODE
+        if np.any(hit):
+            pid, tt = np.asarray(particles.particle_id)[hit], np.asarray(particles.time)[hit]
+            xx, yy, zq = (np.asarray(getattr(particles, k))[hit] for k in ("x", "y", "z"))
+            for i in range(len(pid)):
+                edge.append({"particle_id": int(pid[i]), "t": float(np.asarray(tt[i]).astype("timedelta64[s]").astype(np.int64))
+                             if np.issubdtype(np.asarray(tt).dtype, np.timedelta64) else float(tt[i]),
+                             "x": float(xx[i]), "y": float(yy[i]), "z": float(zq[i])})
+
+    def DeleteOutOfBounds(particles, fieldset):
+        """Deletes code 60 only (stock's own end for R-011); every other error code is left to raise."""
+        err = particles.state == STOCK_DELETE_CODE
+        if np.any(err):
+            for pid, s in zip(np.asarray(particles.particle_id)[err], np.asarray(particles.state)[err]):
+                deleted.append((int(pid), int(s)))
+        particles.state = np.where(err, parcels.StatusCode.Delete, particles.state)
+
+    pset = _make_pset(fieldset, lon, lat, zz, rel_t)
+    path = out_dir / "traj.parquet"
+    pfile = parcels.ParticleFile(path, outputdt=np.timedelta64(int(OUTPUT_DT), "s"), mode="w")
+    res["setup_s"] = time.perf_counter() - t0
+    runtime_s = int(a.days) * 86400
+    t1 = time.perf_counter()
+    try:
+        pset.execute([parcels.kernels.AdvectionRK4_3D, RecordGridEdge, DeleteOutOfBounds], runtime=np.timedelta64(runtime_s, "s"),
+                     dt=np.timedelta64(int(DT), "s"), output_file=pfile, verbose_progress=False)
+    except Exception as exc:                                                                 # noqa: BLE001
+        if not (isinstance(exc, GridSearchingError) or "GridSearching" in type(exc).__name__ or "Grid searching" in str(exc)):
+            raise
+        res["status"] = "error_grid_edge"
+        res["error_type"], res["error_message"] = type(exc).__name__, str(exc)
+        first = edge[0] if edge else {}
+        res["grid_edge"] = {"particle_id": first.get("particle_id"), "x": first.get("x"), "y": first.get("y"), "z": first.get("z"),
+                            "t_s": first.get("t"), "step": (int(round(first["t"] / DT)) if first.get("t") is not None else None),
+                            "dt_s": DT, "all_recorded": edge[:50]}
+    res["execute_s"] = time.perf_counter() - t1
+    res["execute_s_per_day"] = None
+    res["setup_split_s"] = None
+    res["output_s"] = None                                  # writes happen inside execute
+    res["io_share"] = None
+    res["n_steps"] = int(runtime_s / DT)
+    steps = np.clip(np.floor((runtime_s - np.asarray(rel_t, np.float64)) / DT), 0, None)
+    res["particle_steps_released"] = int(steps.sum())       # WY's basis; an upper bound (stops at an error_grid_edge)
+    res["n_released_by_end"] = int((np.asarray(rel_t, np.float64) < runtime_s).sum())
+    res["n_deleted"] = len(deleted)
+    with open(out_dir / "deletions.csv", "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["particle_id", "status_code"])
+        w.writerows(deleted)
+    rows, row_bytes, schema = None, None, None
+    res["output_files"] = [str(path)] if path.exists() else []
+    if path.exists():
+        res["output_bytes_on_disk"] = int(os.path.getsize(path))
+        try:
+            import pyarrow.parquet as pq
+            pf = pq.ParquetFile(str(path))
+            rows = int(pf.metadata.num_rows)
+            row_bytes = sum(fld.type.bit_width // 8 for fld in pf.schema_arrow)
+            schema = [f"{fld.name}:{fld.type}" for fld in pf.schema_arrow]
+        except Exception as exc:                                                             # noqa: BLE001
+            res["output_read_error"] = f"{type(exc).__name__}: {exc}"
+    else:
+        res["output_bytes_on_disk"] = None
+    res["output_row_bytes"] = row_bytes
+    res["output_bytes_uncompressed_estimate"] = int(rows * row_bytes) if rows is not None and row_bytes else None
+    res["output_stats"] = {"mode": "stock_parquet", "writes": None, "rows": rows, "bytes_staged": None,
+                           "compression": "zstd (ParticleFile default)", "schema": schema}
+    res["state_dumps"] = {}
+    res["host_peak_rss_kb_self"] = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+    res["worker_files"] = {"release_file": a.release_file}
+    vv = _versions(False)
+    vv["parcels"] = None
+    try:
+        from importlib import metadata
+        vv["parcels"] = metadata.version("parcels")
+    except Exception:                                                                        # noqa: BLE001
+        pass
+    vv["parcels_module"] = parcels.__version__
+    res["versions"] = vv
+    res["numba_threads"] = os.environ.get("NUMBA_NUM_THREADS")
+    res["parcels_file"] = parcels.__file__
+    res["kernel"] = "AdvectionRK4_3D"
+    res["not_matched_vs_bc1"] = STOCK_NOT_MATCHED
+    return res
+
+
+def stock_precheck(n_particles, ns_per_particle_step=None) -> dict:
+    """Layout (a) precheck for N: rows, bytes (28 B/row) and, given the smoke's rate, the time."""
+    rows = n_particles * STOCK_ROWS_PER_PARTICLE_A
+    steps = n_particles * STOCK_STEPS_PER_PARTICLE_A
+    return {"N": n_particles, "rows": rows, "output_bytes": rows * STOCK_ROW_BYTES_PRECHECK, "particle_steps": steps,
+            "time_s": (steps * ns_per_particle_step * 1e-9) if ns_per_particle_step else None}
+
+
 def worker(a):
     if a.build == "kelp":
         return worker_kelp(a)
+    if a.build == "stock":
+        return worker_stock(a)
     if a.build == "wyatt":
         return worker_wyatt(a)
     import numpy as np
@@ -424,6 +572,7 @@ def worker(a):
         del wset
         gc.collect()
         res["warmup_executes"] = 1
+    k3_warm = k3.get("k3", 0.0)                        # setup time the discarded warm-up execute put into the k3 bucket
     t1 = time.perf_counter()
     pset = _make_pset(fieldset, lon, lat, zz, rel_t)
     res["pset_s"] = time.perf_counter() - t1
@@ -546,7 +695,7 @@ def worker(a):
         res["jit_s"] = {k: float(v) for k, v in ls.jit_s.items()}
         res["kernel_time"] = {"per_step_median_s": pct(vals, 50), "per_step_p95_s": pct(vals, 95), "per_step_max_s": max(vals) if vals else None,
                               "total_s": float(sum(vals))}
-        loop = exec_total - (res["k3_setup_s"] or 0.0) - sum(res["jit_s"].values())
+        loop = loop_seconds(exec_total, res["k3_setup_s"], k3_warm, res["jit_s"])
         res["execute_loop_s"] = loop
         res["ns_per_particle_step_loop"] = loop * 1e9 / res["particle_steps_released"] if res["particle_steps_released"] and loop > 0 else None
         res["launch_time_max_s"] = max(vals) if vals else None                           # LT1's quantity on this release (I9-1)
@@ -632,6 +781,12 @@ def _launch_env(a, out_dir):
         e["PYTHONPATH"] = WYATT_SRC
         e["ORCHESTRA_GPU_LOCK"] = "held"
         return e
+    if a.build == "stock":                             # P5-W2: oracle env, 1 core, no fork / KELP device variables
+        for k in ("PARCELS_KELP_DEVICE", "PARCELS_KELP_CAPACITY", "PARCELS_KELP_CONFIG", "PARCELS_KELP_MESH", "PARCELS_KELP_OUTPUT_MODE"):
+            e.pop(k, None)
+        for k in ("NUMBA_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS"):
+            e[k] = "1"
+        return e
     if a.build == "gpu":
         e["PARCELS_KELP_DEVICE"] = "cuda"
         e["ORCHESTRA_GPU_LOCK"] = "held"
@@ -667,7 +822,7 @@ def worker_command(a, out_dir, repo=None):
     if gpu:
         lock += [sys.executable, str(bin_dir / "lock.py"), "gpu", "--"]
     launcher = ([WYATT_ENV_PY] if a.build == "wyatt"
-                else [str(bin_dir / ("run-oracle" if a.build == "kelp" else "run")), "python"])
+                else [str(bin_dir / ("run-oracle" if a.build in ("kelp", "stock") else "run")), "python"])
     cmd = lock + ["timeout", "-s", "KILL", str(int(a.wall_limit_s)), *launcher,
                   str(repo / "bench" / "case2.py"), "worker", "--build", a.build, "--layout", a.layout, "--n", str(a.n),
                   "--release-file", a.release_file, "--out-dir", str(out_dir), "--days", str(a.days)]
@@ -694,8 +849,11 @@ def run(a):
             if not ok:
                 print(f"[case2] wyatt N={a.n} refused by the 2M gate: {why}")
                 return 3
+    if a.build == "stock" and (a.probe or a.cold_read):
+        print("[case2] stock: --probe / --cold-read are not supported by the stock adapter")
+        return 2
     tag = f"_{a.tag}" if a.tag else ""
-    jp = Path(a.json_dir) / f"case2_{CONTENDER_ID[a.build] if a.build == 'wyatt' else a.build}_{a.layout}_{a.n}{'_probe' if a.probe else ''}{tag}.json"
+    jp = Path(a.json_dir) / f"case2_{CONTENDER_ID[a.build] if a.build in ('wyatt', 'stock') else a.build}_{a.layout}_{a.n}{'_probe' if a.probe else ''}{tag}.json"
     wj = out_dir / "worker.json"
     if wj.exists():
         wj.unlink()
@@ -711,6 +869,8 @@ def run(a):
     r1 = resource.getrusage(resource.RUSAGE_CHILDREN)
     worker_res = json.load(open(wj)) if wj.exists() else {}
     status = "ok" if rc == 0 and worker_res else ("timeout_or_killed" if rc in (124, -9, 137) else "error")
+    if status == "ok" and worker_res.get("status") == "error_grid_edge":      # P5-W2: R-007, a clean end of the run
+        status = "error_grid_edge"
     out = {
         "driver": "bench/case2.py", "bench_commit": sh(["git", "rev-parse", "HEAD"], cwd=REPO),
         "bench_dirty": bool(sh(["git", "status", "--porcelain", "--untracked-files=no"], cwd=REPO)),
@@ -733,6 +893,19 @@ def run(a):
         out["max_memory_reserved_bytes"] = (worker_res.get("vram") or {}).get("max_memory_reserved_bytes")
         out["not_matched_vs_bc1"] = worker_res.get("not_matched_vs_bc1", WYATT_NOT_MATCHED)
         out["output_row_bytes_precheck"] = WYATT_ROW_BYTES_PRECHECK
+    if a.build == "stock":
+        out["contender"] = "parcels_stock"
+        out["not_matched_vs_bc1"] = worker_res.get("not_matched_vs_bc1", STOCK_NOT_MATCHED)
+        out["output_row_bytes_precheck"] = STOCK_ROW_BYTES_PRECHECK
+        out["grid_edge"] = worker_res.get("grid_edge")
+        out["n_deleted"] = worker_res.get("n_deleted")
+        out["rows"] = (worker_res.get("output_stats") or {}).get("rows")
+        out["particle_steps_released"] = worker_res.get("particle_steps_released")
+        out["particle_steps_basis"] = "released: sum over released of floor((T - release_t)/dt) (WY's)"
+        ps, ex = worker_res.get("particle_steps_released"), worker_res.get("execute_s")
+        rate = ex * 1e9 / ps if ps and ex and status == "ok" else None
+        out["ns_per_particle_step_released"] = rate
+        out["precheck_layout_a"] = [stock_precheck(k, rate) for k in (1000, 10_000, 100_000, 1_000_000)]
     if gpu and smi_before:
         out["gpu_name"], out["driver_version"] = smi_before.get("name"), smi_before.get("driver_version")
     json.dump(out, open(jp, "w"), indent=1)

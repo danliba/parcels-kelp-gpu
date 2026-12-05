@@ -106,6 +106,33 @@ boundary; perf_counter only. JSON: `worker.prefetcher`, `worker.vram` (torch max
 `worker.versions` (torch, torch_cuda, device_name, fork_sha), `environment.fork_commit` (the fork's SHA). Not like for like with
 fork_gpu: stock interpolation scheme, eager torch ops, float32 / float64 per the fork's defaults.
 
+## case2.py --build stock (P5-W2; D-193)
+
+Stock Parcels (oracle env via `orchestra/bin/run-oracle`, 1 core: NUMBA / OMP / MKL / OPENBLAS threads = 1, `PARCELS_KELP_*`
+removed), `AdvectionRK4_3D`, case 2 from the BC5 release file (per-particle release_t passed as the ParticleSet `t`, which stock
+supports), M31 fieldset built as case 1 builds it (U, V, W from the files), one execute over `--days`, output every 4 h, dt 1200 s.
+Machine lock exclusive, no gpu lock. Contender id `parcels_stock`; JSON `case2_parcels_stock_<layout>_<N>.json`.
+Run: `orchestra/bin/run python bench/case2.py run --build stock --layout a --n N --release-file F --out-dir D --json-dir J [--days 1]`.
+
+Only code 60 (ErrorOutOfBounds, R-011) is deleted. Code 52 (GridSearchingError, R-007) is never deleted or worked around: the worker
+records `status: error_grid_edge` with `grid_edge` (particle id, x, y, z, t, step) and ends cleanly; the driver JSON carries the same
+status (exit 1). `particle_steps_released` = sum over released of floor((T - release_t)/dt) (WY's basis). `not_matched_vs_bc1`
+lists R-010 (scheme), R-011 and the rest. `precheck_layout_a`: rows (94 per particle), bytes (28 B/row), particle-steps (1116 per
+particle) and time from the run's own ns per released particle-step, for N = 1k, 10k, 100k, 1M. `--probe` / `--cold-read` are
+refused (exit 2). Tests: `bench/test_case2_stock.py` (no oracle run).
+
+## soak.py (G5.8, MERGE_SPEC v1.73 SK1-SK9, D-191; P5-I3)
+
+`orchestra/bin/run python bench/soak.py run --out-dir <dir> --json-dir <dir> [--days N --r R --lifetime-s S] [--wall-limit-s 21600] [--tag t] [--precheck-only]`.
+Defaults are the G5.8 run (100 days, R = 66,000, lifetime 2,505,600 s); the other three options are for smokes, and a run with any of them changed is marked
+`"scaled": true` in the JSON. The driver first prints SK9's precheck (disk, host memory, GPU time from the case 2 rates and from the 175-500 ns band) and exits
+4 if disk or memory is short. It then runs `lock.py machine --exclusive -- lock.py gpu -- timeout -- run python soak.py chain`. The chain runs the worker (one
+process: SK1, SK2 capacity, per-day SK3 / SK4 / SK5 / SK8 fields, JSON rewritten after every day boundary), then, after the worker has exited, the SK6 resume
+children (checkpoint at day 30.5 -> 2 days -> day 32.5; 61.5 -> 63.5), then compares the state dumps per id and the overlapping output files bitwise. SK6 is
+"not run" for `--days` < 33 (second pair: < 64). SK4 is D-191's soak reading (B = median RSS(29..31), max part and 71·s over days 29..100, flags only); it is
+"not evaluable" below 31 days. Output: `<json-dir>/soak_gpu_<days>d[_tag].json` (`result.worker.samples` has every per-day field, `result.analysis` the SK3-SK5
+and SK4 readings, `result.sk6` the restart comparisons, `result.flags` the flags for the human). Tests (no GPU): `bench/test_soak.py`.
+
 ## parity_case2.py (BC10)
 
 `orchestra/bin/run python bench/parity_case2.py --gpu-dir <run dir> --cpu-dir <run dir> --out <json> [--md <md>] [--gpu-json <run json> --cpu-json <run json>]`
@@ -113,3 +140,39 @@ compares `state_day01/10/30.npz` of a GPU and a CPU case 2 run per particle_id: 
 particles ALIVE (code 1) on both, bit-identical count, code agreement and disagreement ids, matched / unmatched counts, each
 statistic against the P5.G5.6 parity_report thresholds (reported only, exit code 0), and BC9 counts side by side when the run
 JSONs are given. Tests: `bench/test_parity_case2.py`.
+
+## profile_g59.py (G5.9, MERGE_SPEC v1.76 PW1; P5-I2)
+
+One process per (layout, N), BC13 probe configuration through case2.py's probe worker (imported, case2.py unchanged), under the machine
+(exclusive) and gpu locks. The release file is the BC5 file of that layout (the first N starts are used):
+
+`orchestra/bin/run python bench/profile_g59.py run --layout a|b --n N --release-file <release_layout_L_M.npz> --out-dir D --json-dir J`
+
+Writes `J/g59_profile_<layout>_<N>.json`: `profile.timing` (CUDA-event step-kernel time per step, execute per step, SB1 = execute per step
+minus kernel event time per step), `profile.step_kernel_attributes` (numba-cuda `get_regs_per_thread`, `get_local_mem_per_thread`,
+`get_shared_mem_per_block`, `get_max_threads_per_block`, `get_const_mem_size` on the production dispatcher from
+`parcels.gpu.cuda.interfaces.device_kernels()`, occupancy at block 128, the f64 PTX counts from `inspect_asm`), `profile.float64_share`
+(n64, R64 from the device SM count, a stated f64-units-per-SM table and the nvidia-smi SM clock sampled only while the step kernel runs, utilization >= 50 % with a stated fallback; the max SM clock is reported, the clock is flagged `suspect` when its median is below half the max, and a share lower bound > 1 is flagged `valid: false`; lower bounds),
+`profile.bytes_per_particle_step` (SoA columns by role from the kernel's AST and the SoA dtypes, stencil record reads, implied bandwidth vs
+peak = 2 x memory clock x bus width / 8), `profile.listed_not_evaluated_fraction`, `environment` (BR4), `bench_commit`, `bench_dirty`.
+The PTX is also written to `<out-dir>/step_kernel.ptx`. Tests: `bench/test_profile_g59.py` (no GPU).
+
+Note: case2.py's own `execute_loop_s` and `sb1_host_outside_kernels_s_per_step` (under `profile.case2_worker`) can be negative in probe mode. That is a
+case2.py issue, not fixed here (D-189 window). Quote the tool's own `profile.timing` section (`host_outside_kernels_s_per_step_SB1`, execute and
+kernel event times per step), not those fields.
+
+## identity_case2.py (D-196)
+
+`orchestra/bin/run python bench/identity_case2.py --ref-dir <run dir> --cand-dir <run dir> --out <json> [--md <md>]`
+compares two case 2 run directories bitwise: `state_day01.npz` / `state_day10.npz` per particle_id (every field, raw bytes
+viewed as integers so NaN payloads count; the same set of ids) and every `traj_day*.parquet` row for row, all columns (row
+order counts). The JSON gives, per field and day, the number of differing ids, the first 20 differing ids with both values,
+and a verdict `identical` / `differs`. Exit code 0 when identical, 1 otherwise (a gate helper). No GPU. Tests:
+`bench/test_identity_case2.py`.
+
+## case2.py probe-mode loop time
+
+In probe mode the discarded warm-up execute puts its K3 setup into the same k3 bucket as the measured run's. The fields
+`execute_loop_s` and `sb1_host_outside_kernels_s_per_step` subtract only the measured run's part (`k3_total - k3_warm`,
+`loop_seconds()`); before this fix they went negative at 100k / 1M. `execute_s`, `particle_steps_released` and
+`ns_per_particle_step_released` are not changed. Test: `bench/test_case2_driver.py::test_loop_seconds_excludes_warmup_setup`.
