@@ -2301,3 +2301,9 @@ answer) -> Phase 5 VERIFY / AUDIT / GATE with the human.
   before freeze / commit (second hand-back refused, one report per result). Deviation: new helper tests cannot fail on
   stubs (src implemented). Read-only scratch script sk4props.py (use 6) to read record_property. Attempt 2 RUNNING:
   re-create byte-identical in own worktree, freeze tests, check, commit (no suite re-run).
+- 2026-12-05 P5-T4h attempt 2 (58,526 tokens): branch worktree-agent-aab9d04026e6dff3b @ bb1206b2 (3 test files,
+  byte-identical to attempt 1). Its freeze wrote the MAIN checkout's tests/MANIFEST.sha256 (verify_manifests resolves
+  ROOT to the main checkout by design), hashing main's old tests + the T1p-T1r contracts (main now shows the manifest
+  modified, check OK). Merge check REFUSED the branch: "BRANCH TOUCHES PROTECTED PATH" x3 (tests are not merged as
+  engineering branches; recorded, not worked around). Route used instead = the P5-T4f precedent: test-engineer writes
+  the 3 files in the main checkout, freezes, checks; conductor commits. Attempt 3 RUNNING.
