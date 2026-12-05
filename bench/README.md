@@ -113,3 +113,23 @@ compares `state_day01/10/30.npz` of a GPU and a CPU case 2 run per particle_id: 
 particles ALIVE (code 1) on both, bit-identical count, code agreement and disagreement ids, matched / unmatched counts, each
 statistic against the P5.G5.6 parity_report thresholds (reported only, exit code 0), and BC9 counts side by side when the run
 JSONs are given. Tests: `bench/test_parity_case2.py`.
+
+## profile_g59.py (G5.9, MERGE_SPEC v1.76 PW1; P5-I2)
+
+One process per (layout, N), BC13 probe configuration through case2.py's probe worker (imported, case2.py unchanged), under the machine
+(exclusive) and gpu locks. The release file is the BC5 file of that layout (the first N starts are used):
+
+`orchestra/bin/run python bench/profile_g59.py run --layout a|b --n N --release-file <release_layout_L_M.npz> --out-dir D --json-dir J`
+
+Writes `J/g59_profile_<layout>_<N>.json`: `profile.timing` (CUDA-event step-kernel time per step, execute per step, SB1 = execute per step
+minus kernel event time per step), `profile.step_kernel_attributes` (numba-cuda `get_regs_per_thread`, `get_local_mem_per_thread`,
+`get_shared_mem_per_block`, `get_max_threads_per_block`, `get_const_mem_size` on the production dispatcher from
+`parcels.gpu.cuda.interfaces.device_kernels()`, occupancy at block 128, the f64 PTX counts from `inspect_asm`), `profile.float64_share`
+(n64, R64 from the device SM count, a stated f64-units-per-SM table and the nvidia-smi SM clock sampled only while the step kernel runs, utilization >= 50 % with a stated fallback; the max SM clock is reported, the clock is flagged `suspect` when its median is below half the max, and a share lower bound > 1 is flagged `valid: false`; lower bounds),
+`profile.bytes_per_particle_step` (SoA columns by role from the kernel's AST and the SoA dtypes, stencil record reads, implied bandwidth vs
+peak = 2 x memory clock x bus width / 8), `profile.listed_not_evaluated_fraction`, `environment` (BR4), `bench_commit`, `bench_dirty`.
+The PTX is also written to `<out-dir>/step_kernel.ptx`. Tests: `bench/test_profile_g59.py` (no GPU).
+
+Note: case2.py's own `execute_loop_s` and `sb1_host_outside_kernels_s_per_step` (under `profile.case2_worker`) can be negative in probe mode. That is a
+case2.py issue, not fixed here (D-189 window). Quote the tool's own `profile.timing` section (`host_outside_kernels_s_per_step_SB1`, execute and
+kernel event times per step), not those fields.
