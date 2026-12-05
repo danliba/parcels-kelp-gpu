@@ -1,0 +1,121 @@
+{
+  "report": "P5-G5.9-profile",
+  "pw": "MERGE_SPEC v1.76 PW1 (G5.9, report only, no pass/fail)",
+  "task": "P5-P1-2 (perf-runner)",
+  "commit": {
+    "src_and_tests": "4e8eb57e (main, D-189 (iv))",
+    "profile_tool_checkout": "/home/danliba/parcels-gpu/.claude/worktrees/agent-a6a25b3d75aa22886",
+    "profile_tool_commit": "07b3a12539a459b8d3cf7c16c979b16ca5577843",
+    "bench_dirty": false,
+    "fork_dirty": false
+  },
+  "method": {
+    "configuration": "BC13 probe: 72 steps, all released at t=0, one discarded warm-up execute (JIT warm), fork_gpu, async output every 4 h, M31 records 0-1, stop mode, one process per run",
+    "driver": "bench/profile_g59.py run, called directly (no outer lock)",
+    "profiler": "not measured: Nsight Compute (ncu) and nvdisasm not installed (per brief, checked 2026-12-04)",
+    "fallback": "controlled CUDA-event timing + static PTX count (inspect_asm), PW1 / OPEN-104 (c) (i)",
+    "pw1_ii": "not measured: ncu not installed"
+  },
+  "environment": {
+    "machine_lock": "held exclusive via lock.py machine --exclusive, then the gpu lock, taken by the driver (no outer lock)",
+    "cpu_model": "Intel(R) Core(TM) i5-9400F CPU @ 2.90GHz",
+    "nproc": 6,
+    "cpu_governor": "not readable (WSL2)",
+    "wsl2_wslconfig": "memory=10GB, swap=8GB",
+    "MemTotal_kB": 10186856,
+    "SwapTotal_kB": 8388608,
+    "gpu": "NVIDIA GeForce RTX 2060, CC 7.5, 30 SMs, 2 f64 units per SM, VRAM 6442450944 B, mem clock 7001 MHz, bus 192 bit, max SM clock 2100 MHz",
+    "driver": "621.40",
+    "cuda_wheels": {
+      "cuda-bindings": "12.9.10",
+      "nvidia-cuda-nvcc-cu12": "12.9.86",
+      "nvidia-cuda-nvrtc-cu12": "12.9.86",
+      "nvidia-cuda-runtime-cu12": "12.9.79",
+      "nvidia-cuda-cccl-cu12": "12.9.27",
+      "nvidia-nvjitlink-cu12": "12.9.86"
+    },
+    "cuda_driver_api_version": null,
+    "numba": "0.68.1",
+    "numba-cuda": "0.30.4",
+    "numpy": "2.5.4",
+    "xarray": "2026.9.0",
+    "pyarrow": "26.0.1",
+    "netCDF4": "1.7.5",
+    "model_ids_of_building_agents": null,
+    "model_ids_note": "not recorded: model_id null for every P4 task in the JSON",
+    "clock": "perf_counter",
+    "env": {
+      "PARCELS_KELP_DEVICE": "cuda",
+      "PARCELS_KELP_OUTPUT_MODE": "async",
+      "NUMBA_CACHE_DIR": "/home/danliba/parcels-gpu/.numba_cache"
+    }
+  },
+  "runs": [
+    {"layout": "a", "N": 100000, "json": "/home/danliba/bench-runs/g59/json/g59_profile_a_100000.json", "run_dir": "/home/danliba/bench-runs/g59/a_100000", "release_sha256": "ad1a161917ccbea32dc734311e75adee652faf5ae67a4c44ecdee46511e3c2a8", "status": "ok", "exit_code": 0, "PARCELS_KELP_CAPACITY": 125000, "sm_mhz_median_used": 1950.0},
+    {"layout": "a", "N": 1000000, "json": "/home/danliba/bench-runs/g59/json/g59_profile_a_1000000.json", "run_dir": "/home/danliba/bench-runs/g59/a_1000000", "release_sha256": "70aecef35274fd63a16c767d3934eb48d6ecea3cb3e8fcc11e6c9168dd2b07e4", "status": "ok", "exit_code": 0, "PARCELS_KELP_CAPACITY": 1250000, "sm_mhz_median_used": 1950.0},
+    {"layout": "a", "N": 2000000, "json": "/home/danliba/bench-runs/g59/json/g59_profile_a_2000000.json", "run_dir": "/home/danliba/bench-runs/g59/a_2000000", "release_sha256": "64f05cfdd0ca0434117c439d47cb53b2776ebba0910c29ee9be38eed77ba14ce", "status": "ok", "exit_code": 0, "PARCELS_KELP_CAPACITY": 2500000, "sm_mhz_median_used": 1935.0},
+    {"layout": "b", "N": 1000000, "json": "/home/danliba/bench-runs/g59/json/g59_profile_b_1000000.json", "run_dir": "/home/danliba/bench-runs/g59/b_1000000", "release_sha256": "124249f195694e388a5101e25d8c6d6fe751c000129f912e2b495e7010691fda", "status": "ok", "exit_code": 0, "PARCELS_KELP_CAPACITY": 1250000, "sm_mhz_median_used": 1935.0}
+  ],
+  "per_N": [
+    {"layout": "a", "N": 100000, "kernel_step_median_s": 0.020060256004333497, "kernel_step_mean_s": 0.023344828022850886, "kernel_step_max_s": 0.16074082946777343, "kernel_step_p95_s": 0.022238271713256843, "ns_per_particle_step_kernel_median": 200.6, "execute_s_per_step": 0.06870646141679673, "ns_per_particle_step_execute": 687.06, "sb1_host_outside_kernels_s_per_step": 0.04536163339394585, "sb1_share_of_execute": 0.660, "kernel_share_of_execute": 0.340},
+    {"layout": "a", "N": 1000000, "kernel_step_median_s": 0.20579499053955078, "kernel_step_mean_s": 0.20831414826711017, "kernel_step_max_s": 0.37838438034057614, "kernel_step_p95_s": 0.20691938819885253, "ns_per_particle_step_kernel_median": 205.8, "execute_s_per_step": 0.31887130351404064, "ns_per_particle_step_execute": 318.87, "sb1_host_outside_kernels_s_per_step": 0.11055715524693047, "sb1_share_of_execute": 0.347, "kernel_share_of_execute": 0.653},
+    {"layout": "a", "N": 2000000, "kernel_step_median_s": 0.41096993637084955, "kernel_step_mean_s": 0.4122808727688259, "kernel_step_max_s": 0.510094524383545, "kernel_step_p95_s": 0.4125482709884644, "ns_per_particle_step_kernel_median": 205.5, "execute_s_per_step": 0.5822156948472386, "ns_per_particle_step_execute": 291.11, "sb1_host_outside_kernels_s_per_step": 0.16993482207841268, "sb1_share_of_execute": 0.292, "kernel_share_of_execute": 0.708},
+    {"layout": "b", "N": 1000000, "kernel_step_median_s": 0.21536010932922361, "kernel_step_mean_s": 0.21868683687845866, "kernel_step_max_s": 0.2440841293334961, "kernel_step_p95_s": 0.2290211389541626, "ns_per_particle_step_kernel_median": 215.4, "execute_s_per_step": 0.33045385076386286, "ns_per_particle_step_execute": 330.45, "sb1_host_outside_kernels_s_per_step": 0.11176701388540418, "sb1_share_of_execute": 0.338, "kernel_share_of_execute": 0.662}
+  ],
+  "step_kernel": {
+    "registers_per_thread": 164,
+    "local_mem_per_thread_bytes": 192,
+    "shared_mem_per_block_bytes": 0,
+    "max_threads_per_block": 384,
+    "occupancy_block128": {"warps_per_block": 4, "blocks_per_sm": 3, "active_warps": 12, "max_warps": 32, "occupancy": 0.375, "limited_by": "registers", "blocks_by": {"registers": 3, "shared_memory": 16, "threads": 8, "block_limit": 16}},
+    "ptx_f64_static_counts": {"add": 3467, "sub": 9, "mul": 2637, "fma": 1680, "div": 179, "sqrt": 7, "cvt": 451, "setp": 1694, "other": 1628, "libdevice_f64": 0, "n64": 11752},
+    "ptx_note": "fma 1680 static count; PW1 (ii) text expects fma 0 under MM2 (executed counts, not measured): flagged, not interpreted"
+  },
+  "bytes_per_particle_step": {
+    "soa_bytes_lower": 7,
+    "soa_bytes_upper": 66,
+    "stencil_record_bytes_no_reuse": 768,
+    "stencil": "4 stages x 3 components x 8 corners x 2 records x 4 B",
+    "total_lower": 775,
+    "total_upper": 834,
+    "excludes": "local-memory (spill) traffic from 192 B/thread; L1/L2 reuse of record reads",
+    "peak_bandwidth_B_s": 336048000000.0,
+    "implied_bandwidth_B_s": {
+      "a_100000": {"lower": 3319793143.2, "upper": 3572525782.5, "fraction_lower": 0.009879, "fraction_upper": 0.010631},
+      "a_1000000": {"lower": 3720342600.1, "upper": 4003568681.9, "fraction_lower": 0.011071, "fraction_upper": 0.011914},
+      "a_2000000": {"lower": 3759572908.6, "upper": 4045785555.8, "fraction_lower": 0.011188, "fraction_upper": 0.012039},
+      "b_1000000": {"lower": 3543880423.1, "upper": 3813672610.1, "fraction_lower": 0.010546, "fraction_upper": 0.011349}
+    }
+  },
+  "float64_share": {
+    "method": "OPEN-104 (c) (i) static lower bound: n64 x N / R64, R64 = 30 SMs x 2 f64 units x SM clock (median of util >= 50 % samples)",
+    "n64": 11752,
+    "per_N": [
+      {"layout": "a", "N": 100000, "sm_clock_mhz": 1950, "R64_instr_per_s": 117000000000.0, "f64_work_per_step_at_peak_s": 0.01004444, "share_of_kernel_time_lower_bound": 0.430264, "share_of_per_step_time_lower_bound": 0.146194, "at_2100MHz": {"kernel": 0.399531, "per_step": 0.135751}},
+      {"layout": "a", "N": 1000000, "sm_clock_mhz": 1950, "R64_instr_per_s": 117000000000.0, "f64_work_per_step_at_peak_s": 0.10044444, "share_of_kernel_time_lower_bound": 0.482178, "share_of_per_step_time_lower_bound": 0.315000, "at_2100MHz": {"kernel": 0.447736, "per_step": 0.292500}},
+      {"layout": "a", "N": 2000000, "sm_clock_mhz": 1935, "R64_instr_per_s": 116100000000.0, "f64_work_per_step_at_peak_s": 0.20244617, "share_of_kernel_time_lower_bound": 0.491039, "share_of_per_step_time_lower_bound": 0.347717, "at_2100MHz": {"kernel": 0.452458, "per_step": 0.320396}},
+      {"layout": "b", "N": 1000000, "sm_clock_mhz": 1935, "R64_instr_per_s": 116100000000.0, "f64_work_per_step_at_peak_s": 0.10122308, "share_of_kernel_time_lower_bound": 0.462868, "share_of_per_step_time_lower_bound": 0.306315, "at_2100MHz": {"kernel": 0.426500, "per_step": 0.282248}}
+    ],
+    "denominators": "kernel = mean CUDA-event kernel time per step; per_step = execute per step (mean kernel + SB1), as the tool computes",
+    "assumptions": "static count, not executed; loops counted once; both branch sides counted; 2 f64 units per SM (CC 7.5 table); lower bounds per the tool, not verified",
+    "valid_flags": "all true (tool share_lower_bounds_flagged)"
+  },
+  "listed_not_evaluated_fraction": {
+    "launch_based": "not available (a launch tuple carries n_threads, not the evaluated count)",
+    "end_of_run_kelp_state": {"a_100000": 0.0, "a_1000000": 0.0, "a_2000000": 0.0, "b_1000000": 0.002614},
+    "note": "end-of-run value, not a per-step mean"
+  },
+  "limiting_resource": "fp64 throughput is the candidate (static lower bound 0.43 to 0.49 of kernel time); occupancy register-limited at 37.5 % with 192 B spill; DRAM bandwidth not limiting (about 1 % of peak); SB1 is 66 % of execute per step at 100k and 29 to 35 % at 1M/2M.",
+  "ranking_PW4_PW7": [
+    {"rank": 1, "pw": "PW5", "name": "per-cell precomputation", "expected_gain": "largest, size unmeasured", "reasoning": "only candidate removing f64 arithmetic from the candidate limiting resource; gain bounded by the cell-only share of the 11752 static f64 instructions (not split in this profile)"},
+    {"rank": 2, "pw": "PW6", "name": "launch configuration / max_registers", "expected_gain": "moderate, sign uncertain", "reasoning": "37.5 % occupancy register-limited at 164 regs (3 blocks/SM); a 128-reg cap gives 4 blocks/SM but 192 B spill already present"},
+    {"rank": 3, "pw": "PW4", "name": "cell sorting", "expected_gain": "small to moderate", "reasoning": "DRAM about 1 % of peak; gain limited to record-read cache hits; adds host argsort and 4 B/slot download per release write"},
+    {"rank": 4, "pw": "PW7", "name": "memory layout and caches (load ordering, read-only cache)", "expected_gain": "smallest", "reasoning": "loads only; traffic about 1 % of peak leaves little to recover"}
+  ],
+  "anomalies": [
+    "case2 worker sb1_host_outside_kernels_s_per_step negative in probe mode (a_100000 -0.429, a_1000000 -0.182, b_1000000 -0.222); tool's own timing section used (known README issue)",
+    "first step kernel time is the max in each run (a_100000 160.7 ms, a_1000000 378.4 ms, a_2000000 510.1 ms, b_1000000 244.1 ms); not diagnosed",
+    "b_1000000: 2614 particles not alive at end of day 1 (alive 997386)",
+    "fork commit in JSON is 07b3a125 (tool checkout); src commit is 4e8eb57e per brief; the JSON does not carry 4e8eb57e"
+  ]
+}
