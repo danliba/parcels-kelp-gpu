@@ -2242,3 +2242,6 @@ answer) -> Phase 5 VERIFY / AUDIT / GATE with the human.
   python3 heredoc reading orchestra/perf/P5-G5.6-bench-case2.json / grep / df in one Bash call; the orchestra guard
   refused it ("may not write ... orchestra/perf/..."). Against its brief (one command per call, run wrapper only). Not
   worked around; nothing written. Attempt 2 spawned with the case 2 rates given in the prompt (no need to read them).
+- 2026-12-05 P5-I3 code DONE (attempt 2; 204,878 tokens total): branch worktree-agent-ae8b5a7be2a025338 @ 9046825d,
+  bench 45 passed, branch check OK; SK9 real run ≈ 53 min GPU, 7.3 GB disk, 6.1 GB host. GPU smokes (3-day, 34-day
+  scaled) to schedule after the re-check, before the profile. Report saved. Running: P5-P1-1 re-check only.
