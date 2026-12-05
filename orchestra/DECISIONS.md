@@ -3251,3 +3251,16 @@ tolerances P5a.G4.4b table_identity / static_bytes (abs 0, rel 0, restating v1.7
 not P4 G4.4: PW5 is a Phase 5 rule and closed P0-P4 gates keep their membership. No existing gate, kind or number
 changed. Adding a gate id to an approved group is a contract change: asked the human (recommend approve).
 Recorded by: conductor, 2026-12-05. Proposed by: architect (P5-T1t). Decision: pending human.
+
+## D-202 2026-12-05 Built-in lifetime and PW10 approved; P5a G4.4b approved (human)
+Decided by the human, 2026-12-05: "PW5's new gate G4.4b: approve. Built-in lifetime: all (a), yes."
+- D-201 approved: P5a G4.4b selects tests/contract/gpu/test_pw5_tables.py (abs 0 entries table_identity /
+  static_bytes).
+- D-200 approved with OPEN-110 (a) host retirement schedule, no kernel change (the human confirms this meets D-199's
+  intent), OPEN-111 (a) KelpRunConfig.lifetime_s, OPEN-112 (a) age by |dt|, OPEN-113 (a) Phase 5 gate group P5b built
+  by the integration-engineer, judged by the identity gates + PW3's gate sets (not BC13), OPEN-114 (a) own row PW10
+  with stock parity gate G2.3c, OPEN-115 (a) a 32-day profiled soak with the built-in first, then the human decides a
+  100-day G5.8 re-run; MERGE_SPEC v1.79 BL1-BL11, PW10 and group P5b become contract v1 and the "On approval" dated
+  notes (SL1 / OPEN-34 (a), SL7, HD2 sync point (vii), SB1 (ii)) are written. Order: PW5 (merged), PW10, built-in
+  lifetime, PW9, PW6, PW4, PW7.
+Recorded by: conductor, 2026-12-05. Approved by: human, 2026-12-05.
