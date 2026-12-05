@@ -133,6 +133,38 @@ children (checkpoint at day 30.5 -> 2 days -> day 32.5; 61.5 -> 63.5), then comp
 "not evaluable" below 31 days. Output: `<json-dir>/soak_gpu_<days>d[_tag].json` (`result.worker.samples` has every per-day field, `result.analysis` the SK3-SK5
 and SK4 readings, `result.sk6` the restart comparisons, `result.flags` the flags for the human). Tests (no GPU): `bench/test_soak.py`.
 
+### `--profile`: host-time profile (P5-I6, PW9 input)
+
+`soak.py run ... --profile` (default off) is passed to the worker only; the SK6 resume children are never profiled, and without the flag the worker JSON has no
+`profile` key. The worker wraps each execute segment (not setup, checkpoints or dumps) in one pyinstrument `Profiler(interval=0.001, async_mode="disabled")`
+(start / stop per segment, the sessions combine), and writes `<out-dir>/profile.pyisession`, `profile.txt` (text, show_all off, unicode off) and `profile.html`.
+Only the main thread is sampled (the async writer and the prefetch reader threads are not; their cost shows up as waits in the main thread). The profiler's own
+overhead is inside the segment wall times, so compare the profiled run's `execute_s` with an unprofiled one before reading absolute numbers. The per-day wall
+split (SK8 fields) and the CUDA-event kernel time per day are unchanged.
+
+`result.worker.profile` holds `total_s` (sampled host time), `host_s_per_step`, `categories` (per category `time_s`, `share` of the total, `gpu_wait_inside_s`,
+`by_match` = seconds per matching rule), `other_top` (the 15 frames with most self time among the unclaimed ones), `share_sum` (1), `files`, `matches` (the rule list
+below) and `category_names`. Matching walks down the frame tree from the root; the first frame on a path that matches a rule claims its category, so no time is
+counted twice. Rule mode `subtree`: the frame's whole time; mode `self`: only its own self time, its children are matched on their own. A rule matches the function
+name, a path suffix, and (for `_timed_transfer`) the presence or absence of an ancestor function. `gpu_wait_inside_s` is the time of `synchronize` / launch frames inside
+a claimed subtree (for example the compute-stream wait at the start of a subset D2H), so a category that looks expensive but is mostly waiting for the kernel shows it.
+
+| cat | key | matches (function in file; `[self]` = own self time only) |
+|---|---|---|
+| a | user_kernel_round_trip | `Lifetime` (soak.py); `_timed_transfer` (device/_device.py) when not under `_one_step_gpu` (the subset D2H / H2D of HD2 (iv)); `_mask` (run/_run.py); `__getitem__`, `remove_indices` (_core/particleset.py); `advance_parcels_t[self]`, `_execute_kelp[self]` (run/_run.py: the per-step loop's own lines around the user kernels; the plain path skips them) |
+| b | id_slot_map | `_row_slots[self]`, `lookup`, `rebuild_map` (run/_run.py) |
+| c | queue_membership | `mark_queued`, `is_queued` (run/_run.py); `kelp_output_codes[self]` (io/_io.py) |
+| d | release_write | `_release_write[self]`, `release_into_soa` (run/_run.py); `_timed_transfer` under `_one_step_gpu` (release / sweep / activation H2D); `_one_step_gpu[self]` (pending list and activation bookkeeping) |
+| e | output_writes | `write[self]`, `_to_write_particles`, `close` (_core/particlefile.py); `kelp_write`, `check_error` (stream/_stream.py) |
+| f | room_sweeps | `free_retired` (io/_io.py) |
+| g | record_loads_prefetch | `prepare_step` (device/_device.py): poll, accept, reader wait, lookahead request |
+| h | gpu_launch_wait | `launch_step`, `_resolve_launches`, `launch_stats` (device/_device.py); `device_step`, `synchronize` (any file), when not already inside a category above |
+| i | other | self time of every other frame; the top 15 by self time are listed |
+
+Known limits: the sweep H2D and the release H2D are one frame (`_timed_transfer` under `_one_step_gpu`), so (d) includes the sweep upload and (f) only the host-side
+`free_retired`; the full-column D2H at the end of each execute call (HD2 (vi)) is not claimed and shows in (i) as `d2h` / `soa_to_host`. If `other_top` shows a
+frame that belongs in a category, add a rule to `PROFILE_RULES` (bench/soak.py) and re-run `categorize_profile` on the saved `profile.pyisession` (no GPU needed).
+
 ## parity_case2.py (BC10)
 
 `orchestra/bin/run python bench/parity_case2.py --gpu-dir <run dir> --cpu-dir <run dir> --out <json> [--md <md>] [--gpu-json <run json> --cpu-json <run json>]`

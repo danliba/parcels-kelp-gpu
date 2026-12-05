@@ -15,6 +15,9 @@ from tests/contract/stream/_looplib.py; SK4 is the D-191 soak reading (SK8), fla
 --days, --r and --lifetime-s are for smokes; the G5.8 run uses the defaults. A run with any of them changed is marked "scaled" in the JSON, SK6 is "not run" when
 --days < 33 (its second pair when --days < 64), and SK4's reading needs days >= 31 (else "not evaluable").
 
+--profile (P5-I6, opt-in, worker only; the SK6 resume children are never profiled): pyinstrument around the execute segments writes <out-dir>/profile.pyisession, .txt and
+.html and adds `profile` (category table of the host time, PROFILE_RULES) to the worker JSON; without it the worker JSON has no `profile` key.
+
 No wall clock: durations are time.perf_counter; device times are CUDA events as reported by `kelp_launch_stats`.
 """
 import argparse
@@ -347,8 +350,173 @@ def analyze(res: dict) -> dict:
             "samples_complete": [s["day"] for s in samples] == list(range(days + 1))}
 
 
+# ======================================================================================================================== host-time profile (P5-I6)
+PROFILE_INTERVAL_S = 0.001
+PROFILE_CATEGORIES = (("a", "user_kernel_round_trip", "user-kernel round trip (HD2 (iv): subset D2H / H2D around Python user kernels, the user kernel calls, the loop bookkeeping around them)"),
+                      ("b", "id_slot_map", "id -> slot map (SB2 (1): _row_slots cache, lookup, rebuild_map)"),
+                      ("c", "queue_membership", "queue membership (SB2 (2): mark_queued, is_queued, output code assembly)"),
+                      ("d", "release_write", "release queue pop and release write (SB2 (3), daily releases, their H2D and the activation bookkeeping)"),
+                      ("e", "output_writes", "output writes (ParticleFile.write / close, staging, the async writer handoff and back-pressure wait)"),
+                      ("f", "room_sweeps", "room writes / sweeps (free_retired, the retired backlog)"),
+                      ("g", "record_loads_prefetch", "record loads / prefetch handshake (prepare_step: poll, accept, reader wait)"),
+                      ("h", "gpu_launch_wait", "kernel launch and synchronisation waits outside the categories above (host waiting for the GPU)"),
+                      ("i", "other", "other (self time of every frame no rule claims; the top 15 are listed)"))
+OTHER = "other"
+
+
+def _rule(cat, func, file=None, mode="subtree", under=None, not_under=None) -> dict:
+    """One match rule. `file`: a path suffix (None = any file). mode "subtree": the frame and everything below it count in `cat`; mode "self": only the frame's own
+    self time counts in `cat` and its children are matched on their own. `under` / `not_under`: a function name that must / must not be among the ancestors."""
+    return {"cat": cat, "func": func, "file": file, "mode": mode, "under": under, "not_under": not_under}
+
+
+PROFILE_RULES = (
+    # (a) user-kernel round trip: HD2 (iv)'s subset D2H / H2D (outside _one_step_gpu) around the Python user kernels, the user kernel calls, the per-step loop's own lines
+    _rule("a", "Lifetime", "soak.py"),
+    _rule("a", "_timed_transfer", "gpu/device/_device.py", not_under="_one_step_gpu"),
+    _rule("a", "_mask", "kelp/run/_run.py"),
+    _rule("a", "__getitem__", "_core/particleset.py"),
+    _rule("a", "remove_indices", "_core/particleset.py"),
+    _rule("a", "advance_parcels_t", "kelp/run/_run.py", mode="self"),
+    _rule("a", "_execute_kelp", "kelp/run/_run.py", mode="self"),
+    # (b) id -> slot map (SB2 (1))
+    _rule("b", "_row_slots", "kelp/run/_run.py", mode="self"),
+    _rule("b", "lookup", "kelp/run/_run.py"),
+    _rule("b", "rebuild_map", "kelp/run/_run.py"),
+    # (c) queue membership (SB2 (2))
+    _rule("c", "mark_queued", "kelp/run/_run.py"),
+    _rule("c", "is_queued", "kelp/run/_run.py"),
+    _rule("c", "kelp_output_codes", "kelp/io/_io.py", mode="self"),
+    # (d) release queue pop and release write (SB2 (3)); the release / activation H2D inside _one_step_gpu
+    _rule("d", "_release_write", "kelp/run/_run.py", mode="self"),
+    _rule("d", "release_into_soa", "kelp/run/_run.py"),
+    _rule("d", "_timed_transfer", "gpu/device/_device.py", under="_one_step_gpu"),
+    _rule("d", "_one_step_gpu", "kelp/run/_run.py", mode="self"),
+    # (e) output writes
+    _rule("e", "write", "_core/particlefile.py", mode="self"),
+    _rule("e", "_to_write_particles", "_core/particlefile.py"),
+    _rule("e", "kelp_write", "gpu/stream/_stream.py"),
+    _rule("e", "close", "_core/particlefile.py"),
+    _rule("e", "check_error", "gpu/stream/_stream.py"),
+    # (f) room writes / sweeps
+    _rule("f", "free_retired", "kelp/io/_io.py"),
+    # (g) record loads / prefetch handshake
+    _rule("g", "prepare_step", "gpu/device/_device.py"),
+    # (h) kernel launch and synchronisation waits
+    _rule("h", "launch_step", "gpu/device/_device.py"),
+    _rule("h", "device_step"),
+    _rule("h", "synchronize"),
+    _rule("h", "_resolve_launches", "gpu/device/_device.py"),
+    _rule("h", "launch_stats", "gpu/device/_device.py"),
+)
+
+
+def _file_matches(path, suffix) -> bool:
+    if suffix is None:
+        return True
+    p = str(path or "").replace("\\", "/")
+    return p == suffix or p.endswith("/" + suffix)
+
+
+def match_rule(frame, ancestors, rules=PROFILE_RULES):
+    """The first rule (in list order, which is category order) that matches `frame` given the function names of its ancestors (root first), or None."""
+    for rule in rules:
+        if frame.function != rule["func"] or not _file_matches(frame.file_path, rule["file"]):
+            continue
+        if rule["under"] is not None and rule["under"] not in ancestors:
+            continue
+        if rule["not_under"] is not None and rule["not_under"] in ancestors:
+            continue
+        return rule
+    return None
+
+
+def _real_children(frame) -> list:
+    """The children that are call frames: pyinstrument's synthetic children (self-time / await markers) are already inside `total_self_time`."""
+    return [c for c in frame.children if not getattr(c, "is_synthetic", False)]
+
+
+def _wait_inside(frame, ancestors, rules) -> float:
+    """Time of the outermost category-h frames inside the subtree of `frame` (the GPU waits a claimed subtree contains)."""
+    total, anc = 0.0, ancestors + (frame.function,)
+    for ch in _real_children(frame):
+        r = match_rule(ch, anc, rules)
+        if r is not None and r["cat"] == "h":
+            total += float(ch.time)
+        else:
+            total += _wait_inside(ch, anc, rules)
+    return total
+
+
+def categorize_profile(root, rules=PROFILE_RULES, top_n: int = 15) -> dict:
+    """Split a pyinstrument frame tree (duck-typed: function, file_path, line_no, time, total_self_time, children) into the host-time categories.
+    Walking down from the root, the first frame on a path that matches a rule claims its category: all of its time (mode "subtree", nothing below it is looked at
+    again, so no time counts twice) or only its own self time (mode "self", the children continue). Everything else is "other" (self time of unclaimed frames).
+    Shares are time / root.time and sum to 1. `gpu_wait_inside_s` of a category: the part of its time inside category-h frames (synchronize etc.) it claimed."""
+    letters = {c[0]: c[1] for c in PROFILE_CATEGORIES}
+    cats = {key: {"letter": letter, "time_s": 0.0, "gpu_wait_inside_s": 0.0, "by_match": {}} for letter, key, _ in PROFILE_CATEGORIES}
+    other_frames: dict = {}
+    total = float(root.time) if root is not None else 0.0
+
+    def add(rule, seconds, frame, wait):
+        c = cats[letters[rule["cat"]]]
+        c["time_s"] += seconds
+        c["gpu_wait_inside_s"] += wait
+        label = f"{rule['func']}[{rule['mode']}]"
+        c["by_match"][label] = c["by_match"].get(label, 0.0) + seconds
+
+    def walk(frame, ancestors):
+        rule = match_rule(frame, ancestors, rules)
+        if rule is not None and rule["mode"] == "subtree":
+            add(rule, float(frame.time), frame, _wait_inside(frame, ancestors, rules) if rule["cat"] != "h" else 0.0)
+            return
+        own = float(frame.total_self_time)
+        if rule is not None:
+            add(rule, own, frame, 0.0)
+        else:
+            cats[OTHER]["time_s"] += own
+            key = (frame.function, frame.file_path, getattr(frame, "line_no", None))
+            other_frames[key] = other_frames.get(key, 0.0) + own
+        anc = ancestors + (frame.function,)
+        for ch in _real_children(frame):
+            walk(ch, anc)
+
+    if root is not None:
+        walk(root, ())
+    for c in cats.values():
+        c["share"] = c["time_s"] / total if total > 0 else 0.0
+        c["by_match"] = dict(sorted(c["by_match"].items(), key=lambda kv: -kv[1]))
+    top = sorted(((k, v) for k, v in other_frames.items() if v > 0), key=lambda kv: -kv[1])[:top_n]
+    return {"total_s": total, "categories": cats, "share_sum": float(sum(c["share"] for c in cats.values())),
+            "other_top": [{"function": k[0], "file": k[1], "line": k[2], "self_s": v, "share": v / total if total > 0 else 0.0} for k, v in top]}
+
+
+def finish_profile(prof, out: Path, n_steps: int, execute_wall_s: float):
+    """Write profile.pyisession / .txt / .html under `out` and return the `profile` block of the worker JSON. None (and no files) if `prof` is None (--profile off)."""
+    if prof is None:
+        return None
+    session = prof.last_session
+    block = {"tool": "pyinstrument", "interval_s": PROFILE_INTERVAL_S, "async_mode": "disabled",
+             "scope": "the execute segments only (not setup, checkpoints, dumps or sampling); the main thread only (the async writer thread and the prefetch reader thread "
+                      "are not sampled; their cost shows as waits in the main thread)",
+             "execute_wall_s": float(execute_wall_s), "n_steps": int(n_steps),
+             "matches": [dict(r) for r in PROFILE_RULES], "category_names": {c[1]: {"letter": c[0], "description": c[2]} for c in PROFILE_CATEGORIES}}
+    if session is None:
+        block.update({"empty": True, "total_s": 0.0})
+        return block
+    files = {"session": str(out / "profile.pyisession"), "text": str(out / "profile.txt"), "html": str(out / "profile.html")}
+    session.save(files["session"])
+    Path(files["text"]).write_text(prof.output_text(unicode=False, color=False, show_all=False))
+    prof.write_html(files["html"])
+    cat = categorize_profile(session.root_frame())
+    block.update(cat)
+    block.update({"files": files, "sample_count": int(session.sample_count), "session_duration_s": float(session.duration),
+                  "host_s_per_step": cat["total_s"] / n_steps if n_steps else None})
+    return block
+
+
 # ======================================================================================================================== the worker
-parcels = None                                                                          # bound by _bind (the lifetime kernel reads these as module globals)
+parcels = None                                                                        # bound by _bind (the lifetime kernel reads these as module globals)
 ri = kio = si = di = None
 
 
@@ -441,6 +609,10 @@ def worker(a):
     res["output_mode_resolved"] = si.resolve_output_mode(os.environ, "cuda")             # a build without the resolver stops here
     if res["output_mode_resolved"] != "async":
         raise RuntimeError(f"SK1 needs asynchronous output, resolved {res['output_mode_resolved']!r}")
+    prof = None
+    if getattr(a, "profile", False):                                                       # opt-in host-time profile (P5-I6); off: nothing changes
+        from pyinstrument import Profiler
+        prof = Profiler(interval=PROFILE_INTERVAL_S, async_mode="disabled")
     k3, split = {}, {}
     case2._timed(run_mod, "_setup", "k3", k3)
     t_setup = time.perf_counter()
@@ -492,7 +664,13 @@ def worker(a):
     for t_end in ends:
         cur[0] = len(samples)
         t_a = time.perf_counter()
-        execute_segment(pset, kernels, seg_dir, t_prev, t_end)
+        if prof is not None:
+            prof.start()
+        try:
+            execute_segment(pset, kernels, seg_dir, t_prev, t_end)
+        finally:
+            if prof is not None:
+                prof.stop()
         seg_s = time.perf_counter() - t_a
         exec_total += seg_s
         interval_s += seg_s
@@ -607,6 +785,8 @@ def worker(a):
     res["host_peak_rss_kb_self"] = case2.resource.getrusage(case2.resource.RUSAGE_SELF).ru_maxrss
     res["versions"] = case2._versions(True)
     res["parcels_file"] = parcels.__file__
+    if prof is not None:
+        res["profile"] = finish_profile(prof, out, res["n_steps"], exec_total)
     res["done"] = True
     save()
     return res
@@ -673,7 +853,7 @@ def chain_command(a, out_dir, repo=None) -> list:
     bin_dir = _bin(repo)
     return [sys.executable, str(bin_dir / "lock.py"), "machine", "--exclusive", "--", sys.executable, str(bin_dir / "lock.py"), "gpu", "--",
             "timeout", "-s", "KILL", str(int(a.wall_limit_s)), str(bin_dir / "run"), "python", str(repo / "bench" / "soak.py"), "chain",
-            "--out-dir", str(out_dir), *common_args(a)]
+            "--out-dir", str(out_dir), *common_args(a), *(["--profile"] if getattr(a, "profile", False) else [])]
 
 
 def launch_env(out_dir) -> dict:
@@ -722,7 +902,7 @@ def chain(a):
     env = dict(os.environ)
     t0 = time.perf_counter()
     res = {"driver": "bench/soak.py chain", "chain_started_utc": datetime.datetime.now(datetime.timezone.utc).isoformat()}
-    rc = _run_logged(sub_command("worker", a, out), out / "worker.log", env)
+    rc = _run_logged(sub_command("worker", a, out, ["--profile"] if getattr(a, "profile", False) else []), out / "worker.log", env)   # resume children are never profiled (SK6)
     res["worker_exit_code"] = rc
     wj = out / "worker.json"
     worker_res = json.loads(wj.read_text()) if wj.exists() else {}
@@ -811,6 +991,8 @@ def build_parser():
         p.add_argument("--r", type=int, default=R_DEFAULT, help="releases per day (smokes only; the G5.8 run uses 66,000)")
         p.add_argument("--lifetime-s", type=float, default=LIFETIME_DEFAULT, help="lifetime kernel age limit, s (smokes only)")
         p.add_argument("--seed", type=int, default=SEED)
+        if name in ("run", "chain", "worker"):
+            p.add_argument("--profile", action="store_true", help="host-time profile of the execute segments (pyinstrument; worker only, SK6 resume children never profiled)")
         if name == "run":
             p.add_argument("--json-dir", required=True)
             p.add_argument("--wall-limit-s", type=float, default=21600.0)

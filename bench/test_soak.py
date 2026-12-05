@@ -236,3 +236,100 @@ def test_wrap_reader_summary():
     s = [dict(day=30, reader_calls=[{"record": 0, "read_s": 0.5}]), dict(day=31, reader_calls=[{"record": 1, "read_s": 0.25}]), dict(day=32, reader_calls=[])]
     w = soak.wrap_reader_summary(s)
     assert len(w) == 1 and w[0]["wrap_day"] == 30 and w[0]["n_calls"] == 2 and w[0]["read_s_sum"] == 0.75
+
+
+# ---------------------------------------------------------------------------------------------------------------- P5-I6: the host-time profile
+class _F:
+    """A synthetic pyinstrument frame: function, file path, inclusive time, children."""
+
+    def __init__(self, function, path, time, *children, line=1):
+        self.function, self.file_path, self.time, self.children, self.line_no = function, path, float(time), list(children), line
+
+    @property
+    def total_self_time(self):
+        return self.time - sum(c.time for c in self.children)
+
+
+_SRC = "/repo/src/parcels/"
+_RUN, _IO, _DEV = _SRC + "kelp/run/_run.py", _SRC + "kelp/io/_io.py", _SRC + "gpu/device/_device.py"
+_PF, _PS, _ST = _SRC + "_core/particlefile.py", _SRC + "_core/particleset.py", _SRC + "gpu/stream/_stream.py"
+
+
+def _tree():
+    one_step = _F("_one_step_gpu", _RUN, 30,
+                  _F("_release_write", _RUN, 10, _F("rebuild_map", _RUN, 2), _F("mark_queued", _RUN, 1), _F("free_retired", _IO, 3)),
+                  _F("h2d", _DEV, 8, _F("_timed_transfer", _DEV, 8, _F("synchronize", "/x/numba/driver.py", 5))),
+                  _F("prepare_step", _DEV, 6, _F("synchronize", "/x/numba/driver.py", 2)),
+                  _F("launch_step", _DEV, 4))
+    d2h = _F("d2h", _DEV, 20, _F("_timed_transfer", _DEV, 18, _F("synchronize", "/x/numba/driver.py", 12)))
+    life = _F("Lifetime", "/repo/bench/soak.py", 15, _F("lookup", _RUN, 1))              # inside a claimed subtree: counts once, in (a)
+    write = _F("write", _PF, 12, _F("kelp_output_codes", _IO, 4, _F("lookup", _RUN, 1), _F("is_queued", _RUN, 1)), _F("kelp_write", _ST, 6))
+    return _F("execute_segment", "/repo/bench/soak.py", 100, _F("execute", _PS, 100, _F("_execute_kelp", _RUN, 100, one_step, d2h, life, write)))
+
+
+def test_profile_categories_first_match_and_no_double_counting():
+    out = soak.categorize_profile(_tree())
+    c = out["categories"]
+    t = {k: round(v["time_s"], 9) for k, v in c.items()}
+    assert t == {"user_kernel_round_trip": 56.0, "id_slot_map": 3.0, "queue_membership": 4.0, "release_write": 14.0, "output_writes": 8.0, "room_sweeps": 3.0,
+                 "record_loads_prefetch": 6.0, "gpu_launch_wait": 4.0, "other": 2.0}
+    assert out["total_s"] == 100.0 and sum(t.values()) == 100.0
+    assert abs(out["share_sum"] - 1.0) < 1e-12 and abs(sum(v["share"] for v in c.values()) - 1.0) < 1e-12
+    assert c["user_kernel_round_trip"]["gpu_wait_inside_s"] == 12.0 and c["record_loads_prefetch"]["gpu_wait_inside_s"] == 2.0
+    assert c["id_slot_map"]["by_match"] == {"rebuild_map[subtree]": 2.0, "lookup[subtree]": 1.0}
+    assert [(o["function"], o["self_s"]) for o in out["other_top"]] == [("d2h", 2.0)]
+
+
+def test_profile_first_match_wins_and_context_rules():
+    # the outer match claims the subtree: the inner free_retired / lookup do not count again
+    outer = _F("root", "/r/x.py", 10, _F("prepare_step", _DEV, 10, _F("free_retired", _IO, 4), _F("lookup", _RUN, 2)))
+    c = soak.categorize_profile(outer)["categories"]
+    assert c["record_loads_prefetch"]["time_s"] == 10.0 and c["room_sweeps"]["time_s"] == 0.0 and c["id_slot_map"]["time_s"] == 0.0
+    # _timed_transfer: round trip outside _one_step_gpu, release write inside it
+    inside = _F("root", "/r/x.py", 5, _F("_one_step_gpu", _RUN, 5, _F("_timed_transfer", _DEV, 5)))
+    outside = _F("root", "/r/x.py", 5, _F("_execute_kelp", _RUN, 5, _F("_timed_transfer", _DEV, 5)))
+    assert soak.categorize_profile(inside)["categories"]["release_write"]["time_s"] == 5.0
+    assert soak.categorize_profile(outside)["categories"]["user_kernel_round_trip"]["time_s"] == 5.0
+    # a file that does not match is "other"
+    odd = _F("root", "/r/x.py", 3, _F("lookup", "/elsewhere/lookup.py", 3))
+    assert soak.categorize_profile(odd)["categories"]["other"]["time_s"] == 3.0
+    # an empty profile: zero shares, no crash
+    empty = soak.categorize_profile(None)
+    assert empty["total_s"] == 0.0 and all(v["share"] == 0.0 for v in empty["categories"].values())
+
+
+def test_profile_categories_and_rules_are_consistent():
+    letters = [c[0] for c in soak.PROFILE_CATEGORIES]
+    assert letters == list("abcdefghi") and soak.PROFILE_CATEGORIES[-1][1] == "other"
+    assert {r["cat"] for r in soak.PROFILE_RULES} == set(letters[:-1])
+    assert [r["cat"] for r in soak.PROFILE_RULES] == sorted(r["cat"] for r in soak.PROFILE_RULES)       # list order = category order
+
+
+def test_profile_off_leaves_the_worker_json_unchanged(tmp_path):
+    p = soak.build_parser()
+    for mode in ("run", "chain", "worker"):
+        extra = ["--json-dir", "j"] if mode == "run" else []
+        assert p.parse_args([mode, "--out-dir", "o", *extra]).profile is False
+        assert p.parse_args([mode, "--out-dir", "o", *extra, "--profile"]).profile is True
+    with pytest.raises(SystemExit):
+        p.parse_args(["resume", "--out-dir", "o", "--ckpt", "c", "--end-s", "1", "--profile"])      # SK6 children are never profiled
+    assert soak.finish_profile(None, tmp_path, 7200, 1.0) is None and list(tmp_path.iterdir()) == []   # no block, no files: the worker adds no `profile` key
+    off = p.parse_args(["run", "--out-dir", "/o", "--json-dir", "/j"])
+    on = p.parse_args(["run", "--out-dir", "/o", "--json-dir", "/j", "--profile"])
+    assert "--profile" not in soak.chain_command(off, "/o") and soak.chain_command(on, "/o")[-1] == "--profile"
+    assert soak.sub_command("resume", on, "/o", ["--ckpt", "c"]).count("--profile") == 0
+
+
+def test_profile_finish_writes_files_and_block(tmp_path):
+    pyinstrument = pytest.importorskip("pyinstrument")
+    prof = pyinstrument.Profiler(interval=0.001, async_mode="disabled")
+    for _ in range(2):                                                                  # two start / stop segments combine into one session
+        prof.start()
+        sum(i * i for i in range(300_000))
+        prof.stop()
+    block = soak.finish_profile(prof, tmp_path, 10, 0.5)
+    assert set(block["files"]) == {"session", "text", "html"} and all(Path(f).exists() for f in block["files"].values())
+    assert abs(block["share_sum"] - 1.0) < 1e-9 and block["total_s"] > 0 and block["host_s_per_step"] == block["total_s"] / 10
+    assert block["matches"] and block["category_names"]["other"]["letter"] == "i"
+    import json
+    json.dumps(block)                                                                    # serialisable as part of worker.json
