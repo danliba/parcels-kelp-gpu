@@ -106,6 +106,18 @@ boundary; perf_counter only. JSON: `worker.prefetcher`, `worker.vram` (torch max
 `worker.versions` (torch, torch_cuda, device_name, fork_sha), `environment.fork_commit` (the fork's SHA). Not like for like with
 fork_gpu: stock interpolation scheme, eager torch ops, float32 / float64 per the fork's defaults.
 
+## soak.py (G5.8, MERGE_SPEC v1.73 SK1-SK9, D-191; P5-I3)
+
+`orchestra/bin/run python bench/soak.py run --out-dir <dir> --json-dir <dir> [--days N --r R --lifetime-s S] [--wall-limit-s 21600] [--tag t] [--precheck-only]`.
+Defaults are the G5.8 run (100 days, R = 66,000, lifetime 2,505,600 s); the other three options are for smokes, and a run with any of them changed is marked
+`"scaled": true` in the JSON. The driver first prints SK9's precheck (disk, host memory, GPU time from the case 2 rates and from the 175-500 ns band) and exits
+4 if disk or memory is short. It then runs `lock.py machine --exclusive -- lock.py gpu -- timeout -- run python soak.py chain`. The chain runs the worker (one
+process: SK1, SK2 capacity, per-day SK3 / SK4 / SK5 / SK8 fields, JSON rewritten after every day boundary), then, after the worker has exited, the SK6 resume
+children (checkpoint at day 30.5 -> 2 days -> day 32.5; 61.5 -> 63.5), then compares the state dumps per id and the overlapping output files bitwise. SK6 is
+"not run" for `--days` < 33 (second pair: < 64). SK4 is D-191's soak reading (B = median RSS(29..31), max part and 71·s over days 29..100, flags only); it is
+"not evaluable" below 31 days. Output: `<json-dir>/soak_gpu_<days>d[_tag].json` (`result.worker.samples` has every per-day field, `result.analysis` the SK3-SK5
+and SK4 readings, `result.sk6` the restart comparisons, `result.flags` the flags for the human). Tests (no GPU): `bench/test_soak.py`.
+
 ## parity_case2.py (BC10)
 
 `orchestra/bin/run python bench/parity_case2.py --gpu-dir <run dir> --cpu-dir <run dir> --out <json> [--md <md>] [--gpu-json <run json> --cpu-json <run json>]`
