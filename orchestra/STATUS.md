@@ -2377,3 +2377,8 @@ answer) -> Phase 5 VERIFY / AUDIT / GATE with the human.
   Particle float32) and float32 fields (M31 files float32, window buffer in source dtype); arithmetic promotion with the
   float64 dt not traced. Noted in orchestra/perf/P5-G5.6-bench-case2.md section 12 (bf80a58a). Read-only scratch script
   ncdtypes.py (use 8) to read the M31 variable dtypes.
+- 2026-12-05 P5-P1p DONE (127,390 tokens): soak host profile: user-kernel round trip 88.7 % of host time (0.78 s/step);
+  P3-AUDIT 9.3 sites 0.37 % total (negligible after SB2); output writes 0.4 %, releases 0.1 %; "other" top item
+  _warn_outputdt_release_desync (particleset.py l. 528, 4.3 %, O(N_total) Python per execute). D-199 condition holds.
+  P5-T1s (architect) RUNNING: proposed contract for a built-in GPU lifetime + the warn-check host fix (pending human).
+  Running: P5-B3a suites; P5-T1s.
