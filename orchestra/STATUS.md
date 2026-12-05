@@ -2307,3 +2307,7 @@ answer) -> Phase 5 VERIFY / AUDIT / GATE with the human.
   modified, check OK). Merge check REFUSED the branch: "BRANCH TOUCHES PROTECTED PATH" x3 (tests are not merged as
   engineering branches; recorded, not worked around). Route used instead = the P5-T4f precedent: test-engineer writes
   the 3 files in the main checkout, freezes, checks; conductor commits. Attempt 3 RUNNING.
+- 2026-12-05 P5-T4h DONE (total 171,879 tokens): committed 2f66d419 (3 test files byte-identical to bb1206b2 +
+  re-freeze, manifests OK). P5-I5 bench branch MERGED 8afbc759 (branch check 0 outside engineering, manifests OK,
+  bench 70 passed on main; src = 4e8eb57e). Fixed gate worktree /home/danliba/bench-runs/gates-8afbc759 created.
+  RUNNING: gates P5 at 8afbc759 (log /home/danliba/bench-runs/gates-8afbc759-P5.log). Next: gates P5a, then soak G5.8.
