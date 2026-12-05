@@ -3209,3 +3209,11 @@ reverted. A bench identity tool (bench/, per-id bitwise compare of two case 2 ru
 window-close merges (P5-I3). Amends PW3's application for Phase 5's weekend only; the architect notes it at the next
 contract pass.
 Recorded by: conductor, 2026-12-04. Approved by: human, 2026-12-04.
+
+## D-197 2026-12-05 Host work per step (SB1) as a Phase 5 performance candidate (human)
+Decided by the human, 2026-12-05 (option A after G5.9): the architect adds one performance candidate that reduces host
+work per step outside the kernels (SB1's quantity; G5.9: 29-35 % of execute at 1M-2M, 66 % at 100k) under the same
+rules as PW4-PW7: result-neutral (MM6 / PW3: identical results, G4.2b, rows, RNG keys, restarts), judged by BC13
+against its parent, all PW3 gates (with D-196's weekend application), D-196's coastal identity check. Ranked after
+PW5 in P5-B3's order: PW5, then the host-work candidate, then PW6, PW4, PW7.
+Recorded by: conductor, 2026-12-05. Approved by: human, 2026-12-05.
