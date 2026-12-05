@@ -2271,3 +2271,6 @@ answer) -> Phase 5 VERIFY / AUDIT / GATE with the human.
   benchmark, while bench drivers take the locks themselves; my P5-P1 brief did not override it (P5-P0's did). Locking
   rule added to every perf brief (P5-P0c, P5-P0d, P5-P1f, P5-P1). Suggest to the human: amend the definition (human's
   file). Restarting P5-P1-1 (run 2).
+- 2026-12-05 P5-P1-1 DONE (run 2, 112,125 tokens): EARLY BASELINE STANDS (all N in band; medians B/C 702/672,
+  314/309, 298/295 ns; ν 0.247 / 0.033 / 0.035). Section + bc8_recheck added by the conductor (6fb86280). No head
+  repeats needed. Next: P5-P1-2 G5.9 profile (tool from the P5-I2 worktree), then soak smokes, then the cold-read pair.
