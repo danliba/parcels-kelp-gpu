@@ -2397,3 +2397,7 @@ answer) -> Phase 5 VERIFY / AUDIT / GATE with the human.
   c24cfb8c (fixed checkout /home/danliba/bench-runs/gates-c24cfb8c, logs gates-c24cfb8c-<P>.log). Any failure other
   than G5.7's F-B skips: trace and revert (D-196). Then: BC13 (7) (BC8 ladder 100k/1M/2M months + layout (b) 1M probe).
 - 2026-12-05 P5-B3b (numerics, opus: PW9 change 1, _check_transfer np.unique) RUNNING; suites queue behind the PW3 gates.
+- 2026-12-05 D-202 (human): built-in lifetime + PW10 approved (all (a)); G4.4b approved. P5-T1u (architect: status
+  text, "On approval" notes, P5b in the phase rule, order) RUNNING. Then: re-freeze; P5b contract tests (test-engineer:
+  G2.3c, G3.1b, G4.2d) before build; PW10 (numerics opus) and built-in lifetime (integration-engineer). Order: PW10,
+  lifetime, PW9 (P5-B3b's branch waits its turn).
