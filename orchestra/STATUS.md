@@ -66,6 +66,13 @@ Finding: KELP cannot read the GLORYS mesh as is, so the mesh adapter is tools/ma
   evaluated; bit-identity holds only if the per-particle blend uses the same operations in the same order as the
   field blend (the GPU path's G4.1 / G4.2 parity suggests it can); a perf-runner baseline (case 1 and case 2 small N)
   and a numerics task with CPU parity gates when scheduled. Needs a PLAN step (contract rows for the CPU step).
+- PL-4 (human, 2026-12-05; planned, no current change): output compression option for the Parquet writer with a
+  level setting, default unchanged; works in exact and fast mode (FM-1); report size and write-time difference on a
+  case 2 run. Conductor check (src read, 2026-12-05): ParticleFile already takes `compression=` ("zstd", "gzip",
+  "snappy", "brotli", None) with DEFAULT "zstd" (src/parcels/_core/particlefile.py l. 89, passed to pq.ParquetWriter
+  l. 182), no level setting; the human's request said default snappy -> asked the human (phone). Likely scope: add a
+  compression level (pyarrow compression_level), confirm the GPU stream writer (_stream.py) honours both, a case 2
+  comparison (zstd levels, snappy, none: bytes on disk, write_s / backpressure).
 
 ## Blockers / open questions for the human
 - Guard identity fixed by the human (commit 8b6f3998); manifests OK; selftest 48/48 (no new case for the fix yet; G0.4 note).
