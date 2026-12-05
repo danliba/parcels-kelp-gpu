@@ -3244,3 +3244,10 @@ human. Architect's recommendations: OPEN-110 (a) host retirement schedule (no ke
 KelpRunConfig.lifetime_s, OPEN-112 (a) |dt|, OPEN-113 (a) Phase 5 gate group P5b, OPEN-114 (a) own row PW10,
 OPEN-115 (a) 32-day profiled run first. Report orchestra/reports/P5-T1s-architect.md.
 Recorded by: conductor, 2026-12-05. Proposed by: architect (P5-T1s). Decision: pending human.
+
+## D-201 2026-12-05 PW5's table test gated as P5a G4.4b (pending human)
+tests/contract/gpu/test_pw5_tables.py (P5-T4i) is selected by the new gate P5a G4.4b (kind P, suite gpu, gpu true);
+tolerances P5a.G4.4b table_identity / static_bytes (abs 0, rel 0, restating v1.76 PW5 and v1.51 AS1). Placed in P5a,
+not P4 G4.4: PW5 is a Phase 5 rule and closed P0-P4 gates keep their membership. No existing gate, kind or number
+changed. Adding a gate id to an approved group is a contract change: asked the human (recommend approve).
+Recorded by: conductor, 2026-12-05. Proposed by: architect (P5-T1t). Decision: pending human.

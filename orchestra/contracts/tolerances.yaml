@@ -29,7 +29,9 @@
 # (SK4's reading on the soak), no number changed (added 2026-12-04, P5-T1q, reason D-191); P5.G5.6 report_contents
 # and gain_per_change text notes added by P5-T1r, reasons D-197 (MERGE_SPEC v1.76 PW9) and D-192..D-196, no number
 # changed (added 2026-12-05, P5-T1r, reason D-197); group P5b added by P5-T1s, reason D-199: PROPOSED, PENDING HUMAN
-# (D-199), no existing entry changed (added 2026-12-05, P5-T1s, reason D-199))
+# (D-199), no existing entry changed (added 2026-12-05, P5-T1s, reason D-199); P5a.G4.4b table_identity and
+# static_bytes added by P5-T1t, reason brief P5-T1t (the gate entry for MERGE_SPEC v1.76 PW5's test), restating PW5's
+# approved "bitwise" and AS1's exact bytes, no number changed (added 2026-12-05, P5-T1t, reason brief P5-T1t))
 #
 # Change log
 #   2026-11-20  contract v0 (Phase 0), P0-T0 architect. Reason: D-001 (G0.1 limit, G0.5 and G0.5b need numbers).
@@ -354,6 +356,14 @@
 #               (abs 0, rel 0) with the source named (MERGE_SPEC v1.67 CV12). No existing abs, rel, scale, threshold,
 #               metric, subset, horizon, exact_expected, nan_rule, reference, dataset, test path, report path, gate,
 #               suite or status changed; no entry removed; P0-P5a untouched.
+#   2026-12-05  contract v1 gate entry, P5-T1t architect, reason brief P5-T1t (gates.yaml P5a gains G4.4b for
+#               tests/contract/gpu/test_pw5_tables.py, MERGE_SPEC v1.76 PW5's test clause, approved 2026-12-01
+#               (D-162)). Changes: new entries P5a.G4.4b table_identity (abs 0, rel 0, bitwise: PW5's own words) and
+#               static_bytes (abs 0, rel 0, exact integers: AS1's static_bytes is the sum of nbytes); one dated
+#               sentence in the P5a block comment; header status line. Both numbers restate the approved rows; no new
+#               threshold. No existing abs, rel, scale, threshold, metric, subset, horizon, exact_expected, nan_rule,
+#               reference, dataset, test path, report path, gate, suite or status changed; no entry removed; P0-P4b,
+#               P5 and P5b untouched.
 #
 # Comparison rule (all entries unless stated otherwise):
 #   a = value under test, b = reference. Both widened to float64 (exact for float32 -> float64).
@@ -3797,7 +3807,8 @@ P5:
 # the P4-AUDIT carry-overs (v1.77 AC1-AC12). Added 2026-12-01 (P5-T1b architect, reasons D-152 (4), D-156, P4-AUDIT
 # issue table, STATUS Phase 4 input 14). Every entry "contract v1, approved 2026-12-01 (D-162)" (was "proposed
 # 2026-12-01 (P5-T1b), pending human"; changed 2026-12-02, P5-T1d, reason D-162). New gate ids, so the closed P0-P4
-# gates keep their membership.
+# gates keep their membership. Added 2026-12-05, P5-T1t architect, reason brief P5-T1t: G4.4b (MERGE_SPEC v1.76 PW5's
+# per-cell tables, suite gpu), the entries restating PW5's approved rule (D-162).
 # ---------------------------------------------------------------------------------------------------------------
 P5a:
 
@@ -4020,6 +4031,51 @@ P5a:
       nan_rule: n/a
       reason: I2-2 - a dropped free is a silent device memory leak, which G5.4 / G5.8 would see only as drift.
       status: contract v1, approved 2026-12-01 (D-162) (P5-T1b, D-160)
+
+  # G4.4b added 2026-12-05, P5-T1t architect, reason brief P5-T1t (gates.yaml P5a G4.4b). Both entries restate
+  # approved rows (MERGE_SPEC v1.76 PW5, v1.51 AS1); no new number.
+  G4.4b:
+    table_identity:
+      tests: tests/contract/gpu/test_pw5_tables.py
+      quantity: >-
+        MERGE_SPEC v1.76 PW5: per table (node_sc, elem_geom, elem_n), the number of entries whose bits differ
+        between the table built at build_step_mesh and the in-kernel expression recomputed by
+        parcels.gpu.cuda._probes.pw5_table_mismatches (same _rn / _mathfn calls in the same order, MM2; raw-bit
+        compare), on the Peru step mesh; the returned keys are exactly the three table names.
+      reference: the in-kernel expression E at every cell (recomputed on the device by the probe kernel)
+      dataset: peru (the GPU step mesh of the gpu suite)
+      subsets: [all]
+      abs: 0
+      rel: 0
+      horizon: static (every node / element of the mesh)
+      metric: exact (count of differing entries == 0 per table; float64 as uint64, int32 by value)
+      exact_expected: true
+      nan_rule: by bit pattern
+      reason: >-
+        PW5's own rule (approved 2026-12-01, D-162): the table value must equal the in-kernel E bitwise at every
+        cell; same device, same expression, same build options give the same bits (M5, MM2), so any difference is a
+        changed operation and would break PW3's result neutrality (P5a.G4.2b).
+      status: contract v1 (rule approved 2026-12-01 (D-162)); entry added 2026-12-05 (P5-T1t, brief P5-T1t)
+    static_bytes:
+      tests: tests/contract/gpu/test_pw5_tables.py
+      quantity: >-
+        MERGE_SPEC v1.76 PW5, v1.51 AS1: GridBackend("nemo").static_bytes of the host step mesh holds the keys
+        "pw5.node_sc", "pw5.elem_geom", "pw5.elem_n" with rows * width * itemsize bytes (node_sc: nodes * 2 * 8;
+        elem_geom: elements * 22 * 8; elem_n: elements * 1 * 4). For information, on the Peru mesh (P5-B3a):
+        1,964,368 B, 21,463,904 B and 487,816 B (statics 23.05 -> 46.97 MB, within B5's 500 MB).
+      dataset: peru (the host step mesh)
+      subsets: [all]
+      abs: 0
+      rel: 0
+      horizon: static
+      metric: exact (integers)
+      exact_expected: true
+      nan_rule: n/a
+      reason: >-
+        PW5: the table bytes count in the plan's statics (AS1: static_bytes is the sum of nbytes of what FK5
+        uploads, computed from the host step mesh); requested bytes are integers, so the plan, and with it
+        P4.G4.4's ledger_equals_plan, stays exact.
+      status: contract v1 (rule approved 2026-12-01 (D-162)); entry added 2026-12-05 (P5-T1t, brief P5-T1t)
 
 # P5b: PROPOSED, PENDING HUMAN (D-199). Added 2026-12-05, P5-T1s architect, reason D-199 (MERGE_SPEC v1.79: the built-in
 # lifetime BL1-BL11 and PW10, the release-desync warning). Gates: gates.yaml P5b (proposed). No entry here is gated

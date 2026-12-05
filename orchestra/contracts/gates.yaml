@@ -18,7 +18,9 @@
 # (added 2026-12-04, P5-T1q, reason D-191); P5 G5.6 / G5.7 notes amended by P5-T1r, reasons D-197 (MERGE_SPEC v1.76
 # PW9) and D-192..D-196, no gate changed (added 2026-12-05, P5-T1r, reason D-197); group P5b (G2.3c, G3.1b, G4.2d)
 # added by P5-T1s, reason D-199: PROPOSED, PENDING HUMAN (D-199), not part of any phase gate rule until approved, no
-# existing gate changed (added 2026-12-05, P5-T1s, reason D-199))
+# existing gate changed (added 2026-12-05, P5-T1s, reason D-199); group P5a gains G4.4b (suite gpu, the MERGE_SPEC v1.76
+# PW5 table test) by P5-T1t, reason brief P5-T1t (P5-T4i's test file was selected by no gate), no existing gate changed
+# (added 2026-12-05, P5-T1t, reason brief P5-T1t))
 #
 # Read by tests/check.py `gates <phase>`. Per gate:
 #   kind:   P (pass/fail, decided by check.py from the latest results JSON of `suite` at the current commit)
@@ -224,6 +226,19 @@
 #               line. No existing gate, kind, suite, suite flag, heavy flag, test prefix, test id, gpu flag, report
 #               path, case or contenders entry changed; no gate removed; P0-P5a untouched. P5b enters a phase gate rule
 #               only by the human's decision (MERGE_SPEC OPEN-113).
+#   2026-12-05  contract v1 gate entry, P5-T1t architect, reason brief P5-T1t (P5-T4i wrote
+#               tests/contract/gpu/test_pw5_tables.py, MERGE_SPEC v1.76 PW5's test clause, approved 2026-12-01 (D-162);
+#               G4.1-G4.5 list exact paths, so no gate selected it). Changes: new gate P5a G4.4b (kind P, suite gpu,
+#               gpu true, that one file), placed after G4.4a; text only elsewhere: the P5a block comment (one dated
+#               sentence), the test-file naming comment (one dated sentence: the file name is an exception to the
+#               test_g44b_* rule), `suites.gpu` note (one dated sentence), header status line. Placed in P5a, not in P4
+#               G4.4: PW5 is a Phase 5 rule, and the closed P0-P4 gates keep their membership (the convention of P2a,
+#               P3a, P4a, P5a); PW3 runs `gates P5a` at every PW merge and the Phase 5 head rule runs it first, so the
+#               test is judged at the same points either way. Tolerances: tolerances.yaml P5a.G4.4b (abs 0, rel 0,
+#               restating PW5's "bitwise" and AS1's exact bytes; no new number). No existing gate, kind, suite, suite
+#               flag, heavy flag, test prefix, test id, gpu flag, report path, case or contenders entry changed; no
+#               gate removed; P0-P4b, P5 and P5b untouched; the Phase 5 gate rule's text is unchanged (it already
+#               names `gates P5a`).
 #
 # Memory policy and check.py evidence task (added 2026-11-22, P3-T1a, approved 2026-11-22 (D-073); MERGE_SPEC v1.37; the
 # test-engineer implements it in tests/check.py and tests/contract/conftest.py as the first Phase 3 task):
@@ -282,6 +297,9 @@
 # G5.4, G5.7 and P5a G4.2b, G4.3a, G4.4a: the GPU build's streaming, output and soak tests, needs the gpu lock).
 # Naming of the P5a files: test_g01d_* (harness), test_g21c_* (kelpstep), test_g32d_* (output), test_g33b_*
 # (runloop), test_g42b_*, test_g43a_*, test_g44a_* (stream); the letter is the next free one for that gate id.
+# Exception (added 2026-12-05, P5-T1t, reason brief P5-T1t): P5a G4.4b's file is tests/contract/gpu/test_pw5_tables.py
+# (P5-T4i wrote it before its gate existed; not test_g44b_*). The gate lists it by exact path, so check.py selects it;
+# a rename to test_g44b_pw5_tables.py would be a test-engineer task with its own refreeze, not required.
 
 # suites: per-suite flags read by tests/check.py (MERGE_SPEC v1.37 MP1-MP4). Added 2026-11-22 (P3-T1a architect,
 # reason D-066 (5)); approved 2026-11-22 (D-073). Not a gate group. peak_rss_gb is the observed
@@ -335,7 +353,9 @@ suites:
       ORCHESTRA_GPU_LOCK=held (CX4). heavy: true before any measurement (MP1 decides by the measured peak; the
       first record's peak_rss_mb sets the note): it loads the Peru mesh like kelpstep, runs the W10 10k set over
       10 days and starts the GS1 child (2,000,000 particles) and resume children, never concurrently with its own
-      context (GS2, CX5). No test starts check.py (MP3).
+      context (GS2, CX5). No test starts check.py (MP3). Added 2026-12-05, P5-T1t, reason brief P5-T1t: the P5a gate
+      G4.4b (MERGE_SPEC v1.76 PW5's table test, tests/contract/gpu/test_pw5_tables.py) also runs on this suite;
+      heavy flag unchanged.
   # Phase 5 suite (added 2026-12-01, P5-T1b architect, reasons D-152 / D-157 / D-158; MERGE_SPEC v1.37 MP1, v1.53 CX4,
   # v1.78; contract v1, approved 2026-12-01 (D-162); was "proposed 2026-12-01 (P5-T1b), pending human").
   stream:
@@ -1287,6 +1307,9 @@ P5:
 # (P5-T1b architect, reasons D-152 (4), D-156, P4-AUDIT issue table). Contract v1, approved 2026-12-01 (D-162) (was
 # "DRAFT, proposed 2026-12-01 (P5-T1b), pending human"; changed 2026-12-02, P5-T1d). Tolerances: tolerances.yaml
 # P5a. New gate ids, so the closed P0-P4 gates keep their membership. Judged before P5 (G0.1d changes what counts as a pass; G4.2b is the regression lock that P5's performance work relies on).
+# Added 2026-12-05, P5-T1t architect, reason brief P5-T1t: P5a also holds G4.4b, the test of MERGE_SPEC v1.76 PW5's
+# per-cell tables (a Phase 5 performance rule, not an audit carry-over), on suite gpu; a new id rather than an
+# addition to P4 G4.4, by the rule of the sentence above.
 P5a:
 
   G0.1d:
@@ -1376,6 +1399,24 @@ P5a:
       P4-AUDIT I2-2 (MERGE_SPEC v1.77 AC3): the Context.reset hook retires deallocation queues only on the fork's
       close path; no silent drop of frees on a direct reset. Child process. Contract v1, approved 2026-12-01
       (D-162).
+
+  # G4.4b added 2026-12-05, P5-T1t architect, reason brief P5-T1t (P5-T4i's file was selected by no gate).
+  G4.4b:
+    kind: P
+    suite: gpu
+    gpu: true
+    tests:
+      - tests/contract/gpu/test_pw5_tables.py
+    note: >-
+      PW5 per-cell tables (MERGE_SPEC v1.76 PW5, contract v1, approved 2026-12-01 (D-162); v1.51 AS1): every entry
+      of the tables node_sc, elem_geom and elem_n equals the in-kernel expression bitwise on the Peru mesh
+      (parcels.gpu.cuda._probes.pw5_table_mismatches, each count 0), and the plan's static bytes (GridBackend
+      static_bytes of the host step mesh) hold "pw5.node_sc", "pw5.elem_geom", "pw5.elem_n" with rows * width *
+      itemsize bytes. Tolerances: tolerances.yaml P5a.G4.4b. Placed in P5a, not in P4 G4.4 (whose plan and statics
+      it extends): PW5 is a Phase 5 rule and the closed P4 gates keep their membership. Judged at every P5-B3 merge
+      (PW3's gate sets include P5a) and at the Phase 5 head (P5a first). The file name is an exception to the
+      test_g44b_* rule (see the naming comment). Added 2026-12-05, P5-T1t, reason brief P5-T1t; the rule it tests
+      is approved (D-162); the gate entry follows the conductor's brief (DECISIONS entry by the conductor).
 
 # P5b: PROPOSED, PENDING HUMAN (D-199). Added 2026-12-05, P5-T1s architect, reason D-199 (built-in lifetime with results
 # identical to the Python Lifetime kernel; MERGE_SPEC v1.79 BL1-BL11) and the P5-P1p soak host profile (PW10, the
