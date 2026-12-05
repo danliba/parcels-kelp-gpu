@@ -2325,3 +2325,5 @@ answer) -> Phase 5 VERIFY / AUDIT / GATE with the human.
   coastal run on 4e8eb57e (perf-runner, identity tool) and G5.2 test idea (ii) (identity tool on the day-30 warm / cold
   dumps); P5-B3a spawn (model per the human's answer); a contract test for PW5's table check (test-engineer, P5-T4i)
   before P5-B3a merges.
+- 2026-12-05 D-198 (human): P5-B3 on opus. P5-B3a (numerics-engineer, opus, own worktree) RUNNING: code work now; its
+  GPU suites queue behind the soak's machine lock. Running: soak G5.8; P5-B3a.
