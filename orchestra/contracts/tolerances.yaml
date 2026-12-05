@@ -26,7 +26,9 @@
 # (added 2026-12-03, P5-T1m, reasons D-182 / D-183); P5.G5.4 host_rss_drift quantity, reference, horizon, metric and
 # reason text amended by P5-T1p, reason D-190 (MERGE_SPEC OPEN-109 decided (e)), abs and rel unchanged (added
 # 2026-12-04, P5-T1p, reason D-190); P5.G5.8 report_contents metric and reason text amended by P5-T1q, reason D-191
-# (SK4's reading on the soak), no number changed (added 2026-12-04, P5-T1q, reason D-191))
+# (SK4's reading on the soak), no number changed (added 2026-12-04, P5-T1q, reason D-191); P5.G5.6 report_contents
+# and gain_per_change text notes added by P5-T1r, reasons D-197 (MERGE_SPEC v1.76 PW9) and D-192..D-196, no number
+# changed (added 2026-12-05, P5-T1r, reason D-197))
 #
 # Change log
 #   2026-11-20  contract v0 (Phase 0), P0-T0 architect. Reason: D-001 (G0.1 limit, G0.5 and G0.5b need numbers).
@@ -332,6 +334,15 @@
 #               and rel (null) unchanged; no number, scale, threshold, subset, horizon, exact_expected, nan_rule,
 #               reference, dataset, test path, report path, gate, suite or status changed; no entry added or
 #               removed; P4b and P5a untouched. D-189 (also in the P5-T1q brief) changes no text here.
+#   2026-12-05  contract v1 amendment, P5-T1r architect, reason D-197 (human, 2026-12-05: host work per step as a
+#               Phase 5 performance candidate, MERGE_SPEC v1.76 PW9), with notes for D-192..D-195 (report-only extra
+#               comparison points) and D-196 (tuning merges before G5.7, coastal identity check). Changes, text only:
+#               P5.G5.6 report_contents quantity (one dated sentence: the extra points are report only, never in the
+#               baseline, gain_per_change, PW8 or a gate); P5.G5.6 gain_per_change quantity (one dated note: PW9
+#               joins PW4-PW7, the P5-B3 order, D-196's identity check); header status line. No text replaced. abs,
+#               rel (0.02), metric, horizon, reference, scale, threshold, subset, exact_expected, nan_rule, dataset,
+#               test path, report path, gate, suite and status unchanged; no entry added or removed; P4b and P5a
+#               untouched.
 #
 # Comparison rule (all entries unless stated otherwise):
 #   a = value under test, b = reference. Both widened to float64 (exact for float32 -> float64).
@@ -3591,6 +3602,11 @@ P5:
         reason D-170: a separate section "Wyatt Sieminski's fork (comparison candidate, not gated)" (MERGE_SPEC v1.55
         WF3 as extended; layout (a), 1M / 2M, GPU) is not part of this entry's baseline, of gain_per_change or of any
         acceptance rule.
+        Added 2026-12-05, P5-T1r, reasons D-192 / D-193 / D-194 / D-195 (MERGE_SPEC v1.55 WF3 and v1.67 OPEN-86
+        notes): the report-only extra points (WY GPU (comparison) at layout (a) 1k / 10k / 100k, (b) 1M, (c) 1M; KELP
+        at (a) 1k / 10k / 100k / 2M, (c) 1M; stock Parcels at (a) 1k-1M with the R-007 stop rule; our GPU's layout (a)
+        before / after tuning ladder 1k-2M, report only at 1k / 10k) are reported with their caveats and are never
+        part of this entry's baseline, of gain_per_change, of PW8's cumulative factor or of any gate.
       abs: null
       rel: null
       horizon: >-
@@ -3628,6 +3644,10 @@ P5:
         MERGE_SPEC v1.68 BC13: per performance change, the medians of 5 interleaved repeats of baseline B (last
         accepted commit) and candidate C of the 72-step layout (a) probe at N = 100k, 1M, 2M (execute-loop ns per
         particle-step) and the noise band nu per N = (max - min) / median of B's repeats, floored at 0.02.
+        (Note 2026-12-05, P5-T1r, reason D-197: the performance changes are MERGE_SPEC v1.76 PW4-PW7 and PW9 (host
+        work per step outside the kernels), tried in the order PW5, PW9, PW6, PW4, PW7 (v1.78 P5-B3); the rule,
+        reference, rel and metric are unchanged and apply to PW9 as written. Under D-196 (PW3's note) a change merged
+        before fixture F-B is in also passes the layout (c) coastal identity check against 4e8eb57e.)
       reference: the last accepted commit (chain starting at the BC8 baseline)
       abs: null
       rel: 0.02   # floor of the noise band nu

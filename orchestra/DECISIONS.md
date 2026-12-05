@@ -3217,3 +3217,6 @@ rules as PW4-PW7: result-neutral (MM6 / PW3: identical results, G4.2b, rows, RNG
 against its parent, all PW3 gates (with D-196's weekend application), D-196's coastal identity check. Ranked after
 PW5 in P5-B3's order: PW5, then the host-work candidate, then PW6, PW4, PW7.
 Recorded by: conductor, 2026-12-05. Approved by: human, 2026-12-05.
+
+Note 2026-12-05 (conductor, correction of a task id in D-196's text): the bench identity tool D-196 calls "(P5-I3)" is
+task P5-I4 (P5-I3 is the earlier case 2 KELP driver; the soak driver is P5-I3s). No decision content changes.

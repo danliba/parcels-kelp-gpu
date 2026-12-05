@@ -15,7 +15,8 @@
 # G5.4 / G5.7 notes amended by P5-T1k, reason D-176, no gate changed (added 2026-12-03, P5-T1k, reason D-176); P5
 # G5.4 note amended by P5-T1p, reason D-190 (MERGE_SPEC OPEN-109 decided (e)), no gate changed (added 2026-12-04,
 # P5-T1p, reason D-190); P5 G5.8 note amended by P5-T1q, reason D-191 (SK4's reading on the soak), no gate changed
-# (added 2026-12-04, P5-T1q, reason D-191))
+# (added 2026-12-04, P5-T1q, reason D-191); P5 G5.6 / G5.7 notes amended by P5-T1r, reasons D-197 (MERGE_SPEC v1.76
+# PW9) and D-192..D-196, no gate changed (added 2026-12-05, P5-T1r, reason D-197))
 #
 # Read by tests/check.py `gates <phase>`. Per gate:
 #   kind:   P (pass/fail, decided by check.py from the latest results JSON of `suite` at the current commit)
@@ -205,6 +206,14 @@
 #               case or contenders entry changed; no gate added or removed; P4b and P5a untouched. D-189 (also in the
 #               P5-T1q brief) changes no text here: the G5.4 note already places the test change after the cold-read
 #               pair, before G5.8.
+#   2026-12-05  contract v1 amendment, P5-T1r architect, reason D-197 (human, 2026-12-05: host work per step as a
+#               Phase 5 performance candidate, MERGE_SPEC v1.76 PW9), with notes for D-192..D-195 (report-only extra
+#               comparison points) and D-196 (tuning merges before G5.7, coastal identity check). Changes, text only:
+#               P5 G5.6 `note` (two dated sentences: PW9 and the P5-B3 order; the extra points are not contenders and
+#               never in BC8, BC13 or PW8); P5 G5.7 `note` (one dated sentence: D-196's weekend application, the head
+#               rule unchanged); header status line. No text replaced. No gate, kind, suite, suite flag, heavy flag,
+#               test prefix, test id, gpu flag, report path, case or contenders entry changed; no gate added or
+#               removed; P4b and P5a untouched.
 #
 # Memory policy and check.py evidence task (added 2026-11-22, P3-T1a, approved 2026-11-22 (D-073); MERGE_SPEC v1.37; the
 # test-engineer implements it in tests/check.py and tests/contract/conftest.py as the first Phase 3 task):
@@ -1200,7 +1209,12 @@ P5:
       (BC8). If the early baseline stands, its probe figures are the re-check's B medians; P5-P0's probes (5
       repeats per N) are reported with the ratio to them at the same N, read by no rule (MERGE_SPEC OPEN-103 (a),
       D-175 (1); changed 2026-12-03, P5-T1j, reason D-175; was "OPEN-103 (pending human) on the early baseline's
-      probe figures.").
+      probe figures."). Added 2026-12-05, P5-T1r, reason D-197: the performance changes judged by BC13 are MERGE_SPEC
+      v1.76 PW4-PW7 and PW9 (host work per step outside the kernels), in the order PW5, PW9, PW6, PW4, PW7 (v1.78
+      P5-B3). Added 2026-12-05, P5-T1r, reasons D-192 / D-193 / D-194 / D-195: report-only extra points (WY GPU
+      (comparison), KELP, stock Parcels with the R-007 stop rule, our GPU's before / after tuning ladder at 1k / 10k;
+      MERGE_SPEC v1.55 WF3 and v1.67 OPEN-86 notes) are not contenders of this gate and never part of BC8, BC13 or
+      PW8. Kind, gpu flag, report path and contenders unchanged.
 
   G5.7:
     kind: P
@@ -1214,7 +1228,12 @@ P5:
       margin exemption), positions within P4.G4.1 day10's thresholds (copied) at day 10; land / open-edge-exit /
       partial-bottom counts of both builds reported. Contract v1, approved 2026-12-01 (D-162). Added 2026-12-03,
       P5-T1k, reason D-176 (2), (5): F-B's file names and PROVENANCE keys are MERGE_SPEC v1.78 "F-B layout"; the test
-      computes every BC9 count with kelp_element_lookup (v1.75 GB8, src/parcels/gpu/backend/interfaces.py).
+      computes every BC9 count with kelp_element_lookup (v1.75 GB8, src/parcels/gpu/backend/interfaces.py). Added
+      2026-12-05, P5-T1r, reason D-196 (MERGE_SPEC v1.76 PW3's note): before F-B is in, a P5-B3 change may merge with
+      this gate failing only by its F-B skips, given the layout (c) coastal identity check against 4e8eb57e; once F-B
+      is in, this gate runs on every merged commit, and a failure is traced to its change and reverted. The Phase 5
+      head rule (every gate PASS, G5.7 judged only with F-B present) is unchanged; kind, suite, gpu flag and test file
+      unchanged.
 
   G5.8:
     kind: R
