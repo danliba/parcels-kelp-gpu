@@ -2367,3 +2367,7 @@ answer) -> Phase 5 VERIFY / AUDIT / GATE with the human.
   contract line first. P5-I6 MERGED 4969aaf7 (bench 75 passed, manifests OK). Fixed checkout
   /home/danliba/bench-runs/prof-4969aaf7. P5-P1p (perf-runner) RUNNING: profiled soak 32 d full rate; queues behind
   PW5's suites. Running: P5-B3a suites; P5-P1p.
+- 2026-12-05 Human question (read-only): WY GPU (comparison) precision. Answer: float32 particles (no pclass -> WY default
+  Particle float32) and float32 fields (M31 files float32, window buffer in source dtype); arithmetic promotion with the
+  float64 dt not traced. Noted in orchestra/perf/P5-G5.6-bench-case2.md section 12 (bf80a58a). Read-only scratch script
+  ncdtypes.py (use 8) to read the M31 variable dtypes.
