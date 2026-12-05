@@ -2338,3 +2338,20 @@ answer) -> Phase 5 VERIFY / AUDIT / GATE with the human.
 - D-196 release file found: /home/danliba/oracle-scratch/p5o1b/release_layout_c_100000.npz (sha256 452b7d30…79c2,
   matches). P5-P1r (perf-runner) RUNNING: reference coastal run on 4e8eb57e (layout c 100k, 10 d) + identity tool on
   the cold-read pair (G5.2 (ii)).
+
+## EVENING SUMMARY 2026-12-05 (conductor)
+- Done today: P5-P1-1 re-check (early baseline stands) after the 8 h deadlock (human-approved kill); G5.9 profile;
+  case 2 figure (internal + public copy); soak driver smokes (3 d, 34 d); cold-read pair + G5.2 report; D-189 window
+  closed: P5-T4h SK4 (e) test change + re-freeze (2f66d419), bench integration P5-I5 merged (8afbc759); gates at
+  8afbc759: P5a all P gates PASS, P5 PASS except G5.7 (14 F-B skips, expected); soak G5.8: all flags false (2.65 h,
+  host time 0.83 s/step dominates); contract P5-T1r (PW9).
+- Human decisions today: D-189..D-198 (order, OPEN-109 (e), soak baseline, extras, ladder, tuning-first, D-196 identity
+  check, D-197 PW9 host-work candidate, D-198 P5-B3 on opus); PL-3, PL-4 planned items.
+- Running: P5-B3a (PW5, opus) suites on its branch; P5-P1r reference coastal run (4e8eb57e) + cold-pair identity.
+- Next: P5-T4i contract test for pw5_table_mismatches; P5-P2 BC13 pair + D-196 identity check + PW3 gates for PW5;
+  then a soak host-time breakdown to aim PW9; extras (P5-P0c / P0d) in gaps afterwards.
+- Waiting on the human: nothing until Monday's ~/data/golden/p5 unlock (F-B finalize, G5.7), then the Phase 5
+  VERIFY / AUDIT / GATE with the human (G0.1 timing re-run on a quiet cold machine).
+- Refusals / deviations today (recorded above): P5-B3a attempt 1 chained command; P5-I5 merge-check refusal of the
+  tests branch (route P5-T4f used); conductor inline gates.yaml read (scratch script use 7); perf-runner inline
+  python -c edits (G5.9, G5.8).
