@@ -2392,3 +2392,7 @@ answer) -> Phase 5 VERIFY / AUDIT / GATE with the human.
   pending human; 7 questions sent). P5-T1t gate P5a G4.4b committed 10f4a552 (D-201 pending human). P5-T4i test +
   re-freeze committed 92bdb157 (manifests OK; G4.4b red on main until PW5 merges: no other PW merge before PW5).
   Next PW9 change after PW5 (within D-197): _check_transfer np.unique (≈ 42 % of soak execute). Running: P5-P2a.
+- 2026-12-05 PW5 ACCEPTED by BC13 (6) (1M 328.0 -> 257.5 ns/particle-step, −21.5 %; 2M −22.5 %; 100k within noise)
+  and D-196 identity identical; MERGED c24cfb8c (branch check OK, manifests OK). RUNNING: PW3 gates P4a, P4, P5a, P5 at
+  c24cfb8c (fixed checkout /home/danliba/bench-runs/gates-c24cfb8c, logs gates-c24cfb8c-<P>.log). Any failure other
+  than G5.7's F-B skips: trace and revert (D-196). Then: BC13 (7) (BC8 ladder 100k/1M/2M months + layout (b) 1M probe).
