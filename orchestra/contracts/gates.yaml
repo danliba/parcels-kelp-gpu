@@ -20,7 +20,10 @@
 # added by P5-T1s, reason D-199: PROPOSED, PENDING HUMAN (D-199), not part of any phase gate rule until approved, no
 # existing gate changed (added 2026-12-05, P5-T1s, reason D-199); group P5a gains G4.4b (suite gpu, the MERGE_SPEC v1.76
 # PW5 table test) by P5-T1t, reason brief P5-T1t (P5-T4i's test file was selected by no gate), no existing gate changed
-# (added 2026-12-05, P5-T1t, reason brief P5-T1t))
+# (added 2026-12-05, P5-T1t, reason brief P5-T1t); group P5b: contract v1, approved 2026-12-05 (D-202), part of the
+# Phase 5 gate rule (MERGE_SPEC OPEN-113 (a)), marks changed by P5-T1u (was "PROPOSED, PENDING HUMAN (D-199)"); P5a
+# G4.4b approved 2026-12-05 (D-201, D-202); no gate, kind, suite, test or gpu flag changed (added 2026-12-05, P5-T1u,
+# reason D-202))
 #
 # Read by tests/check.py `gates <phase>`. Per gate:
 #   kind:   P (pass/fail, decided by check.py from the latest results JSON of `suite` at the current commit)
@@ -239,6 +242,15 @@
 #               flag, heavy flag, test prefix, test id, gpu flag, report path, case or contenders entry changed; no
 #               gate removed; P0-P4b, P5 and P5b untouched; the Phase 5 gate rule's text is unchanged (it already
 #               names `gates P5a`).
+#   2026-12-05  contract v1 approval record, P5-T1u architect, reason D-202 (human, 2026-12-05: "PW5's new gate G4.4b:
+#               approve. Built-in lifetime: all (a), yes."; MERGE_SPEC OPEN-110..OPEN-115 decided (a)). Changes, text
+#               only: group P5b comment and the notes of G2.3c, G3.1b, G4.2d: "PROPOSED, PENDING HUMAN (D-199)" ->
+#               "contract v1, approved 2026-12-05 (D-202)"; the P5 comment's Phase 5 gate rule adds `check.py gates
+#               P5b` at the Phase 5 head (OPEN-113 (a); MERGE_SPEC v1.78 gate map holds the rule's text); P5a G4.4b
+#               note: approved 2026-12-05 (D-201, D-202); P5 G5.6 note: one dated sentence on the P5-B3 order (PW5
+#               merged, PW10, built-in lifetime, PW9, PW6, PW4, PW7); header status line. Old text kept as "was". No
+#               gate, kind, suite, suite flag, heavy flag, test prefix, test id, gpu flag, report path, case or
+#               contenders entry changed; no gate added or removed.
 #
 # Memory policy and check.py evidence task (added 2026-11-22, P3-T1a, approved 2026-11-22 (D-073); MERGE_SPEC v1.37; the
 # test-engineer implements it in tests/check.py and tests/contract/conftest.py as the first Phase 3 task):
@@ -1135,6 +1147,10 @@ P4:
 # only with fixture F-B present (built by P5-O1b after P5-I1, MERGE_SPEC v1.78; D-163): its test skips while F-B is
 # absent, and at the Phase 5 head a skipped G5.7 test is a FAIL of G5.7 (check.py counts an expected test's skipped
 # outcome as not passed) (added 2026-12-02, P5-T1e, reason D-163).
+# Rule changed 2026-12-05, P5-T1u, reason D-202 (MERGE_SPEC OPEN-113 (a); the rule's text is MERGE_SPEC v1.78's gate
+# map): at the Phase 5 head `check.py gates P5a`, `gates P5b`, `gates P5`, `gates P4a` and `gates P4` all PASS (P5a
+# first); the rest of the rule above is unchanged. Was: "at the Phase 5 head `check.py gates P5a`, `gates P5`,
+# `gates P4a` and `gates P4` all PASS".
 P5:
 
   G5.1:
@@ -1244,7 +1260,10 @@ P5:
       P5-B3). Added 2026-12-05, P5-T1r, reasons D-192 / D-193 / D-194 / D-195: report-only extra points (WY GPU
       (comparison), KELP, stock Parcels with the R-007 stop rule, our GPU's before / after tuning ladder at 1k / 10k;
       MERGE_SPEC v1.55 WF3 and v1.67 OPEN-86 notes) are not contenders of this gate and never part of BC8, BC13 or
-      PW8. Kind, gpu flag, report path and contenders unchanged.
+      PW8. Kind, gpu flag, report path and contenders unchanged. Added 2026-12-05, P5-T1u, reason D-202: the P5-B3
+      order is now PW5 (merged c24cfb8c), PW10, built-in lifetime, PW9, PW6, PW4, PW7 (MERGE_SPEC v1.78 P5-B3);
+      PW10 is judged by BC13 like PW4-PW7 and PW9; the built-in lifetime (v1.79 BL1-BL11) is not judged by BC13
+      (OPEN-113 (a): gates P5b and PW3's gate sets). The sentence above on the order stands as written.
 
   G5.7:
     kind: P
@@ -1417,11 +1436,15 @@ P5a:
       (PW3's gate sets include P5a) and at the Phase 5 head (P5a first). The file name is an exception to the
       test_g44b_* rule (see the naming comment). Added 2026-12-05, P5-T1t, reason brief P5-T1t; the rule it tests
       is approved (D-162); the gate entry follows the conductor's brief (DECISIONS entry by the conductor).
+      Approved 2026-12-05 (D-201, D-202); added 2026-12-05, P5-T1u.
 
-# P5b: PROPOSED, PENDING HUMAN (D-199). Added 2026-12-05, P5-T1s architect, reason D-199 (built-in lifetime with results
+# P5b: contract v1, approved 2026-12-05 (D-202) (was "PROPOSED, PENDING HUMAN (D-199)"; changed 2026-12-05, P5-T1u).
+# Added 2026-12-05, P5-T1s architect, reason D-199 (built-in lifetime with results
 # identical to the Python Lifetime kernel; MERGE_SPEC v1.79 BL1-BL11) and the P5-P1p soak host profile (PW10, the
-# release-desync warning). Tolerances: tolerances.yaml P5b (proposed). Not part of any phase gate rule: if the human
-# approves MERGE_SPEC OPEN-113 (a), the Phase 5 gate rule adds `check.py gates P5b`. New gate ids (next free letters),
+# release-desync warning). Tolerances: tolerances.yaml P5b (approved, D-202). Part of the Phase 5 gate rule: MERGE_SPEC
+# OPEN-113 (a) is decided (D-202), so at the Phase 5 head `check.py gates P5b` must PASS (see the P5 comment; MERGE_SPEC
+# v1.78 gate map) (changed 2026-12-05, P5-T1u, reason D-202; was "Not part of any phase gate rule: if the human approves
+# MERGE_SPEC OPEN-113 (a), the Phase 5 gate rule adds `check.py gates P5b`."). New gate ids (next free letters),
 # so no closed gate changes membership. The tests do not exist yet; until they are written and frozen, `gates P5b`
 # FAILs as "missing" (intended).
 P5b:
@@ -1433,7 +1456,8 @@ P5b:
     tests:
       - tests/contract/kelpstep/test_g23c_release_desync_warning.py
     note: >-
-      PROPOSED, PENDING HUMAN (D-199) (P5-T1s, 2026-12-05; MERGE_SPEC v1.79 PW10, OPEN-114 (a)). The vectorised
+      Contract v1, approved 2026-12-05 (D-202) (was "PROPOSED, PENDING HUMAN (D-199)"; changed 2026-12-05,
+      P5-T1u) (P5-T1s, 2026-12-05; MERGE_SPEC v1.79 PW10, OPEN-114 (a)). The vectorised
       release-desync warning of ParticleSet.execute (shared by the stock, CPU KELP and GPU KELP paths): warning
       cases, category, message text and reported line identical to the old generator on the PW10 input table; no
       extra NumPy warning; speed ratio new / old <= 0.1 on 10^6 release times (fails on today's code).
@@ -1445,7 +1469,8 @@ P5b:
     tests:
       - tests/contract/runloop/test_g31b_builtin_lifetime.py
     note: >-
-      PROPOSED, PENDING HUMAN (D-199) (P5-T1s, 2026-12-05; MERGE_SPEC v1.79 BL1-BL4, BL6-BL8, BL10, OPEN-110 (a),
+      Contract v1, approved 2026-12-05 (D-202) (was "PROPOSED, PENDING HUMAN (D-199)"; changed 2026-12-05,
+      P5-T1u) (P5-T1s, 2026-12-05; MERGE_SPEC v1.79 BL1-BL4, BL6-BL8, BL10, OPEN-110 (a),
       OPEN-111 (a), OPEN-112 (a)). CPU build: the lifetime_s config key (values and refusals), the retirement step
       (K_T table), and BL10's identity of the built-in run against the reference run with the Python lifetime kernel
       per particle_id and per slot (SoA, Parcels data except age, clock, queue, output rows except age, retirement
@@ -1458,7 +1483,8 @@ P5b:
     tests:
       - tests/contract/stream/test_g42d_builtin_lifetime_gpu.py
     note: >-
-      PROPOSED, PENDING HUMAN (D-199) (P5-T1s, 2026-12-05; MERGE_SPEC v1.79 BL5, BL6, BL7, BL10, BL11). GPU build:
+      Contract v1, approved 2026-12-05 (D-202) (was "PROPOSED, PENDING HUMAN (D-199)"; changed 2026-12-05,
+      P5-T1u) (P5-T1s, 2026-12-05; MERGE_SPEC v1.79 BL5, BL6, BL7, BL10, BL11). GPU build:
       BL10's identity against the GPU reference run, built-in CPU vs GPU slot bookkeeping and retirement steps,
       HD2 sync-point counts (no per-step D2H; h2d:lifetime only at retirement steps), the SB3-type host-work check
       with 1,000,000 queued particles, and the GPU restart continuation. Child processes as the stream suite's

@@ -31,7 +31,10 @@
 # changed (added 2026-12-05, P5-T1r, reason D-197); group P5b added by P5-T1s, reason D-199: PROPOSED, PENDING HUMAN
 # (D-199), no existing entry changed (added 2026-12-05, P5-T1s, reason D-199); P5a.G4.4b table_identity and
 # static_bytes added by P5-T1t, reason brief P5-T1t (the gate entry for MERGE_SPEC v1.76 PW5's test), restating PW5's
-# approved "bitwise" and AS1's exact bytes, no number changed (added 2026-12-05, P5-T1t, reason brief P5-T1t))
+# approved "bitwise" and AS1's exact bytes, no number changed (added 2026-12-05, P5-T1t, reason brief P5-T1t); group
+# P5b: contract v1, approved 2026-12-05 (D-202), statuses changed by P5-T1u (was "proposed, pending human (D-199)");
+# P5a.G4.4b entries approved 2026-12-05 (D-201, D-202); P5.G5.6 gain_per_change order note added by P5-T1u; no number
+# changed (added 2026-12-05, P5-T1u, reason D-202))
 #
 # Change log
 #   2026-11-20  contract v0 (Phase 0), P0-T0 architect. Reason: D-001 (G0.1 limit, G0.5 and G0.5b need numbers).
@@ -364,6 +367,15 @@
 #               threshold. No existing abs, rel, scale, threshold, metric, subset, horizon, exact_expected, nan_rule,
 #               reference, dataset, test path, report path, gate, suite or status changed; no entry removed; P0-P4b,
 #               P5 and P5b untouched.
+#   2026-12-05  contract v1 approval record, P5-T1u architect, reason D-202 (human, 2026-12-05: "PW5's new gate G4.4b:
+#               approve. Built-in lifetime: all (a), yes."; MERGE_SPEC OPEN-110..OPEN-115 decided (a)). Changes, text
+#               only: every P5b entry's status "proposed, pending human (D-199) (P5-T1s)" -> "contract v1, approved
+#               2026-12-05 (D-202) (P5-T1s; ...)", the P5b block comment likewise; P5a.G4.4b table_identity and
+#               static_bytes status: "entry approved 2026-12-05 (D-201, D-202)" appended; P5.G5.6 gain_per_change
+#               quantity: one dated note on the P5-B3 order (PW5 merged, PW10, built-in lifetime, PW9, PW6, PW4,
+#               PW7); header status line. Old text kept as "was". No abs, rel, scale, threshold, metric, subset,
+#               horizon, exact_expected, nan_rule, reference, dataset, test path, report path, gate or suite changed;
+#               no entry added or removed.
 #
 # Comparison rule (all entries unless stated otherwise):
 #   a = value under test, b = reference. Both widened to float64 (exact for float32 -> float64).
@@ -3669,6 +3681,10 @@ P5:
         work per step outside the kernels), tried in the order PW5, PW9, PW6, PW4, PW7 (v1.78 P5-B3); the rule,
         reference, rel and metric are unchanged and apply to PW9 as written. Under D-196 (PW3's note) a change merged
         before fixture F-B is in also passes the layout (c) coastal identity check against 4e8eb57e.)
+        (Note 2026-12-05, P5-T1u, reason D-202: the order is now PW5 (merged c24cfb8c), PW10, built-in lifetime,
+        PW9, PW6, PW4, PW7 (MERGE_SPEC v1.78 P5-B3); this rule applies to PW10 as written; the built-in lifetime
+        (v1.79 BL1-BL11) is not judged by it (OPEN-113 (a): gates P5b and PW3's gate sets). The note above stands as
+        written.)
       reference: the last accepted commit (chain starting at the BC8 baseline)
       abs: null
       rel: 0.02   # floor of the noise band nu
@@ -3808,7 +3824,8 @@ P5:
 # issue table, STATUS Phase 4 input 14). Every entry "contract v1, approved 2026-12-01 (D-162)" (was "proposed
 # 2026-12-01 (P5-T1b), pending human"; changed 2026-12-02, P5-T1d, reason D-162). New gate ids, so the closed P0-P4
 # gates keep their membership. Added 2026-12-05, P5-T1t architect, reason brief P5-T1t: G4.4b (MERGE_SPEC v1.76 PW5's
-# per-cell tables, suite gpu), the entries restating PW5's approved rule (D-162).
+# per-cell tables, suite gpu), the entries restating PW5's approved rule (D-162). G4.4b's entries approved 2026-12-05
+# (D-201, D-202) (added 2026-12-05, P5-T1u).
 # ---------------------------------------------------------------------------------------------------------------
 P5a:
 
@@ -4055,7 +4072,7 @@ P5a:
         PW5's own rule (approved 2026-12-01, D-162): the table value must equal the in-kernel E bitwise at every
         cell; same device, same expression, same build options give the same bits (M5, MM2), so any difference is a
         changed operation and would break PW3's result neutrality (P5a.G4.2b).
-      status: contract v1 (rule approved 2026-12-01 (D-162)); entry added 2026-12-05 (P5-T1t, brief P5-T1t)
+      status: contract v1 (rule approved 2026-12-01 (D-162)); entry added 2026-12-05 (P5-T1t, brief P5-T1t); entry approved 2026-12-05 (D-201, D-202) (added 2026-12-05, P5-T1u)
     static_bytes:
       tests: tests/contract/gpu/test_pw5_tables.py
       quantity: >-
@@ -4075,11 +4092,14 @@ P5a:
         PW5: the table bytes count in the plan's statics (AS1: static_bytes is the sum of nbytes of what FK5
         uploads, computed from the host step mesh); requested bytes are integers, so the plan, and with it
         P4.G4.4's ledger_equals_plan, stays exact.
-      status: contract v1 (rule approved 2026-12-01 (D-162)); entry added 2026-12-05 (P5-T1t, brief P5-T1t)
+      status: contract v1 (rule approved 2026-12-01 (D-162)); entry added 2026-12-05 (P5-T1t, brief P5-T1t); entry approved 2026-12-05 (D-201, D-202) (added 2026-12-05, P5-T1u)
 
-# P5b: PROPOSED, PENDING HUMAN (D-199). Added 2026-12-05, P5-T1s architect, reason D-199 (MERGE_SPEC v1.79: the built-in
-# lifetime BL1-BL11 and PW10, the release-desync warning). Gates: gates.yaml P5b (proposed). No entry here is gated
-# until the human approves; no existing entry is changed.
+# P5b: contract v1, approved 2026-12-05 (D-202) (was "PROPOSED, PENDING HUMAN (D-199)"; changed 2026-12-05, P5-T1u).
+# Added 2026-12-05, P5-T1s architect, reason D-199 (MERGE_SPEC v1.79: the built-in
+# lifetime BL1-BL11 and PW10, the release-desync warning). Gates: gates.yaml P5b (approved, D-202; part of the Phase 5
+# gate rule, MERGE_SPEC OPEN-113 (a)). Every entry here is gated by its gate (changed 2026-12-05, P5-T1u, reason D-202;
+# was "Gates: gates.yaml P5b (proposed). No entry here is gated until the human approves; no existing entry is
+# changed."). No number changed by the approval.
 P5b:
 
   G2.3c:
@@ -4106,7 +4126,7 @@ P5b:
       reason: >-
         A warning is control flow, not a number; the stock path's behaviour must not change (MERGE_SPEC v1.24 K2),
         and the function is shared by the stock, CPU KELP and GPU KELP paths.
-      status: proposed, pending human (D-199) (P5-T1s)
+      status: contract v1, approved 2026-12-05 (D-202) (P5-T1s; was proposed, pending human (D-199); changed 2026-12-05, P5-T1u)
     release_desync_speed:
       tests: tests/contract/kelpstep/test_g23c_release_desync_warning.py
       quantity: >-
@@ -4127,7 +4147,7 @@ P5b:
         microseconds per row today: 87.9 s over 33 calls of about 2.1 M rows in the P5-P1p profile), so 0.1 leaves a
         10x margin for machine noise; a ratio in one process does not depend on the machine's absolute speed; the
         gated ratio makes the test fail on today's code (ratio about 1), as new tests must.
-      status: proposed, pending human (D-199) (P5-T1s)
+      status: contract v1, approved 2026-12-05 (D-202) (P5-T1s; was proposed, pending human (D-199); changed 2026-12-05, P5-T1u)
 
   G3.1b:
     lifetime_config:
@@ -4147,7 +4167,7 @@ P5b:
       exact_expected: n/a
       nan_rule: nan is a refused value
       reason: A config value or a refusal is a rule, not a quantity (as P2.G2.3 run_config_resolver).
-      status: proposed, pending human (D-199) (P5-T1s)
+      status: contract v1, approved 2026-12-05 (D-202) (P5-T1s; was proposed, pending human (D-199); changed 2026-12-05, P5-T1u)
     retirement_step:
       tests: tests/contract/runloop/test_g31b_builtin_lifetime.py
       quantity: >-
@@ -4167,7 +4187,7 @@ P5b:
       reason: >-
         Integer arithmetic on exact values: abs(dt) is an integer value (K3 (5)) and every partial sum is an integer
         below 2^53, so the float64 idiom and the integer rule agree exactly; one step off is a logic error.
-      status: proposed, pending human (D-199) (P5-T1s)
+      status: contract v1, approved 2026-12-05 (D-202) (P5-T1s; was proposed, pending human (D-199); changed 2026-12-05, P5-T1u)
     cpu_identity:
       tests: tests/contract/runloop/test_g31b_builtin_lifetime.py
       quantity: >-
@@ -4194,7 +4214,7 @@ P5b:
         X and Y run the same step arithmetic (no device or kernel change, MERGE_SPEC v1.79 BL11) and retire the same
         slots at the same step by integer bookkeeping (BL2-BL4), so sweeps, slot choice and output rows coincide;
         any difference is a logic error and a tolerance would hide it.
-      status: proposed, pending human (D-199) (P5-T1s)
+      status: contract v1, approved 2026-12-05 (D-202) (P5-T1s; was proposed, pending human (D-199); changed 2026-12-05, P5-T1u)
     cpu_restart:
       tests: tests/contract/runloop/test_g31b_builtin_lifetime.py
       quantity: >-
@@ -4214,7 +4234,7 @@ P5b:
         Copied from P3.G3.3 restart_continuation (abs 0, rel 0): one build and host, deterministic arithmetic,
         float64 stored exactly (CK10); the retirement schedule is rebuilt from stored items and the saved config
         (BL7), so nothing new may differ.
-      status: proposed, pending human (D-199) (P5-T1s)
+      status: contract v1, approved 2026-12-05 (D-202) (P5-T1s; was proposed, pending human (D-199); changed 2026-12-05, P5-T1u)
 
   G4.2d:
     gpu_identity:
@@ -4236,7 +4256,7 @@ P5b:
         Same device and build in X and Y (M5, MM5: GPU vs GPU bit-identical per particle id); the retirement is host
         bookkeeping (DS2) at the same step; the plain path's settlement at HD2 (vi) gives the same Parcels arrays as
         the per-step path (exact integer clock, _finish_plain_call); any difference is a logic error.
-      status: proposed, pending human (D-199) (P5-T1s)
+      status: contract v1, approved 2026-12-05 (D-202) (P5-T1s; was proposed, pending human (D-199); changed 2026-12-05, P5-T1u)
     cpu_gpu_bookkeeping:
       tests: tests/contract/stream/test_g42d_builtin_lifetime_gpu.py
       quantity: >-
@@ -4254,7 +4274,7 @@ P5b:
       nan_rule: n/a
       reason: >-
         DS2: the same host code decides every slot operation on both builds; integer bookkeeping has no rounding.
-      status: proposed, pending human (D-199) (P5-T1s)
+      status: contract v1, approved 2026-12-05 (D-202) (P5-T1s; was proposed, pending human (D-199); changed 2026-12-05, P5-T1u)
     sync_points:
       tests: tests/contract/stream/test_g42d_builtin_lifetime_gpu.py
       quantity: >-
@@ -4273,7 +4293,7 @@ P5b:
       reason: >-
         HD2 is exhaustive; a per-step transfer is the defect the built-in removes (the round trip was 88.7 % of the
         soak's sampled host time, P5-P1p).
-      status: proposed, pending human (D-199) (P5-T1s)
+      status: contract v1, approved 2026-12-05 (D-202) (P5-T1s; was proposed, pending human (D-199); changed 2026-12-05, P5-T1u)
     host_work:
       tests: tests/contract/stream/test_g42d_builtin_lifetime_gpu.py
       quantity: >-
@@ -4294,7 +4314,7 @@ P5b:
       reason: >-
         SB1: no host work proportional to the particle count, queue or capacity in a step outside its exceptions;
         same form and threshold as SB3 (P4a), here with the built-in lifetime on.
-      status: proposed, pending human (D-199) (P5-T1s)
+      status: contract v1, approved 2026-12-05 (D-202) (P5-T1s; was proposed, pending human (D-199); changed 2026-12-05, P5-T1u)
     gpu_restart:
       tests: tests/contract/stream/test_g42d_builtin_lifetime_gpu.py
       quantity: >-
@@ -4312,4 +4332,4 @@ P5b:
       reason: >-
         Copied from P4.G4.2 gpu_restart_continuation (abs 0, rel 0): one build and device, deterministic arithmetic
         (M5, RT7), float64 stored exactly (CK10); the schedule is rebuilt from stored items (BL7).
-      status: proposed, pending human (D-199) (P5-T1s)
+      status: contract v1, approved 2026-12-05 (D-202) (P5-T1s; was proposed, pending human (D-199); changed 2026-12-05, P5-T1u)
