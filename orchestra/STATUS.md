@@ -2245,3 +2245,7 @@ answer) -> Phase 5 VERIFY / AUDIT / GATE with the human.
 - 2026-12-05 P5-I3 code DONE (attempt 2; 204,878 tokens total): branch worktree-agent-ae8b5a7be2a025338 @ 9046825d,
   bench 45 passed, branch check OK; SK9 real run ≈ 53 min GPU, 7.3 GB disk, 6.1 GB host. GPU smokes (3-day, 34-day
   scaled) to schedule after the re-check, before the profile. Report saved. Running: P5-P1-1 re-check only.
+- 2026-12-05 CONDUCTOR SLIP (fixed): task id P5-I3 was already used (case 2 KELP driver, report 828253e8); my soak
+  report overwrote it. Restored byte-identical (aad42f47); the soak driver is "P5-I3s" from here (report
+  orchestra/reports/P5-I3-soak-integration-engineer.md, brief P5-I3-integration-soak-driver.md). Checked the other new
+  ids (T1p, T1q, W2, P0c, P0d, I4, P1f): no other clash. Rule for me: check briefs/ and reports/ before using an id.
