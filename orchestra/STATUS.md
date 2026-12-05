@@ -2288,3 +2288,6 @@ answer) -> Phase 5 VERIFY / AUDIT / GATE with the human.
 - 2026-12-05 D-197 (human): host-work-per-step candidate (option A), ranked after PW5. P5-T1r (architect) RUNNING:
   the new PW row + notes for D-192..D-196, id fixes, the bench tasks. Its contract edits land before P5-T4h's
   re-freeze. Running: P5-P1-3 cold-read pair; P5-T1r.
+- 2026-12-05 P5-T1r DONE (145,696 tokens; f681a656): PW9 (host work per step) added; P5-B3 order PW5, PW9, PW6, PW4,
+  PW7; notes for D-192..D-196 and the bench tasks; YAML parse OK (scratch parse.py use (5)). Tests manifest mismatch
+  on the 3 contract files until P5-T4h's re-freeze (expected). Running: P5-P1-3 cold-read pair only.
