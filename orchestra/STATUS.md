@@ -73,6 +73,8 @@ Finding: KELP cannot read the GLORYS mesh as is, so the mesh adapter is tools/ma
   l. 182), no level setting; the human's request said default snappy -> asked the human (phone). Likely scope: add a
   compression level (pyarrow compression_level), confirm the GPU stream writer (_stream.py) honours both, a case 2
   comparison (zstd levels, snappy, none: bytes on disk, write_s / backpressure).
+  HUMAN 2026-12-05: keep zstd as the default; PL-4 = the level setting (default = today's zstd level, output
+  unchanged) + the size / write-time comparison, as described.
 
 ## Blockers / open questions for the human
 - Guard identity fixed by the human (commit 8b6f3998); manifests OK; selftest 48/48 (no new case for the fix yet; G0.4 note).
