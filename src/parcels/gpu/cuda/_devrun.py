@@ -99,9 +99,14 @@ def _check_transfer(dsoa, soa, slots, columns, what):
     if s.ndim != 1 or not (np.issubdtype(s.dtype, np.integer) or s.size == 0):
         raise ValueError(f"{what}: slots must be a 1-D integer array, got {s.dtype} {s.shape}")
     s = s.astype(np.int64, copy=False)
-    if s.size and (int(s.min()) < 0 or int(s.max()) >= cap):
-        raise ValueError(f"{what}: slot indices must be in [0, {cap}), got min {int(s.min())}, max {int(s.max())}")
-    return cols, np.unique(s)
+    # PW9 (P5-B3b): a strictly increasing list already is its own np.unique (sorted, unique, int64), so one O(n) pass
+    # replaces the O(n log n) unique; any other list (unsorted or with repeats) still goes through np.unique.
+    increasing = s.size < 2 or bool(np.all(s[1:] > s[:-1]))
+    if s.size:
+        lo, hi = (int(s[0]), int(s[-1])) if increasing else (int(s.min()), int(s.max()))
+        if lo < 0 or hi >= cap:
+            raise ValueError(f"{what}: slot indices must be in [0, {cap}), got min {lo}, max {hi}")
+    return cols, (np.ascontiguousarray(s) if increasing else np.unique(s))
 
 
 def _runs(s):
