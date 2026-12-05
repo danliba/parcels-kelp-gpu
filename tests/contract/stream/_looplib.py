@@ -104,12 +104,42 @@ def ledger_drift(samples: list[dict], plan_total: int) -> int:
     return max(abs(int(s["ledger_current"]) - int(plan_total)) for s in samples)
 
 
-def rss_drift(samples: list[dict], d0: int = 3) -> list[int]:
-    """SK4: RSS(d) - RSS(d0) in bytes for every sampled day d >= d0."""
-    base = [s for s in samples if s["day"] == d0]
-    if len(base) != 1:
+def rss_drift(samples: list[dict], d0: int = 3, base: int | None = None) -> list[int]:
+    """SK4: RSS(d) - base in bytes for every sampled day d >= d0. Without `base` (the rule before v1.73's change, reported only): base = RSS(d0), and no day-d0
+    sample gives []. With `base` (SK4's max part: base = B, d0 = 10): the baseline is the given integer."""
+    if base is not None:
+        return [int(s["rss_bytes"]) - int(base) for s in samples if s["day"] >= d0]
+    ref = [s for s in samples if s["day"] == d0]
+    if len(ref) != 1:
         return []
-    return [int(s["rss_bytes"]) - int(base[0]["rss_bytes"]) for s in samples if s["day"] >= d0]
+    return [int(s["rss_bytes"]) - int(ref[0]["rss_bytes"]) for s in samples if s["day"] >= d0]
+
+
+def rss_missing_days(samples: list[dict], d_from: int = 10, d_to: int = 32) -> list[int]:
+    """SK4: the days d_from .. d_to (inclusive) that have no sample (each must exist; a missing one fails)."""
+    have = {s["day"] for s in samples}
+    return [d for d in range(d_from, d_to + 1) if d not in have]
+
+
+def rss_baseline(samples: list[dict], days: tuple = (10, 11, 12)) -> int | None:
+    """SK4: B = the middle one of the three integers RSS(10), RSS(11), RSS(12) (no averaging); None if any of the days has no sample."""
+    by = {s["day"]: int(s["rss_bytes"]) for s in samples}
+    if any(d not in by for d in days):
+        return None
+    return sorted(by[d] for d in days)[len(days) // 2]
+
+
+def rss_slope(samples: list[dict], d_from: int = 10, d_to: int = 32) -> float | None:
+    """SK4: s (bytes/day) = sum (d - dbar)(RSS(d) - Rbar) / sum (d - dbar)^2 over d = d_from .. d_to (23 samples: dbar = 21, sum = 1012), float64 from the integer
+    bytes; None if any day has no sample."""
+    by = {s["day"]: int(s["rss_bytes"]) for s in samples}
+    days = list(range(d_from, d_to + 1))
+    if any(d not in by for d in days):
+        return None
+    x = np.array(days, np.float64)
+    y = np.array([by[d] for d in days], np.float64)
+    xc = x - x.mean()
+    return float((xc * (y - y.mean())).sum() / (xc * xc).sum())
 
 
 def written_by(s: dict, per_day: int = SK7["per_day"]) -> int:

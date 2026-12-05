@@ -7,7 +7,8 @@ every 24 h in async mode, daily execute segments, a checkpoint at t = 2,635,200 
 One run of the pair serves every test of this file (one session = one pair; the brief allows at most two).
 
   SK3  ledger drift      max |ledger current_bytes - plan total| over the 33 daily samples == 0 B
-  SK4  host RSS drift    max over d >= 3 of RSS(d) - RSS(3) <= 100 MB (the tolerance's abs), one-sided
+  SK4  host RSS drift    B = median RSS(10..12); max over d = 10..32 of RSS(d) - B <= 100 MB and 29 * s <= 100 MB (s = least-squares slope over d = 10..32), one-sided,
+                         every day 10..32 sampled (v1.73 SK4, OPEN-109 (e), D-190)
   SK5  leaked slots      the slot bookkeeping at every day boundary (_looplib.leaked_slot_violations): zero violating slots
   SK6 / FW6 restart      the resumed child's day-32 checkpoint, clock and output rows equal the first child's bit for bit (CK13 (1)-(4)); its cold loads are 30, then 0;
                          the checkpoint inside the wrap bracket stores nothing new
@@ -102,6 +103,36 @@ def test_the_checks_report_planted_violations_and_pass_clean_data():
     bad = [_sample(d, rss=10**9 + (d >= 20) * 150_000_000) for d in range(33)]
     assert max(LL.rss_drift(bad)) == 150_000_000
     assert LL.rss_drift([_sample(d) for d in (0, 1, 2)]) == [], "no day-3 sample: no drift can be computed"
+    # SK4 (v1.73, OPEN-109 (e)): B = median RSS(10..12); max part and slope part over d = 10..32; planted 33-day lists (MB = 10^6 B)
+    lim, mb = T_RSS["abs"], 1_000_000
+
+    def sk4(rss_of_day):
+        smp = [_sample(d, rss=int(rss_of_day(d))) for d in range(33)]
+        b = LL.rss_baseline(smp)
+        if LL.rss_missing_days(smp) or b is None:
+            return dict(missing=LL.rss_missing_days(smp), b=b, part=None, rise=None, ok=False)
+        part, rise = max(LL.rss_drift(smp, d0=10, base=b)), 29 * LL.rss_slope(smp)
+        return dict(missing=[], b=b, part=part, rise=rise, ok=part <= lim and rise <= lim)
+
+    flat = sk4(lambda d: 10**9)
+    assert flat["ok"] and flat["part"] == 0 and flat["rise"] == 0 and flat["b"] == 10**9
+    ramp = sk4(lambda d: 10**9 + 100 * mb * min(max(d - 3, 0), 7) / 7)               # a 100 MB rise over days 3-10: B absorbs it
+    assert ramp["ok"] and ramp["part"] == 0 and ramp["b"] == 10**9 + 100 * mb, ramp
+    step116 = sk4(lambda d: 10**9 + (d >= 30) * 116_400_000)                          # a leaked pair of records from day 30
+    assert not step116["ok"] and step116["part"] == 116_400_000 > lim, step116
+    step58 = sk4(lambda d: 10**9 + (d >= 30) * 58_200_000)                            # one leaked record: passes both parts
+    assert step58["ok"] and step58["part"] == 58_200_000 and step58["rise"] < lim, step58
+    rate = sk4(lambda d: 10**9 + 4 * mb * max(d - 10, 0))                             # 4 MB/day from day 10: max part 84 MB passes, slope part 116 MB fails
+    assert rate["b"] == 10**9 + 4 * mb and rate["part"] == 84 * mb <= lim, rate
+    assert abs(rate["rise"] - 116 * mb) < 1.0 and rate["rise"] > lim and not rate["ok"], rate
+    peak101 = sk4(lambda d: 10**9 + (d == 20) * 101 * mb)                             # a one-day peak of 101 MB on day 20
+    assert not peak101["ok"] and peak101["part"] == 101 * mb, peak101
+    peak50 = sk4(lambda d: 10**9 + (d == 11) * 50 * mb)                               # a peak on one baseline day does not move the median
+    assert peak50["b"] == 10**9 and peak50["ok"], peak50
+    gap = [_sample(d, rss=10**9) for d in range(33) if d != 11]                       # day 11 missing: fails, naming the day
+    assert LL.rss_missing_days(gap) == [11] and LL.rss_baseline(gap) is None and LL.rss_slope(gap) is None
+    assert LL.rss_missing_days(ok) == [] and LL.rss_missing_days(ok[:30]) == [30, 31, 32]
+    assert LL.rss_baseline([_sample(d, rss=r) for d, r in ((10, 5), (11, 9), (12, 7))]) == 7, "the middle one of three, no averaging"
     assert LL.leaked_slot_violations([_sample(1, active=20000, deleted=20000)]) == []
     plants = {
         "(1) counts": dict(counts=[1, 0, 0, 0]),
@@ -201,13 +232,26 @@ def test_sk3_the_ledger_equals_the_plan_total_at_every_day_boundary(record_prope
 
 
 # ------------------------------------------------------------------------------------------------------------- SK4
-def test_sk4_host_rss_does_not_grow_by_more_than_the_tolerance_after_day_3(record_property):
+def test_sk4_host_rss_stays_within_the_tolerance_of_the_day_10_to_12_baseline_and_its_slope_is_bounded(record_property):
     j = first()
-    drift = LL.rss_drift(j["samples"], d0=3)
-    assert len(drift) == 30, f"{len(drift)} samples from day 3 to day 32"
-    record_property("max_rss_drift_bytes", max(drift))
-    record_property("rss_day3_bytes", [s["rss_bytes"] for s in j["samples"] if s["day"] == 3][0])
-    assert max(drift) <= T_RSS["abs"], f"host RSS grew by {max(drift)} B (limit {T_RSS['abs']} B): " + str([(s["day"], s["rss_bytes"]) for s in j["samples"][3::4]])
+    smp = j["samples"]
+    by_day = [(s["day"], int(s["rss_bytes"])) for s in smp]
+    missing = LL.rss_missing_days(smp)
+    assert missing == [], f"no RSS sample on days {missing} (SK4 needs every day 10 .. 32): all samples {by_day}"
+    b = LL.rss_baseline(smp)
+    part = max(LL.rss_drift(smp, d0=10, base=b))
+    s = LL.rss_slope(smp)
+    rise = 29 * s
+    old = LL.rss_drift(smp, d0=3)
+    record_property("rss_by_day_bytes", [r for _, r in by_day])
+    record_property("rss_baseline_bytes", b)
+    record_property("max_rss_drift_from_baseline_bytes", part)
+    record_property("rss_slope_bytes_per_day", s)
+    record_property("rss_fitted_rise_bytes", rise)
+    record_property("max_rss_drift_bytes", max(old) if old else None)
+    record_property("rss_day3_bytes", [r for d, r in by_day if d == 3][0] if any(d == 3 for d, _ in by_day) else None)
+    assert part <= T_RSS["abs"], f"host RSS exceeds the baseline B = {b} B by {part} B (limit {T_RSS['abs']} B): {by_day}"
+    assert rise <= T_RSS["abs"], f"host RSS fitted rise 29 * s = {rise:.0f} B (s = {s:.0f} B/day; limit {T_RSS['abs']} B): {by_day}"
 
 
 # ------------------------------------------------------------------------------------------------------------- SK5
