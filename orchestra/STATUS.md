@@ -2311,3 +2311,6 @@ answer) -> Phase 5 VERIFY / AUDIT / GATE with the human.
   re-freeze, manifests OK). P5-I5 bench branch MERGED 8afbc759 (branch check 0 outside engineering, manifests OK,
   bench 70 passed on main; src = 4e8eb57e). Fixed gate worktree /home/danliba/bench-runs/gates-8afbc759 created.
   RUNNING: gates P5 at 8afbc759 (log /home/danliba/bench-runs/gates-8afbc759-P5.log). Next: gates P5a, then soak G5.8.
+- 2026-12-05 gates P5 @ 8afbc759: G5.1 / G5.3 / G5.4 PASS (stream 159 passed, 14 skipped; SK4 (e)), G5.7 FAIL by the 14
+  F-B skips only (as expected, D-196), R gates listed. /home/danliba/.orchestra-results/gates-P5-8afbc75927.json.
+  RUNNING: gates P5a @ 8afbc759.
