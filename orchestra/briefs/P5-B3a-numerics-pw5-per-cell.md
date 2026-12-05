@@ -32,3 +32,16 @@ not rephrase or split, stop and report. Commit on your branch, no co-author trai
 **Report.** Final message = section 8 report: branch, commit, the expression list (step 1) with what was tabulated,
 table bytes, the check function's result, suite results with ids of any failure; saved by the conductor as
 orchestra/reports/P5-B3a-numerics-engineer.md.
+
+**Addendum 1 (conductor, 2026-12-05, after attempt 1's questions; attempt 1 made the step-1 list, no code).**
+- Scope: tabulate #1-#4 of attempt 1's list (node sin/cos; element bounding box, polygon frame, barycentric
+  denominators), as planned: `node_sc`, `elem_geom`, `elem_n`, built by `_nemo` kernels that call the moved lines as
+  device functions, listed in `kernel_signatures()`, bytes under ledger tag "static", held outside `StepMesh.search`
+  (FK5). #5 (face ratios, about 233-291 MB dense) is OUT of this change (memory against B5 and the 2M capacity; a later
+  separate change if the human wants it). #6-#7 and the duplicate `_cap_extents` evaluation: out (reported only).
+- The bitwise check: implement it as a src function `pw5_table_mismatches(...)` in parcels.gpu.cuda._probes returning
+  a dict {table name: number of entries differing bitwise from the inline expression} for a given StepMesh / mesh; name
+  its exact signature in your report. Do NOT add an env-var hook. A test-engineer writes the contract test calling it
+  (P5-T4i) after your commit; you do not run GPU code outside the suites.
+- Mesh stats (CPU only): allowed as you proposed: write the script with the Write tool into your scratchpad, then run it
+  with orchestra/bin/run in a separate call. One command per Bash call always.
