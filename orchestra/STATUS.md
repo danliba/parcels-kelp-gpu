@@ -2355,3 +2355,10 @@ answer) -> Phase 5 VERIFY / AUDIT / GATE with the human.
 - Refusals / deviations today (recorded above): P5-B3a attempt 1 chained command; P5-T4h merge-check refusal of the
   tests branch (route P5-T4f used); conductor inline gates.yaml read (scratch script use 7); perf-runner inline
   python -c edits (G5.9, G5.8).
+- 2026-12-05 HUMAN REQUEST (PW9 measurement): check first the P3-AUDIT 9.3 season-scale bookkeeping (per-step id->slot
+  lookup, np.isin against the queue per write, queue copy per release write) plus output writes and daily releases;
+  rank by measured time on the soak scenario. Conductor note: SB2 (Phase 4) replaced all three (cached map, queued flag,
+  sorted queue + head); the soak also runs a Python user kernel (Lifetime) -> HD2 (iv) O(ACTIVE) round trip per step,
+  absent from the G5.9 probe (likely the bulk of 0.83 s/step; to be measured). P5-I6 (integration-engineer: soak.py
+  --profile with pyinstrument + category table) RUNNING; then perf-runner: profiled soak at full rate, 32 days
+  (steady state from day 28, one wrap), after PW5's runs (one heavy run at a time).
