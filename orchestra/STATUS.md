@@ -2401,3 +2401,7 @@ answer) -> Phase 5 VERIFY / AUDIT / GATE with the human.
   text, "On approval" notes, P5b in the phase rule, order) RUNNING. Then: re-freeze; P5b contract tests (test-engineer:
   G2.3c, G3.1b, G4.2d) before build; PW10 (numerics opus) and built-in lifetime (integration-engineer). Order: PW10,
   lifetime, PW9 (P5-B3b's branch waits its turn).
+- 2026-12-06 PW3 gates at c24cfb8c (PW5 merge): P4a PASS, P4 PASS (gpu 265/265 incl. G4.4b), P5a PASS (output 85,
+  stream 159 + 14 F-B skips), P5 PASS except G5.7 (exactly the 14 F-B skips; D-196). PW5 STANDS. Logs
+  /home/danliba/bench-runs/gates-c24cfb8c-<P>.log; results ~/.orchestra-results/gates-<P>-c24cfb8cc8.json.
+  (P5-T1u's contract text 44bfa5fe was committed after these gates: main's tests manifest mismatches until re-freeze.)
