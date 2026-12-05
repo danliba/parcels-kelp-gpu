@@ -2295,3 +2295,9 @@ answer) -> Phase 5 VERIFY / AUDIT / GATE with the human.
   steps 1 / 84 / 156 in both runs; DW3 margin not recorded (gap). G5.2 files committed. D-189 WINDOW CLOSED.
   Order now: P5-T4h (SK4 test + re-freeze; clears the 3 expected manifest mismatches) -> merge P5-T4h -> merge the
   bench branch P5-I5 -> gates at the new head -> soak G5.8 -> P5-B3. Spawning P5-T4h from main.
+- 2026-12-05 P5-T4h attempt 1 (38,817 + 47,259 tokens): edits made in worktree agent-af64b76e20df490cd (uncommitted);
+  stream suite on them 159/173, 14 skipped (G5.7 F-B), results 0000000197-...json. SK4 (e) values: B 4,184,702,976 B;
+  max from B 32,739,328 B; 29·s 11,371,338 B (both ≤ 100 MB); day-3 drift 101,351,424 B (reported only). Agent stopped
+  before freeze / commit (second hand-back refused, one report per result). Deviation: new helper tests cannot fail on
+  stubs (src implemented). Read-only scratch script sk4props.py (use 6) to read record_property. Attempt 2 RUNNING:
+  re-create byte-identical in own worktree, freeze tests, check, commit (no suite re-run).
