@@ -2279,3 +2279,6 @@ answer) -> Phase 5 VERIFY / AUDIT / GATE with the human.
   libdevice bodies, not an MM2 violation (judgement in the report). Ranking PW5 > PW6 > PW4 > PW7. QUESTION to the
   human (phone): may a change targeting SB1 host time enter Phase 5 (contract line via the architect)? Next: soak smokes
   (perf-runner from the P5-I3s worktree), then the cold-read pair.
+- 2026-12-05 P5-P1s DONE: soak smokes 3 d and 34 d both ok (SK3 0 B, SK5 clean, SK4 flags false, SK6 0 differences);
+  late_count flag in the 34-day run (6 late loads days 7-10, cold first reads at tiny N). Soak driver ready. Next:
+  P5-P1-3 cold-read pair (warm + cold-read 2M months at 4e8eb57e).
