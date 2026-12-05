@@ -1,6 +1,6 @@
 # P5-P1-4 soak G5.8 — perf-runner — DONE (report; R gate)
 Brief: briefs/P5-P1-perf-runner.md Part 4 · main 8afbc759 (fixed checkout gates-8afbc759), dirty false
-Cost: usage pending at filing (interim 45,454 tokens). File orchestra/perf/P5-G5.8-soak.md; JSON
+Cost: 138,930 tokens, 26 tool uses, 9,039 s (from the agent's returned usage). File orchestra/perf/P5-G5.8-soak.md; JSON
 /home/danliba/bench-runs/soak_json/soak_gpu_100d_g58.json.
 - Status ok, exit 0, flags sk3 / sk4 / sk5 / late_count / restart_difference all false. Wall 9,538 s (2.65 h; SK9 GPU
   estimate 53 min), execute 8,519 s, kernel total 2,471 s.
