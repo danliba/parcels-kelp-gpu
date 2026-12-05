@@ -2282,3 +2282,9 @@ answer) -> Phase 5 VERIFY / AUDIT / GATE with the human.
 - 2026-12-05 P5-P1s DONE: soak smokes 3 d and 34 d both ok (SK3 0 B, SK5 clean, SK4 flags false, SK6 0 differences);
   late_count flag in the 34-day run (6 late loads days 7-10, cold first reads at tiny N). Soak driver ready. Next:
   P5-P1-3 cold-read pair (warm + cold-read 2M months at 4e8eb57e).
+- 2026-12-05 P5-I5 DONE: bench integration branch worktree-agent-a87866706f212d6c6 @ 5d4c64c3 (G5.9 tool, stock
+  adapter, soak driver, identity tool + probe fix), bench 70 passed, branch check OK; merges into main after the
+  cold-read pair. P5-T4h brief written (SK4 test change + re-freeze, after the merge).
+- 2026-12-05 D-197 (human): host-work-per-step candidate (option A), ranked after PW5. P5-T1r (architect) RUNNING:
+  the new PW row + notes for D-192..D-196, id fixes, the bench tasks. Its contract edits land before P5-T4h's
+  re-freeze. Running: P5-P1-3 cold-read pair; P5-T1r.
