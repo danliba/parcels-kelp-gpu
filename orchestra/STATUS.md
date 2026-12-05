@@ -2396,3 +2396,4 @@ answer) -> Phase 5 VERIFY / AUDIT / GATE with the human.
   and D-196 identity identical; MERGED c24cfb8c (branch check OK, manifests OK). RUNNING: PW3 gates P4a, P4, P5a, P5 at
   c24cfb8c (fixed checkout /home/danliba/bench-runs/gates-c24cfb8c, logs gates-c24cfb8c-<P>.log). Any failure other
   than G5.7's F-B skips: trace and revert (D-196). Then: BC13 (7) (BC8 ladder 100k/1M/2M months + layout (b) 1M probe).
+- 2026-12-05 P5-B3b (numerics, opus: PW9 change 1, _check_transfer np.unique) RUNNING; suites queue behind the PW3 gates.
