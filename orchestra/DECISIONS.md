@@ -3220,3 +3220,9 @@ Recorded by: conductor, 2026-12-05. Approved by: human, 2026-12-05.
 
 Note 2026-12-05 (conductor, correction of a task id in D-196's text): the bench identity tool D-196 calls "(P5-I3)" is
 task P5-I4 (P5-I3 is the earlier case 2 KELP driver; the soak driver is P5-I3s). No decision content changes.
+
+## D-198 2026-12-05 P5-B3 tuning engineer on opus (human)
+Decided by the human, 2026-12-05 (option B): the P5-B3 performance changes (PW5, PW9, PW6, PW4, PW7) run on the
+numerics-engineer with the opus model from the first attempt, as MERGE_SPEC v1.78 P5-B3 says, extending ORCHESTRA
+section 3's fused-kernel exception (Phase 4) to Phase 5's changes of the fused step kernel and its run path.
+Recorded by: conductor, 2026-12-05. Approved by: human, 2026-12-05.
