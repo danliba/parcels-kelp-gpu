@@ -2615,3 +2615,5 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
 - 2026-12-11 P5-B4b2 returned: probe shows no strong reference (set, buffers, thread freed on drop); SK4 cause still
   unexplained. Branch worktree-agent-abb1c5e0381a074ca @ 3bda98bd. Engineer's 3 g54 runs superseded by the conductor's
   5/5 A/B on the combined branch (B4b2 + B5). Waiting: P5-B5 (gpu suite), P5-B6 (BL build).
+- 2026-12-11 19:50 B4b results: runloop 129/187, the 58 failures all G3.1b (expected; 0000000268); g54_looped on
+  f7f41c7b 16/16, SK4 pass (0000000270; 1 of the 5 needed). Waiting: P5-B5, P5-B6.
