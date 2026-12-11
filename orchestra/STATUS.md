@@ -2670,3 +2670,7 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
 - 2026-12-11 23:55 bl-proof (74f91f84 = BL + B6b + RL1-RL6 + p5-t4m3): G4.2d 10/10 (0000000280, was 9/10 before
   B6b); kelpstep 294/295 (0000000281, only the known G2.3c speed test); runloop 173/187 (0000000282, exactly the 14
   Q2 failures, nothing new). Next: B4 SK4 5/5 alternated runs (independent of Q1-Q3); BL waits on Q2; B5 waits on Q1.
+- 2026-12-12 00:05 B4 SK4 acceptance started: candidate p5-b4-accept (/home/danliba/bench-runs/b4-accept = B5 e605a6e7
+  [00d12dfd RL1-RL6 + RL7] + p5-t4m3) alternated with p5-rss-control, 5 pairs of stream -k g54_looped (~80 min, one heavy
+  job; log /home/danliba/bench-runs/b4-accept-sk4.log). Valid for the merge if Q1 is answered (a) (no code change);
+  under (b) the import moves and the runs are repeated. Pending human: Q1, Q2, Q3.
