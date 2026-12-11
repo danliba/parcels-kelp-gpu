@@ -3415,3 +3415,12 @@ comparison (P4.G4.2 prefetch_determinism), no new tolerance row; (3) the SK4 hos
 thread or its buffers, and if so use weak references or clear them when the thread is joined; acceptance SK4 5/5
 alternated with no-fix runs, plus two clean full stream runs; the 100 MB limit unchanged. OPEN-117 / OPEN-118 pending.
 Recorded by: conductor, 2026-12-11.
+
+## D-216 2026-12-11 OPEN-117 (a) with a condition; OPEN-118 (c) (human)
+OPEN-117: (a), provided the fork's Device.reset / Context.reset wrappers change nothing except refusing a close while a
+reader thread is alive (or stuck), and that is documented (contract row and code docstring). OPEN-118: (c).
+Order: P5-T1z (architect: mark both resolved, write the condition into RL7) and P5-B4b (integration-engineer: _device.py
+rework + SK4 investigation, D-215) now; then P5-B5 (numerics-engineer: _context.py wrappers, on top of P5-B4b); test-
+engineer: G4.2e tests + five closer edits in main, freeze; merge with the archived stub applied in the same commit by
+the architect (D-205).
+Recorded by: conductor, 2026-12-11.

@@ -2585,3 +2585,6 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
   proposal to human: amended B4 must explain/remove it, acceptance SK4 5/5 alternated with control.
 - 2026-12-11 D-215: human approved 3 extra closers, T2 on bitwise, SK4 investigation in reworked B4 (5/5 A/B + 2 full
   stream runs, limit unchanged). OPEN-117 / OPEN-118 still pending (one-line summaries sent).
+- 2026-12-11 D-216: OPEN-117 (a) with condition (wrappers change nothing but refusing; documented), OPEN-118 (c).
+  RUNNING: P5-T1z (architect), P5-B4b (integration-engineer). Next: P5-B5 (numerics, wrappers) on B4b; test-engineer
+  G4.2e + closers in main + freeze; proof (5/5 SK4 A/B, 2 full stream); merge with stub; then PW10.
