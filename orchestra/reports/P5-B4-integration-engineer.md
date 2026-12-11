@@ -60,3 +60,9 @@ refusal, sticky entry and E3 behaved as specified (120 s path verified by G4.2e 
 g54_looped x3 16/16 (stream 0000000271, 275, 277; SK4 drift 23.7, 27.9, 25.6 MB). SK4 evidence: growth bimodal in BOTH
 arms (slow 0.1-0.7 MB/day; fast 2.9-4.8 MB/day: fix 254, 259 and control 258 (drift 72.0 MB)); SK4 also failed before
 B4 existed (108.6 MB on 2026-12-04, D-186 / D-188). No B4-introduced cause found.
+
+## Conductor: D-218 MALLOC_ARENA_MAX=2 diagnostic (one run, fix build, tools/measure_g54_rss.py --label fixarena2)
+RSS slope days 10-32 -0.05 MB/day (fix3 +1.52, ctl2 +4.01); peak-to-day-12 ~+20 MB; 1 arena; heap -0.26 MB/day;
+anon_other +0.20 MB/day; threads 20. One run only: consistent with an allocator effect but not separable from the
+"slow mode" that runs without the setting also show (fix1 0.22, fix2 0.51 MB/day). Not conclusive. Raw:
+/tmp/claude-1000/s/569036504336/scratchpad/m/fixarena2/.

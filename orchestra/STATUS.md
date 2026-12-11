@@ -2659,3 +2659,5 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
 - 2026-12-11 23:10 Original P5-B4b agent reported late: SK4 3/3 pass on 00d12dfd; growth bimodal in both arms; SK4
   failed pre-B4 on 2026-12-04 (108.6 MB). Its 34b3bf5b touches orchestra/: not merged. Pending human: Q1, Q2, Q3
   (tracemalloc run for the 860 MB buffers' owner).
+- 2026-12-11 23:30 D-218 arena diagnostic: MALLOC_ARENA_MAX=2 run flat (-0.05 MB/day); one sample, not separable from
+  slow mode. Pending human: Q1, Q2, Q3.
