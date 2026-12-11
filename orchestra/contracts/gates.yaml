@@ -28,7 +28,9 @@
 # (P1)-(P4), the old-checkpoint tests P5b.G3.1b / G4.2d legacy_checkpoint in the files those gates select) recorded by
 # P5-T1x, comments only, no gate, kind, suite, test, gpu flag or note text changed (added 2026-12-11, P5-T1x, reason
 # D-209); group P5a gains G4.2e (suite gpu, gpu true, the reader-thread lifetime tests of MERGE_SPEC v1.80) by P5-T1y,
-# reason D-213, no existing gate changed (added 2026-12-11, P5-T1y, reason D-213))
+# reason D-213, no existing gate changed (added 2026-12-11, P5-T1y, reason D-213); P5a G4.2e note amended by P5-T1z,
+# reason D-216 (MERGE_SPEC OPEN-117 (a) with its condition, OPEN-118 (c); new test T5 in the same file), no gate, kind,
+# suite, test path or gpu flag changed (added 2026-12-11, P5-T1z, reason D-216))
 #
 # Read by tests/check.py `gates <phase>`. Per gate:
 #   kind:   P (pass/fail, decided by check.py from the latest results JSON of `suite` at the current commit)
@@ -291,6 +293,14 @@
 #               T1's close step and the exit-status rule, not this entry. No existing gate, kind, suite, suite flag,
 #               heavy flag, test prefix, test id, gpu flag, report path, case, contenders entry or note text changed;
 #               no gate removed.
+#   2026-12-11  contract v1 decision record, P5-T1z architect, reason D-216 (human, 2026-12-11: MERGE_SPEC OPEN-117
+#               (a), provided the fork's Device.reset / Context.reset wrappers change nothing except refusing a close
+#               while a reader thread is alive or stuck, documented in the contract row and the code docstring;
+#               OPEN-118 (c)). P5a G4.2e: note text extended (dated sentences; the old text kept): T1's refusal
+#               readings, T3's wrapper placement scan, the new test T5 (MERGE_SPEC v1.80) in the same file
+#               tests/contract/gpu/test_g42e_reader_lifetime.py, which the gate already selects whole; header status
+#               line. No gate, kind, suite, suite flag, heavy flag, test prefix, test id, gpu flag, report path, case
+#               or contenders entry changed; no gate added or removed.
 #
 # Memory policy and check.py evidence task (added 2026-11-22, P3-T1a, approved 2026-11-22 (D-073); MERGE_SPEC v1.37; the
 # test-engineer implements it in tests/check.py and tests/contract/conftest.py as the first Phase 3 task):
@@ -1501,6 +1511,13 @@ P5a:
       prefetch_determinism). The test calls a contract name whose stub lands with its implementation (D-205), so until
       the amended P5-B4 and this file are in main `gates P5a` FAILs here (missing or AttributeError; intended): P5-B4
       merges with G4.2e passing. OPEN-117 and OPEN-118 pending human. Added 2026-12-11, P5-T1y, reason D-213.
+      Changed 2026-12-11, P5-T1z, reason D-216: OPEN-117 is decided (a) with the human's condition (the fork's
+      Device.reset / Context.reset wrappers change nothing except refusing a close while a reader thread is alive or
+      stuck; MERGE_SPEC v1.80 RL7) and OPEN-118 (c), so the sentence "OPEN-117 and OPEN-118 pending human" above and
+      T1's "under MERGE_SPEC OPEN-117 (a)" are settled: T1's close is refused, and so is current_context().reset(),
+      with nothing else of the wrappers run. T3 also checks the wrappers' placement of the check. T5 (new, a child
+      process): without a reader thread the wrappers behave as before and their docstrings carry RL7's text W1.
+      Until P5-B5 (the wrappers) is in main, T1's close step, T3's wrapper scan and T5 FAIL (intended).
 
 # P5b: contract v1, approved 2026-12-05 (D-202) (was "PROPOSED, PENDING HUMAN (D-199)"; changed 2026-12-05, P5-T1u).
 # Added 2026-12-05, P5-T1s architect, reason D-199 (built-in lifetime with results

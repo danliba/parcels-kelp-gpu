@@ -151,3 +151,96 @@ None run: I had no Bash. I could not run a YAML parse of gates.yaml, `git diff m
 
 ## Cost
 244,998 tokens, 73 tool uses, 1,005 s (agent usage as returned).
+
+---
+
+# P5-T1z
+Record OPEN-117 (a) with its condition and OPEN-118 (c) (D-216), architect (opus).
+Brief: briefs/P5-T1z-architect-open117-118.md. Worktree branch: none (main checkout). Commits: conductor.
+
+## Result
+PASS. Both decisions are recorded in MERGE_SPEC v1.80, dated "2026-12-11, P5-T1z, reason D-216", with the old text kept as "was".
+- The human's condition is in RL7 as items (1)-(8), with a fixed docstring text W1.
+- T1 and T3 are extended, and there is a new test T5 that checks the wrappers without a reader thread.
+- gates.yaml: only the G4.2e note and its comments changed. The archived stub diff needs no change.
+
+## What changed
+- orchestra/contracts/MERGE_SPEC.md
+  - **v1.80 status:** the status sentence, the open-items paragraph, and the OPEN-117 / OPEN-118 cells now say decided (D-216).
+  - **RL1 and RL6 (3):** OPEN-118 (c) is recorded. The text stays as written.
+  - **RL7:** the status is now decided (a). It is built by P5-B5 (numerics-engineer) on top of P5-B4b. The dated condition has eight items:
+    1. **Where the check goes.** In each wrapper, the call of `ensure_reader_threads_stopped()` is the first statement after its lazy import. It sits directly in the wrapper's body, not inside a `try`, `with` or `if`. In the `Context.reset` wrapper it comes before `_drop_launch_configurations()`. In the `Device.reset` wrapper it comes before the read of `primary_context`.
+    2. **If the check raises,** nothing else in the wrapper runs: no original reset, no launch-cache clear, no `_HOOK["resets"]` increment, no library rebind, no queue retire.
+    3. **If the check returns None,** the wrapper is exactly as before. AC3 and G4.4a do not change.
+    4. **"Alive or stuck" is decided by the check (RL3).** That includes the check's bounded join of a thread that is alive but not stuck.
+    5. **`Device.reset` needs its own check.** I read numba-cuda 0.30.4 `cudadrv/driver.py:687`: `Device.reset` calls `primary_context.reset()` inside a `try`, and its `finally` calls `cuDevicePrimaryCtxReset`. So if only the nested `Context.reset` refused, the context would still be destroyed.
+    6. **The context-stack pop is numba's, not the wrapper's.** `devices.py` `_Runtime.reset` pops the stack before it calls `Device.reset`.
+    7. **These stay unchanged:** the install, `_parcels_hook`, `__wrapped__`, CX2, `ensure_live_context`, `retire_deallocations` and `live_kernel`.
+    8. **The docstrings.** The fixed text W1 must appear in `install_reset_hook.__doc__` and in each wrapper's `__doc__`. Each wrapper's `__doc__` keeps numba's original docstring first, then adds one paragraph.
+
+    RL7's test cell is extended to match.
+  - **RL8:** D-216's order: P5-B4b → P5-B5 → tests T1-T5 and the five closer edits, then freeze → merge with the archived stub applied by the architect (D-205).
+  - **Tests:**
+    - T1's list now covers the refused `numba.cuda.close()`, then a refused `current_context().reset()`. Across both calls, `_HOOK["resets"]`, `CUDADispatcher.configure.cache_info().currsize` and the queues' `_parcels_retired` must not change. The probe allocation follows.
+    - T3 adds an AST check that item (1)'s placement holds in both nested wrappers. The test name is kept.
+    - New T5 `test_the_reset_wrappers_change_nothing_without_a_reader_thread` runs in a child process. It checks:
+      - W1 is in all three docstrings, and the wrappers wrap numba's originals exactly once.
+      - Sequence S, in two cases: no reader thread ever started, and after a 36-step set's reader thread was joined. S1 is a direct `Context.reset`: resets +1, cache 0, queues not retired. S2 is `numba.cuda.close()`: resets +1, queues retired. S3 is a new `device_alloc` that moves current_bytes by exactly 1,000,000.
+      - No WARNING or higher naming the thread, and return code 0.
+    - The failure-mode paragraph covers T3 and T5, and the state after P5-B4b alone.
+  - **Test map row:** owners and builds updated (P5-B4b, P5-B5).
+  - **Frozen-test paragraph:** the three further closers are marked approved (D-215 (1)), and OPEN-117 (a) is recorded.
+  - **Pointers:** a dated pointer in v1.53 CX5 (its "is v1.80 OPEN-117" is now decided) and in v1.77 AC3 (the wrappers also refuse; AC3 and G4.4a are unchanged).
+  - Header status sentence and a change-log entry.
+- orchestra/contracts/gates.yaml
+  - The P5a G4.2e note has new dated sentences: decisions recorded, T1's refusal readings, T3's wrapper scan, T5. It also says that T1's close step, T3's wrapper scan and T5 fail until P5-B5 is in main.
+  - Header status line and change log.
+  - No gate, kind, suite, gpu flag or test path changed. The gate already selects the whole file.
+- Not touched: tolerances.yaml, interfaces.py, the archived diff, src/, tests/, DECISIONS.md.
+
+## Stub diff
+orchestra/archive/P5-T1y-stub-ensure_reader_threads_stopped.diff needs no change.
+- Its docstring says "(or '... and has left since', MERGE_SPEC OPEN-118)". That stays correct under (c): stuck entries are sticky, so that wording still occurs.
+- Its closer sentence is still true under RL7.
+- D-216 puts the docstring condition on the wrappers in `_context.py` (P5-B5), not on the stub.
+
+## Tests
+None run: I had no Bash.
+- No YAML parse of gates.yaml. The note is a `>-` folded scalar, and the new lines have the same 6-space indentation.
+- I checked by reading:
+  - The eight RL rows are each still one line.
+  - The numba-cuda 0.30.4 sources in .pixi/envs/default (`cudadrv/driver.py`, `cudadrv/devices.py`, `dispatcher.py`: `configure` is an `lru_cache`).
+  - src/parcels/gpu/cuda/_ledger.py: `device_alloc` calls `ensure_live_context`, so T5's first allocation installs the hook.
+
+## Attempts
+1 of 1.
+
+## Contract issues (for the conductor)
+1. **How "alive" is read.** I followed the brief: the wrappers call `ensure_reader_threads_stopped()`. If a reader thread is alive but not stuck, a close therefore asks it to leave and waits up to 120 s, then closes if it left.
+   - That wait is the check's own behaviour, so it is arguably more than "nothing except refusing". RL7 (4) states it and gives the reason.
+   - The alternative was to refuse at once whenever any registered thread is alive. That would refuse a plain `numba.cuda.close()` with a live, idle set, which closes today, so it would be a bigger change.
+   - The human may want to confirm this reading.
+2. **Design hazard for P5-B5.** The check must sit before and outside each wrapper's `try` / `finally`. Inside the `Device.reset` wrapper's `try`, a refusal would still retire the live context's deallocation queues in the `finally`, which is AC3's leak. Inside numba's `Device.reset`, the context would be destroyed anyway. RL7 (1), (2) and (5) and T3's scan pin this down.
+3. **Docstring placement.** Today each wrapper's `__doc__` is set to numba's original. To meet "code docstring", RL7 (8) keeps the original first and appends W1. That is a documentation change the human asked for, not a behaviour change.
+4. **T5 reads private internals:** `_context._HOOK`, numba's `CUDADispatcher.configure.cache_info()` and `_parcels_retired`. These tie it to numba-cuda 0.30.4's layout, which AC3's test G4.4a already relies on.
+5. **Edits beyond the brief's named items, all dated, no rule changed:**
+   - Pointers in CX5 and AC3. CX5 still said OPEN-117 was open.
+   - The D-215 (1) approval note in the frozen-test paragraph.
+   - RL8's build order, which D-216 changed.
+
+## Proposed DECISIONS entry (for the conductor to record; the brief does not allow me to write DECISIONS.md)
+"D-2xx 2026-12-11 P5-T1z: OPEN-117 (a) with its condition and OPEN-118 (c) written into MERGE_SPEC v1.80 (architect)."
+- RL7 gains condition (1)-(8):
+  - the check is the first statement, outside any try;
+  - nothing else runs on a refusal;
+  - exactly as before otherwise;
+  - the `Device.reset` wrapper needs its own check (numba's `finally`);
+  - docstring text W1.
+- T1 has refusal readings, T3 has a wrapper placement scan, and new T5 checks the wrappers without a reader thread.
+- RL8 records D-216's order.
+- gates.yaml: G4.2e note only.
+- The stub diff is unchanged.
+- Open for the human (optional): confirm that "alive" includes the check's bounded join of a live, non-stuck thread (RL7 (4)).
+
+## Cost
+Not available to me at writing time (agent usage is returned to the conductor).

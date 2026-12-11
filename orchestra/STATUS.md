@@ -2590,3 +2590,6 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
   G4.2e + closers in main + freeze; proof (5/5 SK4 A/B, 2 full stream); merge with stub; then PW10.
 - 2026-12-11 Human re-locked ~/data/golden/p5 (chattr +i): conductor checked with lsattr, the directory and every entry
   carry i. Human pushed main + gate tags to backup at d671eab1. Reminders cleared (lock, push).
+- 2026-12-11 P5-T1z done: OPEN-117 (a) + condition in RL7 (8 items, W1 docstring text), OPEN-118 (c); new test T5
+  (wrappers unchanged without a reader thread); gates.yaml YAML ok. Question to human: a close with a live idle reader
+  waits up to 120 s for it to leave, then closes (architect's reading of RL7 (4)).
