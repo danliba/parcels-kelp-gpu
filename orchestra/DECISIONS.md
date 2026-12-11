@@ -3372,3 +3372,16 @@ and gets the same results as before. Then merge PW10 once the gates pass."
   old function (P5-T4n). Contract text: dated note by the architect in the next contract pass.
 - PW10 merges after: that test, D-210 fixed, PW3 gate sets (P4a, P4, P5a, P5) + P5b.G2.3c pass at the merge commit.
 Recorded by: conductor, 2026-12-11. Approved by: human, 2026-12-11.
+
+## D-212 2026-12-11 Reader-thread lifetime defect: library fix under CX5 / RT4 (conductor)
+P5-T4m3 (opus) found by code reading that a set's `parcels-kelp-prefetch` reader thread (RT4) is signalled but never
+joined at the end of the set's life; an in-flight read writes into pinned staging buffers that numba.cuda.close()
+(cuDevicePrimaryCtxReset) has freed -> segfault at _device.py:289 (stream/0000000244). v1.47 CX5 already requires the
+set's resources to be released at the end of its life and allows cuda.close() once no set is alive, so this is a
+defect against the approved contract, not a contract change: fixed in src by the integration-engineer (DM6 owner of
+_device.py), task P5-B4 (stop + bounded join of the reader thread at the end of a set's life / end of its run object;
+no change to reads, staging, order or results). Test-side workaround (option B) not used. The attempt-2 test edits
+(branch p5-t4m3) stay: they fix the separate D-210 context loss. Acceptance: two clean FULL stream --gpu runs on the fix
++ attempt-2 edits (only the 10 G4.2d tests failing by stated mode), gpu suite pass, D-196 identity unchanged (result-
+neutral), then merge the fix, apply the test edits to main (test-engineer), freeze.
+Recorded by: conductor, 2026-12-11.

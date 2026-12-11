@@ -30,3 +30,19 @@ Brief: briefs/P5-T4m2-test-engineer-g42d-revive.md · Cost: 37,031 tokens, 33 to
 - Refused: a Bash loop over earlier results via orchestra/bin/run, read by the guard as a write to orchestra/bin/run
   (guard false positive; infra list for the human). Not retried.
 - Attempts: d016c08174e9 3/5 (task P5-T4m).
+
+## P5-T4m3 — opus (D-211), 2026-12-11 — STOPPED: root cause in src/
+Brief: briefs/P5-T4m3-test-engineer-g42d-opus.md · Cost: see STATUS (agent usage) · no edits, no runs, no attempts spent
+Root cause by code reading (no instrumentation): a set's prefetch reader thread (`parcels-kelp-prefetch`, RT4) is never
+stopped-and-joined when the set dies. begin_execute (_device.py:594-608) starts a daemon thread holding the pinned
+staging buffers (_alloc_staging, cuda.pinned_array, l. 447-450); end_execute (l. 610-615) only signals stop; _reader_loop
+(l. 340-354) finishes an in-flight read; _run.py:1282-1286 never joins; no join / __del__ / weakref.finalize anywhere.
+prepare_step (l. 765-771) requests RT3's lookahead, so execute usually returns with a read in flight. numba.cuda.close()
+-> cuDevicePrimaryCtxReset frees the pinned memory -> the orphaned thread's copy at _device.py:289 segfaults. The stream
+plumbing closes after `del pset; gc.collect()` as CX5 allows (_boundarylib.run_gpu / run_gb8, _streamlib.m31_run, conftest
+teardown). Timing race; 10 full runs before P5b clean; 0000000244 was the only post-P5b full run reaching g57 with a live
+context (likely trigger: run_gb8, inferred). Attempt-2 edits (branch p5-t4m3 @ 48e8a5f1) fix the D-210 context loss
+(0000000243) and do not cause the segfault.
+Options: (A) library fix: stop + join (bounded) the reader thread at the end of a set's life (weakref.finalize on
+_GpuSet / run object), making close after del + gc safe per CX5; (B) test-side join of `parcels-kelp-prefetch` threads
+before every close (hides the defect; gpu suite's frozen _gpulib stays exposed; needs human approval).

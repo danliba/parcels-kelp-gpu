@@ -2544,3 +2544,7 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
 - 2026-12-11 P5-T4n DONE (29,563 tokens): attempt-2 edits on branch p5-t4m3 @ 48e8a5f1 (worktree
   /home/danliba/bench-runs/t4m3), main restored; PW10 fallback tests in G2.3c (list inputs, overflow) committed + frozen.
   P5-T4m3 (test-engineer OPUS, D-211) RUNNING on p5-t4m3.
+- 2026-12-11 P5-T4m3 (opus, 142,070 tokens) STOPPED with root cause in src (reader thread not joined at set end; D-212).
+  P5-B4 (integration-engineer, reader-thread join) RUNNING. Then: full stream proof x2 on fix + branch p5-t4m3 edits;
+  merge fix; test-engineer applies p5-t4m3 edits to main + freeze; PW10 merge test; PW3 gates; merge PW10.
+  PW10 test merge worktree /home/danliba/bench-runs/merge-pw10 (kelpstep running).
