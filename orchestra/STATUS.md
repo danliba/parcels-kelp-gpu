@@ -2518,3 +2518,9 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
   RUNNING. P5-B3c (PW10) RUNNING.
 - 2026-12-11 P5-T4l DONE (90,896 tokens): legacy-checkpoint tests (CPU F-C ck_day5, GPU F-G i1_ckpt) fail today only at
   lifetime_s (bitwise parts pass); frozen, manifests OK. Tool-rule breach recorded (heredoc / sed edits), content checked.
+- 2026-12-11 P5-B3c (PW10) STOPPED (133,968 tokens): 35518f91 on worktree-agent-a36ff2499ee3de818; kelpstep / output /
+  harness / unit pass, G2.3c ratio 0.0098; stream --gpu 91 CUDA_ERROR_CONTEXT_IS_DESTROYED failures from test_g43a on
+  (after the new G4.2d file). GPU healthy afterwards. CONTROL RUNNING (P5-V2): full stream --gpu on main e5da1ba9,
+  fixed checkout /home/danliba/bench-runs/ctl-e5da1ba9, log /home/danliba/bench-runs/ctl-e5da1ba9-stream.log.
+  If the control shows the same: frozen G4.2d file breaks the suite (test defect) -> test-engineer fix + re-freeze.
+  PW10 contract issue 1 (reference path kept) -> architect reading.
