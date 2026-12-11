@@ -149,9 +149,9 @@ def install_reset_hook() -> bool:
             return True
 
         def reset(self):
-            from parcels.gpu.device.interfaces import ensure_reader_threads_stopped
+            from parcels.gpu.device import interfaces
 
-            ensure_reader_threads_stopped()         # RL7: raises -> nothing below runs, the context stays live
+            interfaces.ensure_reader_threads_stopped()         # RL7: raises -> nothing below runs, the context stays live
             _drop_launch_configurations()           # their streams die now and are freed by this reset's flush
             try:
                 return orig(self)
@@ -170,9 +170,9 @@ def install_reset_hook() -> bool:
         orig_dev = drv.Device.reset
 
         def dev_reset(self):
-            from parcels.gpu.device.interfaces import ensure_reader_threads_stopped
+            from parcels.gpu.device import interfaces
 
-            ensure_reader_threads_stopped()         # RL7: raises -> nothing below runs, the context is not destroyed
+            interfaces.ensure_reader_threads_stopped()         # RL7: raises -> nothing below runs, the context is not destroyed
             ctx = getattr(self, "primary_context", None)    # the context this reset destroys
             try:
                 return orig_dev(self)
