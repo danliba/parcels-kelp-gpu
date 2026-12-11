@@ -2558,3 +2558,8 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
   Merge into main after D-210 is fixed and PW3 gates (P4a, P4, P5a, P5) + G2.3c pass at the merge commit.
 - Human to-do: chattr +i -R ~/data/golden/p5; GitHub push. Infra list: guard blocks read-only python -c on
   ~/.orchestra-results and a Bash loop calling orchestra/bin/run (false positives).
+- 2026-12-11 P5-B4 returned (d3e9c914, _device.py +26: weakref.finalize stop + bounded join). gpu 265/265; runloop
+  58 fails all G3.1b (expected); kelpstep only speed test; output ok; harness only G0.1[data] timing under load (known,
+  P5-T3). Branch check OK, manifests OK. Stream proof run 1 RUNNING in /home/danliba/bench-runs/b4-proof (branch
+  p5-b4-proof = main + fix + p5-t4m3), log /home/danliba/bench-runs/b4-proof-stream1.log. PW10 merge test kelpstep
+  295/295 (result 0000000247).
