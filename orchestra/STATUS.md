@@ -2605,3 +2605,5 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
   Conductor rulings (test design, within v1.80): T3's exemption of run_stuck (the close that must be refused) accepted;
   T5's whitespace-normalised W1 match to be made byte-exact (no loosening) in a follow-up edit before the merge.
   P5-B4b: commit 00d12dfd (RL1-RL6), suites running (kelpstep). P5-B6 (BL build): coding, uncommitted.
+- 2026-12-11 19:00 P5-B4b hit its 80-turn limit, no report (100,026 tokens). Branch @ 00d12dfd (RL1-RL6): gpu 265/265,
+  output 85/85, kelpstep only the speed test; runloop running. SK4 probe unreported. P5-B4b2 (continuation) started.
