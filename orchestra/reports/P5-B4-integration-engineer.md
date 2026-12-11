@@ -52,3 +52,11 @@ D-211). Conclusion: SK4's 100 MB max-over-baseline sits near the top of run-to-r
 Not done by the engineer: MALLOC_ARENA_MAX=2 (run by the conductor, D-218), allocation trace. One compound command refused.
 ## Cost (P5-B4c)
 51,136 tokens, 34 tool uses, 7,768 s.
+
+## P5-B4b (original agent, resumed after its turn limit) — late report
+Branch worktree-agent-a646c10166c6d985c: 00d12dfd (rework) + 34b3bf5b (its own report edit + probe; touches orchestra/,
+NOT to be merged — the merge uses 00d12dfd / f7f41c7b). Scratch check with a 1 s timeout: E1, both E2 variants, RL5
+refusal, sticky entry and E3 behaved as specified (120 s path verified by G4.2e only). runloop 129/187 (58 G3.1b);
+g54_looped x3 16/16 (stream 0000000271, 275, 277; SK4 drift 23.7, 27.9, 25.6 MB). SK4 evidence: growth bimodal in BOTH
+arms (slow 0.1-0.7 MB/day; fast 2.9-4.8 MB/day: fix 254, 259 and control 258 (drift 72.0 MB)); SK4 also failed before
+B4 existed (108.6 MB on 2026-12-04, D-186 / D-188). No B4-introduced cause found.

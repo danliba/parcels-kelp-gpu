@@ -2656,3 +2656,6 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
   MB vs 100 MB limit). Arenas, threads, pinned / device, file mappings ruled out; growth = pages becoming resident in two
   860 MB anon mappings + heap churn, both builds; owner unidentified. Conductor running the D-218 MALLOC_ARENA_MAX=2 run
   (log /home/danliba/bench-runs/arena2.log). 5/5 acceptance unchanged.
+- 2026-12-11 23:10 Original P5-B4b agent reported late: SK4 3/3 pass on 00d12dfd; growth bimodal in both arms; SK4
+  failed pre-B4 on 2026-12-04 (108.6 MB). Its 34b3bf5b touches orchestra/: not merged. Pending human: Q1, Q2, Q3
+  (tracemalloc run for the 860 MB buffers' owner).
