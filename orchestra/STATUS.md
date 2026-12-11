@@ -2612,3 +2612,6 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
   (numerics, wrappers, from 00d12dfd) RUNNING. P5-B6 (BL) RUNNING (a runloop run of its dirty tree, result 0000000264).
 - 2026-12-11 19:20 P5-B5 stopped at setup (its `git reset --hard` refused by the guard, correctly: no resets). Relaunched
   with `git merge 00d12dfd` / cherry-pick instead.
+- 2026-12-11 P5-B4b2 returned: probe shows no strong reference (set, buffers, thread freed on drop); SK4 cause still
+  unexplained. Branch worktree-agent-abb1c5e0381a074ca @ 3bda98bd. Engineer's 3 g54 runs superseded by the conductor's
+  5/5 A/B on the combined branch (B4b2 + B5). Waiting: P5-B5 (gpu suite), P5-B6 (BL build).

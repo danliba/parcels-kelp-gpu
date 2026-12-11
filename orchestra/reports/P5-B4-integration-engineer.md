@@ -19,3 +19,19 @@ data suite 103.5 s vs 60 s limit — the load-dependent failure already noted in
 code involved); not caused by this change. Stream not run by the engineer (conductor runs the proof).
 ## Cost
 33,777 tokens, 30 tool uses, 5,189 s (agent usage as returned).
+
+## P5-B4b / P5-B4b2 (integration-engineer; B4b hit its 80-turn limit, B4b2 relaunched in its own worktree)
+Branch worktree-agent-abb1c5e0381a074ca: 5a6bf2c8 (= c0ecedb1, D-212), f7f41c7b (= 00d12dfd, v1.80 RL1-RL6: registry,
+ERROR on join timeout, ensure_reader_threads_stopped, refusals at setup / execute, exit handler; _device.py +160/-23),
+3bda98bd (tools/probe_reader_refs.py, read-only). No further _device.py edit.
+Probe (W10 10k, two execute calls, gpu lock): no strong reference. The set is not reachable from the registry, the
+finalizer box or the finalize objects; staging buffers reachable only through the live thread's own args; after
+del + gc.collect(): set, buffers and thread dead, registry empty. RSS 172.5 MB -> 2524.5 (execute 36) -> 2580.0
+(execute 72) -> 2467.9 MB after the drop. SK4 growth: not a leak through the reader machinery; cause unexplained
+(engineer suspects allocator / pinned driver memory not returned; no direct evidence).
+Suites (00d12dfd): gpu 265/265 (0000000261), output 85/85 (0000000262), kelpstep 294/295 speed test only (0000000266);
+runloop (P5-B4b) still running at report time; one g54_looped run queued (f7f41c7b); runs 2-3 not done — superseded by
+the conductor's 5/5 alternated SK4 acceptance on the combined branch (D-215).
+## Cost
+P5-B4b 100,026 tokens, 88 tool uses, 6,046 s (turn limit). P5-B4b2 first launch 10,106 tokens, 2 tool uses, 16 s
+(refused). P5-B4b2 relaunch: see STATUS.
