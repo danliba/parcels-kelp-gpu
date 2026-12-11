@@ -2593,3 +2593,7 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
 - 2026-12-11 P5-T1z done: OPEN-117 (a) + condition in RL7 (8 items, W1 docstring text), OPEN-118 (c); new test T5
   (wrappers unchanged without a reader thread); gates.yaml YAML ok. Question to human: a close with a live idle reader
   waits up to 120 s for it to leave, then closes (architect's reading of RL7 (4)).
+- 2026-12-11 17:40 Human: RL7 close-wait reading confirmed. DEADLINE: tuning done by Sat 12-12 evening (human flies Sun).
+  Priority: (1) B4b full acceptance, (2) PW10 merge, (3) built-in lifetime + gates + profiled soak (most important),
+  (4) PW9, (5) PW6/PW4/PW7 if time else Phase 5b. Parallel = code/reading only; heavy work under the machine lock, one
+  at a time. No loosening. Started: P5-T4o (test-engineer, G4.2e + closers), P5-B6 (integration-engineer, BL build).
