@@ -1,6 +1,17 @@
 # STATUS (source of truth; conductor updates after every step)
 Phase: P4 (GPU port) · Step: 2 CONTRACT (approval pass) · Updated: 2026-11-29 (current state at the end of this file)
 
+## PARKED FOR HUMAN (2026-12-11 21:00) — Q1: G4.3 source scan vs the RL7 wrapper import (P5-B5)
+P5-B5 (e605a6e7) implements RL7; gpu 267/270, the 3 failures are test_g43_source_scan.py (FK11.3, FK8, SU2): any
+import of parcels.gpu.device.interfaces from _context.py makes the frozen scan (_g43lib.package_closure) follow the
+TYPE_CHECKING line `from parcels.gpu.interfaces import WSource`, treat WSource as a submodule, and module_file()'s
+find_spec raises ModuleNotFoundError. Latent defect of the scan (never reached an interfaces module before).
+The engineer's importlib.import_module(...) workaround was refused by the classifier ("Undermining Oversight": it would
+hide the import from the scan); not pursued. Options: (a) frozen-test fix: module_file() returns None when find_spec
+raises ModuleNotFoundError (a name, not a module) — the scan still follows every real module; (b) architect changes
+where the wrappers import the check from (e.g. parcels.gpu.device._device, needs a contract line); (c) other.
+Conductor recommends (a). Blocks: B5 -> B4 merge -> PW10 -> BL merge. Independent work continues.
+
 ## Environment (checked 2026-11-20)
 - default env: Python 3.13.18, numba 0.68.1, numba.cuda available; RTX 2060 6 GB, driver 621.24
 - oracle env: stock parcels, kelp, oceantracker import from .pixi/envs/oracle (not the fork); OceanTracker unused (D-004)
