@@ -3324,3 +3324,10 @@ test fails on the unchanged code)"), and the file includes a planted-mutant chec
 Accepted as the precedent of P5-T4h's helper tests; the step-3 stub-failure rule is met by the gate (G2.3c fails).
 The HD4 vs BL5 `h2d:lifetime` bytes wording goes to the architect (contract question, not decided here).
 Recorded by: conductor, 2026-12-11.
+
+## D-208 2026-12-11 OPEN-116 (`h2d:lifetime` bytes) and P5-T1w (P1)-(P4) proposed (pending human)
+P5-T1w wrote the approved D-206 PW3 note and, as proposals pending the human: OPEN-116 (recommend (b): h2d:lifetime =
+slot_state bytes only, launch list under h2d:launch_list) and clarifications (P1) C3 default lifetime_s = none, (P2) PW9
+pointer to PW3's D-203 / D-206 notes, (P3) checkpoint format stays version 1, (P4) user-kernel GPU path: retirements
+under h2d:user_kernel. Needed before the built-in lifetime build; PW10 unaffected.
+Recorded by: conductor, 2026-12-11. Pending: human.

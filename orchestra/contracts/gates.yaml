@@ -261,6 +261,14 @@
 #               records that the F-B-skip exception no longer applies. No gate, kind, suite, suite flag, heavy flag,
 #               test prefix, test id, gpu flag, report path, case, contenders entry or note value changed; no gate
 #               added or removed; the Phase 5 gate rule is unchanged.
+#   2026-12-11  contract v1 approved-text pass, P5-T1w architect, reason D-206 (human, 2026-12-11: keep the D-196
+#               coastal identity check before every tuning merge, PW10 and the built-in lifetime included, in addition
+#               to G5.7). Comment line only: MERGE_SPEC v1.76 PW3's note of 2026-12-11 (D-206) makes the check a merge
+#               condition before every P5-B3 / tuning merge after F-B is in, beside the gate sets; it is not a gate.
+#               The P5 G5.7 note's D-196 sentence ("before F-B is in ... given the layout (c) coastal identity check")
+#               is left as written; read it with that PW3 note. MERGE_SPEC OPEN-116 (h2d:lifetime bytes) is pending
+#               human and touches no entry here. No gate, kind, suite, suite flag, heavy flag, test prefix, test id,
+#               gpu flag, report path, case, contenders entry or note text changed; no gate added or removed.
 #
 # Memory policy and check.py evidence task (added 2026-11-22, P3-T1a, approved 2026-11-22 (D-073); MERGE_SPEC v1.37; the
 # test-engineer implements it in tests/check.py and tests/contract/conftest.py as the first Phase 3 task):

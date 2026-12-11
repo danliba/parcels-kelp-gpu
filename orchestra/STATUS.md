@@ -2504,3 +2504,6 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
 - RUNNING: P5-B3c PW10 (numerics-engineer, opus, worktree); P5-T1w architect (D-206 note, OPEN-116 proposal).
   Next: P5-T1w return -> commit, re-freeze (test-engineer), ask human on OPEN-116; PW10 return -> P5-P2 (BC13 pair +
   D-196 identity) -> merge -> PW3 gates (P4a, P4, P5a, P5) + G2.3c.
+- 2026-12-11 P5-T1w DONE (115,427 tokens): D-206 note in PW3 (approved); OPEN-116 + (P1)-(P4) proposed (D-208).
+  Contract committed; tests manifest mismatches on the 3 contract files until the re-freeze (before the PW10 merge).
+  ASKED human: OPEN-116 (recommend (b)) and (P1)-(P4) (recommend all). RUNNING: P5-B3c (PW10).

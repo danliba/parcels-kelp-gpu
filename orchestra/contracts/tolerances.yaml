@@ -376,6 +376,15 @@
 #               PW7); header status line. Old text kept as "was". No abs, rel, scale, threshold, metric, subset,
 #               horizon, exact_expected, nan_rule, reference, dataset, test path, report path, gate or suite changed;
 #               no entry added or removed.
+#   2026-12-11  contract v1 approved-text pass, P5-T1w architect, reasons D-206 and D-207. Comment line only. (1)
+#               D-206: MERGE_SPEC v1.76 PW3's note of 2026-12-11 keeps the layout (c) coastal identity check (bitwise
+#               per particle_id) before every P5-B3 / tuning merge after F-B is in; it is a merge condition with no
+#               entry here; P5.G5.6 gain_per_change's D-196 sentence ("a change merged before fixture F-B is in also
+#               passes ...") is left as written; read it with that note. (2) D-207: MERGE_SPEC OPEN-116 (what
+#               h2d:lifetime's bytes count; HD4 vs BL5) is proposed, pending human; P5b.G4.2d sync_points stands as
+#               written ("slot_state bytes == the retired count", metric exact counts and bytes). No abs, rel, scale,
+#               threshold, metric, subset, horizon, exact_expected, nan_rule, reference, dataset, test path, report
+#               path, gate, suite, status or quantity changed; no entry added or removed.
 #
 # Comparison rule (all entries unless stated otherwise):
 #   a = value under test, b = reference. Both widened to float64 (exact for float32 -> float64).
