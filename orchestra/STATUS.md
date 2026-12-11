@@ -2646,3 +2646,5 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
   and adds a follow-up if needed).
 - 2026-12-11 21:45 P5-B6 returned (51a4ae22; Q2 parked). G4.2d proof on /home/danliba/bench-runs/bl-proof (main + BL +
   reader fix f7f41c7b + p5-t4m3 + lifetime stub applied, uncommitted) RUNNING, log bl-proof-g42d.log.
+- 2026-12-11 22:00 G4.2d on bl-proof: 9/10; host_work fails (222 calls with length >= 1e6 between release writes:
+  _run.py per-call sync flatnonzero, _conversion np.where; result 0000000278). P5-B6b (integration-engineer) started.
