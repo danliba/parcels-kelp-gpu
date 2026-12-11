@@ -2465,3 +2465,10 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
   main's src head c24cfb8c in a fixed checkout. Then architect pass (On-approval notes, lifetime_s stub, D-203 text),
   re-freeze, P5b tests, PW10.
 - Blockers: none.
+- 2026-12-11 P5-T4j DONE (9,877 tokens): tests re-frozen 1008fc87, manifests OK (3 contract mismatches cleared).
+- 2026-12-11 P5-O1b2 DONE (46,153 tokens): F-B finalized in ~/data/golden/p5/cpu_boundary/ (5 files, 7/7 self-checks,
+  golden frozen 142 files), committed 14635059 with oracle/p5_cpu_boundary.py (sha 42ec3cfb…). Manifests OK.
+  F-B UNAPPROVED and UNLOCKED: human approval + `sudo chattr +i -R ~/data/golden/p5` pending (checkpoint 2).
+- RUNNING: gates P5 (G5.7) at 14635059 (src = c24cfb8c) in fixed checkout /home/danliba/bench-runs/gates-14635059,
+  ORCHESTRA_LOCK_TIMEOUT=21600, log /home/danliba/bench-runs/gates-14635059-P5.log. Stream suite re-runs (golden
+  manifest hash changed). Any failure besides expected R gates: trace (D-196).
