@@ -1383,14 +1383,31 @@ def _finish_plain_call(run: _KelpRun, pset, step0: int, n_done: int) -> None:
 
     soa, data = run.soa, pset._data
     ids = np.asarray(data["particle_id"])
-    slots = _row_slots(run, ids)
-    have = slots >= 0
-    act = np.zeros(ids.shape[0], dtype=bool)
-    act[have] = soa.slot_state[slots[have]] == SlotState.ACTIVE
-    vis = np.flatnonzero(act)
-    if vis.shape[0] == 0:
+    # The ACTIVE slots (O(capacity)) and their Parcels rows through the id -> row map: no pass over the set's rows (the queued
+    # particles hold rows too), BL5 / SB1. Same rows, ascending, as scanning every row for an ACTIVE slot.
+    sl_all = np.flatnonzero(soa.slot_state == SlotState.ACTIVE)
+    if sl_all.shape[0] == 0:
         return
-    sl = slots[vis]
+    m = run._row_of_id
+    rows = None
+    if m is not None and run._row_ids is ids and run._row_slots.shape[0] == ids.shape[0]:
+        aid = soa.particle_id[sl_all]
+        if int(aid.min()) >= 0 and int(aid.max()) < m.shape[0]:
+            rows = m[aid]
+            if (rows < 0).any():
+                rows = None
+    if rows is not None:
+        order = np.argsort(rows, kind="stable")
+        vis, sl = rows[order], sl_all[order]
+    else:                                                                 # the row cache is stale: rebuilt by the scan
+        slots = _row_slots(run, ids)
+        have = slots >= 0
+        act = np.zeros(ids.shape[0], dtype=bool)
+        act[have] = soa.slot_state[slots[have]] == SlotState.ACTIVE
+        vis = np.flatnonzero(act)
+        if vis.shape[0] == 0:
+            return
+        sl = slots[vis]
     for name, src in (("x", soa.lon), ("y", soa.lat), ("z", soa.z)):
         data[name][vis] = src[sl]
     first = np.maximum(step0, np.rint((soa.t_release[sl] - run.t_run_start) / run.dt)).astype(np.int64)
