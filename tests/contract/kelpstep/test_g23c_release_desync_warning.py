@@ -235,6 +235,103 @@ def test_stock_path_execute_with_an_off_grid_release_warns_once_at_the_line_of_t
     assert new_text == old_text
 
 
+# ---- release_desync_warning: the fallback path (PW10: list inputs, float64 overflow) ----------------------------------------------------------
+def _outcome_full(fn, outputdt, starttime, release_times, mode, with_numpy_lineno=True):
+    """-> {"raised": (type name, message) or None, "warnings": [(category, message, filename, lineno or None)]} under simplefilter("always") and np.errstate mode
+    "default" (no errstate context), "raise" or "ignore". With_numpy_lineno False: the lineno of a NumPy-issued RuntimeWarning is not recorded."""
+    with warnings.catch_warnings(record=True) as rec:
+        warnings.simplefilter("always")
+        try:
+            if mode == "default":
+                invoke(fn, outputdt, starttime, release_times)
+            else:
+                with np.errstate(all=mode):
+                    invoke(fn, outputdt, starttime, release_times)
+            raised = None
+        except BaseException as e:                  # noqa: BLE001 (compared, not handled)
+            raised = (type(e).__name__, str(e))
+    ws = []
+    for w in rec:
+        numpy_own = issubclass(w.category, RuntimeWarning) and not issubclass(w.category, ParticleSetWarning)
+        if numpy_own and not with_numpy_lineno:
+            # NumPy reports its own warning in the file of the function that did the arithmetic: the file of fn itself (the reference's file is this test file, the
+            # module's function is in particleset.py), so the filename is compared as "the file of the function under test"
+            fname = "<file of the function>" if w.filename == fn.__code__.co_filename else w.filename
+            ws.append((w.category.__name__, str(w.message), fname, None))
+        else:
+            ws.append((w.category.__name__, str(w.message), w.filename, w.lineno))
+    return {"raised": raised, "warnings": ws}
+
+
+FALLBACK_LISTS = {
+    "list-on-grid": lambda: [0.0, 3600.0, 14400.0, 28800.0],
+    "list-off-grid": lambda: [0.0, 3600.0, 14401.0],
+    "list-nan": lambda: [0.0, float("nan"), 14400.0],
+    "list-nan-off-grid": lambda: [float("nan"), 14401.5],
+    "list-inf": lambda: [0.0, float("inf"), float("-inf"), 14400.0],
+    "list-inf-off-grid": lambda: [float("inf"), 5.0, float("-inf")],
+    "list-mixed-float32-float-on-grid": lambda: [np.float32(0.0), 3600.0, np.float32(14400.0), 28800.0],
+    "list-mixed-float32-float-off-grid": lambda: [np.float32(0.5), 3600.0, np.float32(14400.0)],
+    "list-empty": lambda: [],
+}
+
+
+@pytest.mark.parametrize("mode", ["default", "raise", "ignore"])
+@pytest.mark.parametrize("starttime", [0.0, 7200.0], ids=repr)
+@pytest.mark.parametrize("outputdt", [3600.0, 14400.0], ids=repr)
+def test_the_fallback_path_list_inputs_equal_the_old_function(outputdt, starttime, mode, record_property):
+    new = new_function()
+    bad = []
+    n_warn = 0
+    for name, make in FALLBACK_LISTS.items():
+        a = _outcome_full(_warn_outputdt_release_desync_old, outputdt, starttime, make(), mode)
+        b = _outcome_full(new, outputdt, starttime, make(), mode)
+        n_warn += bool(a["warnings"])
+        if a != b:
+            bad.append(f"[{name}] old {a} vs new {b}")
+        for ww in a["warnings"]:
+            if ww[0] == "ParticleSetWarning":
+                assert ww[2] == str(THIS) and ww[3] == LINE_OF_CALL
+    record_property("n_cases_with_a_warning", n_warn)
+    assert not bad, f"outputdt {outputdt!r}, starttime {starttime!r}, errstate {mode}: " + " | ".join(bad[:3])
+
+
+def test_the_fallback_list_table_has_warning_and_non_warning_cases():
+    got = {name: bool(_outcome_full(_warn_outputdt_release_desync_old, 3600.0, 0.0, make(), "default")["warnings"]) for name, make in FALLBACK_LISTS.items()}
+    assert any(got.values()) and not all(got.values()), got
+
+
+@pytest.mark.parametrize("mode", ["default", "raise", "ignore"])
+@pytest.mark.parametrize("starttime", [-1e308, 1e308], ids=repr)
+def test_the_fallback_path_float64_overflow_equals_the_old_function_but_for_numpys_own_lineno(starttime, mode, record_property):
+    """|t - starttime| overflows. Equal: raise / no raise with exception type and message, the ParticleSetWarning (message, filename, lineno), and for NumPy's own
+    RuntimeWarning the category, text and filename (not lineno: D-211 accepted a different line in the same file)."""
+    rt = lambda: np.array([1e308, -1e308])         # noqa: E731
+    a = _outcome_full(_warn_outputdt_release_desync_old, 3600.0, starttime, rt(), mode, with_numpy_lineno=False)
+    b = _outcome_full(new_function(), 3600.0, starttime, rt(), mode, with_numpy_lineno=False)
+    record_property("old_outcome", repr(a))
+    assert a == b, f"errstate {mode}: old {a} vs new {b}"
+    full = _outcome_full(new_function(), 3600.0, starttime, rt(), mode)
+    for ww in full["warnings"]:
+        if ww[0] == "ParticleSetWarning":
+            assert ww[2] == str(THIS) and ww[3] == LINE_OF_CALL, ww
+        else:
+            assert isinstance(ww[3], int)
+    if mode == "raise":
+        assert a["raised"] is not None and a["raised"][0] == "FloatingPointError", a
+    else:
+        assert a["raised"] is None, a
+
+
+def test_the_overflow_comparison_sees_a_planted_difference():
+    """The comparison without NumPy's lineno still sees a different text, a missing warning and a different exception."""
+    def _quiet(outputdt, starttime, release_times):
+        return None
+    a = _outcome_full(_warn_outputdt_release_desync_old, 3600.0, -1e308, np.array([1e308, -1e308]), "default", with_numpy_lineno=False)
+    b = _outcome_full(_quiet, 3600.0, -1e308, np.array([1e308, -1e308]), "default", with_numpy_lineno=False)
+    assert a != b
+
+
 # ---- release_desync_speed -----------------------------------------------------------------------------------------------------------------
 def _rel_limit() -> float:
     import yaml

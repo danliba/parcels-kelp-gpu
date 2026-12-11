@@ -2541,3 +2541,6 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
 - 2026-12-11 D-211 (human): D-210 fix = one opus test-engineer run from a branch (attempt-2 edits moved off main);
   no instrumentation (ask first); G4.2d stays; PW10 fallback accepted with a fallback-path test; merge PW10 after gates.
   P5-T4n RUNNING (move edits to branch p5-t4m3; PW10 fallback test; freeze). Then P5-T4m3 (opus) on p5-t4m3.
+- 2026-12-11 P5-T4n DONE (29,563 tokens): attempt-2 edits on branch p5-t4m3 @ 48e8a5f1 (worktree
+  /home/danliba/bench-runs/t4m3), main restored; PW10 fallback tests in G2.3c (list inputs, overflow) committed + frozen.
+  P5-T4m3 (test-engineer OPUS, D-211) RUNNING on p5-t4m3.
