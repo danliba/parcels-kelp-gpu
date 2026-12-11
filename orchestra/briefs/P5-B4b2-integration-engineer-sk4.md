@@ -16,3 +16,10 @@ pass each time); (d) commit the probe under tools/ if useful. No instrumentation
 orchestra/bin/run; never kill; refused command: stop and report. Budget: keep within your turns — write the report
 before your last few turns. Commit on the branch, no co-author trailers.
 **Report.** Section 8, covering P5-B4b and P5-B4b2: change, result neutrality, suites with result ids, SK4 finding.
+
+**Amendment (2026-12-11 19:10, after the first launch was refused).** Agents cannot work in another agent's worktree.
+Work in YOUR OWN worktree: first `git merge --ff-only 00d12dfd` (or `git reset`-free: `git checkout -B <your branch>
+00d12dfd` is NOT allowed; use the ff-merge or cherry-pick c0ecedb1 and 00d12dfd), then copy the probe from
+orchestra/archive/P5-B4b-probe_reader_refs.py (in main) to your tools/probe_reader_refs.py. Read P5-B4b's runloop
+result from ~/.orchestra-results/runloop/ (00d12dfd in the name) when it exists; if none exists when you finish, run
+runloop once yourself.
