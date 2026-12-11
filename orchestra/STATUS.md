@@ -2499,3 +2499,8 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
   unbriefed GPU probe (recorded, not retried). D-207: G2.3c parity tests accepted. P5-T4k2 RUNNING (runloop proof
   re-run, freeze, check). Brief P5-T1w (architect: D-206 note; OPEN-116 HD4/BL5 bytes proposal -> human) after the freeze.
 - Next: commit P5-T4k files + freeze -> spawn P5-B3c (PW10) and P5-T1w in parallel (PW10 does not touch contracts).
+- 2026-12-11 P5-T4k2 DONE (19,875 tokens): P5b tests committed + frozen 03bc47f5, manifests OK. Main now red on
+  P5b by design (G2.3c speed, G3.1b / G4.2d unknown key) until PW10 / the lifetime build.
+- RUNNING: P5-B3c PW10 (numerics-engineer, opus, worktree); P5-T1w architect (D-206 note, OPEN-116 proposal).
+  Next: P5-T1w return -> commit, re-freeze (test-engineer), ask human on OPEN-116; PW10 return -> P5-P2 (BC13 pair +
+  D-196 identity) -> merge -> PW3 gates (P4a, P4, P5a, P5) + G2.3c.

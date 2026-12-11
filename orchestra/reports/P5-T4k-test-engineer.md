@@ -29,7 +29,7 @@ GPU-only paths (Y_gpu with user kernel, CPU-device child, kelp_prefetch_stats ke
 the BL build. Runtime: ~140 s per CPU scenario, ~16 runs + 8 restart children (runloop suite grows ~40 min).
 
 ## P5-T4k2 — finish (2026-12-11) — DONE
-Brief: briefs/P5-T4k2-test-engineer-p5b-finish.md · Cost: see conductor STATUS (agent usage)
+Brief: briefs/P5-T4k2-test-engineer-p5b-finish.md · Cost: 19,875 tokens, 6 tool uses, 104 s (from the agent's returned usage)
 - runloop -k g31b: 57 failed, 0 passed (runloop/0000000228-…-cb57cf5cf6-dirty-main.json); every error =
   "run config: unknown key 'lifetime_s'" (stated mode); no helper fixes; freeze-ids not needed (186 unchanged).
 - freeze tests: 178 files; check: manifests OK.
