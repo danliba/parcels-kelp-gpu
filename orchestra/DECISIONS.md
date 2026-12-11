@@ -3296,3 +3296,12 @@ chattr +i re-lock happens when I'm back. Until then nothing writes to ~/data/gol
 - Re-lock (`sudo chattr +i -R ~/data/golden/p5`) by the human on return; work does not wait on it. Conductor reminds.
 - Contract: the architect adds a dated note to the v1.78 F-B row stating the approval and scope (P5-T1v).
 Recorded by: conductor, 2026-12-11. Approved by: human, 2026-12-11.
+
+## D-205 2026-12-11 KelpRunConfig.lifetime_s stub held until the built-in lifetime build (conductor)
+P5-T1v added `lifetime_s` to the stub KelpRunConfig; _run.py lacks it, so the v1.8 binding raises ImportError on
+`import parcels` (confirmed by the conductor) and every suite would fail, PW10's included. Option (a) of the architect:
+the stub hunk is archived (orchestra/archive/P5-T1v-stub-lifetime_s.diff), reverted in main by the architect (P5-T1v2),
+and committed to main together with the built-in lifetime build (still before that build's merge, v1.27 rule 3).
+Sequencing only; no contract content changed. P5b tests written before then fail on today's code by the contract's
+stated mode (`lifetime_s` refused as an unknown key, C2).
+Recorded by: conductor, 2026-12-11.

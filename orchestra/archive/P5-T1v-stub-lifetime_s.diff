@@ -1,0 +1,34 @@
+diff --git a/src/parcels/kelp/run/interfaces.py b/src/parcels/kelp/run/interfaces.py
+index 22f10d89..0c0a37f7 100644
+--- a/src/parcels/kelp/run/interfaces.py
++++ b/src/parcels/kelp/run/interfaces.py
+@@ -41,6 +41,12 @@ Change log
+   the ACTIVE slots (OUTSIDE included, PENDING and RETIRED not), and a RETIRED slot stays bit for bit unchanged
+   through every later step call (MERGE_SPEC v1.12 rules, v1.24 K5 (3), K6, v1.30 U6). No signature, field,
+   default, ``_CONTRACT_NAMES`` entry, binding or stub body changed.
++- 2026-12-11 P5-T1v, reason D-202 (the human approved MERGE_SPEC v1.79 BL1-BL11, OPEN-111 (a): the built-in lifetime
++  is set by ``KelpRunConfig.lifetime_s``). ``KelpRunConfig`` gains ``lifetime_s: float | None = None`` as its LAST
++  field (every existing construction unchanged) with a docstring line (v1.79 BL1, v1.25 C2). No other signature,
++  field, default, ``_CONTRACT_NAMES`` entry, binding or stub body changed; ``resolve_run_config`` is unchanged. Until
++  ``parcels.kelp.run._run.KelpRunConfig`` has the same field (the BL build), the binding raises ImportError
++  (MERGE_SPEC v1.8 rule 4).
+ 
+ Never imports the ``kelp`` package (MERGE_SPEC v1.18 PK3). Names from the other interfaces files are imported for
+ type checking only (the stubs import no implementation module).
+@@ -122,6 +128,8 @@ class KelpRunConfig:
+     w_surface : WSurface   RESIDUAL or FIXW (v1.5 W8; production default FIXW, D-048 item 2).
+     w_file : str | None    raw grid_W file (vovecrtz) read by ``read_tsw``; required iff w_source is FILE, else None.
+     on_exhausted : str     "stop" (default; KELP golden) or "cycle" (v1.16 T2).
++    lifetime_s : float | None  built-in lifetime T in s (a duration, > 0, <= 2**52), or None = off (default) (MERGE_SPEC
++                           v1.79 BL1, OPEN-111 (a); key ``lifetime_s`` of v1.25 C2; added 2026-12-11, P5-T1v, D-202).
+     """
+ 
+     mesh_path: str
+@@ -129,6 +137,7 @@ class KelpRunConfig:
+     w_surface: WSurface
+     w_file: str | None = None
+     on_exhausted: str = "stop"
++    lifetime_s: float | None = None
+ 
+ 
+ def resolve_run_config(mapping: Mapping[str, object]) -> KelpRunConfig:
