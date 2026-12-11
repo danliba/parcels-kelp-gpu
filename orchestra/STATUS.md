@@ -2649,3 +2649,6 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
 - 2026-12-11 22:00 G4.2d on bl-proof: 9/10; host_work fails (222 calls with length >= 1e6 between release writes:
   _run.py per-call sync flatnonzero, _conversion np.where; result 0000000278). P5-B6b (integration-engineer) started.
 - 2026-12-11 22:10 P5-B6b first launch refused (compound git command); relaunched with "plain single commands".
+- 2026-12-11 22:30 P5-B6b: host_work passes (e628a3cb; result 0000000279); caveat on BL5 O(retired) when ACTIVE slots
+  remain after a retirement (noted for architect / audit). bl-proof updated (74f91f84); running there: G4.2d, kelpstep,
+  runloop (log /home/danliba/bench-runs/bl-proof-2.log). Q1, Q2 still parked.

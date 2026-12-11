@@ -13,3 +13,17 @@ under pyproject filterwarnings=error; the reference run raises it too -> Q2 at t
 the conductor. Known edge: a user kernel resetting state 30 -> 0 on a retiring row leaves the slot active (not handled).
 ## Cost
 166,533 tokens, 75 tool uses, 15,266 s (agent usage as returned).
+
+## P5-B6b (integration-engineer) — G4.2d host_work
+Branch worktree-agent-ae46f226cf8b44b4b @ e628a3cb (merge of 51a4ae22 + fix; stub uncommitted). host_work test PASSES
+(1 attempt; result 0000000279). Cause: (1) _finish_plain_call (plain-GPU sync at the end of every execute call) scanned
+every Parcels row (_row_slots + mask + flatnonzero) incl. the 1 M queued rows; (2) _conversion._velocity_from_raw used
+np.where on the 7.27 M record. Change: (1) ACTIVE slots via flatnonzero(slot_state == ACTIVE) (O(capacity)), rows via
+the existing run._row_of_id map (validated by run._row_ids is ids), sorted ascending (same rows / order as before),
+early return if none, old full scan as fallback when the cache is stale; (2) out = dec.astype(float64); out[nan] = 0.0
+(bit-identical incl. -0.0). Not rerun: G4.2d identity, runloop, kelpstep (conductor reruns on the proof worktree).
+Caveat (engineer): after remove_indices at a retirement step the rows shift; if ACTIVE slots remain, _row_slots rebuilds
+its cache in O(rows) — BL5 "O(retired) at a retirement step" would then not hold (needs an incrementally updated row
+map); Parcels' remove_indices is itself O(rows). Conductor: noted for the architect / audit (BL5 reading), not changed.
+## Cost (P5-B6b)
+First launch refused (compound command) 10,552 tokens, 3 tool uses, 14 s. Relaunch 51,338 tokens, 22 tool uses, 406 s.
