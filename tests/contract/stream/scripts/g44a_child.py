@@ -83,6 +83,8 @@ def case_b(out, cuda):
         del w
         gc.collect()
         out["b_pending_before_close"] = len(q)
+        import parcels.gpu.device.interfaces as di  # RL4 (v1.80, D-213): the check, outside any try; if it raises, no close
+        getattr(di, "ensure_reader_threads_stopped", lambda: None)()
         cuda.close()
         out["b_pending_after_close"] = len(q)
         try:

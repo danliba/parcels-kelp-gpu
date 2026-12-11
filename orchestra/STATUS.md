@@ -2600,3 +2600,8 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
 - 2026-12-11 D-217: timeline and order accepted; PW9/PW6/PW4/PW7 -> Phase 5b. Overnight rule: park decisions (question
   at top of STATUS + next message), continue independent work, never choose for the human; ping failures. Human pushes
   after the last merge.
+- 2026-12-11 18:45 P5-T4o done: test_g42e_reader_lifetime.py T1-T5 + g42e_child.py; getattr-form check in the five
+  closers (no-op until the stub lands); gpu ids 270; frozen; manifests OK. T1-T5 fail by stated mode on main.
+  Conductor rulings (test design, within v1.80): T3's exemption of run_stuck (the close that must be refused) accepted;
+  T5's whitespace-normalised W1 match to be made byte-exact (no loosening) in a follow-up edit before the merge.
+  P5-B4b: commit 00d12dfd (RL1-RL6), suites running (kelpstep). P5-B6 (BL build): coding, uncommitted.

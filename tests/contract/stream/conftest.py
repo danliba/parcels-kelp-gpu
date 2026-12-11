@@ -84,6 +84,8 @@ def _stream_session():
         pass
     gc.collect()
     if "numba.cuda" in sys.modules:
+        import parcels.gpu.device.interfaces as _di        # RL4 (v1.80, D-213): the check, outside any try; if it raises, no close
+        getattr(_di, "ensure_reader_threads_stopped", lambda: None)()
         try:
             sys.modules["numba.cuda"].close()
         except Exception:

@@ -220,6 +220,8 @@ CHILD_SCRIPT = textwrap.dedent("""
     gc.collect()
     cuda.synchronize()
     end = ci.device_memory_usage()
+    import parcels.gpu.device.interfaces as di  # RL4 (v1.80, D-213): the check, outside any try; if it raises, no close
+    getattr(di, "ensure_reader_threads_stopped", lambda: None)()
     cuda.close()
     json.dump({"mid_current": mid.current_bytes, "end_current": end.current_bytes, "end_n_live": end.n_live, "peak": end.peak_bytes}, sys.stdout)
 """)
