@@ -35,3 +35,20 @@ the conductor's 5/5 alternated SK4 acceptance on the combined branch (D-215).
 ## Cost
 P5-B4b 100,026 tokens, 88 tool uses, 6,046 s (turn limit). P5-B4b2 first launch 10,106 tokens, 2 tool uses, 16 s
 (refused). P5-B4b2 relaunch 22,692 tokens, 28 tool uses, 1,991 s.
+
+## P5-B4c (integration-engineer) — SK4 host-RSS cause
+Branch worktree-agent-a4270e0911d29f55b @ dd4e75b4 (tools only: measure_g54_rss.py, summarize_g54_rss.py,
+diff_g54_smaps.py; _device.py unchanged). Raw data /tmp/claude-1000/s/569036504336/scratchpad/m/.
+5 runs alternated (fix, ctl, fix, ctl, fix), per-day /proc smaps breakdown of the g54 child:
+RSS slope days 10-32 (MB/day) / approx. SK4 value: fix1 0.22 / +23; fix2 0.51 / +50 (+86 with a day-32 spike); fix3
+1.52 / +67; ctl1 0.93 / +33; ctl2 4.01 / +95. The fix-attributed growth did NOT reproduce; the control grows as much
+or more. Ruled out: H1 per-thread arenas (12-13 arena mappings, < 5 MB, flat both ways); H2 threads / stacks (20
+threads, stack mappings flat); H3 pinned / device mappings (exactly flat at 178.1 MB); file-backed (flat).
+Where it grows (H4, both builds): pages becoming resident in two existing 860.1 MB anonymous rw-p mappings (ctl2
++50.6 and +9.2 MB days 12-32; fix3 +12.6 and +3.1 MB) plus brk-heap churn (~+35 MB in ctl2); a regular 40-70 MB
+sawtooth in day-to-day RSS. Owner of the two mappings not identified (needs an allocation trace in src — not done,
+D-211). Conclusion: SK4's 100 MB max-over-baseline sits near the top of run-to-run noise in both builds; the earlier
+2/5 vs 0/3 split was within that noise. Anomaly: fix1 491 s vs ~310 s and +250 MB heap (not investigated).
+Not done by the engineer: MALLOC_ARENA_MAX=2 (run by the conductor, D-218), allocation trace. One compound command refused.
+## Cost (P5-B4c)
+51,136 tokens, 34 tool uses, 7,768 s.

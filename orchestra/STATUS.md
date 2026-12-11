@@ -2652,3 +2652,7 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
 - 2026-12-11 22:30 P5-B6b: host_work passes (e628a3cb; result 0000000279); caveat on BL5 O(retired) when ACTIVE slots
   remain after a retirement (noted for architect / audit). bl-proof updated (74f91f84); running there: G4.2d, kelpstep,
   runloop (log /home/danliba/bench-runs/bl-proof-2.log). Q1, Q2 still parked.
+- 2026-12-11 23:00 P5-B4c: fix-attributed growth not reproduced (fix 0.2-1.5 MB/day, control 0.9-4.0; control ctl2 ~+95
+  MB vs 100 MB limit). Arenas, threads, pinned / device, file mappings ruled out; growth = pages becoming resident in two
+  860 MB anon mappings + heap churn, both builds; owner unidentified. Conductor running the D-218 MALLOC_ARENA_MAX=2 run
+  (log /home/danliba/bench-runs/arena2.log). 5/5 acceptance unchanged.
