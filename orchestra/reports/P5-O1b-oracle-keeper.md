@@ -39,3 +39,11 @@ Brief: briefs/P5-O1b2-oracle-keeper-fb-finalize.md · Cost: 46,153 tokens, 18 to
 - Noted: PROVENANCE parcels_version "unknown" for gate-P4 (cosmetic; commit 667b2634 recorded). Independent checks do
   not cover traj.parquet (common-mode, recorded).
 - Unapproved, unlocked: human approval + `chattr +i` pending (checkpoint 2).
+
+## P5-O1b3 — PROVENANCE.md approval and scope (D-204), 2026-12-11 — PASS
+Brief: briefs/P5-O1b3-oracle-keeper-fb-provenance.md · Cost: 17,375 tokens, 7 tool uses, 130 s (from the agent's returned usage)
+- PROVENANCE.md only: "UNLOCKED and UNAPPROVED" -> D-204 approval text; new section "Approval and scope (D-204)"
+  (P5-O1c start band; P5-O1d codes + BC9-style counts; traj.parquet and all positions regression-only; mesh adapter not
+  covered). sha256 b6810056… -> 6c3f079c29fd36de96c40c84cea0fbd590381bdc64260ceae91d09ee50e2b82f. Run after gates P5 ended.
+- freeze golden 142 files; check: no golden mismatch (2 tests-manifest lines = P5-T1v contract text, cleared by
+  P5-T4k's freeze). Re-lock by the human pending.
