@@ -2588,3 +2588,5 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
 - 2026-12-11 D-216: OPEN-117 (a) with condition (wrappers change nothing but refusing; documented), OPEN-118 (c).
   RUNNING: P5-T1z (architect), P5-B4b (integration-engineer). Next: P5-B5 (numerics, wrappers) on B4b; test-engineer
   G4.2e + closers in main + freeze; proof (5/5 SK4 A/B, 2 full stream); merge with stub; then PW10.
+- 2026-12-11 Human re-locked ~/data/golden/p5 (chattr +i): conductor checked with lsattr, the directory and every entry
+  carry i. Human pushed main + gate tags to backup at d671eab1. Reminders cleared (lock, push).
