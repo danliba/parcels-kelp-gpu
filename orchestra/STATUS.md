@@ -2572,3 +2572,6 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
   Waiting: P5-T1y (architect), stream proof run 1.
 - 2026-12-11 P5-T1y done (D-214). CHECKPOINT: OPEN-117, OPEN-118, 3 extra frozen closers, T2 tolerance -> human.
   Contract edited -> manifests need a re-freeze (with the G4.2e tests). PW10 merge now waits for B4 + G4.2e.
+- 2026-12-11 Stream proof run 1 (fix + p5-t4m3): 173/183, only the 10 G4.2d tests, all by "unknown key lifetime_s" /
+  no field (stated mode); no segfault, no context loss (result 0000000253). Run 2 RUNNING (log b4-proof-stream2.log).
+  Waiting on human: OPEN-117 / OPEN-118 / 3 closers / T2 (D-214).
