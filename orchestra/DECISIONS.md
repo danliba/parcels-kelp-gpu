@@ -3396,3 +3396,13 @@ tests prove it. Then: engineer amends P5-B4; test-engineer adds the check to the
 test for the stuck-thread case. Also (human): harness G0.1 must pass on a quiet machine before the B4 merge; the 60 s
 limit stays; if it fails quiet, stop and ask.
 Recorded by: conductor, 2026-12-11.
+
+## D-214 2026-12-11 P5-T1y: D-213 written into RT4 / CX5 and v1.80 RL1-RL8; OPEN-117 / OPEN-118 to the human (conductor)
+Report orchestra/reports/P5-T1y-architect.md. RT4 (vi)-(viii), CX5 dated notes; v1.80 RL1-RL8, tests T1-T4; new gate
+P5a G4.2e (gpu, test_g42e_reader_lifetime.py). One new contract name `ensure_reader_threads_stopped` (+ unbound
+READER_JOIN_TIMEOUT_S, READER_EXIT_STATUS); stub archived as orchestra/archive/P5-T1y-stub-ensure_reader_threads_stopped.diff
+(`git apply --check` OK on main), lands with the amended P5-B4 (D-205). gates.yaml YAML parse OK. Pending human:
+OPEN-117 (fork reset wrappers refuse a close, rec. (a)), OPEN-118 (timeout sticky, rec. (c)), the three frozen closers
+beyond the fixtures (_gpulib.release_parent_context, test_g44_soa.py l. 223, g44a_child.py l. 86), T2 without its own
+tolerance row (cites RT7 bitwise). Consequence: P5a holds G4.2e, so PW10's PW3 gates wait for B4 + G4.2e in main.
+Recorded by: conductor, 2026-12-11.

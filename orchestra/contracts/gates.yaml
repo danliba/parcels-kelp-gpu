@@ -27,7 +27,8 @@
 # gate, kind, suite, test, gpu flag or note text changed (added 2026-12-11, P5-T1v, reason D-203); D-209 (OPEN-116 (b),
 # (P1)-(P4), the old-checkpoint tests P5b.G3.1b / G4.2d legacy_checkpoint in the files those gates select) recorded by
 # P5-T1x, comments only, no gate, kind, suite, test, gpu flag or note text changed (added 2026-12-11, P5-T1x, reason
-# D-209))
+# D-209); group P5a gains G4.2e (suite gpu, gpu true, the reader-thread lifetime tests of MERGE_SPEC v1.80) by P5-T1y,
+# reason D-213, no existing gate changed (added 2026-12-11, P5-T1y, reason D-213))
 #
 # Read by tests/check.py `gates <phase>`. Per gate:
 #   kind:   P (pass/fail, decided by check.py from the latest results JSON of `suite` at the current commit)
@@ -282,6 +283,14 @@
 #               changes; the G3.1b / G4.2d notes are left as written (they do not list every entry). OPEN-116 (b)
 #               changes no gate. No gate, kind, suite, suite flag, heavy flag, test prefix, test id, gpu flag, report
 #               path, case, contenders entry or note text changed; no gate added or removed.
+#   2026-12-11  contract v1 amendment, P5-T1y architect, reason D-213 (human, 2026-12-11: a reader thread that has
+#               not left after the bounded 120 s join fails loudly with a clear error, and the GPU context is never
+#               closed over it), with D-212. New gate P5a G4.2e: kind P, suite gpu, gpu true, tests
+#               tests/contract/gpu/test_g42e_reader_lifetime.py (MERGE_SPEC v1.80 tests T1-T4), with its note and a
+#               P5a comment line; header status line. MERGE_SPEC OPEN-117 / OPEN-118 are pending human; they change
+#               T1's close step and the exit-status rule, not this entry. No existing gate, kind, suite, suite flag,
+#               heavy flag, test prefix, test id, gpu flag, report path, case, contenders entry or note text changed;
+#               no gate removed.
 #
 # Memory policy and check.py evidence task (added 2026-11-22, P3-T1a, approved 2026-11-22 (D-073); MERGE_SPEC v1.37; the
 # test-engineer implements it in tests/check.py and tests/contract/conftest.py as the first Phase 3 task):
@@ -1360,6 +1369,8 @@ P5:
 # Added 2026-12-05, P5-T1t architect, reason brief P5-T1t: P5a also holds G4.4b, the test of MERGE_SPEC v1.76 PW5's
 # per-cell tables (a Phase 5 performance rule, not an audit carry-over), on suite gpu; a new id rather than an
 # addition to P4 G4.4, by the rule of the sentence above.
+# Added 2026-12-11, P5-T1y architect, reason D-213: P5a also holds G4.2e, the reader-thread lifetime tests (MERGE_SPEC
+# v1.80, v1.50 RT4 (vi)-(viii), v1.53 CX5), on suite gpu; a new id rather than an addition to P4 G4.2, by the same rule.
 P5a:
 
   G0.1d:
@@ -1468,6 +1479,28 @@ P5a:
       test_g44b_* rule (see the naming comment). Added 2026-12-05, P5-T1t, reason brief P5-T1t; the rule it tests
       is approved (D-162); the gate entry follows the conductor's brief (DECISIONS entry by the conductor).
       Approved 2026-12-05 (D-201, D-202); added 2026-12-05, P5-T1u.
+
+  # G4.2e added 2026-12-11, P5-T1y architect, reason D-213 (human: a reader thread still alive after the bounded 120 s
+  # join at the end of a set's life fails loudly with a clear error; the GPU context is never closed over it; D-212).
+  # MERGE_SPEC v1.80; a new id in P5a by the rule of the P5a comment (P4 G4.2 keeps its membership).
+  G4.2e:
+    kind: P
+    suite: gpu
+    gpu: true
+    tests:
+      - tests/contract/gpu/test_g42e_reader_lifetime.py
+    note: >-
+      The end of the reader thread (MERGE_SPEC v1.50 RT4 (vi)-(viii), v1.53 CX5, v1.80 RL1-RL8; D-212, D-213). T1, a
+      child process: the reader hook of RT4 (iii) wrapped so that record 3's read blocks, RR4's protocol; the set's
+      finalizer logs one ERROR (never a WARNING) naming the thread, the set and D-213; ensure_reader_threads_stopped()
+      and a new GPU set raise RuntimeError; under MERGE_SPEC OPEN-117 (a) numba.cuda.close() is refused and the context
+      stays usable; the child ends with exit status 70 and the stderr line. T2: the check between and after execute
+      calls returns None and changes no result (bitwise, RT7). T3: every numba.cuda.close() in tests/ and bench/ is
+      preceded by the check, none in src/. T4: the check needs no CUDA. Child process as the suite's other children
+      (GS2, CX5). No tolerance entry of its own (T2 uses RT7's bitwise metric, as tolerances.yaml P4.G4.2
+      prefetch_determinism). The test calls a contract name whose stub lands with its implementation (D-205), so until
+      the amended P5-B4 and this file are in main `gates P5a` FAILs here (missing or AttributeError; intended): P5-B4
+      merges with G4.2e passing. OPEN-117 and OPEN-118 pending human. Added 2026-12-11, P5-T1y, reason D-213.
 
 # P5b: contract v1, approved 2026-12-05 (D-202) (was "PROPOSED, PENDING HUMAN (D-199)"; changed 2026-12-05, P5-T1u).
 # Added 2026-12-05, P5-T1s architect, reason D-199 (built-in lifetime with results

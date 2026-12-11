@@ -2570,3 +2570,5 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
   numba.cuda.close(), called by the gpu/stream fixtures; new GPU work refused while a thread is stuck; loud stderr and
   non-zero exit status at exit; stuck-thread test via public seams, no instrumentation; stub lands with the build).
   Waiting: P5-T1y (architect), stream proof run 1.
+- 2026-12-11 P5-T1y done (D-214). CHECKPOINT: OPEN-117, OPEN-118, 3 extra frozen closers, T2 tolerance -> human.
+  Contract edited -> manifests need a re-freeze (with the G4.2e tests). PW10 merge now waits for B4 + G4.2e.
