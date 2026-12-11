@@ -23,7 +23,8 @@
 # (added 2026-12-05, P5-T1t, reason brief P5-T1t); group P5b: contract v1, approved 2026-12-05 (D-202), part of the
 # Phase 5 gate rule (MERGE_SPEC OPEN-113 (a)), marks changed by P5-T1u (was "PROPOSED, PENDING HUMAN (D-199)"); P5a
 # G4.4b approved 2026-12-05 (D-201, D-202); no gate, kind, suite, test or gpu flag changed (added 2026-12-05, P5-T1u,
-# reason D-202))
+# reason D-202); P5b block comment gains PW3's use of P5b (MERGE_SPEC v1.76 PW3, D-203) by P5-T1v, comments only, no
+# gate, kind, suite, test, gpu flag or note text changed (added 2026-12-11, P5-T1v, reason D-203))
 #
 # Read by tests/check.py `gates <phase>`. Per gate:
 #   kind:   P (pass/fail, decided by check.py from the latest results JSON of `suite` at the current commit)
@@ -251,6 +252,15 @@
 #               merged, PW10, built-in lifetime, PW9, PW6, PW4, PW7); header status line. Old text kept as "was". No
 #               gate, kind, suite, suite flag, heavy flag, test prefix, test id, gpu flag, report path, case or
 #               contenders entry changed; no gate added or removed.
+#   2026-12-11  contract v1 approved-text pass, P5-T1v architect, reasons D-203 (human, 2026-12-11: gate group P5b
+#               runs before each later tuning merge too) and D-204 (F-B approved). Comment lines only: the P5b block
+#               comment states PW3's use of P5b (MERGE_SPEC v1.76 PW3's note of 2026-12-11: every P5-B3 change merged
+#               after the built-in lifetime, PW9, PW6, PW4, PW7, runs `gates P4a`, `P4`, `P5a`, `P5` and `P5b`; PW10,
+#               merged before it, runs the four sets plus P5b G2.3c); header status line. The G5.7 note's D-196
+#               sentence ("before F-B is in ...") is left as written: F-B is now in (D-204), and MERGE_SPEC v1.76 PW3
+#               records that the F-B-skip exception no longer applies. No gate, kind, suite, suite flag, heavy flag,
+#               test prefix, test id, gpu flag, report path, case, contenders entry or note value changed; no gate
+#               added or removed; the Phase 5 gate rule is unchanged.
 #
 # Memory policy and check.py evidence task (added 2026-11-22, P3-T1a, approved 2026-11-22 (D-073); MERGE_SPEC v1.37; the
 # test-engineer implements it in tests/check.py and tests/contract/conftest.py as the first Phase 3 task):
@@ -1447,6 +1457,11 @@ P5a:
 # MERGE_SPEC OPEN-113 (a), the Phase 5 gate rule adds `check.py gates P5b`."). New gate ids (next free letters),
 # so no closed gate changes membership. The tests do not exist yet; until they are written and frozen, `gates P5b`
 # FAILs as "missing" (intended).
+# PW3's use of P5b (added 2026-12-11, P5-T1v, reason D-203; MERGE_SPEC v1.76 PW3's note of 2026-12-11): besides the
+# Phase 5 head, `check.py gates P5b` must PASS at the commit of every P5-B3 change merged after the built-in lifetime
+# (PW9, PW6, PW4, PW7), together with `gates P4a`, `P4`, `P5a`, `P5`; the built-in lifetime itself is judged by
+# `gates P5b` and those four sets (OPEN-113 (a)). PW10, merged before the built-in lifetime, runs the four sets plus
+# G2.3c only (G3.1b and G4.2d test the feature not yet built). Gates, kinds, suites, tests and gpu flags unchanged.
 P5b:
 
   G2.3c:

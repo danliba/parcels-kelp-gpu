@@ -25,3 +25,9 @@ C3 defaults list and resolve_run_config / load_run_config docstrings lack lifeti
 without P5b (pointer would be consistent); gates.yaml G5.7 / tolerances P5.G5.6 keep D-196's conditional "before F-B"
 sentence; BL7 / CK7 checkpoint format version for the new key (CK9 precedent: stays 1) unwritten; BL5 / BL6 h2d:lifetime
 vs U6 upload on the GPU path with user kernels undecided; BL9 "segment k + 29" naming convention (SK8 note uses end time).
+
+## P5-T1v2 — stub revert (D-205)
+Cost: 46,388 tokens, 21 tool uses, 85 s (from the agent's returned usage)
+- interfaces.py restored to the committed blob (conductor: `git diff --quiet` clean; `import parcels` OK).
+- MERGE_SPEC: On-approval note, change-log item 2, header status and C2 parenthesis amended: stub field specified and
+  archived, committed with the built-in lifetime build (D-205); "was" kept. YAML parse OK.

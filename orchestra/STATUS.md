@@ -2480,3 +2480,8 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
   remaining D-202 On-approval notes, KelpRunConfig.lifetime_s stub, D-203 PW3 + P5b, D-204 F-B row note).
 - Next: gates result -> P5-O1b3; P5-T1v return -> YAML/stub parse, commit, re-freeze (test-engineer) after P5-O1b3;
   then P5b tests (test-engineer), PW10 (numerics opus).
+- 2026-12-11 P5-T1v DONE (167,428 tokens) + P5-T1v2 (46,388): contract text for D-202 On-approval items, D-203 (PW3 +
+  P5b after the lifetime; PW10 + G2.3c), D-204 F-B note; stub lifetime_s held until the BL build (D-205, archive
+  orchestra/archive/P5-T1v-stub-lifetime_s.diff). Contract committed; tests manifest mismatches until the re-freeze
+  (batched after P5-O1b3).
+- ASKED human: keep D-196 coastal identity check per tuning merge now that F-B is in (recommended: keep).
