@@ -34,7 +34,9 @@
 # approved "bitwise" and AS1's exact bytes, no number changed (added 2026-12-05, P5-T1t, reason brief P5-T1t); group
 # P5b: contract v1, approved 2026-12-05 (D-202), statuses changed by P5-T1u (was "proposed, pending human (D-199)");
 # P5a.G4.4b entries approved 2026-12-05 (D-201, D-202); P5.G5.6 gain_per_change order note added by P5-T1u; no number
-# changed (added 2026-12-05, P5-T1u, reason D-202))
+# changed (added 2026-12-05, P5-T1u, reason D-202); P5b.G3.1b legacy_checkpoint and P5b.G4.2d legacy_checkpoint added
+# by P5-T1x, reason D-209 (the human's (P3) addition), contract v1, approved 2026-12-11 (D-209), abs 0, rel 0; no
+# existing entry changed (added 2026-12-11, P5-T1x, reason D-209))
 #
 # Change log
 #   2026-11-20  contract v0 (Phase 0), P0-T0 architect. Reason: D-001 (G0.1 limit, G0.5 and G0.5b need numbers).
@@ -385,6 +387,20 @@
 #               written ("slot_state bytes == the retired count", metric exact counts and bytes). No abs, rel, scale,
 #               threshold, metric, subset, horizon, exact_expected, nan_rule, reference, dataset, test path, report
 #               path, gate, suite, status or quantity changed; no entry added or removed.
+#   2026-12-11  contract v1 approval record, P5-T1x architect, reason D-209 (the human, 2026-12-11: OPEN-116 (b) and
+#               (P1)-(P4) approved; "For (P3): make sure an old checkpoint without lifetime_s loads as lifetime_s =
+#               none and resumes bit-identically, with a test if one doesn't exist yet."). Changes: new entries
+#               P5b.G3.1b legacy_checkpoint (F-C's gate-P3 checkpoint resume/ck_day5.npz resumed on the CPU build vs
+#               F-C's traj, bitwise per particle_id as P5a.G2.1c) and P5b.G4.2d legacy_checkpoint (F-G's gate-P4
+#               checkpoint restart_i/i1_ckpt.npz resumed on the GPU build vs F-G's i2, bitwise per particle_id as
+#               P5a.G4.2b), each abs 0, rel 0, lifetime_s None checked; MERGE_SPEC v1.79 BL7 / v1.34 CK7 and v1.79's
+#               tolerance table; the P5b block comment; header status line. Golden search (tests/golden/
+#               MANIFEST.sha256): "ckpt" names only p5/gpu_ref/restart_i/i1_ckpt.npz; p4/cpu_ref/resume/ck_day5.npz is
+#               a checkpoint by content (oracle/p4_cpu_reference.py part 3), so the CPU variant exists. OPEN-116 (b):
+#               P5b.G4.2d sync_points unchanged (its "slot_state bytes == the retired count" is now the whole
+#               h2d:lifetime byte count). No existing abs, rel, scale, threshold, metric, subset, horizon,
+#               exact_expected, nan_rule, reference, dataset, test path, report path, gate, suite, status or quantity
+#               changed; no entry removed.
 #
 # Comparison rule (all entries unless stated otherwise):
 #   a = value under test, b = reference. Both widened to float64 (exact for float32 -> float64).
@@ -4109,6 +4125,10 @@ P5a:
 # gate rule, MERGE_SPEC OPEN-113 (a)). Every entry here is gated by its gate (changed 2026-12-05, P5-T1u, reason D-202;
 # was "Gates: gates.yaml P5b (proposed). No entry here is gated until the human approves; no existing entry is
 # changed."). No number changed by the approval.
+# Entries G3.1b legacy_checkpoint and G4.2d legacy_checkpoint added 2026-12-11, P5-T1x, reason D-209 (the human's (P3)
+# addition: an old checkpoint without lifetime_s loads with lifetime_s None and resumes bit-identically, with a test;
+# MERGE_SPEC v1.79 BL7, v1.34 CK7). abs 0, rel 0 only. Their tests go into the files G3.1b and G4.2d already select
+# (gates.yaml selects whole files), so no gate changes. No existing entry changed.
 P5b:
 
   G2.3c:
@@ -4244,6 +4264,32 @@ P5b:
         float64 stored exactly (CK10); the retirement schedule is rebuilt from stored items and the saved config
         (BL7), so nothing new may differ.
       status: contract v1, approved 2026-12-05 (D-202) (P5-T1s; was proposed, pending human (D-199); changed 2026-12-05, P5-T1u)
+    legacy_checkpoint:
+      tests: tests/contract/runloop/test_g31b_builtin_lifetime.py
+      quantity: >-
+        MERGE_SPEC v1.79 BL7, v1.34 CK7 (notes of 2026-12-11, D-209, the human's (P3) addition): fixture F-C's
+        checkpoint resume/ck_day5.npz (CK13 case (i), step 360 of the W10 10k run, written by the CPU build at tag
+        gate-P3, before the built-in lifetime existed; precondition: its meta config has no lifetime_s) resumed on
+        the CPU build (PARCELS_KELP_DEVICE unset) in a new process, read in place, and run to day 10 in segments of
+        14,400 s: lon, lat, z, kelp_status, failure_reason of every particle_id at every 4 h time after day 5 equal
+        F-C's traj/w10_10k.npz (the unbroken gate-P3 run, equal to that build's continuation by CK13); the resumed
+        set's kelp_run_config(pset).lifetime_s is None. The state column is reported, not gated (as P5a.G2.1c).
+      reference: fixture F-C (~/data/golden/p4/cpu_ref/traj/w10_10k.npz; fork CPU build at tag gate-P3)
+      dataset: peru, W10
+      subsets: [all]
+      abs: 0
+      rel: 0
+      horizon: day 5 (step 360, the checkpoint) -> day 10, every 4 h output time after day 5 (30 times)
+      metric: bitwise per particle_id, as P5a.G2.1c (bit pattern; NaN by pattern), max over all; lifetime_s None (boolean)
+      exact_expected: true
+      nan_rule: by bit pattern (MERGE_SPEC v1.40 SC6 (3))
+      reason: >-
+        An old checkpoint resumes with the lifetime off (BL8: no change), so the resumed run must do what the
+        gate-P3 build's continuation did. Copied from P5a.G2.1c cpu_reference_identity (the CPU step bitwise equal
+        to F-C) and P3.G3.3 restart_continuation (abs 0, rel 0: the gate-P3 continuation equals its unbroken run);
+        same host (CK12). Any difference means the old file was read or rebuilt differently; a tolerance would hide
+        it.
+      status: contract v1, approved 2026-12-11 (D-209) (entry added 2026-12-11, P5-T1x, reason D-209, the human's (P3) addition)
 
   G4.2d:
     gpu_identity:
@@ -4342,3 +4388,30 @@ P5b:
         Copied from P4.G4.2 gpu_restart_continuation (abs 0, rel 0): one build and device, deterministic arithmetic
         (M5, RT7), float64 stored exactly (CK10); the schedule is rebuilt from stored items (BL7).
       status: contract v1, approved 2026-12-05 (D-202) (P5-T1s; was proposed, pending human (D-199); changed 2026-12-05, P5-T1u)
+    legacy_checkpoint:
+      tests: tests/contract/stream/test_g42d_builtin_lifetime_gpu.py
+      quantity: >-
+        MERGE_SPEC v1.79 BL7, v1.34 CK7 (notes of 2026-12-11, D-209, the human's (P3) addition): fixture F-G's
+        checkpoint restart_i/i1_ckpt.npz (CK13 case (i), step 360 of the W10 10k run, written by the GPU build at tag
+        gate-P4, before the built-in lifetime existed; precondition: its meta config has no lifetime_s) resumed on
+        the GPU build in a new process, read in place, as F-G's own i2 (tests/contract/runloop/scripts/ck13_driver.py
+        --case w10k --tag i2 --from-step 360 --to-step 720 --ckpt-in <that file>, PARCELS_KELP_DEVICE=cuda; P5a.G4.2b's
+        case (i) plan with F-G's checkpoint in place of the test's own i1): the state dump at step 720 equals F-G's
+        restart_i/i2_s720.npz member by member, the output rows of i2_call0.parquet equal F-G's (columns, dtypes,
+        values, row order; file metadata not compared) (CK13 (1)-(4)); the resumed set's
+        kelp_run_config(pset).lifetime_s is None.
+      reference: fixture F-G (~/data/golden/p5/gpu_ref/restart_i/i2_s720.npz, i2_call0.parquet; GPU build at tag gate-P4)
+      dataset: peru, W10
+      subsets: [all]
+      abs: 0
+      rel: 0
+      horizon: step 360 (the checkpoint, day 5) -> step 720 (day 10), dt 1200 s
+      metric: bitwise per particle_id, as P5a.G4.2b (bit pattern; NaN by pattern), every dump member and output row; lifetime_s None (boolean)
+      exact_expected: true
+      nan_rule: by bit pattern (MERGE_SPEC v1.40 SC6 (3))
+      reason: >-
+        F-G's i2 is that build's own continuation of this very file on the same device with the same build options
+        (M5). The built-in lifetime is off for it (BL8, BL11: no device or arithmetic change) and P5a.G4.2b gates
+        the GPU step bitwise against F-G, so the values are copied from P5a.G4.2b gpu_reference_identity and P4.G4.2
+        gpu_restart_continuation (abs 0, rel 0). Any difference means the old file was read or rebuilt differently.
+      status: contract v1, approved 2026-12-11 (D-209) (entry added 2026-12-11, P5-T1x, reason D-209, the human's (P3) addition)

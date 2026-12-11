@@ -24,7 +24,10 @@
 # Phase 5 gate rule (MERGE_SPEC OPEN-113 (a)), marks changed by P5-T1u (was "PROPOSED, PENDING HUMAN (D-199)"); P5a
 # G4.4b approved 2026-12-05 (D-201, D-202); no gate, kind, suite, test or gpu flag changed (added 2026-12-05, P5-T1u,
 # reason D-202); P5b block comment gains PW3's use of P5b (MERGE_SPEC v1.76 PW3, D-203) by P5-T1v, comments only, no
-# gate, kind, suite, test, gpu flag or note text changed (added 2026-12-11, P5-T1v, reason D-203))
+# gate, kind, suite, test, gpu flag or note text changed (added 2026-12-11, P5-T1v, reason D-203); D-209 (OPEN-116 (b),
+# (P1)-(P4), the old-checkpoint tests P5b.G3.1b / G4.2d legacy_checkpoint in the files those gates select) recorded by
+# P5-T1x, comments only, no gate, kind, suite, test, gpu flag or note text changed (added 2026-12-11, P5-T1x, reason
+# D-209))
 #
 # Read by tests/check.py `gates <phase>`. Per gate:
 #   kind:   P (pass/fail, decided by check.py from the latest results JSON of `suite` at the current commit)
@@ -269,6 +272,16 @@
 #               is left as written; read it with that PW3 note. MERGE_SPEC OPEN-116 (h2d:lifetime bytes) is pending
 #               human and touches no entry here. No gate, kind, suite, suite flag, heavy flag, test prefix, test id,
 #               gpu flag, report path, case, contenders entry or note text changed; no gate added or removed.
+#   2026-12-11  contract v1 approval record, P5-T1x architect, reason D-209 (the human, 2026-12-11: OPEN-116 (b) and
+#               (P1)-(P4) approved; an old checkpoint without lifetime_s must load as lifetime_s None and resume
+#               bit-identically, with a test). Comment lines only (header status line, this entry). The new tolerance
+#               entries tolerances.yaml P5b.G3.1b legacy_checkpoint (CPU, F-C's gate-P3 checkpoint) and P5b.G4.2d
+#               legacy_checkpoint (GPU, F-G's gate-P4 checkpoint) are tested in tests/contract/runloop/
+#               test_g31b_builtin_lifetime.py and tests/contract/stream/test_g42d_builtin_lifetime_gpu.py, which P5b
+#               G3.1b (runloop, gpu false) and G4.2d (stream, gpu true) already select as whole files, so no gate
+#               changes; the G3.1b / G4.2d notes are left as written (they do not list every entry). OPEN-116 (b)
+#               changes no gate. No gate, kind, suite, suite flag, heavy flag, test prefix, test id, gpu flag, report
+#               path, case, contenders entry or note text changed; no gate added or removed.
 #
 # Memory policy and check.py evidence task (added 2026-11-22, P3-T1a, approved 2026-11-22 (D-073); MERGE_SPEC v1.37; the
 # test-engineer implements it in tests/check.py and tests/contract/conftest.py as the first Phase 3 task):

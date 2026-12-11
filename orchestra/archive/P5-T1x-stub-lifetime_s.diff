@@ -1,0 +1,70 @@
+diff --git a/src/parcels/kelp/run/interfaces.py b/src/parcels/kelp/run/interfaces.py
+--- a/src/parcels/kelp/run/interfaces.py
++++ b/src/parcels/kelp/run/interfaces.py
+@@ -41,6 +41,16 @@ Change log
+   the ACTIVE slots (OUTSIDE included, PENDING and RETIRED not), and a RETIRED slot stays bit for bit unchanged
+   through every later step call (MERGE_SPEC v1.12 rules, v1.24 K5 (3), K6, v1.30 U6). No signature, field,
+   default, ``_CONTRACT_NAMES`` entry, binding or stub body changed.
++- 2026-12-11 P5-T1v, reason D-202 (the human approved MERGE_SPEC v1.79 BL1-BL11, OPEN-111 (a): the built-in lifetime
++  is set by ``KelpRunConfig.lifetime_s``). ``KelpRunConfig`` gains ``lifetime_s: float | None = None`` as its LAST
++  field (every existing construction unchanged) with a docstring line (v1.79 BL1, v1.25 C2). No other signature,
++  field, default, ``_CONTRACT_NAMES`` entry, binding or stub body changed; ``resolve_run_config`` is unchanged. Until
++  ``parcels.kelp.run._run.KelpRunConfig`` has the same field (the BL build), the binding raises ImportError
++  (MERGE_SPEC v1.8 rule 4).
++- 2026-12-11 P5-T1x, reason D-209 (the human approved (P1): MERGE_SPEC v1.25 C3's documented defaults gain
++  ``lifetime_s`` = none). Docstrings only: ``resolve_run_config`` lists the key ``lifetime_s`` (v1.25 C2) and its
++  default None in the documented defaults; ``load_run_config`` case 1 names it among the defaults. No signature,
++  field, default, ``_CONTRACT_NAMES`` entry, binding or stub body changed.
+
+ Never imports the ``kelp`` package (MERGE_SPEC v1.18 PK3). Names from the other interfaces files are imported for
+ type checking only (the stubs import no implementation module).
+@@ -122,6 +132,8 @@ class KelpRunConfig:
+     w_surface : WSurface   RESIDUAL or FIXW (v1.5 W8; production default FIXW, D-048 item 2).
+     w_file : str | None    raw grid_W file (vovecrtz) read by ``read_tsw``; required iff w_source is FILE, else None.
+     on_exhausted : str     "stop" (default; KELP golden) or "cycle" (v1.16 T2).
++    lifetime_s : float | None  built-in lifetime T in s (a duration, > 0, <= 2**52), or None = off (default) (MERGE_SPEC
++                           v1.79 BL1, OPEN-111 (a); key ``lifetime_s`` of v1.25 C2; added 2026-12-11, P5-T1v, D-202).
+     """
+
+     mesh_path: str
+@@ -129,24 +141,28 @@ class KelpRunConfig:
+     w_surface: WSurface
+     w_file: str | None = None
+     on_exhausted: str = "stop"
++    lifetime_s: float | None = None
+
+
+ def resolve_run_config(mapping: Mapping[str, object]) -> KelpRunConfig:
+     """Resolve a run-config mapping (MERGE_SPEC v1.25 C2-C5; v1.5 W8).
+
+     Keys: "mesh_path" (required, str or PathLike, stored as str), "w_source", "w_surface" (optional; the enum
+     VALUE strings "continuity" / "file" and "residual" / "fixw", or the WSource / WSurface members), "w_file"
+     (required iff w_source resolves to FILE; refused otherwise), "on_exhausted" (optional, "stop" | "cycle").
++    "lifetime_s" (optional; absent or None -> None, the built-in lifetime off; a finite int / float, not bool,
++    > 0 and <= 2**52 -> float(value); anything else -> ValueError naming lifetime_s and the value; v1.25 C2).
+     A missing W key gets the production default PER KEY (w_source -> CONTINUITY, w_surface -> FIXW). Raises
+     ValueError naming the key: missing mesh_path; a value outside the key's enum; w_file missing for FILE or given
+     for CONTINUITY; an unknown key. Never reads files (existence is checked when the run starts).
+
+     Documented defaults (MERGE_SPEC v1.25 C3; the same list applies when PARCELS_KELP_CONFIG is unset,
+     ``load_run_config``; added 2026-11-22, P2-T1c, reason D-052 addition (1)):
+         w_source      CONTINUITY ("continuity")   production default, v1.5 W8 (D-048 item 2)
+         w_surface     FIXW ("fixw")               production default, v1.5 W8 (D-048 item 2)
+         w_file        None                        (only FILE needs it; FILE is never a default)
+         on_exhausted  "stop"                      (KELP golden, v1.16 T2)
++        lifetime_s    None                        (built-in lifetime off; v1.79 BL1, BL8; P5-T1x, D-209)
+         mesh_path     no default                  (required in a mapping; unset-variable case: (a) the
+                                                   fieldset's recorded source if the K3 node check passes, else
+                                                   (b) MESH_ENV, else (c) ValueError; ``load_run_config``;
+@@ -162,8 +178,9 @@ def load_run_config(environ: Mapping[str, str] | None = None) -> KelpRunConfig:
+     ValueError naming RUN_CONFIG_ENV if the variable is unset"):
+
+     1. RUN_CONFIG_ENV not in ``environ`` (unset): no file is read and NO error is raised for the missing config;
+-       the documented defaults apply to every W key and to on_exhausted (w_source CONTINUITY, w_surface FIXW,
+-       w_file None, on_exhausted "stop"; the list is in ``resolve_run_config`` and MERGE_SPEC v1.25 C3), so an
++       the documented defaults apply to every W key, to on_exhausted and to lifetime_s (w_source CONTINUITY,
++       w_surface FIXW, w_file None, on_exhausted "stop", lifetime_s None = the built-in lifetime off; the list
++       is in ``resolve_run_config`` and MERGE_SPEC v1.25 C3; lifetime_s added 2026-12-11, P5-T1x, D-209), so an
+        unmodified Parcels script with the KELP kernel needs no config file. ``mesh_path`` (OPEN-29, resolved by the
+        human, D-053; rewritten 2026-11-22, P2-T1d, was "OPEN-29, pending human") comes from, in this order:
+        (a) the fieldset: the file xarray records as ``encoding["source"]`` of the fieldset's node lon / lat (the
