@@ -2451,3 +2451,17 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
   D-198).
 - Whether P5b joins PW3's gate sets for later PW changes once the lifetime merges (architect noted; contract decision).
 - F-B unlock (as before). Suggest amending .claude/agents/perf-runner.md line 16 (outer lock deadlocks bench drivers).
+
+## 2026-12-11 Resumed (conductor; human back)
+- Human (D-203): PW10 = numerics-engineer on opus; P5b runs before every later tuning merge too; ~/data/golden/p5
+  unlocked (top level only; cpu_wrap/ gpu_ref/ stay +i); infra 3421827f checked (guard 108/108, lock 11/11, no infra
+  mismatch). Lock waits: briefs export ORCHESTRA_LOCK_TIMEOUT=21600 for soak / gate runs and anything behind them.
+- oracle/p5_cpu_boundary.py = P5-O1b run 2's own F-B script (2026-12-04 15:09); the 2026-12-06 "not ours" was my error.
+- Commits from here carry no Co-Authored-By trailer (CLAUDE.md; a commit with it was refused 2026-12-11).
+- Phase: P5. Step: 3 (re-freeze) + F-B finalize, then G5.7.
+- RUNNING in parallel (different manifests, main checkout): P5-T4j test-engineer re-freeze after P5-T1u (brief
+  P5-T4j-test-engineer-refreeze-t1u.md); P5-O1b2 oracle-keeper F-B finalize (brief P5-O1b2-oracle-keeper-fb-finalize.md).
+- Next: commit both; verify_manifests check = OK; human approves F-B + re-locks p5 (checkpoint 2); gates P5 (G5.7) at
+  main's src head c24cfb8c in a fixed checkout. Then architect pass (On-approval notes, lifetime_s stub, D-203 text),
+  re-freeze, P5b tests, PW10.
+- Blockers: none.

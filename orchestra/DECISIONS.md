@@ -3264,3 +3264,21 @@ Decided by the human, 2026-12-05: "PW5's new gate G4.4b: approve. Built-in lifet
   notes (SL1 / OPEN-34 (a), SL7, HD2 sync point (vii), SB1 (ii)) are written. Order: PW5 (merged), PW10, built-in
   lifetime, PW9, PW6, PW4, PW7.
 Recorded by: conductor, 2026-12-05. Approved by: human, 2026-12-05.
+
+## D-203 2026-12-11 Resume decisions: PW10 builder, P5b before every later tuning merge, F-B unlock (human)
+Decided by the human, 2026-12-11 (resume message):
+- PW10 is built by the numerics-engineer on opus (confirms P5-T1u's record per D-198; v1.79's "integration-engineer"
+  wording to be aligned by the architect in the next contract pass).
+- Gate group P5b runs before each later tuning merge too (PW9, PW6, PW4, PW7, after the built-in lifetime merges),
+  in addition to PW3's sets (P4a, P4, P5a, P5). Contract text: architect, next contract pass (approved here).
+- ~/data/golden/p5 unlocked by the human (top-level `i` flag removed; cpu_wrap/ and gpu_ref/ stay immutable) so P5-O1b
+  can finalize F-B into ~/data/golden/p5/cpu_boundary/. F-B approval and the re-lock remain a checkpoint (section 10 item 2).
+- Infrastructure 3421827f (human): perf-runner lock rule, lock.py bounded wait (ORCHESTRA_LOCK_TIMEOUT, default 1800 s),
+  guard.py false positives + rm/mv/tee hole on lock.py. Conductor check 2026-12-11: guard --selftest 108/108, lock.py
+  --selftest 11/11, verify_manifests check: no infra mismatch (only the 3 known tests-manifest contract files).
+  Rule from here: briefs for soak runs, and for anything that may wait behind a soak or a heavy suite, export
+  ORCHESTRA_LOCK_TIMEOUT (soak / gate runs 21600 s; anything queued behind them 21600 s).
+- oracle/p5_cpu_boundary.py (untracked): identified by the conductor as the oracle-keeper's own F-B script from P5-O1b
+  run 2 (written 2026-12-04 15:09, recorded in STATUS 2026-12-04 and reports/P5-O1b-oracle-keeper.md). The 2026-12-06
+  resume note's "not ours" was a conductor error. It is committed with F-B.
+Recorded by: conductor, 2026-12-11. Approved by: human, 2026-12-11.
