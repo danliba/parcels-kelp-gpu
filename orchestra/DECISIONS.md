@@ -3315,3 +3315,12 @@ including PW10 and the built-in lifetime, in addition to G5.7. D-205 is fine."
   in addition to PW3's gate sets (incl. G5.7, now a normal gate) and, after the lifetime, P5b (D-203).
 - Contract text (v1.76 PW3 dated note): architect, next contract pass (approved here). D-205 confirmed by the human.
 Recorded by: conductor, 2026-12-11. Approved by: human, 2026-12-11.
+
+## D-207 2026-12-11 G2.3c parity tests that pass on today's code accepted (conductor)
+P5-T4k's G2.3c file has 33 tests; on today's code only the speed gate fails (ratio 1.02 > 0.1); the 32 parity tests
+compare the module's function with a verbatim copy of the old one, so they cannot fail until PW10 changes the code.
+This is what MERGE_SPEC v1.79 PW10 specifies (the reference is the old function copied verbatim; "speed (gated, so the
+test fails on the unchanged code)"), and the file includes a planted-mutant check showing the parity tests can fail.
+Accepted as the precedent of P5-T4h's helper tests; the step-3 stub-failure rule is met by the gate (G2.3c fails).
+The HD4 vs BL5 `h2d:lifetime` bytes wording goes to the architect (contract question, not decided here).
+Recorded by: conductor, 2026-12-11.
