@@ -2487,3 +2487,7 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
 - ASKED human: keep D-196 coastal identity check per tuning merge now that F-B is in (recommended: keep).
 - 2026-12-11 P5-T4k (test-engineer, main checkout) RUNNING: three P5b test files, stub-failure proof (-k runs, wait
   behind the gates run), freeze-ids + tests freeze (covers P5-T1v). Brief P5-T4k-test-engineer-p5b-tests.md.
+- 2026-12-11 gates P5 at 14635059 (src = c24cfb8c, PW5): ALL P gates PASS incl. G5.7 (stream 173 passed, 0 skipped,
+  1,262 s; evidence stream 0000000222; /home/danliba/.orchestra-results/gates-P5-146350594b.json; log
+  /home/danliba/bench-runs/gates-14635059-P5.log). F-B present -> D-196 F-B-skip exception ended.
+- P5-O1b3 (oracle-keeper, PROVENANCE.md scope text + golden freeze) RUNNING. P5-T4k RUNNING.
