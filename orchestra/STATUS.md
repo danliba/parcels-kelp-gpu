@@ -1,6 +1,17 @@
 # STATUS (source of truth; conductor updates after every step)
 Phase: P4 (GPU port) · Step: 2 CONTRACT (approval pass) · Updated: 2026-11-29 (current state at the end of this file)
 
+## PARKED FOR HUMAN (2026-12-11 21:45) — Q2: G3.1b harness turns a stock Parcels warning into an error (P5-B6)
+P5-B6 (built-in lifetime, 51a4ae22): runloop 173/187; the 14 failures (G3.1b retirement_step A-E, cpu_identity A-E,
+capacity c_min-1, not-blind check, cpu_restart 142/143) all fail with ParticleSetWarning from stock
+_warn_outputdt_release_desync, made an error by pyproject filterwarnings: the harness's single-step execute calls at
+retirement steps start at t = 171600 s (not a multiple of outputdt 14400 s) while later releases are in the set. The
+REFERENCE run (no built-in lifetime) raises the same warning, so it is a frozen-test defect, not BL. With only that
+warning ignored (engineer's scratch run) built-in vs reference: 0 differences, 0 retirement-step problems, A1 same SL5
+error at the same step (cpu_restart and F1/F2 not checked). Options: (a) the harness records the warnings of both runs
+and requires them equal (no loosening: same warnings, same results); (b) the harness ignores exactly that warning in
+_bl.run_plan's calls; (c) other. Conductor recommends (a). Blocks the BL merge only; BL's G4.2d proof runs meanwhile.
+
 ## PARKED FOR HUMAN (2026-12-11 21:00) — Q1: G4.3 source scan vs the RL7 wrapper import (P5-B5)
 P5-B5 (e605a6e7) implements RL7; gpu 267/270, the 3 failures are test_g43_source_scan.py (FK11.3, FK8, SU2): any
 import of parcels.gpu.device.interfaces from _context.py makes the frozen scan (_g43lib.package_closure) follow the
@@ -2633,3 +2644,8 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
 - 2026-12-11 20:00 D-218 (human): MALLOC_ARENA_MAX=2 diagnostic run; if arenas, fix = one long-lived reader thread per
   set in code. Brief P5-B4c amended (the running agent started before the amendment: conductor checks its runs on return
   and adds a follow-up if needed).
+- 2026-12-11 21:45 P5-B6 returned (51a4ae22; Q2 parked). G4.2d proof on /home/danliba/bench-runs/bl-proof (main + BL +
+  reader fix f7f41c7b + p5-t4m3 + lifetime stub applied, uncommitted) RUNNING, log bl-proof-g42d.log.
+- 2026-12-11 22:00 G4.2d on bl-proof: 9/10; host_work fails (222 calls with length >= 1e6 between release writes:
+  _run.py per-call sync flatnonzero, _conversion np.where; result 0000000278). P5-B6b (integration-engineer) started.
+- 2026-12-11 22:10 P5-B6b first launch refused (compound git command); relaunched with "plain single commands".

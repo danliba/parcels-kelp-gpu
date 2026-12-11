@@ -288,7 +288,8 @@ def _velocity_from_raw(raw: np.ndarray, var: str, kind: str, record: int, face_l
     if refused.any():
         k, j, i = (int(a) for a in np.argwhere(refused)[0])
         raise ValueError(f"{var} record {record}: land marker (NaN) at derived wet face (k, j, i) = {(k, j, i)}")
-    out = np.where(nan, 0.0, dec.astype(np.float64))
+    out = dec.astype(np.float64)                         # a fresh copy; NaN -> 0.0 (same values as np.where(nan, 0.0, .))
+    out[nan] = 0.0
     out[~wet] = 0.0
     return out
 
