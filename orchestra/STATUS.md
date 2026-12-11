@@ -2563,3 +2563,6 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
   P5-T3). Branch check OK, manifests OK. Stream proof run 1 RUNNING in /home/danliba/bench-runs/b4-proof (branch
   p5-b4-proof = main + fix + p5-t4m3), log /home/danliba/bench-runs/b4-proof-stream1.log. PW10 merge test kelpstep
   295/295 (result 0000000247).
+- 2026-12-11 Human: stuck reader after 120 s must fail loudly, context never closed over it (D-213); harness G0.1 must
+  pass quiet before B4 merge, limit unchanged, stop if it fails quiet. P5-B4 merge HELD. P5-T1y (architect) RUNNING.
+  Stream proof run 1 still running (it proves the normal-path fix; the stuck path is extra).

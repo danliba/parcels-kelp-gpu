@@ -3385,3 +3385,14 @@ no change to reads, staging, order or results). Test-side workaround (option B) 
 + attempt-2 edits (only the 10 G4.2d tests failing by stated mode), gpu suite pass, D-196 identity unchanged (result-
 neutral), then merge the fix, apply the test edits to main (test-engineer), freeze.
 Recorded by: conductor, 2026-12-11.
+
+## D-213 2026-12-11 Human requirement: a reader thread that does not leave fails loudly; the context is never closed over it
+Human, 2026-12-11: "If the reader thread hasn't stopped after 120 s … it must fail loudly with a clear error, never close
+the GPU context anyway." P5-B4 (d3e9c914) only logs a WARNING and returns; the library never calls cuda.close() itself
+(CX5: the test session fixtures do), so a caller's later close would still free the staging memory under the thread.
+Not merged as is. The architect writes the rule into CX5 / RT4 (P5-T1y): error type and message, where it is raised
+(finalizer cannot raise into the caller), a library check the closers must call before numba.cuda.close(), and which
+tests prove it. Then: engineer amends P5-B4; test-engineer adds the check to the gpu / stream session fixtures and a
+test for the stuck-thread case. Also (human): harness G0.1 must pass on a quiet machine before the B4 merge; the 60 s
+limit stays; if it fails quiet, stop and ask.
+Recorded by: conductor, 2026-12-11.
