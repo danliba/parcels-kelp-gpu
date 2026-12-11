@@ -1,6 +1,12 @@
 # STATUS (source of truth; conductor updates after every step)
 Phase: P4 (GPU port) · Step: 2 CONTRACT (approval pass) · Updated: 2026-11-29 (current state at the end of this file)
 
+## PARKED FOR HUMAN (2026-12-11 23:55) — Q3: one tracemalloc soak to find the owner of the two 860 MB buffers (SK4)
+SK4 growth = pages becoming resident in two ~860 MB anonymous mappings plus heap churn, in both fix and no-fix builds;
+owner unidentified; MALLOC_ARENA_MAX=2 run flat but one sample (D-218, not conclusive). Option: one 32-day soak with
+PYTHONTRACEMALLOC set for the soak child only (tools-level, diagnostic, no code or test change), ~1.5 h under the machine
+lock. Conductor recommends yes. Not blocking: the B4 5/5 SK4 acceptance can proceed independently.
+
 ## PARKED FOR HUMAN (2026-12-11 21:45) — Q2: G3.1b harness turns a stock Parcels warning into an error (P5-B6)
 P5-B6 (built-in lifetime, 51a4ae22): runloop 173/187; the 14 failures (G3.1b retirement_step A-E, cpu_identity A-E,
 capacity c_min-1, not-blind check, cpu_restart 142/143) all fail with ParticleSetWarning from stock
@@ -2661,3 +2667,6 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
   (tracemalloc run for the 860 MB buffers' owner).
 - 2026-12-11 23:30 D-218 arena diagnostic: MALLOC_ARENA_MAX=2 run flat (-0.05 MB/day); one sample, not separable from
   slow mode. Pending human: Q1, Q2, Q3.
+- 2026-12-11 23:55 bl-proof (74f91f84 = BL + B6b + RL1-RL6 + p5-t4m3): G4.2d 10/10 (0000000280, was 9/10 before
+  B6b); kelpstep 294/295 (0000000281, only the known G2.3c speed test); runloop 173/187 (0000000282, exactly the 14
+  Q2 failures, nothing new). Next: B4 SK4 5/5 alternated runs (independent of Q1-Q3); BL waits on Q2; B5 waits on Q1.
