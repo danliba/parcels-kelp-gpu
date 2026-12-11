@@ -2566,3 +2566,7 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
 - 2026-12-11 Human: stuck reader after 120 s must fail loudly, context never closed over it (D-213); harness G0.1 must
   pass quiet before B4 merge, limit unchanged, stop if it fails quiet. P5-B4 merge HELD. P5-T1y (architect) RUNNING.
   Stream proof run 1 still running (it proves the normal-path fix; the stuck path is extra).
+- 2026-12-11 Human approved the D-213 outline (ERROR + registry on timeout; library check raising before any
+  numba.cuda.close(), called by the gpu/stream fixtures; new GPU work refused while a thread is stuck; loud stderr and
+  non-zero exit status at exit; stuck-thread test via public seams, no instrumentation; stub lands with the build).
+  Waiting: P5-T1y (architect), stream proof run 1.
