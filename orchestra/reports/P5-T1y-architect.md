@@ -244,3 +244,6 @@ None run: I had no Bash.
 
 ## Cost
 Not available to me at writing time (agent usage is returned to the conductor).
+
+### P5-T1z cost
+135,743 tokens, 67 tool uses, 534 s (agent usage as returned).
