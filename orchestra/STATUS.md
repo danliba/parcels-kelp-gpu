@@ -2579,3 +2579,7 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
   day 29; result 0000000254). SK4 passed 13x in a row since 2026-12-03 incl. proof run 1. A/B running: 3x looped-run
   module on b4-proof (fix) vs rss-control (main + p5-t4m3, branch p5-rss-control), log /home/danliba/bench-runs/rss-ab.log.
   No tolerance change. Still waiting on human for D-214 items.
+- 2026-12-11 SK4 A/B (looped-run module, 3 alternating pairs): fix 2 pass / 1 fail (result 0000000259); control
+  (main + p5-t4m3) 3/3 pass. With proof runs: fix fails 2 of 5, control and pre-fix history 0 failures in 16.
+  Fix code (_ReaderState box + finalize, one set) holds no large memory by reading; cause unknown. B4 merge stays held;
+  proposal to human: amended B4 must explain/remove it, acceptance SK4 5/5 alternated with control.
