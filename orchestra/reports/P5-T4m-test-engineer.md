@@ -1,6 +1,6 @@
 # P5-T4m G4.2d context fix — test-engineer (sonnet, medium)
 Brief: briefs/P5-T4m-test-engineer-g42d-context-fix.md · main checkout · Commits: none
-Cost: see the task-notification usage (conductor adds when it arrives)
+Cost: 71,715 tokens, 36 tool uses, 983 s (from the agent's returned usage)
 ## Result
 STOPPED (refused command), not fixed.
 ## Findings

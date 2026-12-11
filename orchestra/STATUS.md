@@ -2528,3 +2528,6 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
   frozen P5b G4.2d file, not PW10. Main's gates P5 would FAIL until fixed. P5-T4m (test-engineer) RUNNING (brief
   P5-T4m-test-engineer-g42d-context-fix.md). No merge into main until the full stream suite is green except G4.2d.
   Then: PW10 branch rebase on main (engineer), suites, BC13 pair + D-196 identity (P5-P2), merge, PW3 gates.
+- 2026-12-11 P5-T4m STOPPED (71,715 tokens): repro `-k "g42b or g42d or g43a"`; debug fixture refused by the
+  permission classifier (not retried, no instrumentation approved). P5-T4m2 RUNNING (revert its _streamlib edit; revive
+  the parent context after G4.2d children via the suite's existing ensure_live_context pattern; full stream proof).
