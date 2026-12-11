@@ -2617,3 +2617,5 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
   5/5 A/B on the combined branch (B4b2 + B5). Waiting: P5-B5 (gpu suite), P5-B6 (BL build).
 - 2026-12-11 19:50 B4b results: runloop 129/187, the 58 failures all G3.1b (expected; 0000000268); g54_looped on
   f7f41c7b 16/16, SK4 pass (0000000270; 1 of the 5 needed). Waiting: P5-B5, P5-B6.
+- 2026-12-11 19:55 Human: the SK4 growth must be explained in the report, a pass is not enough. P5-B4b2 did not find
+  the cause. P5-B4c (integration-engineer: smaps / arena / thread breakdown per day, fix vs control) started. ~1 h GPU.
