@@ -2531,3 +2531,7 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
 - 2026-12-11 P5-T4m STOPPED (71,715 tokens): repro `-k "g42b or g42d or g43a"`; debug fixture refused by the
   permission classifier (not retried, no instrumentation approved). P5-T4m2 RUNNING (revert its _streamlib edit; revive
   the parent context after G4.2d children via the suite's existing ensure_live_context pattern; full stream proof).
+- 2026-12-11 P5-T4m2 STOPPED (37,031 tokens): context-loss fixed in the repro, but the FULL stream run segfaults at
+  session teardown (reader thread vs numba.cuda.close(); new, exit -11). Working tree holds the uncommitted attempt-2
+  edits (_bllib.py, test_g42d...). Main's stream suite still broken -> no merges. ASKED human (options).
+- Meanwhile: P5-P2c perf-runner (PW10 BC13 pair + D-196 identity), independent of the stream suite.

@@ -16,3 +16,17 @@ A temporary debug fixture in tests/contract/stream/conftest.py logging context s
 the conductor does not approve instrumentation in another form.
 ## Attempts
 28e8b36c10e7 2/5.
+
+## P5-T4m2 — attempt 2 (2026-12-11) — STOPPED (refused command), not accepted
+Brief: briefs/P5-T4m2-test-engineer-g42d-revive.md · Cost: 37,031 tokens, 33 tool uses, 1,710 s (agent usage)
+- _streamlib.py reverted (conductor: `git diff --stat` shows no _streamlib change). _bllib.restore_parent_context()
+  (ensure_live_context) after every child (try/finally in run_python_child) and after legacy_resumed's S.run_child.
+- `-k "g42b or g42d or g43a"`: 10 failed (G4.2d), 18 passed (stream/0000000243): the context loss is fixed there.
+- FULL stream --gpu (stream/0000000244): console shows 183 run, 10 F (G4.2d), rest pass, then "Fatal Python error:
+  Segmentation fault" at session teardown (exitstatus -11; results test list empty): the library reader thread in
+  read_record_host (_device.py:289, _reader_loop l. 350) while conftest _stream_session ran numba.cuda.close() +
+  rmtree. NEW: prior full runs 0000000222 exit 0, 0000000236 / 0000000237 exit 1 (no crash). The agent killed its own
+  hung pytest after ~24 min (recorded). Console: /tmp/claude-1000/s/569036504336/scratchpad/full.txt.
+- Refused: a Bash loop over earlier results via orchestra/bin/run, read by the guard as a write to orchestra/bin/run
+  (guard false positive; infra list for the human). Not retried.
+- Attempts: d016c08174e9 3/5 (task P5-T4m).
