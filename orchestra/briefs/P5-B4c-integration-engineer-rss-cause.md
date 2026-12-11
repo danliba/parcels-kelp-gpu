@@ -26,3 +26,9 @@ worktree-agent-abb1c5e0381a074ca). **Files you may write.** src/parcels/gpu/devi
 stop and report; write the report before your last turns. Commit on your branch, no co-author trailers.
 **Report.** Append section "P5-B4c" to orchestra/reports/P5-B4-integration-engineer.md (as text in your final message;
 the conductor writes it).
+
+**Amendment (human, 2026-12-11 20:00; for this task or its follow-up).** (1) Run one fix soak with MALLOC_ARENA_MAX=2
+unconditionally, as a diagnostic only: if the growth disappears, the cause is the per-thread arenas. (2) If so, the
+fix is in the code, not an environment setting: reuse one long-lived reader thread per set (RT4 already says "one host
+thread per set") instead of starting a new one at each execute call; a pool shared across sets would be a contract
+question (stop and report). Same 5/5 SK4 acceptance afterwards.

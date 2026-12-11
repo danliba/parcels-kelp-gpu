@@ -3431,3 +3431,10 @@ profiled soak. PW9, PW6, PW4, PW7 move to Phase 5b. Overnight: an item needing a
 the top of STATUS and in the next message), independent work continues, the conductor never picks an option. Failures
 are pinged. The human does the final push after the last merge.
 Recorded by: conductor, 2026-12-11.
+
+## D-218 2026-12-11 SK4 investigation method and fix direction (human)
+P5-B4c runs one fix soak with MALLOC_ARENA_MAX=2 as a diagnostic only. If the growth disappears (per-thread arenas),
+the fix is in code: one long-lived reader thread per set (RT4 "one host thread per set") instead of a new thread per
+execute call, or a small fixed pool (a pool shared across sets goes to the architect first); never an environment
+setting. Same 5/5 SK4 acceptance afterwards. The report must state the cause with evidence.
+Recorded by: conductor, 2026-12-11.

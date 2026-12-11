@@ -2619,3 +2619,6 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
   f7f41c7b 16/16, SK4 pass (0000000270; 1 of the 5 needed). Waiting: P5-B5, P5-B6.
 - 2026-12-11 19:55 Human: the SK4 growth must be explained in the report, a pass is not enough. P5-B4b2 did not find
   the cause. P5-B4c (integration-engineer: smaps / arena / thread breakdown per day, fix vs control) started. ~1 h GPU.
+- 2026-12-11 20:00 D-218 (human): MALLOC_ARENA_MAX=2 diagnostic run; if arenas, fix = one long-lived reader thread per
+  set in code. Brief P5-B4c amended (the running agent started before the amendment: conductor checks its runs on return
+  and adds a follow-up if needed).
