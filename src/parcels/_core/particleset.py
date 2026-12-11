@@ -526,8 +526,40 @@ def _copy_pos64(pset):
 
 
 def _warn_outputdt_release_desync(outputdt: float, starttime: float, release_times: Iterable[float]):
-    """Gives the user a warning if the release time isn't a multiple of outputdt."""
-    if outputdt and any((np.isfinite(t) and (t - starttime) % outputdt != 0) for t in release_times):
+    """Gives the user a warning if the release time isn't a multiple of outputdt.
+
+    One vectorised test, same condition and outcome as the former per-element generator (MERGE_SPEC v1.79 PW10): warn iff
+    outputdt is truthy and some finite release time t has remainder(t - starttime, outputdt) != 0. The remainder is taken
+    only for finite t, with one subtraction and NumPy's remainder in the dtypes the per-element form used (NEP 50: an array
+    and its own scalars promote alike). The per-element form is kept as the exact reference for the inputs where the
+    vectorised one cannot be shown equal: anything but a 1-D float / int ndarray with scalar starttime and outputdt, an
+    integer difference, an exception, or a floating-point error (overflow etc.), whose warning or raise depends on the
+    per-element order of evaluation.
+    """
+    if not outputdt:
+        return
+    desync = None
+    rt = release_times
+    if type(rt) is np.ndarray and rt.ndim == 1 and rt.dtype.kind in "fiu":
+        fp_errors = []
+        try:
+            with np.errstate(all="call", call=lambda kind, flag: fp_errors.append(kind)):
+                finite = np.isfinite(rt)
+                if not finite.all():
+                    rt = rt[finite]
+                if rt.size == 0:
+                    desync = False
+                elif np.ndim(starttime) == 0 and np.ndim(outputdt) == 0:
+                    diff = rt - starttime
+                    if diff.dtype.kind == "f":
+                        desync = bool((diff % outputdt != 0).any())
+        except Exception:
+            desync = None
+        if fp_errors:
+            desync = None
+    if desync is None:
+        desync = any((np.isfinite(t) and (t - starttime) % outputdt != 0) for t in release_times)
+    if desync:
         warnings.warn(
             "Some of the particles have a start time difference that is not a multiple of outputdt. "
             "This could cause the first output of some of the particles that start later "
