@@ -25,6 +25,7 @@ import pytest
 
 import _bl
 import _rl
+import p0lib
 import p2lib
 import parcels
 import parcels.kelp.io.interfaces as kio
@@ -393,3 +394,58 @@ def test_cpu_restart_the_resumed_reference_run_equals_the_resumed_built_in_run(b
     ry = restarted("reference", b0)["result"]
     problems = _bl.run_problems(rx, ry, f"BL10 (1)-(5): X resumed vs Y resumed at b={b0}", b_min=b0)
     assert not problems, "\n".join(problems[:12])
+
+
+# ---------------------------------------------------------------------------------------------- legacy_checkpoint (P5-T4l, D-209 (P3))
+FC_CKPT = p0lib.GOLDEN_ROOT / "p4" / "cpu_ref" / "resume" / "ck_day5.npz"
+FC_TRAJ = p0lib.GOLDEN_ROOT / "p4" / "cpu_ref" / "traj" / "w10_10k.npz"
+N_SEG_AFTER = 30
+
+
+def _bits(a):
+    a = np.ascontiguousarray(a)
+    return a.view(f"u{a.dtype.itemsize}") if a.dtype.kind == "f" else a
+
+
+def test_legacy_checkpoint_f_c_ck_day5_resumes_on_the_cpu_build_equal_to_f_c_and_lifetime_s_is_none(monkeypatch, record_property):
+    """P5b.G3.1b legacy_checkpoint: F-C's ck_day5.npz (written at tag gate-P3, before the built-in lifetime) resumed on the CPU build, run to day 10 in segments of
+    14400 s, equals F-C traj at the 30 four-hour times after day 5, bitwise per particle_id (lon, lat, z, kelp_status, failure_reason; as P5a.G2.1c); then the resumed
+    set's lifetime_s is None. The bitwise part is asserted first, the lifetime_s field last."""
+    import tempfile
+    p2lib.need(FC_CKPT, FC_TRAJ, what="F-C resume/ck_day5.npz and traj/w10_10k.npz")
+    monkeypatch.delenv("PARCELS_KELP_DEVICE", raising=False)                          # the CPU build
+    monkeypatch.delenv("PARCELS_KELP_CAPACITY", raising=False)                        # not read at a resume (CK11)
+    assert "lifetime_s" not in kio.read_checkpoint(FC_CKPT).meta["config"], "precondition: the old file's meta config has no lifetime_s"
+    with np.load(FC_TRAJ, allow_pickle=False) as z:
+        ref = {k: z[k] for k in z.files}
+    with tempfile.TemporaryDirectory() as tmp:
+        cfg = p2lib.parity_config(Path(tmp))
+        with p2lib.kelp_env(config=cfg):
+            pset = kio.resume_from_checkpoint(p2lib.shared_fieldset(), parcels.Particle, str(FC_CKPT))
+            step_next = kio.kelp_run_clock(pset).step_next
+            per_seg = int(round(p2lib.SEGMENT_S / p2lib.DT))
+            assert step_next % per_seg == 0
+            rows = list(range(step_next // per_seg + 1, step_next // per_seg + 1 + N_SEG_AFTER))
+            got = {}
+            for seg in rows:
+                pset.execute([ri.AdvectionRK4_3D_KELP], dt=p2lib.DT, runtime=p2lib.SEGMENT_S, verbose_progress=False)
+                soa = ri.kelp_state(pset)
+                live = np.nonzero(soa.particle_id >= 0)[0]
+                order = live[np.argsort(soa.particle_id[live], kind="stable")]
+                got[seg] = {c: np.array(getattr(soa, c)[order]) for c in ("particle_id", "lon", "lat", "z", "kelp_status", "failure_reason")}
+            lifetime = lifetime_of(ri.kelp_run_config(pset))
+    assert rows[-1] == len(ref["time"]) - 1 and len(rows) == N_SEG_AFTER
+    bad, nbit = [], {}
+    for seg in rows:
+        t = float(ref["time"][seg])
+        assert t == (seg) * p2lib.SEGMENT_S, f"F-C row {seg} is at t = {t}"
+        assert np.array_equal(got[seg]["particle_id"], ref["particle_id"][seg]), f"t = {t}: particle ids differ"
+        for c in ("lon", "lat", "z", "kelp_status", "failure_reason"):
+            same = _bits(got[seg][c]) == _bits(ref[c][seg])
+            nbit[f"{c}@{int(t)}"] = int(same.sum())
+            if not same.all():
+                bad.append((c, int(t), int((~same).sum())))
+    record_property("n_matched_times", len(rows))
+    assert not bad, f"{len(bad)} (column, time) pairs differ from F-C after the resume (column, time, n_differing): {bad[:6]}"
+    # last: the lifetime field (BL1 / BL7: an old checkpoint resumes with lifetime_s None)
+    assert lifetime is None, f"the resumed set's lifetime_s: {'the field does not exist' if lifetime is MISSING else repr(lifetime)} (expected None, BL7 / CK7)"

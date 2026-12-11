@@ -116,10 +116,28 @@ def host_work(out: Path, res: dict):
     res["recorder_problems"] = BL.recorder_problems()
 
 
+def legacy_lifetime(out: Path, res: dict, ckpt_in: str):
+    """P5-T4l (P5b.G4.2d legacy_checkpoint): resume the legacy checkpoint `ckpt_in` on the GPU build, as ck13_driver.py does (parity config, default Particle class), without
+    stepping, and report the checkpoint's meta config keys and the resumed set's kelp_run_config(pset).lifetime_s (read with getattr: a build without the field reports MISSING)."""
+    fs = p2lib.make_fieldset()
+    res["meta_config"] = {k: v for k, v in kio.read_checkpoint(ckpt_in).meta["config"].items()}
+    with tempfile.TemporaryDirectory() as tmp:
+        cfg = p2lib.parity_config(Path(tmp))
+        with p2lib.kelp_env(config=cfg):
+            res["device"] = di.resolve_device()
+            pset = kio.resume_from_checkpoint(fs, parcels.Particle, ckpt_in)
+            cfg_run = ri.kelp_run_config(pset)
+            has = hasattr(cfg_run, "lifetime_s")
+            res["has_lifetime_s_field"] = bool(has)
+            res["lifetime_s"] = getattr(cfg_run, "lifetime_s", None)
+            res["step_next"] = int(kio.kelp_run_clock(pset).step_next)
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--mode", required=True, choices=["sync_points", "host_work"])
+    ap.add_argument("--mode", required=True, choices=["sync_points", "host_work", "legacy_lifetime"])
     ap.add_argument("--out", required=True)
+    ap.add_argument("--ckpt-in")
     a = ap.parse_args()
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -127,7 +145,10 @@ def main():
     path = out / "result.json"
     try:
         kio.resolve_capacity(1, {})                 # fail fast on the stubs
-        (sync_points if a.mode == "sync_points" else host_work)(out, res)
+        if a.mode == "legacy_lifetime":
+            legacy_lifetime(out, res, a.ckpt_in)
+        else:
+            (sync_points if a.mode == "sync_points" else host_work)(out, res)
         res["done"] = True
     except BaseException:                            # noqa: BLE001 (the traceback is the result)
         import traceback

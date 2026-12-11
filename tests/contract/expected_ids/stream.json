@@ -2,7 +2,7 @@
  "suite": "stream",
  "tests_conftest_sha256": "8d8c86e66b9b80d7af5a8e291cc999f5d019b4581b7652f13cc50041ea98b6ea",
  "pyproject_sha256": "30ed80f74bde6efa751b094eb91757a540ce09eb6822ae827601d21699fd2faa",
- "count": 182,
+ "count": 183,
  "ids": [
   "tests/contract/stream/test_g42b_reference_identity.py::test_gb6_1_restart_case_i_resumed_run_final_state_equals_f_g_member_by_member",
   "tests/contract/stream/test_g42b_reference_identity.py::test_gb6_1_restart_case_i_unbroken_run_final_state_equals_f_g_member_by_member",
@@ -20,6 +20,7 @@
   "tests/contract/stream/test_g42d_builtin_lifetime_gpu.py::test_gpu_restart_the_built_in_run_continues_bit_identically_in_a_new_process[end-of-step-142]",
   "tests/contract/stream/test_g42d_builtin_lifetime_gpu.py::test_gpu_restart_the_built_in_run_continues_bit_identically_in_a_new_process[end-of-step-143]",
   "tests/contract/stream/test_g42d_builtin_lifetime_gpu.py::test_host_work_no_call_scales_with_the_queue_between_release_writes",
+  "tests/contract/stream/test_g42d_builtin_lifetime_gpu.py::test_legacy_checkpoint_f_g_i1_resumed_as_i2_equals_f_g_i2_and_lifetime_s_is_none",
   "tests/contract/stream/test_g42d_builtin_lifetime_gpu.py::test_sync_points_plain_gpu_run_has_no_per_step_transfer_and_h2d_lifetime_only_at_retirement_steps",
   "tests/contract/stream/test_g43a_dispatcher_options.py::test_a_scratch_registry_entry_with_fastmath_true_is_reported_by_name_and_one_with_false_is_not",
   "tests/contract/stream/test_g43a_dispatcher_options.py::test_ac1_compile_scan_twin_compiles_with_the_production_dispatchers_options",

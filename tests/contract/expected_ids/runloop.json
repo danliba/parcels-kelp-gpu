@@ -2,7 +2,7 @@
  "suite": "runloop",
  "tests_conftest_sha256": "8d8c86e66b9b80d7af5a8e291cc999f5d019b4581b7652f13cc50041ea98b6ea",
  "pyproject_sha256": "30ed80f74bde6efa751b094eb91757a540ce09eb6822ae827601d21699fd2faa",
- "count": 186,
+ "count": 187,
  "ids": [
   "tests/contract/runloop/test_g31_add_ids.py::test_a_refused_add_leaves_the_set_unchanged",
   "tests/contract/runloop/test_g31_add_ids.py::test_add_to_an_empty_set_still_offsets_by_the_high_water_mark",
@@ -83,6 +83,7 @@
   "tests/contract/runloop/test_g31b_builtin_lifetime.py::test_cpu_restart_the_built_in_run_continues_bit_identically_in_a_new_process[end-of-step-143]",
   "tests/contract/runloop/test_g31b_builtin_lifetime.py::test_cpu_restart_the_resumed_reference_run_equals_the_resumed_built_in_run[end-of-step-142]",
   "tests/contract/runloop/test_g31b_builtin_lifetime.py::test_cpu_restart_the_resumed_reference_run_equals_the_resumed_built_in_run[end-of-step-143]",
+  "tests/contract/runloop/test_g31b_builtin_lifetime.py::test_legacy_checkpoint_f_c_ck_day5_resumes_on_the_cpu_build_equal_to_f_c_and_lifetime_s_is_none",
   "tests/contract/runloop/test_g31b_builtin_lifetime.py::test_lifetime_s_absent_resolves_to_none",
   "tests/contract/runloop/test_g31b_builtin_lifetime.py::test_lifetime_s_accepted_values_are_floats[100d]",
   "tests/contract/runloop/test_g31b_builtin_lifetime.py::test_lifetime_s_accepted_values_are_floats[2^52-float]",

@@ -193,3 +193,62 @@ def test_gpu_restart_the_built_in_run_continues_bit_identically_in_a_new_process
     problems = _bl.run_problems(unbroken, res, f"CK13 GPU X unbroken vs X resumed at b={b0}", b_min=b0)
     assert not problems, "\n".join(problems[:12])
     assert _bl.retirement_b(res["records"])[0] == 144
+
+
+# ------------------------------------------------------------------------------------------------------------- legacy_checkpoint (P5-T4l, D-209 (P3))
+FG_I1 = S.FG_DIR / "restart_i" / "i1_ckpt.npz"
+FG_I2_DUMP = S.FG_DIR / "restart_i" / "i2_s720.npz"
+FG_I2_ROWS = S.FG_DIR / "restart_i" / "i2_call0.parquet"
+CK13_DRIVER = HERE.parents[0] / "runloop" / "scripts" / "ck13_driver.py"
+T_LEGACY = S.tol("P5b", "G4.2d", "legacy_checkpoint")
+
+
+@S.cached
+def legacy_resumed() -> dict:
+    """F-G's own i1_ckpt.npz (read in place) resumed as i2 by ck13_driver.py (--case w10k --tag i2 --from-step 360 --to-step 720, PARCELS_KELP_DEVICE=cuda) in a child."""
+    S.release_parent_context()
+    from p2lib import need
+    need(FG_I1, FG_I2_DUMP, FG_I2_ROWS, what="F-G gpu_ref/restart_i")
+    out = S.scratch("g42d_legacy_")
+    r = S.run_child(CK13_DRIVER, ["--case", "w10k", "--tag", "i2", "--out", out, "--from-step", 360, "--to-step", 720, "--ckpt-in", FG_I1])
+    return {"out": out, "rc": r["rc"], "tail": r["tail"], "stderr": r["stderr"]}
+
+
+@S.cached
+def legacy_lifetime_probe() -> dict:
+    """The child's report of the resumed set's lifetime_s (g42d_child.py --mode legacy_lifetime; no stepping)."""
+    out = S.scratch("g42d_legacy_lt_")
+    r = BL.run_python_child(CHILD, ["--mode", "legacy_lifetime", "--out", out, "--ckpt-in", FG_I1], "cuda")
+    j = json.loads((out / "result.json").read_text()) if (out / "result.json").exists() else None
+    assert j is not None, f"the child wrote no result.json:\n{r['tail']}"
+    assert "error" not in j, f"the legacy_lifetime child failed with: {last_line(j['error'])}\n{j['error'][-1800:]}"
+    child_ok(r, "legacy_lifetime")
+    return j
+
+
+def test_legacy_checkpoint_f_g_i1_resumed_as_i2_equals_f_g_i2_and_lifetime_s_is_none(record_property):
+    assert not S.exact_entry_problems(T_LEGACY), S.exact_entry_problems(T_LEGACY)
+    import parcels.kelp.io.interfaces as kio
+    import _rl
+    # precondition: the old file's meta config has no lifetime_s (written at tag gate-P4, before the built-in lifetime)
+    pre = kio.read_checkpoint(FG_I1).meta["config"]
+    assert "lifetime_s" not in pre, f"F-G's i1_ckpt.npz must predate lifetime_s: {pre}"
+    # (a) the bitwise parts, first: CK13 (1)-(4) against F-G's i2
+    res = legacy_resumed()
+    assert res["rc"] == 0, f"ck13_driver i2 from F-G's i1_ckpt.npz did not succeed:\n{res['tail']}"
+    got, ref = _rl.load_dump(res["out"] / "i2_s720.npz"), _rl.load_dump(FG_I2_DUMP)
+    record_property("n_members", len(ref))
+    assert got["clock_i8"][0] == 720
+    bad = _rl.dump_differences(got, ref)
+    assert not bad, f"members of the resumed state at step 720 that differ from F-G's i2_s720.npz bit for bit: {bad}"
+    schema_g, rows_g = _rl.read_groups(res["out"] / "i2_call0.parquet")
+    schema_r, rows_r = _rl.read_groups(FG_I2_ROWS)
+    assert schema_g == schema_r, f"output schema (columns, dtypes) differs from F-G's i2_call0.parquet: {schema_g} vs {schema_r}"
+    assert len(rows_g) == len(rows_r), f"{len(rows_g)} row groups, F-G has {len(rows_r)}"
+    diff = [(k, d) for k, (a, b) in enumerate(zip(rows_g, rows_r)) if (d := _rl.groups_equal(a, b)) is not None]
+    assert not diff, f"row groups differing from F-G's i2_call0.parquet: {diff[:5]}"
+    # (b) the lifetime field, last: the resumed set's kelp_run_config(pset).lifetime_s is None (reported back by the child)
+    j = legacy_lifetime_probe()
+    assert j["step_next"] == 360 and "lifetime_s" not in j["meta_config"], j
+    assert j["has_lifetime_s_field"] is True, "KelpRunConfig has no lifetime_s field (BL1), so the resumed set cannot report lifetime_s None"
+    assert j["lifetime_s"] is None, f"the resumed set's lifetime_s is {j['lifetime_s']!r}, expected None (BL7 / CK7)"
