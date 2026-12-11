@@ -2507,3 +2507,8 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
 - 2026-12-11 P5-T1w DONE (115,427 tokens): D-206 note in PW3 (approved); OPEN-116 + (P1)-(P4) proposed (D-208).
   Contract committed; tests manifest mismatches on the 3 contract files until the re-freeze (before the PW10 merge).
   ASKED human: OPEN-116 (recommend (b)) and (P1)-(P4) (recommend all). RUNNING: P5-B3c (PW10).
+- 2026-12-11 D-209 (human): OPEN-116 (b) and (P1)-(P4) approved; (P3) + old-checkpoint test (pre-lifetime checkpoint
+  loads lifetime_s None, resumes bit-identically). Human away ~8 h: ping only for decisions / failures; golden/p5 lock
+  and the GitHub push when back.
+- RUNNING: P5-T1x architect (brief P5-T1x-architect-d209.md); P5-B3c PW10. Next: P5-T4l test-engineer (legacy
+  checkpoint test on F-G i1_ckpt.npz + re-freeze covering T1w / T1x), then PW10 checks and merge.

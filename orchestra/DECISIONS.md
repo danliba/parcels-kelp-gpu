@@ -3331,3 +3331,18 @@ slot_state bytes only, launch list under h2d:launch_list) and clarifications (P1
 pointer to PW3's D-203 / D-206 notes, (P3) checkpoint format stays version 1, (P4) user-kernel GPU path: retirements
 under h2d:user_kernel. Needed before the built-in lifetime build; PW10 unaffected.
 Recorded by: conductor, 2026-12-11. Pending: human.
+
+## D-209 2026-12-11 OPEN-116 (b) and (P1)-(P4) approved; old-checkpoint resume test (human)
+Decided by the human, 2026-12-11: "Approve OPEN-116 option (b) and (P1)-(P4) as recommended. For (P3): make sure an old
+checkpoint without lifetime_s loads as lifetime_s = none and resumes bit-identically, with a test if one doesn't exist
+yet."
+- OPEN-116 (b): `h2d:lifetime` counts slot_state bytes only (== retired count); the launch list uploaded at HD2 (vii)
+  is counted under `h2d:launch_list`. (P1) C3 default lifetime_s = none (docstrings with the D-205 stub commit);
+  (P2) PW9 pointer to PW3's D-203 / D-206 notes; (P3) checkpoint format stays version 1; (P4) GPU path with Python user
+  kernels: retirements under `h2d:user_kernel`, no `h2d:lifetime` entry.
+- (P3) addition: a checkpoint written by pre-lifetime code (no lifetime_s key) loads with lifetime_s = None and resumes
+  bit-identically. Conductor check: G3.1b's existing test covers "loads as None" only with a checkpoint written by the
+  new build with the lifetime off, and no bit-identity. New test (test-engineer, P5-T4l) on F-G's gate-P4 checkpoint
+  ~/data/golden/p5/gpu_ref/restart_i/i1_ckpt.npz (written before the lifetime existed), plus a CPU variant if a
+  pre-lifetime CPU checkpoint exists in golden. Contract text: architect P5-T1x.
+Recorded by: conductor, 2026-12-11. Approved by: human, 2026-12-11.
