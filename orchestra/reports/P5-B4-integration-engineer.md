@@ -34,4 +34,4 @@ runloop (P5-B4b) still running at report time; one g54_looped run queued (f7f41c
 the conductor's 5/5 alternated SK4 acceptance on the combined branch (D-215).
 ## Cost
 P5-B4b 100,026 tokens, 88 tool uses, 6,046 s (turn limit). P5-B4b2 first launch 10,106 tokens, 2 tool uses, 16 s
-(refused). P5-B4b2 relaunch: see STATUS.
+(refused). P5-B4b2 relaunch 22,692 tokens, 28 tool uses, 1,991 s.
