@@ -2548,3 +2548,13 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
   P5-B4 (integration-engineer, reader-thread join) RUNNING. Then: full stream proof x2 on fix + branch p5-t4m3 edits;
   merge fix; test-engineer applies p5-t4m3 edits to main + freeze; PW10 merge test; PW3 gates; merge PW10.
   PW10 test merge worktree /home/danliba/bench-runs/merge-pw10 (kelpstep running).
+
+## RESUME FROM HERE (conductor, 2026-12-11; usage limit reached)
+- Running at the cut: P5-B4 (integration-engineer, worktree; reader-thread join fix, D-212). On return: save its report
+  (orchestra/reports/P5-B4-integration-engineer.md), branch check, then full stream --gpu x2 on (fix + branch p5-t4m3
+  @ 48e8a5f1 test edits) in a scratch merge worktree; then merge fix, test-engineer applies p5-t4m3 edits to main + freeze.
+- PW10: accepted on BC13 + identity; test merge /home/danliba/bench-runs/merge-pw10 (branch pw10-merge @ b4ba1f36);
+  kelpstep result: log /home/danliba/bench-runs/merge-pw10-kelpstep.log (G2.3c incl. fallback tests must all pass).
+  Merge into main after D-210 is fixed and PW3 gates (P4a, P4, P5a, P5) + G2.3c pass at the merge commit.
+- Human to-do: chattr +i -R ~/data/golden/p5; GitHub push. Infra list: guard blocks read-only python -c on
+  ~/.orchestra-results and a Bash loop calling orchestra/bin/run (false positives).
