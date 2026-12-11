@@ -3406,3 +3406,12 @@ OPEN-117 (fork reset wrappers refuse a close, rec. (a)), OPEN-118 (timeout stick
 beyond the fixtures (_gpulib.release_parent_context, test_g44_soa.py l. 223, g44a_child.py l. 86), T2 without its own
 tolerance row (cites RT7 bitwise). Consequence: P5a holds G4.2e, so PW10's PW3 gates wait for B4 + G4.2e in main.
 Recorded by: conductor, 2026-12-11.
+
+## D-215 2026-12-11 Human rulings on D-214 (partial) and the SK4 memory growth (human)
+Approved: (1) the one-line `ensure_reader_threads_stopped()` check in the three further frozen closers
+(_gpulib.release_parent_context, test_g44_soa.py l. 223, g44a_child.py l. 86); (2) T2 stays on RT7's bitwise
+comparison (P4.G4.2 prefetch_determinism), no new tolerance row; (3) the SK4 host-RSS growth (fix fails 2/5, control
+0/3) goes into the reworked P5-B4: first check whether the fix's records hold strong references to the set, its reader
+thread or its buffers, and if so use weak references or clear them when the thread is joined; acceptance SK4 5/5
+alternated with no-fix runs, plus two clean full stream runs; the 100 MB limit unchanged. OPEN-117 / OPEN-118 pending.
+Recorded by: conductor, 2026-12-11.

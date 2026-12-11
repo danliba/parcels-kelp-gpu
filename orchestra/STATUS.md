@@ -2583,3 +2583,5 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
   (main + p5-t4m3) 3/3 pass. With proof runs: fix fails 2 of 5, control and pre-fix history 0 failures in 16.
   Fix code (_ReaderState box + finalize, one set) holds no large memory by reading; cause unknown. B4 merge stays held;
   proposal to human: amended B4 must explain/remove it, acceptance SK4 5/5 alternated with control.
+- 2026-12-11 D-215: human approved 3 extra closers, T2 on bitwise, SK4 investigation in reworked B4 (5/5 A/B + 2 full
+  stream runs, limit unchanged). OPEN-117 / OPEN-118 still pending (one-line summaries sent).
