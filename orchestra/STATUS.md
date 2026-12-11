@@ -2607,3 +2607,6 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
   P5-B4b: commit 00d12dfd (RL1-RL6), suites running (kelpstep). P5-B6 (BL build): coding, uncommitted.
 - 2026-12-11 19:00 P5-B4b hit its 80-turn limit, no report (100,026 tokens). Branch @ 00d12dfd (RL1-RL6): gpu 265/265,
   output 85/85, kelpstep only the speed test; runloop running. SK4 probe unreported. P5-B4b2 (continuation) started.
+- 2026-12-11 19:10 P5-B4b2 first launch refused (agents cannot use another agent's worktree; 10,106 tokens). Relaunched
+  in its own worktree from 00d12dfd, probe archived as orchestra/archive/P5-B4b-probe_reader_refs.py. P5-B5
+  (numerics, wrappers, from 00d12dfd) RUNNING. P5-B6 (BL) RUNNING (a runloop run of its dirty tree, result 0000000264).
