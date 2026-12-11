@@ -2538,3 +2538,6 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
 - 2026-12-11 PW10 (35518f91) BC13 (6) MET (1M 240.74 -> 227.39 ns, −5.5 %; 2M −4.8 %; 100k in band) and D-196 identity
   IDENTICAL (P5-P2c + P5-P2c2; table by conductor in P5-G5.6-bench-case2.md). Merge waits on D-210 (stream suite) for
   PW3 gates; branch must also be updated with main (base d297fba7). Waiting on human: D-210 option (A recommended).
+- 2026-12-11 D-211 (human): D-210 fix = one opus test-engineer run from a branch (attempt-2 edits moved off main);
+  no instrumentation (ask first); G4.2d stays; PW10 fallback accepted with a fallback-path test; merge PW10 after gates.
+  P5-T4n RUNNING (move edits to branch p5-t4m3; PW10 fallback test; freeze). Then P5-T4m3 (opus) on p5-t4m3.

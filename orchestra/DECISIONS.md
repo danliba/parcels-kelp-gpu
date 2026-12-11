@@ -3357,3 +3357,18 @@ via S.release_parent_context), not PW10. A test change during BUILD: approved by
 the test-engineer (P5-T4m), re-frozen; acceptance = full stream --gpu on main with every non-G4.2d test passing.
 No merge into main until then (PW3 / G5.7 cannot pass).
 Recorded by: conductor, 2026-12-11.
+
+## D-211 2026-12-11 D-210 fix on opus from a branch; G4.2d stays; PW10 fallback accepted with a test (human)
+Decided by the human, 2026-12-11: "(A) approved: one test-engineer run on Opus for D-210. Start from the attempt-2
+edits, but move them off main's working tree onto a branch first. Don't retry the refused debug-logging fixture in any
+other form: if it needs instrumentation, stop and ask me. No (C): the G4.2d test stays. PW10: accept the kept fallback
+as compatible with the contract row, provided a test exercises the fallback path (a list input and the overflow case)
+and gets the same results as before. Then merge PW10 once the gates pass."
+- Attempt-2 edits archived (orchestra/archive/P5-T4m2-attempt2.diff); P5-T4n (test-engineer, sonnet) moves them onto
+  branch p5-t4m3 (worktree /home/danliba/bench-runs/t4m3) and restores main's two files; then P5-T4m3 (test-engineer,
+  opus, the one approved override) fixes D-210 on that branch; instrumentation needed -> stop and ask the human.
+- PW10 (v1.79 PW10 row): the verbatim reference path for non-ndarray inputs and floating-point-error cases is compatible
+  with "one vectorised test", conditional on a G2.3c test of the fallback path (list input; overflow case) equal to the
+  old function (P5-T4n). Contract text: dated note by the architect in the next contract pass.
+- PW10 merges after: that test, D-210 fixed, PW3 gate sets (P4a, P4, P5a, P5) + P5b.G2.3c pass at the merge commit.
+Recorded by: conductor, 2026-12-11. Approved by: human, 2026-12-11.
