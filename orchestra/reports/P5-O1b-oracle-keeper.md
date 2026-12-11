@@ -23,3 +23,19 @@ Cost: run 2 64,091 tokens, 32 tool uses, 475 s (from the agent's returned usage)
   agent did not lift it (correct). oracle/p5_cpu_boundary.py written, uncommitted (release / run / finalize parts).
 - Remaining: finalize, PROVENANCE.md (common-mode paragraph), freeze golden, check, commit. No CPU rerun needed.
 - Conductor: lifting chattr on ~/data is the human's (conductor never edits ~/data) -> asked human.
+
+## P5-O1b2 — finalize (2026-12-11) — PASS
+Brief: briefs/P5-O1b2-oracle-keeper-fb-finalize.md · Cost: 46,153 tokens, 18 tool uses, 228 s (from the agent's returned usage)
+- Scratch inputs verified by sha256 (release, traj.parquet, final_state.npz; checks/*.json present). No rerun.
+- Script oracle/p5_cpu_boundary.py rewritten (Write) only for the recorded finalize command and two docstring lines
+  (finalize runs through orchestra/bin/run): sha256 7f172113… -> 42ec3cfb0fc6d584383d90ec75e3d7d2d941a1429b94a73cb857a05c7404daa2.
+- Finalize: one run, "all self-checks ok: True" (7/7). PROVENANCE.md written: common-mode paragraph, D-187 checks
+  (P5-O1c 5d6a72bd band = fork 5,328; P5-O1d 1ff2b6b8 stock KELP = F-B codes / counts, ALIVE positions bit-identical).
+- ~/data/golden/p5/cpu_boundary/: release_layout_c_100000.npz 3,200,982 B 452b7d30…; traj.parquet 117,530,123 B 20f40d67…;
+  final_state.npz 3,801,742 B 0d1e52f5…; PROVENANCE.json 7,203 B dbabcc37…; PROVENANCE.md 5,218 B b6810056….
+- bc9_counts: 1/0 81,228; 3/1 18,771; 3/2 1; land 2; open edge S 6,073 N 6,412 W 6,287; outside_other 0;
+  partial_bottom_at_t 5,080; entries 15,079.
+- freeze golden: 142 files; check: manifests OK (conductor re-check OK; cpu_wrap/ gpu_ref/ still +i).
+- Noted: PROVENANCE parcels_version "unknown" for gate-P4 (cosmetic; commit 667b2634 recorded). Independent checks do
+  not cover traj.parquet (common-mode, recorded).
+- Unapproved, unlocked: human approval + `chattr +i` pending (checkpoint 2).
