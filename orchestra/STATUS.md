@@ -2575,3 +2575,7 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
 - 2026-12-11 Stream proof run 1 (fix + p5-t4m3): 173/183, only the 10 G4.2d tests, all by "unknown key lifetime_s" /
   no field (stated mode); no segfault, no context loss (result 0000000253). Run 2 RUNNING (log b4-proof-stream2.log).
   Waiting on human: OPEN-117 / OPEN-118 / 3 closers / T2 (D-214).
+- 2026-12-11 Stream proof run 2: 172/183 = the 10 G4.2d (stated mode) + G5.4 SK4 host RSS (+103.6 MB vs 100 MB limit,
+  day 29; result 0000000254). SK4 passed 13x in a row since 2026-12-03 incl. proof run 1. A/B running: 3x looped-run
+  module on b4-proof (fix) vs rss-control (main + p5-t4m3, branch p5-rss-control), log /home/danliba/bench-runs/rss-ab.log.
+  No tolerance change. Still waiting on human for D-214 items.
