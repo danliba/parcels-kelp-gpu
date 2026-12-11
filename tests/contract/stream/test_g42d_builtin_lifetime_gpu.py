@@ -210,7 +210,10 @@ def legacy_resumed() -> dict:
     from p2lib import need
     need(FG_I1, FG_I2_DUMP, FG_I2_ROWS, what="F-G gpu_ref/restart_i")
     out = S.scratch("g42d_legacy_")
-    r = S.run_child(CK13_DRIVER, ["--case", "w10k", "--tag", "i2", "--out", out, "--from-step", 360, "--to-step", 720, "--ckpt-in", FG_I1])
+    try:
+        r = S.run_child(CK13_DRIVER, ["--case", "w10k", "--tag", "i2", "--out", out, "--from-step", 360, "--to-step", 720, "--ckpt-in", FG_I1])
+    finally:
+        BL.restore_parent_context()
     return {"out": out, "rc": r["rc"], "tail": r["tail"], "stderr": r["stderr"]}
 
 
