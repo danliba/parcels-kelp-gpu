@@ -21,3 +21,6 @@ in your worktree WITHOUT committing them, then run `suite gpu --gpu -k g42e`; re
 **Attempt budget.** 5 per signature. **Rules.** One command per Bash call; Write / Edit only; Python via
 orchestra/bin/run; never kill; refused command: stop and report; keep turns for the report. Commit on your branch, no
 co-author trailers. **Report.** orchestra/reports/P5-B5-numerics-engineer.md (section 8).
+
+**Amendment (2026-12-11 19:20).** Never reset. Your worktree branch starts at current main; bring P5-B4b's code in with
+`git merge --no-edit 00d12dfd` (a normal merge; or `git cherry-pick c0ecedb1 00d12dfd`). Then work as above.

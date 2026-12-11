@@ -2610,3 +2610,5 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
 - 2026-12-11 19:10 P5-B4b2 first launch refused (agents cannot use another agent's worktree; 10,106 tokens). Relaunched
   in its own worktree from 00d12dfd, probe archived as orchestra/archive/P5-B4b-probe_reader_refs.py. P5-B5
   (numerics, wrappers, from 00d12dfd) RUNNING. P5-B6 (BL) RUNNING (a runloop run of its dirty tree, result 0000000264).
+- 2026-12-11 19:20 P5-B5 stopped at setup (its `git reset --hard` refused by the guard, correctly: no resets). Relaunched
+  with `git merge 00d12dfd` / cherry-pick instead.
