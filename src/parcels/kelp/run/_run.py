@@ -110,9 +110,28 @@ class KelpRunConfig:
     w_surface: WSurface
     w_file: str | None = None
     on_exhausted: str = "stop"
+    lifetime_s: float | None = None
 
 
-_CONFIG_KEYS = ("mesh_path", "w_source", "w_surface", "w_file", "on_exhausted")
+_CONFIG_KEYS = ("mesh_path", "w_source", "w_surface", "w_file", "on_exhausted", "lifetime_s")
+_LIFETIME_MAX = 2.0 ** 52
+
+
+def _resolve_lifetime(value) -> float | None:
+    """BL1 / C2: absent or None -> None; a finite int / float (not bool) in (0, 2**52] -> float(value); else ValueError."""
+    if value is None:
+        return None
+    if isinstance(value, bool) or not isinstance(value, (int, float, np.integer, np.floating)):
+        raise ValueError(f"run config key 'lifetime_s': {value!r} is not allowed; expected a number of seconds "
+                         f"(int or float, not bool) with 0 < lifetime_s <= 2**52, or the key absent (no built-in lifetime)")
+    if isinstance(value, (int, np.integer)):
+        ok = 0 < int(value) <= 2 ** 52
+    else:
+        ok = math.isfinite(float(value)) and 0.0 < float(value) <= _LIFETIME_MAX
+    if not ok:
+        raise ValueError(f"run config key 'lifetime_s': {value!r} is not allowed; it must be finite with "
+                         f"0 < lifetime_s <= 2**52 s (4503599627370496)")
+    return float(value)
 
 
 def _enum_value(key: str, value, enum_cls, allowed: tuple[str, ...]):
@@ -162,8 +181,9 @@ def resolve_run_config(mapping: Mapping[str, object]) -> KelpRunConfig:
     if not isinstance(on_exhausted, str) or on_exhausted not in ("stop", "cycle"):
         raise ValueError(f"run config key 'on_exhausted': {on_exhausted!r} is not allowed; the allowed values are "
                          f"'stop' and 'cycle'")
+    lifetime_s = _resolve_lifetime(mapping.get("lifetime_s"))
     return KelpRunConfig(mesh_path=mesh_path, w_source=w_source, w_surface=w_surface, w_file=w_file,
-                         on_exhausted=on_exhausted)
+                         on_exhausted=on_exhausted, lifetime_s=lifetime_s)
 
 
 def load_run_config(environ: Mapping[str, str] | None = None) -> KelpRunConfig:
@@ -517,6 +537,105 @@ def AdvectionRK4_3D_KELP(particles, fieldset) -> None:   # noqa: N802 (Parcels k
                        "(the KELP path); it cannot be called directly")
 
 
+# ================================================================================================== built-in lifetime (BL2)
+def lifetime_steps(lifetime_s: float, dt: float) -> int:
+    """K_T of MERGE_SPEC v1.79 BL2: the smallest integer k >= 1 with k * abs(dt) >= lifetime_s, compared on exact values
+    (rational arithmetic: lifetime_s is a float64, abs(dt) a whole number of seconds)."""
+    from fractions import Fraction
+
+    a = int(abs(dt))
+    return max(1, math.ceil(Fraction(float(lifetime_s)) / a))
+
+
+class _RetireSchedule:
+    """BL5: the retirement schedule (n_del, slot, particle_id) in n_del order, a growable buffer with a head index. Appends
+    are O(appended) amortised; the head is read once per step (one integer comparison)."""
+
+    def __init__(self, size: int = 1024):
+        self.n_del = np.empty(size, dtype=np.int64)
+        self.slot = np.empty(size, dtype=np.int64)
+        self.pid = np.empty(size, dtype=np.int64)
+        self.head = 0
+        self.tail = 0
+
+    def __len__(self) -> int:
+        return self.tail - self.head
+
+    def due(self, step_i: int) -> bool:
+        return self.head < self.tail and int(self.n_del[self.head]) <= step_i
+
+    def append(self, n_del: np.ndarray, slot: np.ndarray, pid: np.ndarray) -> None:
+        k = int(n_del.shape[0])
+        if k == 0:
+            return
+        if self.tail + k > self.n_del.shape[0]:
+            live = self.tail - self.head
+            size = max(2 * self.n_del.shape[0], 2 * (live + k))
+            for name in ("n_del", "slot", "pid"):
+                old = getattr(self, name)
+                new = np.empty(size, dtype=np.int64)
+                new[:live] = old[self.head:self.tail]
+                setattr(self, name, new)
+            self.head, self.tail = 0, live
+        last = int(self.n_del[self.tail - 1]) if self.tail > self.head else None
+        t0 = self.tail
+        self.n_del[t0:t0 + k] = n_del
+        self.slot[t0:t0 + k] = slot
+        self.pid[t0:t0 + k] = pid
+        self.tail = t0 + k
+        if (last is not None and int(n_del.min()) < last) or (k > 1 and (np.diff(n_del) < 0).any()):
+            order = np.argsort(self.n_del[self.head:self.tail], kind="stable")
+            for name in ("n_del", "slot", "pid"):
+                arr = getattr(self, name)
+                arr[self.head:self.tail] = arr[self.head:self.tail][order]
+
+    def pop(self, step_i: int):
+        """The entries with n_del <= step_i, removed: (slots, particle ids)."""
+        end = self.head + int(np.searchsorted(self.n_del[self.head:self.tail], step_i, side="right"))
+        slots, pids = self.slot[self.head:end].copy(), self.pid[self.head:end].copy()
+        self.head = end
+        if self.head == self.tail:
+            self.head = self.tail = 0
+        return slots, pids
+
+
+def _schedule_activated(run: _KelpRun, slots: np.ndarray, rel_steps: np.ndarray) -> None:
+    """BL5: append the slots activated in this step (K5 (1)) with n_del = r + K_T - 1."""
+    if run.lifetime_k is None or slots.shape[0] == 0:
+        return
+    slots = np.asarray(slots, dtype=np.int64)
+    run.schedule.append(np.asarray(rel_steps, dtype=np.int64) + (run.lifetime_k - 1), slots, run.soa.particle_id[slots])
+
+
+def _schedule_from_soa(run: _KelpRun) -> None:
+    """BL7: rebuild the schedule at resume from the ACTIVE slots of the SoA (r from t_release, T5)."""
+    run.schedule = _RetireSchedule()
+    if run.lifetime_k is None:
+        return
+    soa = run.soa
+    slots = np.flatnonzero(soa.slot_state == SlotState.ACTIVE).astype(np.int64)
+    if slots.shape[0] == 0:
+        return
+    r = np.rint(_release_steps(soa, slots, run.t_run_start, run.dt)).astype(np.int64)
+    order = np.argsort(r, kind="stable")
+    _schedule_activated(run, slots[order], r[order])
+
+
+def _retire_due(run: _KelpRun, step_i: int):
+    """K5 (6a) / BL2-BL5: the slots whose retirement step is step_i, ascending, or None. Entries whose slot no longer holds the
+    particle or is no longer ACTIVE are skipped. Writes nothing."""
+    sch = run.schedule
+    if not sch.due(step_i):
+        return None
+    slots, pids = sch.pop(step_i)
+    soa = run.soa
+    ok = (soa.particle_id[slots] == pids) & (soa.slot_state[slots] == SlotState.ACTIVE)
+    slots = slots[ok]
+    if slots.shape[0] == 0:
+        return None
+    return np.sort(slots)
+
+
 # ====================================================================================================== run state (K3)
 _MESH_CACHE: dict = {}
 
@@ -592,6 +711,8 @@ class _KelpRun:
         self.pending_slots = np.empty(0, dtype=np.int64)    # GPU path: PENDING slots and their release steps, step ascending
         self.pending_steps = np.empty(0, dtype=np.int64)
         self.queued = np.zeros(0, dtype=bool)               # SB2 (2): queued[id] is True iff the particle is in the queue
+        self.lifetime_k = None           # K_T of the built-in lifetime (BL2), None = off (BL8)
+        self.schedule = _RetireSchedule()  # BL5: (n_del, slot, particle_id) in n_del order, filled at activation
         self.log_lines: list = []
         self.cache: dict = {}
         self.n_record_builds = 0
@@ -829,6 +950,16 @@ def _pending_from_mirror(run: _KelpRun):
     return slots[order], steps[order]
 
 
+def _config_line(config, mesh_source: str, run: _KelpRun) -> str:
+    """C6: the INFO line; ' lifetime_s=<value>' is appended only when the built-in lifetime is set (BL8)."""
+    line = (f"KELP path: mesh_path={config.mesh_path} w_source={config.w_source.value} "
+            f"w_surface={config.w_surface.value} on_exhausted={config.on_exhausted} mesh_source={mesh_source} "
+            f"device={run.device} output_mode={run.output_mode}")
+    if config.lifetime_s is not None:
+        line += f" lifetime_s={config.lifetime_s}"
+    return line
+
+
 def _setup(kernel, pset) -> _KelpRun:
     """K3: once per ParticleSet, at its first KELP-path execute. Reads the set, never changes it; the caller keeps the result
     as ``pset._kelp`` only after every refusal of the call has passed (MERGE_SPEC v1.39 O6 (1))."""
@@ -862,6 +993,8 @@ def _setup(kernel, pset) -> _KelpRun:
     run.dt = dt
     run.time_dir = 1.0 if dt > 0 else -1.0
     run.lookahead = int(math.floor(_io.RELEASE_LOOKAHEAD_S / abs(dt)))
+    if config.lifetime_s is not None:                                        # BL2: K_T, once
+        run.lifetime_k = lifetime_steps(config.lifetime_s, dt)
 
     # (8) release times, ids, the queue and the SoA, from the float64 positions of K8
     n = len(pset)
@@ -897,9 +1030,7 @@ def _setup(kernel, pset) -> _KelpRun:
 
     if reason_line is not None:
         run.log_lines.append(reason_line)
-    run.log_lines.append(f"KELP path: mesh_path={config.mesh_path} w_source={config.w_source.value} "
-                         f"w_surface={config.w_surface.value} on_exhausted={config.on_exhausted} mesh_source={mesh_source} "
-                         f"device={run.device} output_mode={run.output_mode}")
+    run.log_lines.append(_config_line(config, mesh_source, run))
     if gpu is not None:
         _finish_gpu(run, gpu)
     return run
@@ -945,6 +1076,9 @@ def _resumed_run(fieldset, ck, config, mesh_source: str, path) -> _KelpRun:
     run.mesh, run.step_mesh, run.d, run.H, run.ds, run.file_times = mesh, step_mesh, d, H, ds, file_times
     run.rebuild_map()
     run.mark_queued(run.queue["id"], True)
+    if config.lifetime_s is not None:                                         # BL7: the schedule is rebuilt from the stored items
+        run.lifetime_k = lifetime_steps(config.lifetime_s, run.dt)
+        _schedule_from_soa(run)
     gpu = None
     if run.device == "cuda":                                                  # RD2: plan with the stored capacity, no env read
         cap = int(run.soa.capacity)
@@ -952,9 +1086,7 @@ def _resumed_run(fieldset, ck, config, mesh_source: str, path) -> _KelpRun:
             gpu = _build_gpu(run, step_mesh, cap)
         except ValueError as exc:
             raise ValueError(f"{exc}; resume of a checkpoint with capacity {cap} on the 'cuda' device (MERGE_SPEC v1.54 RD2)") from exc
-    run.log_lines.append(f"KELP path: mesh_path={config.mesh_path} w_source={config.w_source.value} "
-                         f"w_surface={config.w_surface.value} on_exhausted={config.on_exhausted} mesh_source={mesh_source} "
-                         f"device={run.device} output_mode={run.output_mode}")
+    run.log_lines.append(_config_line(config, mesh_source, run))
     run.log_lines.append(f"KELP path: resumed from checkpoint {os.fspath(path)} at step {c.step_next} device={run.device}")
     if gpu is not None:
         _finish_gpu(run, gpu)
@@ -1163,7 +1295,16 @@ def _one_step(run: _KelpRun, step_i: int) -> None:
     """K5 (0)-(4): release write, activation, record bracket, the KELP step in place, derived Parcels state."""
     soa, cfg = run.soa, run.config
     _release_write(run, step_i)
-    activate_pending(soa, step_i, run.t_run_start, run.dt)
+    if run.lifetime_k is None:
+        activate_pending(soa, step_i, run.t_run_start, run.dt)
+    else:                                                    # BL5: the schedule entries of the slots activated in this step
+        pre = np.flatnonzero(soa.slot_state == SlotState.PENDING)
+        activate_pending(soa, step_i, run.t_run_start, run.dt)
+        due = pre[soa.slot_state[pre] == SlotState.ACTIVE]
+        if due.shape[0]:
+            r = np.rint((soa.t_release[due] - run.t_run_start) / run.dt).astype(np.int64)
+            order = np.argsort(r, kind="stable")
+            _schedule_activated(run, due[order], r[order])
     t = run.t_run_start + step_i * run.dt
     direction = 1 if run.dt > 0 else -1
     bracket = resolve_time_bracket(t, run.file_times, cfg.on_exhausted, direction)
@@ -1217,11 +1358,12 @@ def _one_step_gpu(run: _KelpRun, step_i: int) -> None:
             run.pending_slots, run.pending_steps = run.pending_slots[order], run.pending_steps[order]
     n_due = int(np.searchsorted(run.pending_steps, step_i, side="right")) if run.pending_steps.shape[0] else 0
     if n_due:                                           # K5 (1) activation: PENDING -> ACTIVE, NOT_RELEASED -> ALIVE
-        due = run.pending_slots[:n_due]
+        due, due_steps = run.pending_slots[:n_due], run.pending_steps[:n_due]
         run.pending_slots, run.pending_steps = run.pending_slots[n_due:], run.pending_steps[n_due:]
         soa.slot_state[due] = SlotState.ACTIVE
         soa.kelp_status[due] = KelpStatus.ALIVE
         gpu.h2d(soa, "activation", due, ["kelp_status", "slot_state"])
+        _schedule_activated(run, due, due_steps)
     t = run.t_run_start + step_i * run.dt
     direction = 1 if run.dt > 0 else -1
     bracket = resolve_time_bracket(t, run.file_times, cfg.on_exhausted, direction)
@@ -1322,8 +1464,10 @@ def _execute_kelp(kernel, pset, endtime: float, run):
         data["t"][upd] += data["dt"][upd]
         return upd
 
+    retired_ids: list = []                                                  # BL5: ids retired in this call, rows not yet removed
+    n_retired = 0
     for n in range(n_steps):
-        if len(pset) == 0:
+        if len(pset) - n_retired == 0:
             break
         if run.out is not None:                                             # AO6: a failed write of the writer thread stops the run
             _stream.check_error(run)
@@ -1333,7 +1477,14 @@ def _execute_kelp(kernel, pset, endtime: float, run):
             _one_step(run, step0 + n)
         run.t = run.t_run_start + (step0 + n + 1) * dt
         done += 1
+        ret = _retire_due(run, step0 + n) if run.lifetime_k is not None else None      # K5 (6a): the slots retiring in this step
         if plain_gpu:
+            if ret is not None:                                             # BL4, BL5: mirror writes, then HD2 (vii)
+                soa.slot_state[ret] = SlotState.RETIRED
+                gpu.h2d(soa, "lifetime", ret, ["slot_state"])
+                gpu.count_launch_list()
+                retired_ids.append(np.array(soa.particle_id[ret], dtype=np.int64))
+                n_retired += int(ret.shape[0])
             continue
 
         ids = np.asarray(data["particle_id"])
@@ -1351,6 +1502,12 @@ def _execute_kelp(kernel, pset, endtime: float, run):
         for name, src in (("x", soa.lon), ("y", soa.lat), ("z", soa.z)):
             data[name][vis] = src[sl]
         data["state"][vis] = soa.state[sl]
+        if ret is not None:                                                 # (6a) as a kernel listed right after the KELP kernel (BL3, BL6)
+            flag = np.zeros(soa.capacity, dtype=bool)
+            flag[ret] = True
+            data["state"][vis[flag[sl]]] = StatusCode.Delete
+            if not user_kernels:                                            # with user kernels U6 below writes RETIRED for the Delete rows
+                soa.slot_state[ret] = SlotState.RETIRED
         if user_kernels:
             t0, dt0 = data["t"][vis].copy(), data["dt"][vis].copy()
             written = {name: data[name][vis].copy() for name in ("x", "y", "z")}
@@ -1431,9 +1588,24 @@ def _execute_kelp(kernel, pset, endtime: float, run):
             st[:] = StatusCode.Success
     if gpu is not None:
         gpu.d2h(soa, "execute_return")                                          # HD2 (vi): every column of every slot
+        if retired_ids:                                                         # BL5: one remove_indices pass for the call's retired rows
+            pset.remove_indices(_rows_of_ids(run, data, np.concatenate(retired_ids)))
         if plain_gpu and done:
             _finish_plain_call(run, pset, step0, done)
     return result
+
+
+def _rows_of_ids(run: _KelpRun, data, ids: np.ndarray) -> np.ndarray:
+    """The ascending Parcels rows of the given particle ids (through the id -> row map of the row cache, O(len(ids)); O(rows)
+    only when the cache has to be rebuilt)."""
+    pid = np.asarray(data["particle_id"])
+    _row_slots(run, pid)
+    m = run._row_of_id
+    if m is not None and ids.shape[0] and int(ids.min()) >= 0 and int(ids.max()) < m.shape[0]:
+        rows = m[ids]
+        if (rows >= 0).all():
+            return np.sort(rows)
+    return np.flatnonzero(np.isin(pid, ids))
 
 
 def _mask(n: int, idx: np.ndarray) -> np.ndarray:

@@ -436,14 +436,17 @@ def write_checkpoint(pset, path: str | PathLike, *, overwrite: bool = False) -> 
         members[f"pdata__{name}"] = np.array(arr, copy=True)
     for k in _POS_KEYS:
         members[f"pos64__{k}"] = np.array(pos64[k], dtype=np.float64, copy=True)
+    config_meta = {"mesh_path": mesh_path, "w_source": str(cfg.w_source.value), "w_surface": str(cfg.w_surface.value),
+                   "w_file": None if cfg.w_file is None else str(cfg.w_file), "on_exhausted": str(cfg.on_exhausted)}
+    if getattr(cfg, "lifetime_s", None) is not None:                 # BL7 / CK7: the key only when the built-in lifetime is set
+        config_meta["lifetime_s"] = float(cfg.lifetime_s)
     meta = {
         "format": CHECKPOINT_FORMAT,
         "version": CHECKPOINT_VERSION,
         "created_utc": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
         "parcels_version": parcels.__version__,
         "parcels_fork_commit": parcels_fork_commit(),
-        "config": {"mesh_path": mesh_path, "w_source": str(cfg.w_source.value), "w_surface": str(cfg.w_surface.value),
-                   "w_file": None if cfg.w_file is None else str(cfg.w_file), "on_exhausted": str(cfg.on_exhausted)},
+        "config": config_meta,
         "build": _build_provenance(run.device),
         "mesh_source": str(run.mesh_source),
         "mesh_sha256": _sha256_of(mesh_path),
