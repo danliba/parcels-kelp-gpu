@@ -7,7 +7,8 @@
   resume  (internal) one SK6 child: resume a checkpoint, run 2 days, dump the state at the end.
 
 SK1: GPU build, M31 in cycle mode, dt 1200 s, continuity + residual, async output every 24 h, daily releases of R = 66,000 layout-(a) starts (BC2) at
-d = 0 ... days-1 (the whole schedule in the set at creation, ids in draw order), a user lifetime kernel (age float64, SL7 idiom) deleting at age >= 2,505,600 s.
+d = 0 ... days-1 (the whole schedule in the set at creation, ids in draw order), the built-in lifetime (BL9: `lifetime_s = 2505600.0` in kelp_soak.toml, kernels [AdvectionRK4_3D_KELP] only, no `age`; the
+per-segment deletion record is the release schedule's, BL2: day k's cohort retires in step 72 k + 2087). `make_lifetime` (the SL7 kernel) is kept for reference only.
 The first execute is one step (the day-0 sample), then daily segments with extra splits at days 30.5 / 32.5 and 61.5 / 63.5 (checkpoints at 30.5 and 61.5,
 state dumps at 32.5 and 63.5, SK6). SK2: PARCELS_KELP_CAPACITY = season_capacity(...) (2,475,000 for the unscaled run). SK3 / SK5 are pure functions ported
 from tests/contract/stream/_looplib.py; SK4 is the D-191 soak reading (SK8), flag only.
@@ -532,7 +533,28 @@ def _bind():
 
 
 def make_pclass():
-    return parcels.Particle.add_variable(parcels.Variable("age", dtype=np.float64, initial=0.0))
+    """BL9: the pclass without `age` (the lifetime is the built-in one, `lifetime_s` in the run config)."""
+    return parcels.Particle
+
+
+def planned_deletion_segments(n_total: int, r: int, lifetime_s: float, n_steps: int) -> np.ndarray:
+    """BL9: the deletion record from the schedule (BL2) instead of a lifetime kernel's: int32 (n_total,), the index of the day-boundary sample that closes the
+    interval in which id i is retired (day k's cohort, ids k*r ... (k+1)*r - 1, r_step = 72 k, retires in step n_del = 72 k + K_T - 1). Sample 0 closes step 0 only
+    (the first execute is one step), sample j >= 1 closes the steps up to the end of day j, so step n is in sample 0 if n == 0, else n // 72 + 1.
+    -1 when step n_del is not run (>= n_steps). The unscaled run: K_T = 2088, day k's cohort -> sample k + 29 (BL2, BL9)."""
+    from parcels.kelp.run._run import lifetime_steps
+    k_t = lifetime_steps(lifetime_s, DT)
+    r_step = (np.arange(n_total, dtype=np.int64) // int(r)) * STEPS_PER_DAY
+    n_del = r_step + (k_t - 1)
+    seg = np.where(n_del == 0, 0, n_del // STEPS_PER_DAY + 1)
+    return np.where(n_del <= n_steps - 1, seg, -1).astype(np.int32)
+
+
+def reveal_deletions(deleted_seg, planned, m: int) -> int:
+    """Mark the ids whose planned deletion interval is m (the sample about to be taken) in `deleted_seg`; returns how many."""
+    ids = np.flatnonzero(planned == m)
+    deleted_seg[ids] = m
+    return int(ids.shape[0])
 
 
 def make_lifetime(lifetime_s: float, deleted_seg, cur):
@@ -631,10 +653,11 @@ def worker(a):
     fs = case2._fieldset()
     pclass = make_pclass()
     deleted_seg = np.full(n_total, -1, dtype=np.int32)
+    planned_seg = planned_deletion_segments(n_total, r, lifetime_s, int(round(days * DAY / DT)))       # BL9: from the schedule
     cur = [0]
     pset = parcels.ParticleSet(fieldset=fs, pclass=pclass, x=lon, y=lat, z=z, t=t_rel)
     del lon, lat, z, starts, rel_s, t_rel
-    kernels = [ri.AdvectionRK4_3D_KELP, make_lifetime(lifetime_s, deleted_seg, cur)]
+    kernels = [ri.AdvectionRK4_3D_KELP]                                                   # the built-in lifetime: no user kernel (lifetime_s in the config)
 
     class _Timing(cold_read.ColdReader):                                                  # reader time per record load (DW3), nothing dropped
         def drop(self):
@@ -683,6 +706,7 @@ def worker(a):
                                static_bytes=int(sum(plan.static_bytes.values())))
         if is_day_boundary(t_end):
             m = len(samples)
+            reveal_deletions(deleted_seg, planned_seg, m)                       # the ids retired in this interval (BL9)
             clock = kio.kelp_run_clock(pset)
             soa = ri.kelp_state(pset)
             ss = np.asarray(soa.slot_state)
@@ -813,8 +837,7 @@ def resume(a):
     fs = case2._fieldset()
     pclass = make_pclass()
     pset = kio.resume_from_checkpoint(fs, pclass, a.ckpt)
-    deleted_seg = np.full(r * days, -1, dtype=np.int32)
-    kernels = [ri.AdvectionRK4_3D_KELP, make_lifetime(lifetime_s, deleted_seg, [0])]
+    kernels = [ri.AdvectionRK4_3D_KELP]                                                   # lifetime_s comes from the checkpoint's saved config (CK7)
     clock = kio.kelp_run_clock(pset)
     res["clock_at_resume"] = dict(t=float(clock.t), step_next=int(clock.step_next), next_id=int(clock.next_id), capacity=int(clock.capacity))
     t_prev = float(clock.t)
@@ -856,8 +879,9 @@ def chain_command(a, out_dir, repo=None) -> list:
             "--out-dir", str(out_dir), *common_args(a), *(["--profile"] if getattr(a, "profile", False) else [])]
 
 
-def launch_env(out_dir) -> dict:
-    """The run environment of every soak process: cuda device, cycle-mode run config (continuity + residual), asynchronous output; the capacity is set by the worker."""
+def launch_env(out_dir, lifetime_s: float = LIFETIME_DEFAULT) -> dict:
+    """The run environment of every soak process: cuda device, cycle-mode run config (continuity + residual, `lifetime_s`: BL9), asynchronous output; the capacity is set
+    by the worker."""
     e = dict(os.environ)
     e["PARCELS_KELP_DEVICE"] = "cuda"
     e["ORCHESTRA_GPU_LOCK"] = "held"
@@ -865,7 +889,8 @@ def launch_env(out_dir) -> dict:
     e.pop("PARCELS_KELP_MESH", None)
     e.pop("PARCELS_KELP_CAPACITY", None)
     cfg = Path(out_dir) / "kelp_soak.toml"
-    cfg.write_text(f'mesh_path = "{case2.MESH}"\nw_source = "continuity"\nw_surface = "residual"\non_exhausted = "cycle"\n')
+    cfg.write_text(f'mesh_path = "{case2.MESH}"\nw_source = "continuity"\nw_surface = "residual"\non_exhausted = "cycle"\n'
+                   f'lifetime_s = {float(lifetime_s)!r}\n')
     e["PARCELS_KELP_CONFIG"] = str(cfg)
     return e
 
@@ -956,7 +981,7 @@ def run(a):
     rj = out_dir / "soak_result.json"
     if rj.exists():
         rj.unlink()
-    env = launch_env(out_dir)
+    env = launch_env(out_dir, a.lifetime_s)
     cmd = chain_command(a, out_dir)
     smi_before = case2.nvidia_smi_state()
     t0 = time.perf_counter()
