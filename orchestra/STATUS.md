@@ -2512,3 +2512,7 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
   and the GitHub push when back.
 - RUNNING: P5-T1x architect (brief P5-T1x-architect-d209.md); P5-B3c PW10. Next: P5-T4l test-engineer (legacy
   checkpoint test on F-G i1_ckpt.npz + re-freeze covering T1w / T1x), then PW10 checks and merge.
+- 2026-12-11 P5-T1x DONE (187,042 tokens): D-209 in contract 3c96b457 (OPEN-116 (b), P1-P4, legacy-checkpoint rule,
+  tolerance rows P5b.G3.1b / G4.2d legacy_checkpoint on F-C ck_day5.npz and F-G i1_ckpt.npz; stub diff
+  orchestra/archive/P5-T1x-stub-lifetime_s.diff, apply --check OK). P5-T4l (test-engineer: legacy tests + re-freeze)
+  RUNNING. P5-B3c (PW10) RUNNING.
