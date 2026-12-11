@@ -2524,3 +2524,7 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
   fixed checkout /home/danliba/bench-runs/ctl-e5da1ba9, log /home/danliba/bench-runs/ctl-e5da1ba9-stream.log.
   If the control shows the same: frozen G4.2d file breaks the suite (test defect) -> test-engineer fix + re-freeze.
   PW10 contract issue 1 (reference path kept) -> architect reading.
+- 2026-12-11 CONTROL (P5-V2) on main e5da1ba9: stream 82/183, same CUDA context loss -> D-210: test defect in the
+  frozen P5b G4.2d file, not PW10. Main's gates P5 would FAIL until fixed. P5-T4m (test-engineer) RUNNING (brief
+  P5-T4m-test-engineer-g42d-context-fix.md). No merge into main until the full stream suite is green except G4.2d.
+  Then: PW10 branch rebase on main (engineer), suites, BC13 pair + D-196 identity (P5-P2), merge, PW3 gates.

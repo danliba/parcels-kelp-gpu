@@ -3346,3 +3346,14 @@ yet."
   ~/data/golden/p5/gpu_ref/restart_i/i1_ckpt.npz (written before the lifetime existed), plus a CPU variant if a
   pre-lifetime CPU checkpoint exists in golden. Contract text: architect P5-T1x.
 Recorded by: conductor, 2026-12-11. Approved by: human, 2026-12-11.
+
+## D-210 2026-12-11 Frozen P5b G4.2d file breaks the stream suite's CUDA context: test fix approved (conductor)
+P5-B3c's stream --gpu run (35518f91) and the conductor's control on main e5da1ba9 (P5-V2, stream/0000000237, log
+/home/danliba/bench-runs/ctl-e5da1ba9-stream.log) fail identically: 82/183 passed; besides the 10 expected G4.2d
+failures, 91 tests from test_g43a onward fail / error with CUDA_ERROR_CONTEXT_IS_DESTROYED (cuMemGetInfo) and
+cuDevicePrimaryCtxRelease CUDA_ERROR_INVALID_CONTEXT. Before P5b (gates P5 at 14635059) the suite passed 173/173.
+Cause in the tests (P5-T4k's test_g42d_builtin_lifetime_gpu.py / _bllib.run_python_child closing the parent context
+via S.release_parent_context), not PW10. A test change during BUILD: approved by the conductor (section 5), fixed by
+the test-engineer (P5-T4m), re-frozen; acceptance = full stream --gpu on main with every non-G4.2d test passing.
+No merge into main until then (PW3 / G5.7 cannot pass).
+Recorded by: conductor, 2026-12-11.
