@@ -2491,3 +2491,7 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
   1,262 s; evidence stream 0000000222; /home/danliba/.orchestra-results/gates-P5-146350594b.json; log
   /home/danliba/bench-runs/gates-14635059-P5.log). F-B present -> D-196 F-B-skip exception ended.
 - P5-O1b3 (oracle-keeper, PROVENANCE.md scope text + golden freeze) RUNNING. P5-T4k RUNNING.
+- 2026-12-11 D-206 (human): keep the D-196 bitwise coastal identity check before every tuning merge (PW10, lifetime,
+  PW9, PW6, PW4, PW7) in addition to G5.7; D-205 confirmed. Contract note for PW3: next architect pass (after P5-T4k's
+  freeze, then a small re-freeze). Brief P5-B3c (PW10, numerics opus) written; spawns after P5-T4k is committed.
+- P5-O1b3 DONE (17,375 tokens): PROVENANCE.md scope text, golden frozen, committed 905b8db9. Re-lock by human pending.

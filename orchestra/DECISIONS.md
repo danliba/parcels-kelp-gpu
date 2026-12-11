@@ -3305,3 +3305,13 @@ and committed to main together with the built-in lifetime build (still before th
 Sequencing only; no contract content changed. P5b tests written before then fail on today's code by the contract's
 stated mode (`lifetime_s` refused as an unknown key, C2).
 Recorded by: conductor, 2026-12-11.
+
+## D-206 2026-12-11 D-196 coastal identity check kept before every tuning merge (human)
+Decided by the human, 2026-12-11: "Yes, keep the D-196 bitwise coastal identity check before every tuning merge,
+including PW10 and the built-in lifetime, in addition to G5.7. D-205 is fine."
+- Before each P5-B3 / tuning merge (PW10, the built-in lifetime, PW9, PW6, PW4, PW7): the layout (c) coastal identity
+  check (100,000 F-B starts, 10 days, candidate vs the 4e8eb57e reference /home/danliba/bench-runs/identity_ref/
+  ref_c_100000_10d; kelp_state days 1 / 10 and output rows bitwise per particle_id; bench/identity_case2.py) must pass,
+  in addition to PW3's gate sets (incl. G5.7, now a normal gate) and, after the lifetime, P5b (D-203).
+- Contract text (v1.76 PW3 dated note): architect, next contract pass (approved here). D-205 confirmed by the human.
+Recorded by: conductor, 2026-12-11. Approved by: human, 2026-12-11.
