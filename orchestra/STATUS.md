@@ -2472,3 +2472,11 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
 - RUNNING: gates P5 (G5.7) at 14635059 (src = c24cfb8c) in fixed checkout /home/danliba/bench-runs/gates-14635059,
   ORCHESTRA_LOCK_TIMEOUT=21600, log /home/danliba/bench-runs/gates-14635059-P5.log. Stream suite re-runs (golden
   manifest hash changed). Any failure besides expected R gates: trace (D-196).
+- 2026-12-11 D-204 (human): F-B APPROVED as fork-built parity reference (codes, start band, boundary counts
+  independently checked; traj.parquet regression-only). Re-lock `sudo chattr +i -R ~/data/golden/p5` when the human is
+  back: REMIND HIM. Until then the only write there is P5-O1b3 (PROVENANCE.md scope text + golden freeze), queued
+  after the gates-P5 run ends (brief P5-O1b3-oracle-keeper-fb-provenance.md). Don't block on the lock.
+- RUNNING: gates P5 at 14635059 (fixed checkout); P5-T1v architect (brief P5-T1v-architect-on-approval-notes.md:
+  remaining D-202 On-approval notes, KelpRunConfig.lifetime_s stub, D-203 PW3 + P5b, D-204 F-B row note).
+- Next: gates result -> P5-O1b3; P5-T1v return -> YAML/stub parse, commit, re-freeze (test-engineer) after P5-O1b3;
+  then P5b tests (test-engineer), PW10 (numerics opus).
