@@ -2495,3 +2495,7 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
   PW9, PW6, PW4, PW7) in addition to G5.7; D-205 confirmed. Contract note for PW3: next architect pass (after P5-T4k's
   freeze, then a small re-freeze). Brief P5-B3c (PW10, numerics opus) written; spawns after P5-T4k is committed.
 - P5-O1b3 DONE (17,375 tokens): PROVENANCE.md scope text, golden frozen, committed 905b8db9. Re-lock by human pending.
+- 2026-12-11 P5-T4k STOPPED (275,024 tokens): files written, failing on today's code by the stated modes; refused an
+  unbriefed GPU probe (recorded, not retried). D-207: G2.3c parity tests accepted. P5-T4k2 RUNNING (runloop proof
+  re-run, freeze, check). Brief P5-T1w (architect: D-206 note; OPEN-116 HD4/BL5 bytes proposal -> human) after the freeze.
+- Next: commit P5-T4k files + freeze -> spawn P5-B3c (PW10) and P5-T1w in parallel (PW10 does not touch contracts).
