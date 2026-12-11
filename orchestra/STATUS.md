@@ -2485,3 +2485,5 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
   orchestra/archive/P5-T1v-stub-lifetime_s.diff). Contract committed; tests manifest mismatches until the re-freeze
   (batched after P5-O1b3).
 - ASKED human: keep D-196 coastal identity check per tuning merge now that F-B is in (recommended: keep).
+- 2026-12-11 P5-T4k (test-engineer, main checkout) RUNNING: three P5b test files, stub-failure proof (-k runs, wait
+  behind the gates run), freeze-ids + tests freeze (covers P5-T1v). Brief P5-T4k-test-engineer-p5b-tests.md.
