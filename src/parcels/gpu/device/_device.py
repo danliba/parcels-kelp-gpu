@@ -29,6 +29,7 @@ import os
 import queue
 import threading
 import time
+import weakref
 from dataclasses import dataclass
 from typing import Mapping, Sequence
 
@@ -354,6 +355,28 @@ def _reader_loop(state, req_q, res_q, ds, mesh, config, bufs) -> None:
             res_q.put((record, bi, None))
 
 
+READER_JOIN_TIMEOUT_S = 120.0                    # bound of the join of the reader thread at the end of a set's life (D-212)
+
+
+def _stop_and_join_reader(box) -> None:
+    """Finalizer of a ``_GpuSet`` (``weakref.finalize``, also run at interpreter exit): asks the reader thread to leave, and joins
+    it (bounded; a read in flight, and any read still queued, completes first), so that no read into the pinned staging buffers
+    is running when the set is gone and the buffers, or the CUDA context (``cuda.close()``, CX5), are released (D-212). ``box`` is
+    the mutable ``{"thread", "state", "req_q"}`` record of the set; it holds no reference to the set itself."""
+    thread, state, req_q = box.get("thread"), box.get("state"), box.get("req_q")
+    if thread is None or thread is threading.current_thread() or not thread.is_alive():
+        return
+    with state.lock:
+        state.stop = True
+    req_q.put(None)
+    thread.join(READER_JOIN_TIMEOUT_S)
+    if thread.is_alive():
+        from parcels._logger import logger
+
+        logger.warning(f"KELP path: the reader thread {thread.name!r} did not leave within {READER_JOIN_TIMEOUT_S:g} s at the end "
+                       f"of the set's life; its staging buffers may still be in use (D-212)")
+
+
 def setup_gpu_set(*, mesh, host_step_mesh, config, ds, file_times, capacity_request, build_counts, t_run_start: float,
                   dt: float, backend=None) -> "_GpuSet":
     """K3 / RD2 on the GPU (DM4): plan (before any allocation), the device SoA, the record ring, the GPU step mesh (statics) and the
@@ -423,6 +446,8 @@ class _GpuSet:
         self._req_q: queue.Queue = queue.Queue()
         self._thread = None
         self._state = None
+        self._reader_box: dict = {}                             # what the finalizer needs (not the set itself)
+        self._reader_finalizer = weakref.finalize(self, _stop_and_join_reader, self._reader_box)   # D-212
         self._outstanding: dict = {}                            # record -> staging index of a requested, not yet uploaded read
         self.last_used = [-1] * len(self.slots)
         self._la_key = None
@@ -606,6 +631,7 @@ class _GpuSet:
                                   args=(self._state, self._req_q, self._res_q, self.ds, self.mesh, self.config, self.bufs))
         thread.start()
         self._thread = thread
+        self._reader_box.update(thread=thread, state=self._state, req_q=self._req_q)
 
     def end_execute(self) -> None:
         """Ask the reader thread to leave once it has no read left (a read in flight stays valid for the next call)."""
