@@ -3282,3 +3282,17 @@ Decided by the human, 2026-12-11 (resume message):
   run 2 (written 2026-12-04 15:09, recorded in STATUS 2026-12-04 and reports/P5-O1b-oracle-keeper.md). The 2026-12-06
   resume note's "not ours" was a conductor error. It is committed with F-B.
 Recorded by: conductor, 2026-12-11. Approved by: human, 2026-12-11.
+
+## D-204 2026-12-11 F-B approved as a fork-built parity reference; re-lock deferred (human)
+Decided by the human, 2026-12-11: "F-B approved, as a fork-built parity reference: status codes, start band and
+boundary counts checked independently; traj.parquet is regression-only. Make sure PROVENANCE.md says that. ... the
+chattr +i re-lock happens when I'm back. Until then nothing writes to ~/data/golden/p5, and don't block on the lock."
+- Checkpoint 2 for F-B (~/data/golden/p5/cpu_boundary/, golden manifest at 14635059): APPROVED. Scope of the approval:
+  status codes, start band and boundary counts are independently checked (P5-O1c band mask; P5-O1d stock KELP codes and
+  BC9-style counts); traj.parquet is a regression reference only (fork-built, common-mode with the GPU build).
+- The one sanctioned write before the re-lock: the oracle-keeper updates cpu_boundary/PROVENANCE.md to state this
+  approval and scope (task P5-O1b3), then freezes the golden manifest. Scheduled after the running gates-P5 run at
+  14635059 ends (so no golden file changes under a running suite). No other write to ~/data/golden/p5.
+- Re-lock (`sudo chattr +i -R ~/data/golden/p5`) by the human on return; work does not wait on it. Conductor reminds.
+- Contract: the architect adds a dated note to the v1.78 F-B row stating the approval and scope (P5-T1v).
+Recorded by: conductor, 2026-12-11. Approved by: human, 2026-12-11.
