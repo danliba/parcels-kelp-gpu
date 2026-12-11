@@ -2648,3 +2648,4 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
   reader fix f7f41c7b + p5-t4m3 + lifetime stub applied, uncommitted) RUNNING, log bl-proof-g42d.log.
 - 2026-12-11 22:00 G4.2d on bl-proof: 9/10; host_work fails (222 calls with length >= 1e6 between release writes:
   _run.py per-call sync flatnonzero, _conversion np.where; result 0000000278). P5-B6b (integration-engineer) started.
+- 2026-12-11 22:10 P5-B6b first launch refused (compound git command); relaunched with "plain single commands".

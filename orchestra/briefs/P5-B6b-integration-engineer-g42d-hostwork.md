@@ -20,3 +20,6 @@ kelpstep at the end only if you changed shared code (--task P5-B6b, ORCHESTRA_LO
 **Rules.** One command per Bash call; Write / Edit only; Python via orchestra/bin/run; never kill; never reset; refused
 command: stop and report; keep turns for the report. Commit on your branch, no co-author trailers.
 **Report** (final message, section 8): cause, change, why result-neutral, test outcome, branch and commit.
+
+**Amendment (22:10).** The first launch was refused on a compound command (pipes, &&, ;). Use plain single commands
+only, one per Bash call, e.g. `git merge --no-edit 51a4ae22`, then `git apply <diff>`, each on its own.
