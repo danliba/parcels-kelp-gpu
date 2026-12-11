@@ -3424,3 +3424,10 @@ rework + SK4 investigation, D-215) now; then P5-B5 (numerics-engineer: _context.
 engineer: G4.2e tests + five closer edits in main, freeze; merge with the archived stub applied in the same commit by
 the architect (D-205).
 Recorded by: conductor, 2026-12-11.
+
+## D-217 2026-12-11 Deadline plan (human)
+Timeline accepted; order kept: (1) B4b with full acceptance, (2) PW10, (3) built-in lifetime with gates and the
+profiled soak. PW9, PW6, PW4, PW7 move to Phase 5b. Overnight: an item needing a human decision is parked (question at
+the top of STATUS and in the next message), independent work continues, the conductor never picks an option. Failures
+are pinged. The human does the final push after the last merge.
+Recorded by: conductor, 2026-12-11.

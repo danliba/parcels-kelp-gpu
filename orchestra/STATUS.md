@@ -2597,3 +2597,6 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
   Priority: (1) B4b full acceptance, (2) PW10 merge, (3) built-in lifetime + gates + profiled soak (most important),
   (4) PW9, (5) PW6/PW4/PW7 if time else Phase 5b. Parallel = code/reading only; heavy work under the machine lock, one
   at a time. No loosening. Started: P5-T4o (test-engineer, G4.2e + closers), P5-B6 (integration-engineer, BL build).
+- 2026-12-11 D-217: timeline and order accepted; PW9/PW6/PW4/PW7 -> Phase 5b. Overnight rule: park decisions (question
+  at top of STATUS + next message), continue independent work, never choose for the human; ping failures. Human pushes
+  after the last merge.
