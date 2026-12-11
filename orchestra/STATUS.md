@@ -2535,3 +2535,6 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
   session teardown (reader thread vs numba.cuda.close(); new, exit -11). Working tree holds the uncommitted attempt-2
   edits (_bllib.py, test_g42d...). Main's stream suite still broken -> no merges. ASKED human (options).
 - Meanwhile: P5-P2c perf-runner (PW10 BC13 pair + D-196 identity), independent of the stream suite.
+- 2026-12-11 PW10 (35518f91) BC13 (6) MET (1M 240.74 -> 227.39 ns, −5.5 %; 2M −4.8 %; 100k in band) and D-196 identity
+  IDENTICAL (P5-P2c + P5-P2c2; table by conductor in P5-G5.6-bench-case2.md). Merge waits on D-210 (stream suite) for
+  PW3 gates; branch must also be updated with main (base d297fba7). Waiting on human: D-210 option (A recommended).
