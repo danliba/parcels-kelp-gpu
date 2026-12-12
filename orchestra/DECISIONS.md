@@ -3498,3 +3498,12 @@ RISKS: R-012 rewritten (SK4 findings, known limitation, Phase 5b stronger check)
 row-slot cache rebuild), applied by the conductor (the guard keeps RISKS.md for the conductor). Contract change =
 section 10 item 1: presented to the human with the phase gate (text records the human's own D-219 / D-224 rulings).
 Recorded by: conductor, 2026-12-12.
+
+## D-226 2026-12-12 A14 investigated before the gate (human)
+Before the Phase 5 gate: the gpu suite in reversed order 5 times, and the failing test
+(test_rt4_exactly_one_reader_thread_runs_during_a_run) right after the reader-exception and staging tests 10 times
+(deterministic or flaky). If a previous set's reader thread outlives the set after it was explicitly closed or deleted,
+it is a real bug: reported; the gate is PASS-WITH-ISSUES with it as the first Phase 5b item. If it happens only because
+the test had not released the previous set (test isolation), the test fixture is fixed to close sets explicitly,
+without weakening the assertion. Task P5-T4u (test-engineer).
+Recorded by: conductor, 2026-12-12.

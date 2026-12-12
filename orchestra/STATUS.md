@@ -1,7 +1,7 @@
 # STATUS (source of truth; conductor updates after every step)
 Phase: P4 (GPU port) · Step: 2 CONTRACT (approval pass) · Updated: 2026-11-29 (current state at the end of this file)
 
-## PARKED FOR HUMAN (2026-12-12 21:30) — PHASE 5 GATE (section 10 item 3), with contract approval (item 1)
+## ON HOLD (human: A14 investigation first, 2026-12-12 21:45) — PHASE 5 GATE (section 10 item 3), with contract approval (item 1)
 Evidence: orchestra/reports/PHASE-P5.md, PHASE-P5.generated.md, P5-AUDIT.md (PASS-WITH-ISSUES, 0 blocker, 2 major,
 23 minor), orchestra/perf/P5-G4.2c-order.md, P5-P4-final-ladder.md; gates-{P5b,P5a,P5,P4a,P4}-0e61dbebd1.json all P PASS.
 Decisions needed: (1) A14: G4.2c reversed-order failure of test_rt4_exactly_one_reader_thread_runs_during_a_run
@@ -2849,3 +2849,6 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
 - 2026-12-12 21:30 P5-AUD2 DONE (cost 228,308 tokens, 91 tool uses, 847 s): PASS-WITH-ISSUES, 0 blocker, 2 major (A14
   G4.2c reversed-order failure; A8 SK4), 23 minor. make_report P5 -> PHASE-P5.generated.md; PHASE-P5.md written
   (recommend PASS-WITH-ISSUES). Phase 5 GATE CHECKPOINT parked for the human (top of this file). gate-P5 not tagged.
+- 2026-12-12 21:45 D-226 (human): A14 investigation before the gate. P5-T4u (test-engineer) spawned: 10 targeted reversed
+  runs, 5 full reversed gpu runs, mechanism script (explicit close / delete), then report (bug) or fixture fix + freeze
+  (isolation). Gate checkpoint ON HOLD until P5-T4u returns.
