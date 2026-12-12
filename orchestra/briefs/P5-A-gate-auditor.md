@@ -89,3 +89,14 @@ Final message:
 - session 2: the verdict, and the full issue list with severities.
 
 Cost is recorded by the conductor from the agent's returned usage, not self-reported.
+
+**Addendum for P5-AUD2 (conductor, 2026-12-12 19:20).** After session 1, D-224 / D-225 (human rulings on A1, A2, A6, A8,
+A10; contract text 551730c0; RISKS R-012 / R-013) and P5-T4t (G4.2d BL-C / BL-F, 0e61dbeb) were applied. The phase head
+for the gates is now 0e61dbeb (src / bench / tools equal eebdf70c; tests and contract changed). All five gate sets
+re-ran there: gates-{P5b,P5a,P5,P4a,P4}-0e61dbebd1.json; evidence kelpstep 0000000352, runloop 0000000353, stream
+0000000354 (185/185), harness 0000000355 (76/77, the known G0.1[data]), output 0000000356, gpu 0000000357. VERIFY P5-V2
+(data, mesh, conversion, wfield and the G4.2c reversed-order runs, orchestra/perf/P5-G4.2c-order.md) at 0e61dbeb: ids
+in orchestra/reports/P5-V2-test-engineer.md. Final ladder: orchestra/perf/P5-P4-final-ladder.md. G0.1[data] pairs:
+addendum of orchestra/reports/P5-T4q-test-engineer.md. In session 2, re-check items 1-5 only where D-224 / D-225 /
+P5-T4t change a finding (mark the finding "resolved by ..." or "accepted by D-224 (n)" as a cross-reference), and
+read `git diff eebdf70c..0e61dbeb` (tests, contract) for item 6.
