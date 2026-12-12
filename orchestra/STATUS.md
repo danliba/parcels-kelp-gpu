@@ -2818,3 +2818,6 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
   FAIL (wall 741 s incl. lock wait), 346 fix pass, 347 nofix pass, run 4 overlapped T4t's G4.2d run (checks=2: not quiet).
   All five gate sets re-run at 0e61dbeb queued after the pairs (worktree /home/danliba/bench-runs/gates-0e61dbeb; logs
   gates-0e61dbeb-P*.log). P5-V2 brief re-pointed to 0e61dbeb; spawned after the gates (one heavy job at a time).
+- 2026-12-12 18:10 P5-P4 DONE (8/8 ok): HEAD eebdf70c layout (a) month ns/step (loop) 100k 243.24, 1M 182.51, 2M 186.46;
+  PW8 factor vs BC8 1.14 / 1.39 / 1.35 (target 2-3x missed; goal, not gate); (b) 1M probe 228.07 (loop metric; the
+  brief's 315.24 comparison is a different metric); 1k PRE/HEAD 1.15, 10k 0.92 (report only). perf/P5-P4-final-ladder.md.
