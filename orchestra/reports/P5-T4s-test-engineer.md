@@ -12,3 +12,4 @@ Changed tests/contract/stream/test_g42d_builtin_lifetime_gpu.py l. 193 only. It 
 - `verify_manifests.py check`: manifests OK.
 - No heavy suites were run. freeze-ids collected stream under the gpu lock (waited 162 s).
 - This is a relaxation of a comparison, so the stubs-fail rule doesn't apply. Nothing was committed.
+Cost: 15,610 subagent tokens, 13 tool uses, 327 s (recorded by conductor).
