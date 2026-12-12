@@ -2746,3 +2746,9 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
 - 2026-12-12 11:30 Human: lock-wait field in bench/soak.py -> Phase 5b (D-222 note). BL identity lifetime ON is gated
   by P5b G3.1b (CPU, 0000000320 187/187) and G4.2d (GPU, bl-proof 0000000280; bl-cand stream running). Continue to
   the BL merge; send the P5b gate result ids. Soak wall split recorded (4cd2ceba).
+- 2026-12-12 13:15 BL candidate suites: runloop 187/187 (320), stream 181/183 (330), gpu 271/271 (333), kelpstep
+  295/295 (336), output 85/85 (337). The 2 stream failures = G4.2d GPU CK13 restart [142/143]: "runs raised different
+  warnings" (unbroken vs resumed; environment warnings) — P5-T4p's CK13 exemption was applied on CPU (runloop l. 387)
+  but missed on GPU (stream l. 193). P5-T4s (test-engineer, the same one-line exemption) RUNNING; then re-run G4.2d.
+  All BL identity checks (built-in vs reference, l. 101) pass. PW10 gates at f5d23bbf: P4a PASS, P4 PASS; P5a, P5, P5b
+  running.
