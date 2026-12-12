@@ -2678,3 +2678,8 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
   the explanation kept as an open item, any fix-soak failure = no merge. P5-T4p (test-engineer: scan, G3.1b warnings,
   T5 byte-exact) RUNNING. SK4 acceptance RUNNING. Next: commit T4p + freeze; gpu suite + full stream x2 + harness
   G0.1 quiet on the candidate; branch/manifest checks; merge B4 with the RL8 stub (architect); then PW10; then BL.
+- 2026-12-12 00:20 B4 SK4 acceptance FAILED: fix (p5-b4-accept 27f488c5) 4/5 — run 4 SK4 failed (0000000289); runs
+  1,2,3,5 pass (283, 285, 287, 291). No-fix control 5/5 pass (284..292 even). Per D-219: NO MERGE of the reader fix.
+  The MB value was not captured (log kept only FAILED/summary lines; the results JSON has no longrepr). Tally so far for
+  the fix build family (00d12dfd/f7f41c7b/27f488c5): fails 254, 259, 289; control fails: none in A/B, but 108.6 MB on
+  2026-12-04 pre-B4 and ctl2 ~+95 MB. Blocked on human: B4 merge -> PW10 -> BL merge chain. P5-T4p still RUNNING.
