@@ -37,7 +37,7 @@ T_BOOK = S.tol("P5b", "G4.2d", "cpu_gpu_bookkeeping")
 T_SYNC = S.tol("P5b", "G4.2d", "sync_points")
 T_HOST = S.tol("P5b", "G4.2d", "host_work")
 T_REST = S.tol("P5b", "G4.2d", "gpu_restart")
-ID_SCENARIOS = ["A", "B", "D", "E"]
+ID_SCENARIOS = ["A", "B", "C", "D", "E", "F1"]   # BL10 BL-A..BL-F (BL-F is F1: T = 1 day, run 2 days; P5-T4t, D-224 (2))
 DT_ABS = 1200.0
 
 
@@ -103,6 +103,13 @@ def test_gpu_identity_built_in_run_equals_the_reference_run_on_the_gpu(name, rec
     assert not problems, "\n".join(problems[:12])
     bad = _bl.expected_retirement_problems(sc, x["records"])
     assert not bad, f"scenario {name}: {len(bad)} particles retire at the wrong step on the GPU build, e.g. {bad[:5]}"
+    # the clocks after the last call are equal (BL5's GPU loop stop on an emptied set, BL-F), as the CPU cpu_identity test asserts
+    cx, cy = x["records"][-1]["dump"]["clock_i8"].tolist(), y["records"][-1]["dump"]["clock_i8"].tolist()
+    assert cx == cy, f"scenario {name}: clocks after the last call differ: {cx} vs {cy}"
+    if name == "F1":
+        last = x["records"][-1]["dump"]
+        n_active = int((last["soa__slot_state"] == _bl.ri.SlotState.ACTIVE).sum())
+        assert n_active == 0 and int(last["clock_i8"][0]) == 72, f"F1 must empty the set and stop at step 72: active {n_active}, clock {cx}"
 
 
 # ------------------------------------------------------------------------------------------------------------- cpu_gpu_bookkeeping
