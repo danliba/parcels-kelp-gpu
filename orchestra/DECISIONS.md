@@ -3474,3 +3474,17 @@ goes to Phase 5b as a --tracemalloc option in bench/soak.py, next to the D-222 l
 explanation (two ~860 MB anonymous mappings) stays an open item. Continue with the gates, G0.1 timing pairs, ladder,
 VERIFY, audit and phase gate.
 Recorded by: conductor, 2026-12-12.
+
+## D-224 2026-12-12 Rulings on the P5-AUD1 findings (human)
+(1) A8: SK4's inability to tell a leak from noise is recorded as a known limitation in the Phase 5 gate report and in
+RISKS. Phase 5b adds a stronger leak check: the growth rate in MB/day over days 10-32 against a no-fix control, plus one
+100-day soak, next to the --tracemalloc option (D-223). The SK4 limit is not changed. (2) A6: BL-C and BL-F on the GPU
+(MERGE_SPEC BL10 "scenarios (CPU and GPU)") are added to G4.2d before the gate if that fits in about 2 h tonight;
+otherwise the gate is PASS-WITH-ISSUES with this as the first Phase 5b item, and the human does not use the built-in
+lifetime for production runs until they pass. (3) A1: the BC13 (7) after-ladders of PW5 and PW10 folded into the final
+G5.6 re-run (P5-P4) are accepted. (4) A2: the reader fix (a99f3811) without its own D-196 identity run is accepted: it
+is a bug fix, not tuning, and it is covered by the built-in lifetime candidate's identity check (bl_identity.json on
+e8821c1b, which contains it). (5) A10: the architect writes the D-219 (1) and (2) rulings into the contract. (6) RISKS:
+add the soak memory findings (SK4 growth, two ~860 MB anonymous mappings, cause open) and the built-in lifetime's
+O(rows) row-slot cache rebuild (P5-B6b caveat).
+Recorded by: conductor, 2026-12-12.

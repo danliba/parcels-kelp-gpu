@@ -2805,3 +2805,8 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
   G4.2d lacks BL-C/BL-F on GPU; B6b O(rows) caveat not in RISKS; R-012 not updated; D-219 (1)/(2) not in the contract;
   G4.4b compares a device function with itself; warning equality has no liveness check). Pairs: run 1 nofix done (345).
   Next: pairs runs 2-6, then P5-V2, P5-P4 report, P5-AUD2.
+- 2026-12-12 17:05 D-224 (human) on P5-AUD1: A8 known limitation (gate report + RISKS; Phase 5b: MB/day growth vs no-fix
+  control + 100-day soak, SK4 limit unchanged); A6 BL-C/BL-F on GPU before the gate if ~2 h (else PASS-WITH-ISSUES, first
+  5b item, no production use of the built-in lifetime until they pass); A1 and A2 accepted; A10 D-219 rulings into the
+  contract (architect); RISKS: soak memory findings + lifetime cache rebuild. Spawned P5-T1z (architect, contract/RISKS
+  text) and P5-T4t (test-engineer, G4.2d BL-C/BL-F, freeze after T1z is committed). Pairs running (run 2+).
