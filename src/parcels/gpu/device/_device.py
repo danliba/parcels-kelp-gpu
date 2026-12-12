@@ -325,7 +325,7 @@ def check_cuda_usable() -> None:
 
 
 class _ReaderState:
-    """Shared flags of one reader thread: ``stop`` is set by ``end_execute``, ``exited`` by the thread when it leaves."""
+    """Shared flags of one reader thread: ``stop`` is set by ``_ask_to_leave`` (finalizer, check, exit handler), ``exited`` by the thread when it leaves."""
 
     def __init__(self):
         self.lock = threading.Lock()
@@ -752,15 +752,16 @@ class _GpuSet:
 
     # ---------------------------------------------------------------------------------------------------------- prefetcher
     def begin_execute(self) -> None:
-        """Start (or keep) the reader thread for this execute call (RT4: one thread per set, alive while a call runs). A read still
-        in flight from the last call stays valid: the thread is reused unless it has already left. Refuses (RL5) while a reader
-        thread of the process is stuck."""
+        """Start (or keep) the set's reader thread (RT4, D-220: ONE long-lived thread per set, started at the set's first execute call
+        and reused by every later call; it waits idle on its request queue between calls). A stop asked for by
+        ``ensure_reader_threads_stopped()`` (RL3) and not yet taken is cancelled; a thread that has already left (asked to by that
+        check) is replaced by a new one, so no read is lost. Refuses (RL5) while a reader thread of the process is stuck."""
         _refuse_if_stuck()
         self.check_thread()
         if self._thread is not None:
             with self._state.lock:
                 if not self._state.exited:
-                    self._state.stop = False                                   # cancel the stop asked for at the last call
+                    self._state.stop = False                                   # cancel a stop asked for by the check
                     return
         self._state = _ReaderState()
         self._req_q = queue.Queue()
@@ -771,11 +772,9 @@ class _GpuSet:
         self._reader_box["entry"] = _register_reader(thread, self._state, self._req_q, self._set_no)
 
     def end_execute(self) -> None:
-        """Ask the reader thread to leave once it has no read left (a read in flight stays valid for the next call)."""
-        if self._thread is not None:
-            with self._state.lock:
-                self._state.stop = True
-            self._req_q.put(None)
+        """End of an execute call (RT4, D-220): the long-lived reader thread stays, idle on its queue (a read in flight stays valid for
+        the next call). It is stopped and joined only by the set's finalizer (RL2), the check (RL3) or the exit handler (RL6)."""
+        return None
 
     def _slot_of(self, record: int):
         for i, s in enumerate(self.slots):
