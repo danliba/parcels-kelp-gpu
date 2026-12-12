@@ -2693,3 +2693,5 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
   acceptance from scratch (5/5 SK4 A/B, 2 full stream, other suites) -> merge; any fix-soak failure -> tracing soak
   immediately + tell human. P5-B4d (integration-engineer, own worktree, base e605a6e7 + main) RUNNING. BL runloop
   RUNNING. Next: B4d return -> review -> acceptance on the conductor's scratch worktree.
+- 2026-12-12 02:10 bl-proof 81f77276 runloop 187/187 (0000000293): the 14 G3.1b failures resolved by the T4p warning
+  equality (both runs raise the same warnings). BL ready for its gates once B4 + PW10 are merged. P5-B4d RUNNING.
