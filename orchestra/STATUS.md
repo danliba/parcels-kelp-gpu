@@ -2762,3 +2762,6 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
   last 1M probes still running). Gates at eebdf70c RUNNING in /home/danliba/bench-runs/gates-eebdf70c (order P5b,
   P5a, P5, P4a, P4; logs gates-eebdf70c-P*.log). Then: Q3 tracemalloc soak (D-219 (3)), T4q timing pairs, ladder,
   VERIFY, audit, phase gate, make_report.
+- 2026-12-12 14:50 P5-P3b DONE (20/20 rc 0). Final BC13 pair (informational, OPEN-113 (a)): 100k -2.34 %, 1M -2.69 %,
+  2M +0.36 % (nu_B 2.66 %); table in perf/P5-P3a-bl-identity-soak.md (64d1290f). Gates at eebdf70c: P5b running.
+  Next: Q3 tracemalloc soak brief (runs after the gates), T4q pairs, ladder, VERIFY, audit, gate, report.
