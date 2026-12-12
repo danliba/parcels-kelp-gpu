@@ -2727,3 +2727,6 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
 - 2026-12-12 08:55 BL candidate p5-bl-cand (/home/danliba/bench-runs/bl-cand = main de8a0c3c + B6 51a4ae22 + B6b
   e628a3cb; lifetime stub applied uncommitted; branch checks OK). Suites runloop, stream, gpu, kelpstep, output QUEUED
   behind the gates (log /home/danliba/bench-runs/bl-cand-suites.log). Then BC13 pair + D-196 identity + profiled soak.
+- 2026-12-12 09:10 P5-P3a (perf-runner: D-196 identity lifetime-off on bl-cand vs ref; profiled 32-day soak with the
+  built-in lifetime, compared with P5-P1p) RUNNING, queued on the machine lock behind the gates and BL suites. BC13 pair
+  for BL (P5-P3b) to follow. Running heavy-queue order: gates (P4a..P5b) -> BL suites -> T4q timings -> P3a.
