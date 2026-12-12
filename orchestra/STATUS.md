@@ -2757,3 +2757,8 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
   P5-T4s committed d298e052 (GPU CK13 warning exemption); bl-cand merged main (45100f22); G4.2d re-run RUNNING.
 - 2026-12-12 13:45 bl-cand G4.2d 10/10 (0000000338, with T4s). All BL suites pass. Waiting for BC13 pair (P3b 100k/1M
   running; P3c 2M started) before the BL merge; then merge with lifetime stub (architect), gates P4a/P4/P5a/P5/P5b.
+- 2026-12-12 14:20 BUILT-IN LIFETIME MERGED eebdf70c (stub by architect, byte-identical to the tested file). BC13
+  pair informational (OPEN-113 (a): BL not judged by BC13): 1M +0.07 %, 2M +0.36 % (nu 2.7 %), 100k -2.3 % (P3b's
+  last 1M probes still running). Gates at eebdf70c RUNNING in /home/danliba/bench-runs/gates-eebdf70c (order P5b,
+  P5a, P5, P4a, P4; logs gates-eebdf70c-P*.log). Then: Q3 tracemalloc soak (D-219 (3)), T4q timing pairs, ladder,
+  VERIFY, audit, phase gate, make_report.
