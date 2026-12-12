@@ -2830,3 +2830,6 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
   (gates-P5-0e61dbebd1.json): G5.1/G5.3/G5.4/G5.7 354; G5.2/G5.6/G5.8/G5.9 REPORT. P4a (gates-P4a-0e61dbebd1.json):
   G0.1b/G0.6b/G0.1c 355, G2.1b/G2.3b 352, G3.1a/G3.3a 353. P4 (gates-P4-0e61dbebd1.json): G4.1-G4.5 357; G4.6/G4.7
   REPORT. stream 354 185/185; harness 355 76/77 (only the known G0.1[data], D-221). Next: P5-V2 VERIFY (spawned now).
+- 2026-12-12 19:30 P5-V2 attempt 1 BLOCKED before any run: the brief's systemd-run memory cap (copied from P4-V1) fails
+  ("Failed to connect to bus": no systemd user session in this WSL). Conductor's brief error; the cap removed (memory
+  rule = one heavy job at a time, as for all gate runs today); P5-V2 re-spawned.

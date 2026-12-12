@@ -6,8 +6,8 @@ data, mesh, conversion, wfield. Already run by the gates (do not re-run; the gat
 known pre-existing G0.1[data] timing failure, D-221), output 0000000343, gpu 0000000344.
 **Where.** The fixed checkout /home/danliba/bench-runs/gates-0e61dbeb (detached at 0e61dbeb). First check and report
 `git -C /home/danliba/bench-runs/gates-0e61dbeb rev-parse HEAD` = 0e61dbeb... and `git -C /home/danliba/bench-runs/gates-0e61dbeb
-status --short` (expect empty). Run each suite with the checkout as the working directory, under the memory cap:
-`env -C /home/danliba/bench-runs/gates-0e61dbeb systemd-run --user --scope -q -p MemoryMax=8960M -p MemorySwapMax=4G orchestra/bin/run python tests/check.py suite <name>`
+status --short` (expect empty). Run each suite with the checkout as the working directory, one at a time (no systemd-run cap: there is no systemd user session in this WSL; the memory rule is one heavy job at a time, as for every gate run today):
+`env -C /home/danliba/bench-runs/gates-0e61dbeb orchestra/bin/run python tests/check.py suite <name>`
 with `ORCHESTRA_LOCK_TIMEOUT=43200` in front (perf runs hold the machine lock for long stretches; wait, do not retry).
 **Files to read.** ORCHESTRA.md section 5 step 5; tests/check.py usage; orchestra/briefs/P4-V1-test-engineer-verify.md
 (previous VERIFY, same form). **Contract sections.** gates.yaml rows naming these suites (read only).
@@ -15,7 +15,7 @@ with `ORCHESTRA_LOCK_TIMEOUT=43200` in front (perf runs hold the machine lock fo
 **Part 2: report gate G4.2c (never run so far).** gates.yaml G4.2c / tolerances.yaml P5a G4.2c order_report: one run
 each of the gpu and stream suites in reversed collection order, scratch mode, never canonical evidence. Scratch mode by
 a separate results directory (the lock dir stays the default, so the machine and gpu locks still apply):
-`env -C /home/danliba/bench-runs/gates-0e61dbeb ORCHESTRA_RESULTS=/home/danliba/bench-runs/scratch-results-g42c ORCHESTRA_LOCK_TIMEOUT=43200 systemd-run --user --scope -q -p MemoryMax=8960M -p MemorySwapMax=4G orchestra/bin/run python tests/check.py suite gpu --gpu --order reversed`
+`env -C /home/danliba/bench-runs/gates-0e61dbeb ORCHESTRA_RESULTS=/home/danliba/bench-runs/scratch-results-g42c ORCHESTRA_LOCK_TIMEOUT=43200 orchestra/bin/run python tests/check.py suite gpu --gpu --order reversed`
 then the same with `suite stream` (add --gpu if check.py asks for it for that suite). Check the first output line says
 "[check] mode: SCRATCH". Compare every test's outcome with the canonical gpu and stream runs at 0e61dbeb (ids given in the spawn prompt; read with a script from ~/.orchestra-results/<suite>/). Write orchestra/perf/P5-G4.2c-order.md: commit,
 commands, mode line, per suite passed / failed / skipped in both orders, and every test whose outcome differs (any
