@@ -1,7 +1,13 @@
 # STATUS (source of truth; conductor updates after every step)
 Phase: P4 (GPU port) · Step: 2 CONTRACT (approval pass) · Updated: 2026-11-29 (current state at the end of this file)
 
-## PARKED FOR HUMAN (2026-12-11 21:45) — Q2: G3.1b harness turns a stock Parcels warning into an error (P5-B6)
+## ANSWERED D-219 (yes, after the BL merge) — Q3: one tracemalloc soak to find the owner of the two 860 MB buffers (SK4)
+SK4 growth = pages becoming resident in two ~860 MB anonymous mappings plus heap churn, in both fix and no-fix builds;
+owner unidentified; MALLOC_ARENA_MAX=2 run flat but one sample (D-218, not conclusive). Option: one 32-day soak with
+PYTHONTRACEMALLOC set for the soak child only (tools-level, diagnostic, no code or test change), ~1.5 h under the machine
+lock. Conductor recommends yes. Not blocking: the B4 5/5 SK4 acceptance can proceed independently.
+
+## ANSWERED D-219 ((a), both runs' warnings recorded and equal) — Q2: G3.1b harness turns a stock Parcels warning into an error (P5-B6)
 P5-B6 (built-in lifetime, 51a4ae22): runloop 173/187; the 14 failures (G3.1b retirement_step A-E, cpu_identity A-E,
 capacity c_min-1, not-blind check, cpu_restart 142/143) all fail with ParticleSetWarning from stock
 _warn_outputdt_release_desync, made an error by pyproject filterwarnings: the harness's single-step execute calls at
@@ -12,7 +18,7 @@ error at the same step (cpu_restart and F1/F2 not checked). Options: (a) the har
 and requires them equal (no loosening: same warnings, same results); (b) the harness ignores exactly that warning in
 _bl.run_plan's calls; (c) other. Conductor recommends (a). Blocks the BL merge only; BL's G4.2d proof runs meanwhile.
 
-## PARKED FOR HUMAN (2026-12-11 21:00) — Q1: G4.3 source scan vs the RL7 wrapper import (P5-B5)
+## ANSWERED D-219 ((a), skip only names resolving to an attribute of an imported module) — Q1: G4.3 source scan vs the RL7 wrapper import (P5-B5)
 P5-B5 (e605a6e7) implements RL7; gpu 267/270, the 3 failures are test_g43_source_scan.py (FK11.3, FK8, SU2): any
 import of parcels.gpu.device.interfaces from _context.py makes the frozen scan (_g43lib.package_closure) follow the
 TYPE_CHECKING line `from parcels.gpu.interfaces import WSource`, treat WSource as a submodule, and module_file()'s
@@ -2649,3 +2655,35 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
 - 2026-12-11 22:00 G4.2d on bl-proof: 9/10; host_work fails (222 calls with length >= 1e6 between release writes:
   _run.py per-call sync flatnonzero, _conversion np.where; result 0000000278). P5-B6b (integration-engineer) started.
 - 2026-12-11 22:10 P5-B6b first launch refused (compound git command); relaunched with "plain single commands".
+- 2026-12-11 22:30 P5-B6b: host_work passes (e628a3cb; result 0000000279); caveat on BL5 O(retired) when ACTIVE slots
+  remain after a retirement (noted for architect / audit). bl-proof updated (74f91f84); running there: G4.2d, kelpstep,
+  runloop (log /home/danliba/bench-runs/bl-proof-2.log). Q1, Q2 still parked.
+- 2026-12-11 23:00 P5-B4c: fix-attributed growth not reproduced (fix 0.2-1.5 MB/day, control 0.9-4.0; control ctl2 ~+95
+  MB vs 100 MB limit). Arenas, threads, pinned / device, file mappings ruled out; growth = pages becoming resident in two
+  860 MB anon mappings + heap churn, both builds; owner unidentified. Conductor running the D-218 MALLOC_ARENA_MAX=2 run
+  (log /home/danliba/bench-runs/arena2.log). 5/5 acceptance unchanged.
+- 2026-12-11 23:10 Original P5-B4b agent reported late: SK4 3/3 pass on 00d12dfd; growth bimodal in both arms; SK4
+  failed pre-B4 on 2026-12-04 (108.6 MB). Its 34b3bf5b touches orchestra/: not merged. Pending human: Q1, Q2, Q3
+  (tracemalloc run for the 860 MB buffers' owner).
+- 2026-12-11 23:30 D-218 arena diagnostic: MALLOC_ARENA_MAX=2 run flat (-0.05 MB/day); one sample, not separable from
+  slow mode. Pending human: Q1, Q2, Q3.
+- 2026-12-11 23:55 bl-proof (74f91f84 = BL + B6b + RL1-RL6 + p5-t4m3): G4.2d 10/10 (0000000280, was 9/10 before
+  B6b); kelpstep 294/295 (0000000281, only the known G2.3c speed test); runloop 173/187 (0000000282, exactly the 14
+  Q2 failures, nothing new). Next: B4 SK4 5/5 alternated runs (independent of Q1-Q3); BL waits on Q2; B5 waits on Q1.
+- 2026-12-12 00:05 B4 SK4 acceptance started: candidate p5-b4-accept (/home/danliba/bench-runs/b4-accept = B5 e605a6e7
+  [00d12dfd RL1-RL6 + RL7] + p5-t4m3) alternated with p5-rss-control, 5 pairs of stream -k g54_looped (~80 min, one heavy
+  job; log /home/danliba/bench-runs/b4-accept-sk4.log). Valid for the merge if Q1 is answered (a) (no code change);
+  under (b) the import moves and the runs are repeated. Pending human: Q1, Q2, Q3.
+- 2026-12-12 00:15 D-219 (human): Q1 (a) conditional, Q2 (a), Q3 after the BL merge; reader fix merges on 5/5 SK4 with
+  the explanation kept as an open item, any fix-soak failure = no merge. P5-T4p (test-engineer: scan, G3.1b warnings,
+  T5 byte-exact) RUNNING. SK4 acceptance RUNNING. Next: commit T4p + freeze; gpu suite + full stream x2 + harness
+  G0.1 quiet on the candidate; branch/manifest checks; merge B4 with the RL8 stub (architect); then PW10; then BL.
+- 2026-12-12 00:20 B4 SK4 acceptance FAILED: fix (p5-b4-accept 27f488c5) 4/5 — run 4 SK4 failed (0000000289); runs
+  1,2,3,5 pass (283, 285, 287, 291). No-fix control 5/5 pass (284..292 even). Per D-219: NO MERGE of the reader fix.
+  The MB value was not captured (log kept only FAILED/summary lines; the results JSON has no longrepr). Tally so far for
+  the fix build family (00d12dfd/f7f41c7b/27f488c5): fails 254, 259, 289; control fails: none in A/B, but 108.6 MB on
+  2026-12-04 pre-B4 and ctl2 ~+95 MB. Blocked on human: B4 merge -> PW10 -> BL merge chain. P5-T4p still RUNNING.
+- 2026-12-12 00:40 P5-T4p returned and committed: G4.3 scan skips only attributes of importable parents (self-test, gpu
+  ids 271); G3.1b harness records and compares warnings; T5 W1 byte-exact (W1 must be one unwrapped line in the three
+  docstrings — check on the B5 code). Manifests OK. Still PARKED for human: B4 fix after SK4 4/5 (options (a) one
+  long-lived reader thread per set, (b) tracemalloc soak now, (c) other).

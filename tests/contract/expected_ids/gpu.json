@@ -2,7 +2,7 @@
  "suite": "gpu",
  "tests_conftest_sha256": "8d8c86e66b9b80d7af5a8e291cc999f5d019b4581b7652f13cc50041ea98b6ea",
  "pyproject_sha256": "30ed80f74bde6efa751b094eb91757a540ce09eb6822ae827601d21699fd2faa",
- "count": 270,
+ "count": 271,
  "ids": [
   "tests/contract/gpu/test_g41_bio_hook.py::test_a_hook_that_moves_z_changes_the_result_so_the_comparison_can_fail",
   "tests/contract/gpu/test_g41_bio_hook.py::test_bh4_noop_hook_leaves_72_steps_of_the_w10_10k_set_bitwise_unchanged",
@@ -194,6 +194,7 @@
   "tests/contract/gpu/test_g43_source_scan.py::test_fk8_transcendentals_are_called_only_in_the_wrapper_module",
   "tests/contract/gpu/test_g43_source_scan.py::test_hd3_a_numpy_argument_to_a_kernel_is_an_error_in_this_suite_and_the_warning_switch_is_not_off",
   "tests/contract/gpu/test_g43_source_scan.py::test_su2_every_njit_and_cuda_jit_of_the_device_modules_has_cache_true",
+  "tests/contract/gpu/test_g43_source_scan.py::test_the_closure_skips_a_from_import_attribute_but_fails_on_a_name_that_resolves_to_nothing",
   "tests/contract/gpu/test_g43_source_scan.py::test_the_scanner_reports_each_scratch_planting_and_passes_a_clean_module",
   "tests/contract/gpu/test_g43_source_scan.py::test_wf1_no_foreign_array_library_under_src_and_none_in_pixi_default_environment",
   "tests/contract/gpu/test_g43_time_blend.py::test_fk4_1_step_scalars_equal_the_cpu_expressions_on_every_step_of_a_two_day_sequence[backward_cycle]",

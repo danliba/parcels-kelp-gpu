@@ -3438,3 +3438,12 @@ the fix is in code: one long-lived reader thread per set (RT4 "one host thread p
 execute call, or a small fixed pool (a pool shared across sets goes to the architect first); never an environment
 setting. Same 5/5 SK4 acceptance afterwards. The report must state the cause with evidence.
 Recorded by: conductor, 2026-12-11.
+
+## D-219 2026-12-12 Q1-Q3 answers; reader-fix merge rule (human)
+(1) Q1 (a) with a condition: the frozen G4.3 scan (_g43lib) skips a name only if it resolves to a class or attribute of
+a module that imported fine; a name that resolves to nothing must still fail. (2) Q2 (a): the G3.1b harness records the
+warnings of both runs (built-in and reference) and requires them equal. (3) Q3 yes: one soak with PYTHONTRACEMALLOC for
+the soak child only, run AFTER the built-in lifetime merge. (4) The reader fix (B4b + RL7) may merge on the 5/5 SK4
+acceptance (alternated with no-fix runs) with the B4/B4c findings recorded; the SK4 growth explanation stays an open
+item. If any of the 5 fix soaks fails: no merge.
+Recorded by: conductor, 2026-12-12.

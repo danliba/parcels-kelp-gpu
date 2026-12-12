@@ -206,9 +206,33 @@ def import_findings(src: str, where: str) -> list[str]:
     return out
 
 
+def _attribute_of_importable_parent(name: str) -> bool:
+    """D-219: True only when `name` = "<parent>.<attr>", the parent module imports fine and has the attribute `attr` (a class, function or constant)."""
+    parent, _, attr = name.rpartition(".")
+    if not parent:
+        return False
+    try:
+        mod = importlib.import_module(parent)
+    except Exception:                                      # noqa: BLE001 (a parent that fails to import is not a resolution)
+        return False
+    return hasattr(mod, attr)
+
+
 def module_file(name: str) -> Path | None:
-    spec = importlib.util.find_spec(name)
-    return Path(spec.origin) if spec and spec.origin and spec.origin.endswith(".py") else None
+    """The .py file of module `name`. None for a module without a .py origin. A name that is not a module is skipped (None) only when it is an attribute
+    of a parent module that imports fine (`from parcels.gpu.interfaces import WSource`); a name that resolves to nothing raises ModuleNotFoundError (D-219)."""
+    try:
+        spec = importlib.util.find_spec(name)
+    except Exception as e:                                 # noqa: BLE001 (ModuleNotFoundError of a non-package parent; an ImportError of a parent that fails to import)
+        if _attribute_of_importable_parent(name):
+            return None
+        raise ModuleNotFoundError(f"the scan cannot resolve {name!r}: neither a module nor an attribute of an importable parent module ({type(e).__name__}: {e})",
+                                  name=name) from e
+    if spec is None:
+        if _attribute_of_importable_parent(name):
+            return None
+        raise ModuleNotFoundError(f"the scan cannot resolve {name!r}: neither a module nor an attribute of an importable parent module", name=name)
+    return Path(spec.origin) if spec.origin and spec.origin.endswith(".py") else None
 
 
 def package_closure(module_names, prefix="parcels.gpu") -> dict[str, Path]:
