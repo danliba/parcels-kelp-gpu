@@ -3455,3 +3455,10 @@ Then the full acceptance from scratch: SK4 5/5 alternated with no-fix runs, two 
 all pass, merge. If any fix soak fails again: run the memory-tracing soak (D-219 (3)) right away and tell the human.
 Otherwise tracing waits until after the lifetime merge. The lifetime runloop run continues meanwhile.
 Recorded by: conductor, 2026-12-12.
+
+## D-221 2026-12-12 Reader fix merges with G0.1[data] as a known pre-existing failure (human)
+The reader fix (P5-B4d, 4b252892 on top of B4b + RL7) merges into main. G0.1[data] (harness test_suite_under_limit_warm
+[data]) is recorded as a known pre-existing failure: main without the fix fails it too (0000000316: warm 100.6 s, cold
+116.0 s; candidate 0000000308: warm 121.8 s, cold 112.5 s; limit 60 s). The 60 s limit stays. The slowdown goes to the
+test-engineer, with a few alternated main-vs-fix runs to confirm the fix adds no time. Then PW10, then the BL merge.
+Recorded by: conductor, 2026-12-12.
