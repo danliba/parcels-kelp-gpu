@@ -2738,3 +2738,8 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
   Incident: the agent ran one unlocked pytest overlapping kelpstep (96 MB free, swap) and killed it. TODO: 3 alternated
   pairs on a quiet machine (worktrees t4q-nofix ed2e8656, t4q-fix a99f3811). Queue now: BL runloop (running) -> gates
   P4a.. (waiting) -> P3a soak (waiting).
+- 2026-12-12 10:45 P5-P3a DONE: D-196 identity (lifetime off) on bl-cand IDENTICAL (all n_differ 0;
+  identity_ref/bl_identity.json). Profiled 32-day soak with the built-in lifetime: execute 2,024.3 -> 423.5 s (4.8x),
+  host 0.8785 -> 0.1838 s/step, user-kernel round trip 1,794.9 -> 73.5 s, now bounded by gpu_launch_wait (317.9 s, 75 %);
+  peak RSS tree 7.12 -> 6.21 GB; SK3/SK4/SK5/late all false; capacity ok. (wall_total higher: includes lock wait; not
+  investigated.) BL runloop 187/187 (0000000320); BL stream running; gates still waiting for the lock.
