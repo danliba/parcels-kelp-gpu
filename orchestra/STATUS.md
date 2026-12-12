@@ -2787,3 +2787,10 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
   1M probe, D-195 1k/10k pre (4e8eb57e) vs head) SPAWNED; its drivers wait for the machine lock behind the gates. Next:
   gates P5a/P5/P4a/P4 -> G0.1[data] pairs (conductor, quiet machine) -> VERIFY brief (suites not covered by the gate runs)
   -> audit -> gate -> make_report P5.
+- 2026-12-12 16:05 PW3 + P5b GATES AT eebdf70c: ALL PASS. P5b (gates-P5b-eebdf70ced.json): G2.3c 339, G3.1b 340, G4.2d
+  341. P5a (gates-P5a-eebdf70ced.json): G0.1d 342, G2.1c 339, G3.2d 343, G3.3b 340, G4.2b/G4.3a/G4.4a 341, G4.4b/G4.2e
+  344; G4.2c REPORT. P5 (gates-P5-eebdf70ced.json): G5.1/G5.3/G5.4/G5.7 341; G5.2/G5.6/G5.8/G5.9 REPORT. P4a
+  (gates-P4a-eebdf70ced.json): G0.1b/G0.6b/G0.1c 342, G2.1b/G2.3b 339, G3.1a/G3.3a 340. P4 (gates-P4-eebdf70ced.json):
+  G4.1-G4.5 344; G4.6/G4.7 REPORT. Harness 342 = 76/77, the only failure test_suite_under_limit_warm[data] (known,
+  D-221). Suites covered by the gate runs: kelpstep, runloop, stream, harness, output, gpu. VERIFY = data, mesh,
+  conversion, wfield. Next: G0.1[data] pairs (conductor; nofix ed2e8656 / fix a99f3811 alternated x3), then VERIFY.
