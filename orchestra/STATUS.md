@@ -2716,3 +2716,7 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
   (no reader fix): warm 100.6 s, cold 116.0 s vs 60 s -> FAILS too (0000000316). Slowdown predates B4. Merge still
   HELD pending the human's answer (proposed: merge with G0.1 recorded as known pre-existing failure; data-suite timing
   to the test-engineer). All other B4 acceptance items pass.
+- 2026-12-12 06:15 B4 MERGED a99f3811 (D-221; stub by architect, byte-identical to the tested file; manifests OK).
+  P5-T4q (test-engineer, G0.1[data] timing, alternated main-vs-fix) RUNNING. PW10: candidate p5-pw10-cand
+  (/home/danliba/bench-runs/pw10-cand = main + 35518f91; branch check OK, 1 file) kelpstep RUNNING; then merge on main,
+  PW3 gates P4a/P4/P5a/P5 + G2.3c. Next for BL: p5-t4m3 test edits into main + freeze (P5-T4r).
