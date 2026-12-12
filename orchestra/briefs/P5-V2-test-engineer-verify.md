@@ -4,7 +4,7 @@
 data, mesh, conversion, wfield. Already run by the gates (do not re-run; the gate re-run at 0e61dbeb gives new ids, see STATUS): at eebdf70c kelpstep 0000000339, runloop
 0000000340, stream 0000000341, harness 0000000342 (76/77; the one failure test_suite_under_limit_warm[data] is the
 known pre-existing G0.1[data] timing failure, D-221), output 0000000343, gpu 0000000344.
-**Where.** The fixed checkout /home/danliba/bench-runs/gates-0e61dbeb (detached at eebdf70c). First check and report
+**Where.** The fixed checkout /home/danliba/bench-runs/gates-0e61dbeb (detached at 0e61dbeb). First check and report
 `git -C /home/danliba/bench-runs/gates-0e61dbeb rev-parse HEAD` = 0e61dbeb... and `git -C /home/danliba/bench-runs/gates-0e61dbeb
 status --short` (expect empty). Run each suite with the checkout as the working directory, under the memory cap:
 `env -C /home/danliba/bench-runs/gates-0e61dbeb systemd-run --user --scope -q -p MemoryMax=8960M -p MemorySwapMax=4G orchestra/bin/run python tests/check.py suite <name>`
@@ -17,8 +17,7 @@ each of the gpu and stream suites in reversed collection order, scratch mode, ne
 a separate results directory (the lock dir stays the default, so the machine and gpu locks still apply):
 `env -C /home/danliba/bench-runs/gates-0e61dbeb ORCHESTRA_RESULTS=/home/danliba/bench-runs/scratch-results-g42c ORCHESTRA_LOCK_TIMEOUT=43200 systemd-run --user --scope -q -p MemoryMax=8960M -p MemorySwapMax=4G orchestra/bin/run python tests/check.py suite gpu --gpu --order reversed`
 then the same with `suite stream` (add --gpu if check.py asks for it for that suite). Check the first output line says
-"[check] mode: SCRATCH". Compare every test's outcome with the canonical run at eebdf70c (gpu 0000000344, stream
-0000000341; read with a script from ~/.orchestra-results/<suite>/). Write orchestra/perf/P5-G4.2c-order.md: commit,
+"[check] mode: SCRATCH". Compare every test's outcome with the canonical gpu and stream runs at 0e61dbeb (ids given in the spawn prompt; read with a script from ~/.orchestra-results/<suite>/). Write orchestra/perf/P5-G4.2c-order.md: commit,
 commands, mode line, per suite passed / failed / skipped in both orders, and every test whose outcome differs (any
 difference is a finding for the human, not to be fixed). This file is the one file you may write.
 **Report.** Per suite: results file (sequence id), passed / total, skips with reasons, any failure with its message and
