@@ -3519,3 +3519,14 @@ wrapping a bench driver in a lock) and is dropped. Waiting for the human: guard 
 heredocs; letting the test-engineer write its report-gate files under orchestra/perf/ (or the conductor keeps writing
 them); the proposed G0.1 locking fix.
 Recorded by: conductor, 2026-12-12.
+
+## D-228 2026-12-13 Phase 5 gate approved; contract text approved; speed target carried over; 5b starts (human)
+Decided by the human, 2026-12-13 (phone): (1) Phase 5 gate approved as PASS-WITH-ISSUES (A14 resolved as test
+isolation, ae7d48bf, D-226). (2) Contract text 551730c0 (D-225) approved: it only records the D-219 rulings; no number,
+tolerance or gate changed. (3) PW8 speed target accepted as missed on the kernel benchmark (layout (a) month,
+ns_per_particle_step_loop vs BC8: 100k 1.14x, 1M 1.39x, 2M 1.35x), with real lifetime runs at 4.8x; the 2-3x kernel
+target carries over to Phase 5b (PW9, PW6, PW4, PW7), then fast mode after Phase 6. (4) Tag the gate, then start Phase 5b
+per D-227; the report-only comparison ladder runs (D-192 / D-193; briefs P5-P0c, P5-P0d) first, since they need no
+approvals. Conductor: gate-P5 is tagged locally once all five gate sets pass at ae7d48bf (re-run in progress at the
+approval); if any set fails, the human is pinged before tagging. The human pushes.
+Recorded by: conductor, 2026-12-13. Approved by: human, 2026-12-13.

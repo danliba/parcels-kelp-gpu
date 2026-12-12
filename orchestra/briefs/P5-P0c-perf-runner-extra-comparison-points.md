@@ -30,3 +30,10 @@ wrap bench/case2.py, bench/profile_g59.py or bench/soak.py in orchestra/bin/lock
 takes the machine (exclusive) and gpu locks itself, and an outer lock deadlocks it (P5-P1-1 hung 8 h, 2026-12-05).
 Call the driver directly with the checkout's own run wrapper. If a run shows no progress for 2× its expected time,
 report it; never kill anything.
+
+**Addendum 3 (conductor, 2026-12-13, D-228: Phase 5b start).** Runs now, first in Phase 5b (no approval needed).
+Main checkout code = main at the spawn (record its commit; kelp / wyatt builds do not use the fork's src/). All five
+runs still to do (none ran). Release files exist for all five. Precheck at the spawn: 836 GB disk free, ~6 GB RAM
+available. Run 5 (KELP (c) 1M) before run 4 is fine only if run 4 fails; keep the order otherwise. After the last run,
+re-run the figure with the two commands in orchestra/briefs/P5-P1f-perf-runner-g56-figure.md ("Commands") and you may
+also write the files that brief lists (figure files; Figure section only of P5-G5.6-bench-case2.md).

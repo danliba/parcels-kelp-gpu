@@ -40,3 +40,10 @@ wrap bench/case2.py, bench/profile_g59.py or bench/soak.py in orchestra/bin/lock
 takes the machine (exclusive) and gpu locks itself, and an outer lock deadlocks it (P5-P1-1 hung 8 h, 2026-12-05).
 Call the driver directly with the checkout's own run wrapper. If a run shows no progress for 2× its expected time,
 report it; never kill anything.
+
+**Addendum 3 (conductor, 2026-12-13, D-228: Phase 5b start).** State: release files (a) 1k / 10k exist (made by P5-P4;
+do not recreate). Part B is DONE (P5-P4: json-final case2_gpu_a_1000_pre/_final, case2_gpu_a_10000_pre/_final): skip
+it. Part A remaining: WY (a) 1k, 10k (100k comes from P5-P0c run 1: reuse its JSON); KELP (a) 1k, 10k (`--tag month`
+only if an untagged JSON of that N exists), 2M; 100k month from P5-P0c run 4 (reuse). Part C unchanged (W2 worktree
+/home/danliba/parcels-gpu/.claude/worktrees/agent-a6888478978d89ae2 @ 17fc9469). After each part, re-run the figure
+with the commands in orchestra/briefs/P5-P1f-perf-runner-g56-figure.md; you may write the files that brief lists.
