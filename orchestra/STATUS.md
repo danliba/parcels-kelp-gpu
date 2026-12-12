@@ -2695,3 +2695,10 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
   RUNNING. Next: B4d return -> review -> acceptance on the conductor's scratch worktree.
 - 2026-12-12 02:10 bl-proof 81f77276 runloop 187/187 (0000000293): the 14 G3.1b failures resolved by the T4p warning
   equality (both runs raise the same warnings). BL ready for its gates once B4 + PW10 are merged. P5-B4d RUNNING.
+- 2026-12-12 03:10 P5-B4d stopped at its 80-turn limit, work complete: 4b252892 (end_execute leaves the thread idle; one
+  long-lived reader per set; RL1-RL7 untouched; no contract line needed a decision). gpu 270/271 (0000000294): G4.5 tm2
+  launch-time fails on old and new code alike (295, 296; passed earlier 0000000274) — conductor re-runs gpu on a quiet
+  machine in acceptance. g54 16/16 (297, slope +0.12 MB/day). Probe: no strong ref. Report section committed.
+  Acceptance from scratch started: p5-b4d-accept (/home/danliba/bench-runs/b4d-accept = 4b252892 + p5-t4m3) vs
+  p5-rss-control, 5 pairs (log /home/danliba/bench-runs/b4d-accept-sk4.log). Then gpu (stub uncommitted), 2 full stream,
+  output, kelpstep, runloop, harness G0.1 quiet; branch/manifest checks; merge with stub.
