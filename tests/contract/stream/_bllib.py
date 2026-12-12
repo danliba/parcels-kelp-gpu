@@ -36,8 +36,18 @@ def run_python_child(script: Path, args, device: str, timeout=5400) -> dict:
     env = {k: v for k, v in os.environ.items() if not k.startswith("PARCELS_KELP_")}
     env["PARCELS_KELP_DEVICE"] = device
     cmd = [str(REPO / "orchestra" / "bin" / "run"), "python", str(script), *[str(a) for a in args]]
-    p = subprocess.run(cmd, cwd=str(REPO), env=env, capture_output=True, text=True, timeout=timeout)
+    try:
+        p = subprocess.run(cmd, cwd=str(REPO), env=env, capture_output=True, text=True, timeout=timeout)
+    finally:
+        restore_parent_context()
     return {"rc": p.returncode, "stdout": p.stdout, "stderr": p.stderr, "tail": f"rc={p.returncode}\n{p.stdout[-1500:]}\n{p.stderr[-2500:]}"}
+
+
+def restore_parent_context() -> None:
+    """After a child process: re-activate this process's primary context (D-134, the library's own repair after a numba.cuda.close()), so that the tests that follow
+    (G4.3a: numba.cuda.jit) find a live context as they do after the other tests of the suite."""
+    from parcels.gpu.cuda._context import ensure_live_context
+    ensure_live_context()
 
 
 def _size(a) -> int:
