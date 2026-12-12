@@ -29,3 +29,7 @@ None (no Bash).
 ## Out of scope, noticed
 HD2 (vii) text not marked plain-path only; P5-T1v change log names the old diff (history); CPU legacy test adds ~5
 simulated days of 10k W10 to runloop.
+
+## P5-T1x-apply (D-205)
+lifetime_s stub applied to src/parcels/kelp/run/interfaces.py in the BL merge commit; byte-identical to the file tested on p5-bl-cand.
+Cost: 29,976 subagent tokens, 8 tool uses, 40 s (recorded by conductor).
