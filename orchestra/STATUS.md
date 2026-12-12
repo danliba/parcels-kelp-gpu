@@ -2794,3 +2794,7 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
   G4.1-G4.5 344; G4.6/G4.7 REPORT. Harness 342 = 76/77, the only failure test_suite_under_limit_warm[data] (known,
   D-221). Suites covered by the gate runs: kelpstep, runloop, stream, harness, output, gpu. VERIFY = data, mesh,
   conversion, wfield. Next: G0.1[data] pairs (conductor; nofix ed2e8656 / fix a99f3811 alternated x3), then VERIFY.
+- 2026-12-12 16:25 G0.1[data] pairs RUNNING (conductor, scratchpad pairs2.sh, nofix/fix x3; log pairs2.log). Found:
+  report gate G4.2c (reversed-order gpu + stream runs, orchestra/perf/P5-G4.2c-order.md) was never run -> added as Part 2
+  of P5-V2 (VERIFY: data, mesh, conversion, wfield + G4.2c reversed runs in scratch mode), to start after the pairs.
+  Audit brief P5-A written (two sessions); P5-AUD1 (items 1-5, read-only, no runs) starting now.
