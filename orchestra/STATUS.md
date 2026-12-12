@@ -2833,3 +2833,8 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
 - 2026-12-12 19:30 P5-V2 attempt 1 BLOCKED before any run: the brief's systemd-run memory cap (copied from P4-V1) fails
   ("Failed to connect to bus": no systemd user session in this WSL). Conductor's brief error; the cap removed (memory
   rule = one heavy job at a time, as for all gate runs today); P5-V2 re-spawned.
+- 2026-12-12 20:35 P5-V2 DONE: VERIFY at 0e61dbeb data 35/35 (358), mesh 13/13 (359), conversion 183/183 (360), wfield
+  86/86 (361). G4.2c (reversed, scratch): stream 185/185 no difference; gpu 270/271: test_rt4_exactly_one_reader_thread
+  _runs_during_a_run FAILS in reversed order (reader threads max 2; probably a reader thread of the preceding prefetch
+  test still alive) -> FINDING FOR THE HUMAN (report gate; not fixed). perf/P5-G4.2c-order.md written by the conductor
+  (guard). Next: P5-AUD2 (items 6-10, verdict), then make_report P5, then the gate checkpoint.
