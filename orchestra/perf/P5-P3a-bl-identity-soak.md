@@ -127,3 +127,16 @@ Per-day execute_s rises from 13.05 s (day 0) to about 22.5 s (days 27-31); the s
 - Soak JSON: /home/danliba/bench-runs/soak_json/soak_gpu_32d_bl32.json.
 - Soak run dir: /home/danliba/bench-runs/soak_bl32 (profile.txt, profile.html, profile.pyisession, soak_result.json, worker.json, worker.log, run.log).
 - Previous soak for comparison: orchestra/perf/P5-PW9-soak-host-profile.md.
+
+## Conductor addendum (2026-12-12): wall time split into lock wait and run time
+wall_total_s is measured by the driver (bench/soak.py run) around the whole locked chain command, so it includes the
+wait for the exclusive machine lock. The lock wait is printed by orchestra's lock.py in each run's run.log.
+
+| run | wall_total_s | machine-lock wait (run.log) | chain_wall_s (run) | remainder (gpu lock, process start) |
+|---|---|---|---|---|
+| P5-P1p prof32 (4969aaf7) | 6,046.3 | 3,517 | 2,180.7 | 348.6 |
+| P5-P3a bl32 (bl-cand e8821c1b) | 6,666.0 | 6,138 | 519.5 | 8.5 |
+
+Run time (chain_wall_s) 2,180.7 -> 519.5 s (4.2x); execute 2,024.3 -> 423.5 s (4.8x). The higher wall_total_s of bl32
+is lock wait only (queued behind the BL runloop suite). Sources: /home/danliba/bench-runs/soak_prof32/run.log,
+/home/danliba/bench-runs/soak_bl32/run.log, soak_json/soak_gpu_32d_{prof32,bl32}.json.
