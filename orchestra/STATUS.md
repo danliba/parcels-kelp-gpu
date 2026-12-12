@@ -2706,3 +2706,9 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
   SK4 at 121.4 MB > 100 MB; 301-307 pass). The no-fix failure supports that the growth predates the fix (open item kept,
   D-219 (4)). Suites running on b4d-accept (stub applied uncommitted): harness (G0.1 quiet), gpu, stream x2, output,
   kelpstep, runloop (log /home/danliba/bench-runs/b4d-accept-suites.log, ~3 h).
+- 2026-12-12 05:20 B4d suites (b4d-accept): stream 173/183 x2 (310, 311; only the 10 G4.2d lifetime_s, expected without
+  BL), output 85/85 (312), kelpstep 294/295 (313, known speed test), runloop 129/187 (314, the 58 G3.1b lifetime_s,
+  expected without BL). gpu 0/0 (309: conductor omitted --gpu; re-running). HARNESS G0.1[data] FAILED on a quiet machine:
+  warm 121.8 s, cold 112.5 s vs 60 s (0000000308; first job after the soaks, nothing else running). Per the human's rule:
+  STOP, B4 merge HELD, human told. Diagnostic running: G0.1 on main for comparison (log
+  /home/danliba/bench-runs/b4d-accept-gpu-g01.log).
