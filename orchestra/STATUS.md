@@ -2730,3 +2730,11 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
 - 2026-12-12 09:10 P5-P3a (perf-runner: D-196 identity lifetime-off on bl-cand vs ref; profiled 32-day soak with the
   built-in lifetime, compared with P5-P1p) RUNNING, queued on the machine lock behind the gates and BL suites. BC13 pair
   for BL (P5-P3b) to follow. Running heavy-queue order: gates (P4a..P5b) -> BL suites -> T4q timings -> P3a.
+- 2026-12-12 09:55 P5-T4q INCOMPLETE (lock busy): G0.1[data] warm nofix 51.5 s (321), fix 143.0 s (328) / 151.4 s
+  (318), all under contention -> inconclusive. History: data suite bimodal since 2026-12-02 on the same commit (22 s vs
+  100-175 s); fix touches only gpu/**, which the data suite never imports; likely environmental (oracle subprocesses in
+  disk wait under memory pressure; the nested G0.1 run uses a scratch lock, not the machine lock). Proposed (not
+  applied, human's call later): take the G0.1 evidence run under the exclusive machine lock; record loadavg/free.
+  Incident: the agent ran one unlocked pytest overlapping kelpstep (96 MB free, swap) and killed it. TODO: 3 alternated
+  pairs on a quiet machine (worktrees t4q-nofix ed2e8656, t4q-fix a99f3811). Queue now: BL runloop (running) -> gates
+  P4a.. (waiting) -> P3a soak (waiting).
