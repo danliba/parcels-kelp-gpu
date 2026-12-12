@@ -2702,3 +2702,7 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
   Acceptance from scratch started: p5-b4d-accept (/home/danliba/bench-runs/b4d-accept = 4b252892 + p5-t4m3) vs
   p5-rss-control, 5 pairs (log /home/danliba/bench-runs/b4d-accept-sk4.log). Then gpu (stub uncommitted), 2 full stream,
   output, kelpstep, runloop, harness G0.1 quiet; branch/manifest checks; merge with stub.
+- 2026-12-12 04:20 B4d SK4 acceptance PASSED 5/5 (fix 298, 300, 302, 304, 306 all pass); no-fix control 4/5 (299 FAILED
+  SK4 at 121.4 MB > 100 MB; 301-307 pass). The no-fix failure supports that the growth predates the fix (open item kept,
+  D-219 (4)). Suites running on b4d-accept (stub applied uncommitted): harness (G0.1 quiet), gpu, stream x2, output,
+  kelpstep, runloop (log /home/danliba/bench-runs/b4d-accept-suites.log, ~3 h).
