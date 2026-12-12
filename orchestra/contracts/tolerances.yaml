@@ -36,7 +36,9 @@
 # P5a.G4.4b entries approved 2026-12-05 (D-201, D-202); P5.G5.6 gain_per_change order note added by P5-T1u; no number
 # changed (added 2026-12-05, P5-T1u, reason D-202); P5b.G3.1b legacy_checkpoint and P5b.G4.2d legacy_checkpoint added
 # by P5-T1x, reason D-209 (the human's (P3) addition), contract v1, approved 2026-12-11 (D-209), abs 0, rel 0; no
-# existing entry changed (added 2026-12-11, P5-T1x, reason D-209))
+# existing entry changed (added 2026-12-11, P5-T1x, reason D-209); P4.G4.3 source_scan, P5b.G3.1b cpu_identity,
+# cpu_restart and P5b.G4.2d gpu_identity, gpu_restart quantity text amended by P5-T1z, reasons D-219 (1), (2) and
+# D-224 (2), no number changed (added 2026-12-12, P5-T1z, reasons D-219 / D-224))
 #
 # Change log
 #   2026-11-20  contract v0 (Phase 0), P0-T0 architect. Reason: D-001 (G0.1 limit, G0.5 and G0.5b need numbers).
@@ -401,6 +403,18 @@
 #               h2d:lifetime byte count). No existing abs, rel, scale, threshold, metric, subset, horizon,
 #               exact_expected, nan_rule, reference, dataset, test path, report path, gate, suite, status or quantity
 #               changed; no entry removed.
+#   2026-12-12  contract v1 decision record, P5-T1z architect (second pass under this id), reasons D-219 (1), (2) and
+#               D-224 (2) (human, 2026-12-12; audit P5-AUD1 A6, A10); brief
+#               orchestra/briefs/P5-T1z-architect-d219-d224-text.md. Quantity text only, each a dated sentence with
+#               the old text as "was": P4.G4.3 source_scan (D-219 (1): a non-module name is skipped only if it is an
+#               attribute of a parent module that imports fine; a name that resolves to nothing fails; MERGE_SPEC
+#               v1.48 FK11's note); P5b.G3.1b cpu_identity and cpu_restart, P5b.G4.2d gpu_restart (D-219 (2): the
+#               warning lists of X and Y equal, MERGE_SPEC v1.79 BL10 (8); the CK13 comparison with the unbroken
+#               run compares none); P5b.G4.2d gpu_identity (D-224 (2): "BL-A, BL-B, BL-D and BL-E" -> "BL-A, BL-B,
+#               BL-C, BL-D, BL-E and BL-F", as BL10's "(CPU and GPU)"; its tests by P5-T4t; plus the warning clause);
+#               the P5b block comment; header status line. No abs, rel, scale, threshold, metric, subset, horizon,
+#               exact_expected, nan_rule, reference, dataset, test path, report path, gate, suite or status changed;
+#               no entry added or removed.
 #
 # Comparison rule (all entries unless stated otherwise):
 #   a = value under test, b = reference. Both widened to float64 (exact for float32 -> float64).
@@ -1950,7 +1964,12 @@ P4:
         float atomics; no libdevice _rz / _ru / _rd / fast_ call; no float32 cast of a float64 value; math.<f> only
         in the transcendental wrapper module; no torch / cupy import under src/ and none required by pixi.toml's
         default environment; scratch plantings (fastmath=True, lto missing, **opts, math.cos outside the wrapper
-        module, import cupy) each reported.
+        module, import cupy) each reported. Which modules are scanned (MERGE_SPEC v1.48 FK11's note of 2026-12-12,
+        D-219 (1)): the closure follows every import of a parcels.gpu name; a name that is not a module is skipped
+        only if it is an attribute (a class, function or constant) of a parent module that imports fine; a name that
+        resolves to nothing (no such module, no such attribute, or a parent that fails to import) fails the test and
+        is never skipped (frozen tests/contract/gpu/_g43lib.py module_file / _attribute_of_importable_parent,
+        a19b69e7) (added 2026-12-12, P5-T1z, reason D-219 (1); was: no sentence on which names are skipped).
       dataset: source files (no data)
       subsets: [all]
       abs: 0
@@ -4129,6 +4148,9 @@ P5a:
 # addition: an old checkpoint without lifetime_s loads with lifetime_s None and resumes bit-identically, with a test;
 # MERGE_SPEC v1.79 BL7, v1.34 CK7). abs 0, rel 0 only. Their tests go into the files G3.1b and G4.2d already select
 # (gates.yaml selects whole files), so no gate changes. No existing entry changed.
+# Quantity text of G3.1b cpu_identity, cpu_restart and G4.2d gpu_identity, gpu_restart amended 2026-12-12, P5-T1z,
+# reasons D-219 (2) (the warning lists of X and Y equal; none compared in the CK13 comparison with the unbroken run;
+# MERGE_SPEC v1.79 BL10 (8)) and D-224 (2) (gpu_identity names BL-A..BL-F). No abs, rel, horizon, metric or gate changed.
 P5b:
 
   G2.3c:
@@ -4230,6 +4252,9 @@ P5b:
         leaving the box, T = 2 days, capacity = CS1's C_min), BL-B (T = 2 days + 0.5 s), BL-C (T = 600 s), BL-D
         (backward, dt -1200 s), BL-E (a listed user kernel adding 1.0 m to z), BL-F (all at t = 0, T = 1 day, 2 days:
         the set empties); also capacity C_min - 1 in BL-A: both runs raise the same SL5 ValueError at the same step.
+        Also equal (MERGE_SPEC v1.79 BL10 (8), D-219 (2)): the warnings raised by X and by Y during their execute
+        calls, recorded and not raised (catch_warnings(record=True), simplefilter("always")), as (category name,
+        message text) in order (added 2026-12-12, P5-T1z, reason D-219 (2); was: no warning clause).
       reference: run Y (same build, same process or a child process)
       dataset: peru, W10, dt 1200 s (BL-D -1200 s)
       subsets: [all]
@@ -4250,6 +4275,9 @@ P5b:
         MERGE_SPEC v1.79 BL7, BL10 (7): BL-A with the built-in, checkpoints at the end of steps 142 and 143 (day 0's
         cohort retires in step 143), each resumed in a new process (orchestra/bin/run) to day 6: CK13 (1)-(4)
         against the unbroken built-in run, and BL10 (1)-(5) against the reference run resumed the same way.
+        Warnings (BL10 (8), D-219 (2)): the resumed built-in run's and the resumed reference run's warning lists are
+        equal; the CK13 comparison with the unbroken built-in run compares no warnings (the two runs do not make the
+        same calls) (added 2026-12-12, P5-T1z, reason D-219 (2); was: no warning clause).
       reference: the unbroken built-in run; the resumed reference run
       dataset: peru, W10
       subsets: [all]
@@ -4296,8 +4324,12 @@ P5b:
       tests: tests/contract/stream/test_g42d_builtin_lifetime_gpu.py
       quantity: >-
         MERGE_SPEC v1.79 BL10 (1)-(6) on the GPU build: the built-in run X_gpu vs the reference run Y_gpu (the
-        LifetimeRef kernel, so Y_gpu takes the HD2 (iv) path), scenarios BL-A, BL-B, BL-D and BL-E of
-        P5b.G3.1b cpu_identity, every compared value of that entry.
+        LifetimeRef kernel, so Y_gpu takes the HD2 (iv) path), scenarios BL-A, BL-B, BL-C, BL-D, BL-E and BL-F of
+        P5b.G3.1b cpu_identity, every compared value of that entry, the warning lists included (BL10 (8)).
+        (Changed 2026-12-12, P5-T1z, reason D-224 (2): the scenario list matches MERGE_SPEC BL10's "(CPU and GPU)";
+        BL-C (retired in its release step) and BL-F (the set empties: BL5's GPU-only loop stop on rows minus
+        retired-not-yet-removed) added, their tests by P5-T4t; was: "scenarios BL-A, BL-B, BL-D and BL-E of P5b.G3.1b
+        cpu_identity, every compared value of that entry." Warning clause added 2026-12-12, P5-T1z, reason D-219 (2).)
       reference: run Y_gpu (same build and device, child process)
       dataset: peru, W10
       subsets: [all]
@@ -4375,6 +4407,8 @@ P5b:
       quantity: >-
         MERGE_SPEC v1.79 BL7, BL10 (7) on the GPU build: as P5b.G3.1b cpu_restart (checkpoints at the end of steps 142
         and 143 of BL-A, resume in a new process to day 6), CK13 (1)-(4) against the unbroken GPU built-in run.
+        Warnings are not compared (BL10 (8)'s exemption: the unbroken and the resumed run do not make the same calls;
+        d298e052) (added 2026-12-12, P5-T1z, reason D-219 (2); was: no warning clause).
       reference: the unbroken GPU built-in run (same build and device)
       dataset: peru, W10
       subsets: [all]

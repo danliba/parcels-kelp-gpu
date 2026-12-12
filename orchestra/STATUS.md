@@ -2810,3 +2810,6 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
   5b item, no production use of the built-in lifetime until they pass); A1 and A2 accepted; A10 D-219 rulings into the
   contract (architect); RISKS: soak memory findings + lifetime cache rebuild. Spawned P5-T1z (architect, contract/RISKS
   text) and P5-T4t (test-engineer, G4.2d BL-C/BL-F, freeze after T1z is committed). Pairs running (run 2+).
+- 2026-12-12 17:40 P5-T1z DONE (architect; cost 171,700 tokens): D-219 (1)/(2) and D-224 (2) in MERGE_SPEC / tolerances
+  (text only, no numeric field changed); RISKS R-012 rewritten + R-013 added by the conductor (guard: RISKS is the
+  conductor's). D-225. Contract committed -> P5-T4t may freeze tests. Contract change to be shown at the gate (item 1).

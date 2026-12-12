@@ -3488,3 +3488,13 @@ e8821c1b, which contains it). (5) A10: the architect writes the D-219 (1) and (2
 add the soak memory findings (SK4 growth, two ~860 MB anonymous mappings, cause open) and the built-in lifetime's
 O(rows) row-slot cache rebuild (P5-B6b caveat).
 Recorded by: conductor, 2026-12-12.
+
+## D-225 2026-12-12 Contract text of D-219 (1), (2) and D-224 (2); RISKS R-012 / R-013 (architect P5-T1z, conductor)
+Carrying out D-224 (5), (2), (6): D-219 (1) written as a dated note in MERGE_SPEC v1.48 FK11 (3) and tolerances P4.G4.3
+source_scan; D-219 (2) written as v1.79 BL10 (8) (warning lists of X and Y equal on CPU and GPU; the CK13 comparison
+of X resumed vs X unbroken compares no warnings) and in tolerances P5b.G3.1b cpu_identity / cpu_restart and P5b.G4.2d
+gpu_identity / gpu_restart; D-224 (2): P5b.G4.2d gpu_identity names BL-A..BL-F. No number, tolerance or gate changed.
+RISKS: R-012 rewritten (SK4 findings, known limitation, Phase 5b stronger check), new R-013 (built-in lifetime O(rows)
+row-slot cache rebuild), applied by the conductor (the guard keeps RISKS.md for the conductor). Contract change =
+section 10 item 1: presented to the human with the phase gate (text records the human's own D-219 / D-224 rulings).
+Recorded by: conductor, 2026-12-12.
