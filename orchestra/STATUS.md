@@ -1,7 +1,14 @@
 # STATUS (source of truth; conductor updates after every step)
 Phase: P4 (GPU port) · Step: 2 CONTRACT (approval pass) · Updated: 2026-11-29 (current state at the end of this file)
 
-## ON HOLD (A14 resolved as test isolation, ae7d48bf; gate sets re-running there, 2026-12-13) — PHASE 5 GATE (section 10 item 3), with contract approval (item 1)
+## OPEN (no answer needed yet; for the human's next look) — Q5b-1: name of Phase 5b vs the existing gate set "P5b"
+"P5b" is already a Phase 5 gate set (G2.3c, G3.1b, G4.2d; gates-P5b-*.json). Phase 5b's own gates, task ids and phase
+report need a name that does not clash (e.g. "P5x" / "P6a" / "P5b2"; contract question, the architect proposes, the
+human decides). Not blocking: the report-only ladder runs (P5-P0c / P5-P0d ids) go first. Conductor: no option picked.
+
+## APPROVED D-228 (2026-12-13) — PHASE 5 GATE PASS-WITH-ISSUES; contract text 551730c0 approved; PW8 carried to 5b
+gate-P5 to be tagged locally once all five gate sets pass at ae7d48bf (re-run in progress); human pushes.
+Previous checkpoint text (kept for the record):
 Evidence: orchestra/reports/PHASE-P5.md, PHASE-P5.generated.md, P5-AUDIT.md (PASS-WITH-ISSUES, 0 blocker, 2 major,
 23 minor), orchestra/perf/P5-G4.2c-order.md, P5-P4-final-ladder.md; gates-{P5b,P5a,P5,P4a,P4}-0e61dbebd1.json all P PASS.
 Decisions needed: (1) A14: G4.2c reversed-order failure of test_rt4_exactly_one_reader_thread_runs_during_a_run
@@ -2866,3 +2873,8 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
   Stopped a stale wait loop of mine (pid 537136, self-matching pgrep). All five gate sets re-running at ae7d48bf
   (worktree /home/danliba/bench-runs/gates-ae7d48bf, logs gates-ae7d48bf-P*.log). Next: gates done -> update the PHASE
   table -> re-park the gate (items: contract 551730c0, PW8 miss) and ask the human.
+- 2026-12-13 D-228 (human): Phase 5 gate approved PASS-WITH-ISSUES; contract text 551730c0 approved; PW8 missed on the
+  kernel benchmark accepted (lifetime runs 4.8x), 2-3x kernel target carried to 5b (PW9, PW6, PW4, PW7, then fast mode
+  after Phase 6); tag, then 5b per D-227, ladder first. P5-P0c / P5-P0d addenda 3 written (e984de2e). Phase: 5b,
+  step: report-only ladder (queue: P5-P0c runs 1-5 -> P5-P0d Part A rest -> Part C stock), spawned when the gates at
+  ae7d48bf finish (one heavy job at a time). Open: Q5b-1 naming (top). Next: gates done -> tag gate-P5 -> spawn P5-P0c.
