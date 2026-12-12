@@ -31,8 +31,11 @@ harness 355: 76/77; the one failure is test_suite_under_limit_warm[data] (G0.1[d
   test_g42_prefetch.py::test_rt4_exactly_one_reader_thread_runs_during_a_run fails in reversed order (reader threads max
   2). AC4 ("every test's outcome as in canonical order") NOT met. Audit A14 (major): since D-220 a set's reader thread
   lives until the set is collected; in reversed order the preceding reader-exception test's set is not yet collected.
-  Most likely a test-isolation defect exposed by the reader fix, allowed by RT4 / RL6; unconfirmed (one run). **Human
-  ruling needed.**
+  **Resolved by P5-T4u (D-226): test isolation, not a src/ bug.** 9/10 targeted and 5/5 full reversed runs reproduced
+  it; no reader thread survives an explicit close or deletion of its set; the survivor was the failed set held by the
+  test's own pytest.raises ExceptionInfo (reference cycle). Fixed in the test at ae7d48bf (release the set explicitly;
+  no assertion changed): 10/10 targeted reversed and 1 full reversed gpu run 271/271 (scratch). Gate sets re-run at
+  ae7d48bf.
 - **G5.6 case 2** (P5-G5.6-bench-case2.md, P5-P4-final-ladder.md): PW8 cumulative factor vs the BC8 baseline on layout
   (a), month runs, ns_per_particle_step_loop: 100k 276.18 -> 243.24 (1.14x), 1M 253.44 -> 182.51 (1.39x), 2M 251.34 ->
   186.46 (1.35x). The 2-3x target (a goal, not a gate) is missed. Why (PW1's limiting resource, audit A17): after the
@@ -54,7 +57,7 @@ on CPU and on GPU for all six BL10 scenarios: G3.1b 353, G4.2d 354; not judged b
 coastal identity IDENTICAL (reader fix covered via the BL candidate, D-224 (4)).
 
 ## Audit (P5-AUDIT.md): PASS-WITH-ISSUES, 0 blocker, 2 major, 23 minor
-- A14 major: G4.2c reversed-order failure (above). Human ruling.
+- A14 major: G4.2c reversed-order failure (above). Resolved: test isolation, fixed in the test (ae7d48bf, P5-T4u).
 - A8 major: SK4 cannot tell a leak from noise; accepted as known limitation (D-224 (1)); RISKS R-012; Phase 5b check.
 - A22: contract text 551730c0 (D-219 (1)/(2), D-224 (2); text only, no number) awaits the human's approval (section 10
   item 1). It includes the CK13 warning exemption that the conductor ordered for GPU (T4s) under D-219.
@@ -72,14 +75,16 @@ coastal identity IDENTICAL (reader fix covered via the BL candidate, D-224 (4)).
 - Guard false positives on read-only commands (python -c, heredocs naming orchestra/bin) — infra item for the human.
 
 ## Phase 5b list (decided or proposed)
-1. A14 fix or ruling (reader-thread isolation in the gpu suite).
+1. (A14: done in Phase 5, ae7d48bf; no 5b item.)
 2. Stronger leak check: MB/day over days 10-32 vs a no-fix control + one 100-day soak at the head with restarts and the
    built-in lifetime; bench/soak.py --tracemalloc and lock-wait field (D-222, D-223, D-224 (1)).
 3. R-013 rebuild cost measured; G5.2 DW3 margin at the head; source of the DeprecationWarning; G0.1[data] cause.
 4. Tuning PW9, PW6, PW4, PW7 (D-217).
+5. Report-only extras, not yet run (D-192 / D-193 / D-195; briefs P5-P0c, P5-P0d; figure P5-P1f after each batch), one
+   run at a time, KELP and WY first, stock last: KELP (all cores) (a) 1k, 10k, 100k, 2M (+ D-192 (c) 1M); WY GPU (a) 1k,
+   10k, 100k (+ D-192 (b) 1M, (c) 1M); stock Parcels (a) 1k, 10k, 100k, 1M. Our GPU's (a) 1k-2M ladder is done (P5-P4).
 
 ## Recommendation
-PASS-WITH-ISSUES, tag gate-P5 at the commit carrying this report, on three conditions for the human:
-(1) rule A14: accept as a test-isolation defect for Phase 5b (first item), since every canonical-order run passes and
-RT4 / RL6 allow the behaviour; (2) approve contract text 551730c0 (D-225); (3) accept PW8's missed 2-3x target with the
-stated reason. The built-in lifetime may be used for production (BL-C / BL-F on GPU now pass, D-224 (2)).
+PASS-WITH-ISSUES, tag gate-P5 at the commit carrying this report, on two conditions for the human (A14 no longer needs
+a ruling: test isolation per D-226, fixed at ae7d48bf, gate sets re-run there): (1) approve contract text 551730c0
+(D-225); (2) accept PW8's missed 2-3x target with the stated reason. The built-in lifetime may be used for production (BL-C / BL-F on GPU now pass, D-224 (2)).

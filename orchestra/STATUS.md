@@ -1,7 +1,7 @@
 # STATUS (source of truth; conductor updates after every step)
 Phase: P4 (GPU port) · Step: 2 CONTRACT (approval pass) · Updated: 2026-11-29 (current state at the end of this file)
 
-## ON HOLD (human: A14 investigation first, 2026-12-12 21:45) — PHASE 5 GATE (section 10 item 3), with contract approval (item 1)
+## ON HOLD (A14 resolved as test isolation, ae7d48bf; gate sets re-running there, 2026-12-13) — PHASE 5 GATE (section 10 item 3), with contract approval (item 1)
 Evidence: orchestra/reports/PHASE-P5.md, PHASE-P5.generated.md, P5-AUDIT.md (PASS-WITH-ISSUES, 0 blocker, 2 major,
 23 minor), orchestra/perf/P5-G4.2c-order.md, P5-P4-final-ladder.md; gates-{P5b,P5a,P5,P4a,P4}-0e61dbebd1.json all P PASS.
 Decisions needed: (1) A14: G4.2c reversed-order failure of test_rt4_exactly_one_reader_thread_runs_during_a_run
@@ -2856,3 +2856,13 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
   the Phase 5 gate is approved; park every approval at the top of STATUS, continue approval-free work, never pick an
   option. No sudo / chattr / golden / new data needed. Infra list: perf-runner line 16 dropped (fixed in 3421827f);
   remaining (wait): guard false positives, test-engineer perf/ writes, G0.1 locking. P5-T4u running.
+- 2026-12-13 P5-T4u DONE (cost 98,792 tokens, 94 tool uses, 9,141 s): A14 = TEST ISOLATION (D-226 second branch), not a
+  src/ bug. Before fix: targeted reversed 9/10 FAIL, full reversed gpu 5/5 at 270/271. No reader thread survives an
+  explicit close / deletion; the survivor was the failed set held by the test's pytest.raises ExceptionInfo (reference
+  cycle). Fix in test_g42_prefetch.py only (del e, gc.collect, ensure_reader_threads_stopped in finally; no assertion
+  changed); re-frozen, manifests OK; committed ae7d48bf. After: targeted 10/10, full reversed 271/271 (scratch).
+  Report orchestra/reports/P5-T4u-test-engineer.md; perf/P5-G4.2c-order.md and PHASE-P5.md updated (A14 resolved;
+  5b list gains the D-192/D-193 report-only extras, not yet run). P5-T4t final usage 53,832 tokens (was 53,279 interim).
+  Stopped a stale wait loop of mine (pid 537136, self-matching pgrep). All five gate sets re-running at ae7d48bf
+  (worktree /home/danliba/bench-runs/gates-ae7d48bf, logs gates-ae7d48bf-P*.log). Next: gates done -> update the PHASE
+  table -> re-park the gate (items: contract 551730c0, PW8 miss) and ask the human.
