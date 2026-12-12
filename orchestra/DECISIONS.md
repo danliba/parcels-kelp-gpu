@@ -3462,3 +3462,8 @@ The reader fix (P5-B4d, 4b252892 on top of B4b + RL7) merges into main. G0.1[dat
 116.0 s; candidate 0000000308: warm 121.8 s, cold 112.5 s; limit 60 s). The 60 s limit stays. The slowdown goes to the
 test-engineer, with a few alternated main-vs-fix runs to confirm the fix adds no time. Then PW10, then the BL merge.
 Recorded by: conductor, 2026-12-12.
+
+## D-222 2026-12-12 Soak lock-wait field deferred (human)
+Recording the machine-lock wait as its own field in bench/soak.py's JSON goes to Phase 5b. Until then the wait is read
+from each run's run.log (lock.py line), as in orchestra/perf/P5-P3a-bl-identity-soak.md. Continue to the BL merge.
+Recorded by: conductor, 2026-12-12.

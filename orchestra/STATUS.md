@@ -2724,3 +2724,31 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
   kelpstep 295/295 (0000000317) -> PW10 MERGED f5d23bbf. PW3 gates P4a, P4, P5a, P5, P5b(G2.3c only judged; G3.1b,
   G4.2d need BL) RUNNING in /home/danliba/bench-runs/gates-f5d23bbf (logs gates-f5d23bbf-P*.log). P5-T4q RUNNING.
   Next: BL candidate (bl-proof + main) suites, BC13 pair, D-196 identity, profiled soak, merge with lifetime stub, gates.
+- 2026-12-12 08:55 BL candidate p5-bl-cand (/home/danliba/bench-runs/bl-cand = main de8a0c3c + B6 51a4ae22 + B6b
+  e628a3cb; lifetime stub applied uncommitted; branch checks OK). Suites runloop, stream, gpu, kelpstep, output QUEUED
+  behind the gates (log /home/danliba/bench-runs/bl-cand-suites.log). Then BC13 pair + D-196 identity + profiled soak.
+- 2026-12-12 09:10 P5-P3a (perf-runner: D-196 identity lifetime-off on bl-cand vs ref; profiled 32-day soak with the
+  built-in lifetime, compared with P5-P1p) RUNNING, queued on the machine lock behind the gates and BL suites. BC13 pair
+  for BL (P5-P3b) to follow. Running heavy-queue order: gates (P4a..P5b) -> BL suites -> T4q timings -> P3a.
+- 2026-12-12 09:55 P5-T4q INCOMPLETE (lock busy): G0.1[data] warm nofix 51.5 s (321), fix 143.0 s (328) / 151.4 s
+  (318), all under contention -> inconclusive. History: data suite bimodal since 2026-12-02 on the same commit (22 s vs
+  100-175 s); fix touches only gpu/**, which the data suite never imports; likely environmental (oracle subprocesses in
+  disk wait under memory pressure; the nested G0.1 run uses a scratch lock, not the machine lock). Proposed (not
+  applied, human's call later): take the G0.1 evidence run under the exclusive machine lock; record loadavg/free.
+  Incident: the agent ran one unlocked pytest overlapping kelpstep (96 MB free, swap) and killed it. TODO: 3 alternated
+  pairs on a quiet machine (worktrees t4q-nofix ed2e8656, t4q-fix a99f3811). Queue now: BL runloop (running) -> gates
+  P4a.. (waiting) -> P3a soak (waiting).
+- 2026-12-12 10:45 P5-P3a DONE: D-196 identity (lifetime off) on bl-cand IDENTICAL (all n_differ 0;
+  identity_ref/bl_identity.json). Profiled 32-day soak with the built-in lifetime: execute 2,024.3 -> 423.5 s (4.8x),
+  host 0.8785 -> 0.1838 s/step, user-kernel round trip 1,794.9 -> 73.5 s, now bounded by gpu_launch_wait (317.9 s, 75 %);
+  peak RSS tree 7.12 -> 6.21 GB; SK3/SK4/SK5/late all false; capacity ok. (wall_total higher: includes lock wait; not
+  investigated.) BL runloop 187/187 (0000000320); BL stream running; gates still waiting for the lock.
+- 2026-12-12 11:30 Human: lock-wait field in bench/soak.py -> Phase 5b (D-222 note). BL identity lifetime ON is gated
+  by P5b G3.1b (CPU, 0000000320 187/187) and G4.2d (GPU, bl-proof 0000000280; bl-cand stream running). Continue to
+  the BL merge; send the P5b gate result ids. Soak wall split recorded (4cd2ceba).
+- 2026-12-12 13:15 BL candidate suites: runloop 187/187 (320), stream 181/183 (330), gpu 271/271 (333), kelpstep
+  295/295 (336), output 85/85 (337). The 2 stream failures = G4.2d GPU CK13 restart [142/143]: "runs raised different
+  warnings" (unbroken vs resumed; environment warnings) — P5-T4p's CK13 exemption was applied on CPU (runloop l. 387)
+  but missed on GPU (stream l. 193). P5-T4s (test-engineer, the same one-line exemption) RUNNING; then re-run G4.2d.
+  All BL identity checks (built-in vs reference, l. 101) pass. PW10 gates at f5d23bbf: P4a PASS, P4 PASS; P5a, P5, P5b
+  running.

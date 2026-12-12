@@ -190,7 +190,7 @@ def test_gpu_restart_the_built_in_run_continues_bit_identically_in_a_new_process
     import parcels.kelp.io.interfaces as kio
     cfg = kio.read_checkpoint(r["ckpt"]).meta["config"]
     assert cfg.get("lifetime_s") == 2 * _bl.DAY, f"the GPU run's checkpoint config: {cfg}"
-    problems = _bl.run_problems(unbroken, res, f"CK13 GPU X unbroken vs X resumed at b={b0}", b_min=b0)
+    problems = _bl.run_problems(unbroken, res, f"CK13 GPU X unbroken vs X resumed at b={b0}", b_min=b0, compare_warnings=False)   # not the same calls
     assert not problems, "\n".join(problems[:12])
     assert _bl.retirement_b(res["records"])[0] == 144
 
