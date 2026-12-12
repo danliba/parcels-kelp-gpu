@@ -3447,3 +3447,11 @@ the soak child only, run AFTER the built-in lifetime merge. (4) The reader fix (
 acceptance (alternated with no-fix runs) with the B4/B4c findings recorded; the SK4 growth explanation stays an open
 item. If any of the 5 fix soaks fails: no merge.
 Recorded by: conductor, 2026-12-12.
+
+## D-220 2026-12-12 Reader fix reworked to one long-lived reader thread per set (human)
+After SK4 4/5 on p5-b4-accept (0000000289 failed; D-219 no merge): the integration-engineer changes the reader fix to
+one long-lived reader thread per particle set (RT4), stuck-thread rules (RL1-RL7, D-213, D-216, OPEN-118 (c)) unchanged.
+Then the full acceptance from scratch: SK4 5/5 alternated with no-fix runs, two full stream runs, the other suites; if
+all pass, merge. If any fix soak fails again: run the memory-tracing soak (D-219 (3)) right away and tell the human.
+Otherwise tracing waits until after the lifetime merge. The lifetime runloop run continues meanwhile.
+Recorded by: conductor, 2026-12-12.
