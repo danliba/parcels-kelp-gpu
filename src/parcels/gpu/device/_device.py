@@ -29,6 +29,7 @@ import os
 import queue
 import threading
 import time
+import weakref
 from dataclasses import dataclass
 from typing import Mapping, Sequence
 
@@ -324,7 +325,7 @@ def check_cuda_usable() -> None:
 
 
 class _ReaderState:
-    """Shared flags of one reader thread: ``stop`` is set by ``end_execute``, ``exited`` by the thread when it leaves."""
+    """Shared flags of one reader thread: ``stop`` is set by ``_ask_to_leave`` (finalizer, check, exit handler), ``exited`` by the thread when it leaves."""
 
     def __init__(self):
         self.lock = threading.Lock()
@@ -354,12 +355,168 @@ def _reader_loop(state, req_q, res_q, ds, mesh, config, bufs) -> None:
             res_q.put((record, bi, None))
 
 
+READER_JOIN_TIMEOUT_S = 120.0                    # bound of every join of a reader thread (MERGE_SPEC v1.80 RL2, RL3, RL6; D-212, D-213)
+READER_EXIT_STATUS = 70                          # exit status of a process that ends with a stuck reader thread (RL6; sysexits EX_SOFTWARE)
+
+
+class _ReaderEntry:
+    """One entry of the process-wide registry of reader threads (RL1): the thread, the serial number of its set, and what is needed to
+    ask it to leave (stop flag with its lock, request queue). It never holds the set itself, so the set stays collectable (D-212).
+    ``stuck`` is set when a bounded join ended with the thread alive; it stays for the rest of the process (OPEN-118 (c))."""
+
+    __slots__ = ("thread", "state", "req_q", "set_no", "stuck")
+
+    def __init__(self, thread, state, req_q, set_no):
+        self.thread, self.state, self.req_q, self.set_no, self.stuck = thread, state, req_q, set_no, False
+
+
+_READER_LOCK = threading.Lock()                  # guards the module globals below (RL1)
+_READER_REGISTRY: list = []                      # _ReaderEntry, registered (alive) or stuck
+_SET_SERIAL = [0]                                # count of GPU sets set up in this process (the ``GPU set <n>`` of every message)
+_EXIT_HOOK = [False]                             # the atexit handler is registered once, at the first reader thread start (RL6)
+
+
+def _next_set_serial() -> int:
+    with _READER_LOCK:
+        _SET_SERIAL[0] += 1
+        return _SET_SERIAL[0]
+
+
+def _emit_error(text: str) -> None:
+    """One ERROR record on the ``parcels`` logger and the same text on stderr, flushed (skipped if stderr is None) (RL2)."""
+    import sys
+    from parcels._logger import logger
+
+    logger.error(text)
+    if sys.stderr is not None:
+        try:
+            sys.stderr.write(text + "\n")
+            sys.stderr.flush()
+        except Exception:                                                     # noqa: BLE001  (a closed stream must not hide the error)
+            pass
+
+
+def _ask_to_leave(entry) -> None:
+    """Set the stop flag (under its lock) and put the stop token: a read in flight and the reads already queued complete first."""
+    with entry.state.lock:
+        entry.state.stop = True
+    entry.req_q.put(None)
+
+
+def _mark_stuck(entry, where: str) -> None:
+    """The join ended with the thread alive: stuck for the rest of the process, one ERROR (E1) (RL2)."""
+    with _READER_LOCK:
+        entry.stuck = True
+    _emit_error(f"KELP reader thread {READER_THREAD!r} (ident {entry.thread.ident}) of GPU set {entry.set_no} did not leave within "
+                f"{READER_JOIN_TIMEOUT_S:g} s {where}; it may still write into the set's pinned staging buffers, so the CUDA context "
+                f"must not be closed in this process (MERGE_SPEC v1.50 RT4, v1.53 CX5; D-213)")
+
+
+def _join_entries(entries, where: str) -> None:
+    """Ask each entry's thread to leave and join them all within one shared deadline of READER_JOIN_TIMEOUT_S; each one still alive
+    becomes stuck (E1). Dead entries that are not stuck leave the registry. The lock is not held while joining."""
+    live = [e for e in entries if e.thread is not threading.current_thread() and e.thread.is_alive()]
+    for e in live:
+        _ask_to_leave(e)
+    deadline = time.monotonic() + READER_JOIN_TIMEOUT_S
+    for e in live:
+        e.thread.join(max(0.0, deadline - time.monotonic()))
+    for e in live:
+        if e.thread.is_alive():
+            _mark_stuck(e, where)
+    with _READER_LOCK:
+        _READER_REGISTRY[:] = [e for e in _READER_REGISTRY if e.stuck or e.thread.is_alive()]
+
+
+def _stuck_text() -> str:
+    """The entries of E2 / E3: every stuck entry, alive or left since (OPEN-118 (c))."""
+    with _READER_LOCK:
+        stuck = [e for e in _READER_REGISTRY if e.stuck]
+    return "; ".join(f"{READER_THREAD!r} (ident {e.thread.ident}) of GPU set {e.set_no} did not leave within {READER_JOIN_TIMEOUT_S:g} s "
+                     f"and {'is still alive' if e.thread.is_alive() else 'has left since'}" for e in stuck)
+
+
+def _refuse_if_stuck() -> None:
+    """RL3 (1), RL5: raise E2 if a stuck entry exists; reads the entries only (no join, no wait)."""
+    with _READER_LOCK:
+        stuck = any(e.stuck for e in _READER_REGISTRY)
+    if stuck:
+        raise RuntimeError(f"KELP reader thread not stopped: {_stuck_text()}; numba.cuda.close() and new GPU work are refused in this "
+                           f"process (MERGE_SPEC v1.50 RT4, v1.53 CX5; D-213)")
+
+
+def ensure_reader_threads_stopped() -> None:
+    """The closers' check (MERGE_SPEC v1.80 RL3, RL4; v1.50 RT4 (vi)-(viii), v1.53 CX5; D-213). Pure host code: no CUDA call, no
+    CUDA import (CX1). (1) A stuck entry: raise at once. (2) Else every registered thread still alive is asked to leave and joined
+    within one deadline of READER_JOIN_TIMEOUT_S; a thread alive at the deadline becomes stuck (E1) and the call raises. (3) Else
+    return None. A live set whose thread left here starts a new one at its next execute call (``begin_execute``); no read is lost."""
+    _refuse_if_stuck()
+    with _READER_LOCK:
+        entries = list(_READER_REGISTRY)
+    _join_entries(entries, "in ensure_reader_threads_stopped()")
+    _refuse_if_stuck()
+
+
+def _finalize_set(box) -> None:
+    """Finalizer of a ``_GpuSet`` (``weakref.finalize``; runs in garbage collection, or in the exit pass for a set alive at exit; it
+    cannot raise into its caller): RL2. ``box`` is the set's ``{"entry": <its current reader entry>}``; it holds no reference to the
+    set, and the entry is dropped from it here. A stuck, absent, dead or current thread: nothing to do."""
+    entry = box.pop("entry", None)
+    if entry is None or entry.stuck:
+        return
+    _join_entries([entry], "at the end of the set's life")
+
+
+def _exit_handler() -> None:
+    """RL6, registered with ``atexit`` at the first reader thread start (so it runs before ``weakref.finalize``'s own exit pass)."""
+    with _READER_LOCK:
+        entries = [e for e in _READER_REGISTRY if not e.stuck]
+    _join_entries(entries, "at interpreter exit")
+    with _READER_LOCK:
+        any_stuck = any(e.stuck for e in _READER_REGISTRY)
+    if not any_stuck:
+        return
+    import sys
+
+    text = (f"KELP reader thread not stopped at interpreter exit: {_stuck_text()}; exiting with status {READER_EXIT_STATUS} without "
+            f"closing the CUDA context (MERGE_SPEC v1.50 RT4, v1.53 CX5; D-213)")
+    if sys.stderr is not None:
+        try:
+            sys.stderr.write(text + "\n")
+        except Exception:                                                     # noqa: BLE001
+            pass
+    for stream in (sys.stdout, sys.stderr):
+        if stream is not None:
+            try:
+                stream.flush()
+            except Exception:                                                 # noqa: BLE001
+                pass
+    os._exit(READER_EXIT_STATUS)
+
+
+def _register_reader(thread, state, req_q, set_no) -> "_ReaderEntry":
+    """RL1: enter a started thread (dead entries that are not stuck are dropped); the exit handler is registered once (RL6)."""
+    import atexit
+
+    entry = _ReaderEntry(thread, state, req_q, set_no)
+    with _READER_LOCK:
+        _READER_REGISTRY[:] = [e for e in _READER_REGISTRY if e.stuck or e.thread.is_alive()]
+        _READER_REGISTRY.append(entry)
+        first = not _EXIT_HOOK[0]
+        _EXIT_HOOK[0] = True
+    if first:
+        atexit.register(_exit_handler)
+    return entry
+
+
 def setup_gpu_set(*, mesh, host_step_mesh, config, ds, file_times, capacity_request, build_counts, t_run_start: float,
                   dt: float, backend=None) -> "_GpuSet":
     """K3 / RD2 on the GPU (DM4): plan (before any allocation), the device SoA, the record ring, the GPU step mesh (statics) and the
     streams. The caller allocates the host mirror with ``plan.capacity`` and then calls ``upload_setup``. ValueError on a plan that
     does not fit. ``backend`` is the set's ``GridBackend`` (MERGE_SPEC v1.75 GB2; resolved here if None): the record shape and the
     static byte counts of the plan come from it."""
+    _refuse_if_stuck()                                                        # RL5: before any allocation; the refused set gets no serial
+    set_no = _next_set_serial()
     import parcels.gpu.cuda  # noqa: F401  (NumPy compatibility shim, DM7)
     from numba import cuda
     from parcels.gpu.cuda._context import ensure_live_context
@@ -380,8 +537,8 @@ def setup_gpu_set(*, mesh, host_step_mesh, config, ds, file_times, capacity_requ
     slots, w_staging = ci.allocate_record_slots(plan.ring_depth, K, ny, nx, file_w=file_w)
     step_mesh = ci.build_step_mesh(mesh)
     gpu = _GpuSet(ci, cuda, plan, dsoa, slots, w_staging, step_mesh, (K, ny, nx), file_w, config, ds, mesh, file_times,
-                  build_counts, t_run_start, dt)
-    gpu.backend = backend       # HOOK for P5-B1 (GB5): ``backend.device_module`` names the module of grid device functions that the
+                  build_counts, t_run_start, dt, set_no=set_no)
+    gpu.backend = backend      # HOOK for P5-B1 (GB5): ``backend.device_module`` names the module of grid device functions that the
     return gpu                  # step-kernel factory takes (parcels.gpu.backend._registry.device_module_of imports it, GPU path only)
 
 
@@ -405,8 +562,9 @@ class _GpuSet:
     timings. Every CUDA call is made from the thread that built it (CX3); the reader thread only fills host staging buffers."""
 
     def __init__(self, ci, cuda, plan, dsoa, slots, w_staging, step_mesh, shape, file_w, config, ds, mesh, file_times,
-                 build_counts, t_run_start, dt):
+                 build_counts, t_run_start, dt, set_no=0):
         self.ci, self.cuda = ci, cuda
+        self._set_no = int(set_no)                              # the ``GPU set <n>`` of RL1's messages
         self.plan, self.dsoa, self.slots, self.w_staging, self.step_mesh = plan, dsoa, tuple(slots), w_staging, step_mesh
         self.shape, self.file_w, self.config, self.ds, self.mesh = tuple(shape), bool(file_w), config, ds, mesh
         self.file_times = np.asarray(file_times, dtype=np.float64)
@@ -423,6 +581,8 @@ class _GpuSet:
         self._req_q: queue.Queue = queue.Queue()
         self._thread = None
         self._state = None
+        self._reader_box: dict = {}                             # what the finalizer needs: the registry entry (never the set itself)
+        self._reader_finalizer = weakref.finalize(self, _finalize_set, self._reader_box)   # D-212, RL2
         self._outstanding: dict = {}                            # record -> staging index of a requested, not yet uploaded read
         self.last_used = [-1] * len(self.slots)
         self._la_key = None
@@ -592,13 +752,16 @@ class _GpuSet:
 
     # ---------------------------------------------------------------------------------------------------------- prefetcher
     def begin_execute(self) -> None:
-        """Start (or keep) the reader thread for this execute call (RT4: one thread per set, alive while a call runs). A read still
-        in flight from the last call stays valid: the thread is reused unless it has already left."""
+        """Start (or keep) the set's reader thread (RT4, D-220: ONE long-lived thread per set, started at the set's first execute call
+        and reused by every later call; it waits idle on its request queue between calls). A stop asked for by
+        ``ensure_reader_threads_stopped()`` (RL3) and not yet taken is cancelled; a thread that has already left (asked to by that
+        check) is replaced by a new one, so no read is lost. Refuses (RL5) while a reader thread of the process is stuck."""
+        _refuse_if_stuck()
         self.check_thread()
         if self._thread is not None:
             with self._state.lock:
                 if not self._state.exited:
-                    self._state.stop = False                                   # cancel the stop asked for at the last call
+                    self._state.stop = False                                   # cancel a stop asked for by the check
                     return
         self._state = _ReaderState()
         self._req_q = queue.Queue()
@@ -606,13 +769,12 @@ class _GpuSet:
                                   args=(self._state, self._req_q, self._res_q, self.ds, self.mesh, self.config, self.bufs))
         thread.start()
         self._thread = thread
+        self._reader_box["entry"] = _register_reader(thread, self._state, self._req_q, self._set_no)
 
     def end_execute(self) -> None:
-        """Ask the reader thread to leave once it has no read left (a read in flight stays valid for the next call)."""
-        if self._thread is not None:
-            with self._state.lock:
-                self._state.stop = True
-            self._req_q.put(None)
+        """End of an execute call (RT4, D-220): the long-lived reader thread stays, idle on its queue (a read in flight stays valid for
+        the next call). It is stopped and joined only by the set's finalizer (RL2), the check (RL3) or the exit handler (RL6)."""
+        return None
 
     def _slot_of(self, record: int):
         for i, s in enumerate(self.slots):

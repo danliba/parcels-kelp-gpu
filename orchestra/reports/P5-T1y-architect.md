@@ -247,3 +247,7 @@ Not available to me at writing time (agent usage is returned to the conductor).
 
 ### P5-T1z cost
 135,743 tokens, 67 tool uses, 534 s (agent usage as returned).
+
+## P5-T1y-apply (D-205, D-221)
+Stub applied to src/parcels/gpu/device/interfaces.py in the B4 merge commit; byte-identical to the file tested on p5-b4d-accept (gpu 271/271, 0000000315).
+Cost: 26,802 subagent tokens, 7 tool uses, 40 s (recorded by conductor).

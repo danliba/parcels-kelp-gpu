@@ -39,6 +39,11 @@ Change log
   ``_CONTRACT_NAMES`` (so 11 names) and bound by DM6 like the others. It makes no CUDA call and this file imports
   nothing new (its annotations are strings, ``from __future__ import annotations``), so DM6 / CX1 hold. No other
   signature, field, default or binding-block statement changed.
+- 2026-12-11 P5-T1y architect, reason D-213 (human): new contract name ``ensure_reader_threads_stopped() -> None``,
+  the closers' check (MERGE_SPEC v1.80 RL3, RL4; v1.50 RT4 (vi)-(viii), v1.53 CX5), appended to ``_CONTRACT_NAMES``
+  (so 12 names) and bound by DM6 like the others; unbound constants ``READER_JOIN_TIMEOUT_S`` (120.0 s) and
+  ``READER_EXIT_STATUS`` (70). Committed together with its implementation (D-205). No CUDA import (CX1); no other
+  signature, field, default or binding-block statement changed.
 
 Import rule (v1.47 DM6, v1.53 CX1): neither this file nor ``parcels.gpu.device._device`` imports ``numba.cuda`` or
 ``parcels.gpu.cuda`` at module level; ``_device`` imports them lazily, inside functions that run only on the GPU path.
@@ -66,6 +71,11 @@ B1_CAPACITY: int = 2_500_000
 #: Ring depth if it fits the budget, and the minimum (v1.19 B4; v1.51 AS2). Not bound.
 RING_DEPTH: int = 4
 RING_DEPTH_MIN: int = 3
+#: Bound of the join of a reader thread ``parcels-kelp-prefetch`` at the end of its set's life, in
+#: ``ensure_reader_threads_stopped`` and at interpreter exit, s (MERGE_SPEC v1.80 RL2, RL3, RL6; D-212, D-213). Not bound.
+READER_JOIN_TIMEOUT_S: float = 120.0
+#: Exit status of a process that ends with a stuck reader thread (MERGE_SPEC v1.80 RL6; D-213). Not bound.
+READER_EXIT_STATUS: int = 70
 
 
 def resolve_device(environ: Mapping[str, str] | None = None) -> str:
@@ -290,6 +300,25 @@ def read_record_host(ds, record: int, mesh: parcels.kelp.interfaces.ConvertedMes
     raise NotImplementedError
 
 
+def ensure_reader_threads_stopped() -> None:
+    """The closers' check: raise if a reader thread may still write into pinned staging memory (MERGE_SPEC v1.80
+    RL3, RL4; v1.50 RT4 (vi)-(viii), v1.53 CX5; D-213 (human); added 2026-12-11, P5-T1y). Every function that calls
+    ``numba.cuda.close()`` calls this first, outside any try / except, and does not close if it raises. Pure host
+    code: no CUDA call, no CUDA import (v1.53 CX1); call it on the main thread, outside an execute call (CX3).
+
+    (1) If a reader thread ``parcels-kelp-prefetch`` of this process is stuck (a join of at most
+    READER_JOIN_TIMEOUT_S = 120 s ended with it alive: at the end of its set's life, in this function or at exit),
+    raise at once. (2) Else ask every reader thread still alive to leave (a read in flight and queued reads complete
+    first; a live set starts a new reader thread at its next execute call, so results do not change) and join them
+    within one deadline of READER_JOIN_TIMEOUT_S; a thread alive at the deadline becomes stuck (one ERROR record on
+    the ``parcels`` logger and the same text on stderr) and the call raises. (3) Else return None.
+    Raises RuntimeError: "KELP reader thread not stopped: <entries>; numba.cuda.close() and new GPU work are refused
+    in this process (MERGE_SPEC v1.50 RT4, v1.53 CX5; D-213)", each entry "'parcels-kelp-prefetch' (ident <ident>)
+    of GPU set <n> did not leave within 120 s and is still alive" (or "... and has left since", MERGE_SPEC
+    OPEN-118), entries joined by "; "."""
+    raise NotImplementedError
+
+
 # ============================================================================================= implementation binding
 # MERGE_SPEC v1.8 "Implementation modules and binding" (rule), v1.27, v1.47 DM6 (this file). Added 2026-11-29
 # (P4-T1a-resume architect, D-099; contract v1, approved 2026-11-29 (D-104)). Part of the contract (architect); keep
@@ -305,6 +334,8 @@ _CONTRACT_NAMES = (
     "LaunchStats", "kelp_launch_stats", "season_capacity",
     # next line added 2026-11-29, P4-T4g, OPEN-70 (a), D-126 (v1.50 RT4, the reader hook)
     "read_record_host",
+    # next line added 2026-12-11, P5-T1y, reason D-213 (v1.80 RL3, the closers' check); committed with its implementation (D-205)
+    "ensure_reader_threads_stopped",
 )
 _IMPLEMENTATION_MODULE = "parcels.gpu.device._device"
 

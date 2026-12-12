@@ -110,6 +110,20 @@ def _drop_launch_configurations() -> None:
         pass
 
 
+#: The fixed text W1 of MERGE_SPEC v1.80 RL7 (8): in install_reset_hook's docstring and in each wrapper's ``__doc__``.
+_W1 = (
+    "changes nothing except that it refuses a reset while a KELP reader thread is alive or stuck: it calls "
+    "parcels.gpu.device.interfaces.ensure_reader_threads_stopped() first and, if that raises, propagates the "
+    "RuntimeError without resetting; otherwise it behaves exactly as before (MERGE_SPEC v1.77 AC3, v1.80 RL7; D-216)"
+)
+
+
+def _wrapper_doc(original: str | None) -> str:
+    """A wrapper's ``__doc__``: numba's original docstring, kept first and unchanged, then one paragraph holding W1."""
+    paragraph = "The KELP wrapper " + _W1
+    return paragraph if original is None else original + "\n\n" + paragraph
+
+
 def install_reset_hook() -> bool:
     """Wrap numba's ``Context.reset`` and ``Device.reset`` once per process (MERGE_SPEC v1.77 AC3, P4-AUDIT I2-2).
 
@@ -120,6 +134,7 @@ def install_reset_hook() -> bool:
     ``Device.reset`` (``numba.cuda.close()`` in the main thread: ``Context.reset``, release of the primary context,
     ``cuDevicePrimaryCtxReset``) destroys the context: only the wrapper of that one retires the queues of the destroyed
     context afterwards (see above).
+    Each of the two wrappers changes nothing except that it refuses a reset while a KELP reader thread is alive or stuck: it calls parcels.gpu.device.interfaces.ensure_reader_threads_stopped() first and, if that raises, propagates the RuntimeError without resetting; otherwise it behaves exactly as before (MERGE_SPEC v1.77 AC3, v1.80 RL7; D-216)
     Imports numba.cuda's driver module only if numba.cuda is already imported. Returns True if the hook is in place."""
     if _HOOK["installed"]:
         return True
@@ -134,6 +149,9 @@ def install_reset_hook() -> bool:
             return True
 
         def reset(self):
+            from parcels.gpu.device import interfaces
+
+            interfaces.ensure_reader_threads_stopped()         # RL7: raises -> nothing below runs, the context stays live
             _drop_launch_configurations()           # their streams die now and are freed by this reset's flush
             try:
                 return orig(self)
@@ -146,12 +164,15 @@ def install_reset_hook() -> bool:
 
         reset._parcels_hook = True
         reset.__wrapped__ = orig
-        reset.__doc__ = orig.__doc__
+        reset.__doc__ = _wrapper_doc(orig.__doc__)
         drv.Context.reset = reset
 
         orig_dev = drv.Device.reset
 
         def dev_reset(self):
+            from parcels.gpu.device import interfaces
+
+            interfaces.ensure_reader_threads_stopped()         # RL7: raises -> nothing below runs, the context is not destroyed
             ctx = getattr(self, "primary_context", None)    # the context this reset destroys
             try:
                 return orig_dev(self)
@@ -161,7 +182,7 @@ def install_reset_hook() -> bool:
 
         dev_reset._parcels_hook = True
         dev_reset.__wrapped__ = orig_dev
-        dev_reset.__doc__ = orig_dev.__doc__
+        dev_reset.__doc__ = _wrapper_doc(orig_dev.__doc__)
         drv.Device.reset = dev_reset
         _HOOK["installed"] = True
     return True
