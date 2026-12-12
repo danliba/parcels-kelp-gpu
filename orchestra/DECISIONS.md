@@ -3507,3 +3507,15 @@ it is a real bug: reported; the gate is PASS-WITH-ISSUES with it as the first Ph
 the test had not released the previous set (test isolation), the test fixture is fixed to close sets explicitly,
 without weakening the assertion. Task P5-T4u (test-engineer).
 Recorded by: conductor, 2026-12-12.
+
+## D-227 2026-12-12 Working rules while the human is away (human)
+The human is away for a month from 2026-12-13, reachable by phone with delays (Peru, UTC-5). (1) Phase 5b starts only
+after the human approves the Phase 5 gate. (2) While waiting on any approval: park the question at the top of STATUS,
+continue with work that needs no approval, never pick an option for the human. (3) Nothing in the rest of Phase 5 or in
+Phase 5b needs sudo, chattr, a golden unlock or new reference data (conductor's check, 2026-12-12). (4) Skipped: GPU
+performance counters (PW1 (ii) stays "not measured") and systemd in WSL. (5) Infra list: the perf-runner lock rule
+(".claude/agents/perf-runner.md line 16") was already fixed by the human in 3421827f (checked: the definition forbids
+wrapping a bench driver in a lock) and is dropped. Waiting for the human: guard false positives on read-only python -c /
+heredocs; letting the test-engineer write its report-gate files under orchestra/perf/ (or the conductor keeps writing
+them); the proposed G0.1 locking fix.
+Recorded by: conductor, 2026-12-12.

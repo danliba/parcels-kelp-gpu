@@ -2852,3 +2852,7 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
 - 2026-12-12 21:45 D-226 (human): A14 investigation before the gate. P5-T4u (test-engineer) spawned: 10 targeted reversed
   runs, 5 full reversed gpu runs, mechanism script (explicit close / delete), then report (bug) or fixture fix + freeze
   (isolation). Gate checkpoint ON HOLD until P5-T4u returns.
+- 2026-12-12 22:05 D-227 (human): away a month from 2026-12-13, reachable by phone (UTC-5, delays). 5b starts only after
+  the Phase 5 gate is approved; park every approval at the top of STATUS, continue approval-free work, never pick an
+  option. No sudo / chattr / golden / new data needed. Infra list: perf-runner line 16 dropped (fixed in 3421827f);
+  remaining (wait): guard false positives, test-engineer perf/ writes, G0.1 locking. P5-T4u running.
