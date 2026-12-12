@@ -140,3 +140,16 @@ wait for the exclusive machine lock. The lock wait is printed by orchestra's loc
 Run time (chain_wall_s) 2,180.7 -> 519.5 s (4.2x); execute 2,024.3 -> 423.5 s (4.8x). The higher wall_total_s of bl32
 is lock wait only (queued behind the BL runloop suite). Sources: /home/danliba/bench-runs/soak_prof32/run.log,
 /home/danliba/bench-runs/soak_bl32/run.log, soak_json/soak_gpu_32d_{prof32,bl32}.json.
+
+## Conductor addendum: BC13 pair, built-in lifetime (P5-P3b N=100k/1M, P5-P3c N=2M) — informational
+
+B = gates-f5d23bbf (main before the lifetime), C = bl-cand. Metric ns_per_particle_step_loop, 5 runs each, interleaved B/C.
+Not a BL gate (OPEN-113 (a), F6: the BC13 probe has no lifetime kernel). JSON dir /home/danliba/bench-runs/case2/json-bl.
+
+| N | B runs | C runs | median B | median C | change | ν (B) |
+|---|---|---|---|---|---|---|
+| 100k | 294.29, 330.53, 423.81, 317.20, 320.63 | 473.20, 283.40, 313.12, 312.69, 319.87 | 320.63 | 313.12 | −2.34 % | 40.39 % |
+| 1M | 203.39, 209.76, 201.82, 220.03, 220.24 | 204.13, 202.92, 203.69, 226.83, 209.24 | 209.76 | 204.13 | −2.69 % | 8.78 % |
+| 2M | 207.49, 203.76, 202.89, 202.07, 205.10 | 206.02, 204.49, 201.78, 206.58, 202.76 | 203.76 | 204.49 | +0.36 % | 2.66 % |
+
+No regression beyond noise at any N: the probe does not exercise the lifetime path, as expected.
