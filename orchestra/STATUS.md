@@ -1,7 +1,7 @@
 # STATUS (source of truth; conductor updates after every step)
 Phase: P4 (GPU port) · Step: 2 CONTRACT (approval pass) · Updated: 2026-11-29 (current state at the end of this file)
 
-## OPEN (no answer needed yet; for the human's next look) — Q5b-1: name of Phase 5b vs the existing gate set "P5b"
+## ANSWERED D-229 ("Phase 5X": gates P5X-..., reports P5X-...) — Q5b-1: name of Phase 5b vs the existing gate set "P5b"
 "P5b" is already a Phase 5 gate set (G2.3c, G3.1b, G4.2d; gates-P5b-*.json). Phase 5b's own gates, task ids and phase
 report need a name that does not clash (e.g. "P5x" / "P6a" / "P5b2"; contract question, the architect proposes, the
 human decides). Not blocking: the report-only ladder runs (P5-P0c / P5-P0d ids) go first. Conductor: no option picked.
@@ -2878,3 +2878,5 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
   after Phase 6); tag, then 5b per D-227, ladder first. P5-P0c / P5-P0d addenda 3 written (e984de2e). Phase: 5b,
   step: report-only ladder (queue: P5-P0c runs 1-5 -> P5-P0d Part A rest -> Part C stock), spawned when the gates at
   ae7d48bf finish (one heavy job at a time). Open: Q5b-1 naming (top). Next: gates done -> tag gate-P5 -> spawn P5-P0c.
+- 2026-12-13 D-229 (human): follow-up phase named "Phase 5X" (gates / tasks / reports P5X-...). Human away (goodnight);
+  approvals / pushes by phone or remote desktop. Waiting on: gates at ae7d48bf -> tag gate-P5 -> spawn P5-P0c.

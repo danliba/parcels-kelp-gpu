@@ -3530,3 +3530,11 @@ per D-227; the report-only comparison ladder runs (D-192 / D-193; briefs P5-P0c,
 approvals. Conductor: gate-P5 is tagged locally once all five gate sets pass at ae7d48bf (re-run in progress at the
 approval); if any set fails, the human is pinged before tagging. The human pushes.
 Recorded by: conductor, 2026-12-13. Approved by: human, 2026-12-13.
+
+## D-229 2026-12-13 Name of the follow-up phase: "Phase 5X" (human)
+Decided by the human, 2026-12-13 (answer to Q5b-1): the follow-up phase called "Phase 5b" in D-219..D-228 is named
+"Phase 5X": its gate set(s) P5X-..., task ids and reports P5X-... (phase report PHASE-P5X.md). The existing Phase 5 gate
+set "P5b" (G2.3c, G3.1b, G4.2d) keeps its name. Earlier mentions of "Phase 5b" in DECISIONS / STATUS / reports mean
+Phase 5X; they are not rewritten. The architect adopts the name at Phase 5X's contract pass. Report-only ladder tasks
+keep their existing ids (P5-P0c, P5-P0d).
+Recorded by: conductor, 2026-12-13. Approved by: human, 2026-12-13.
