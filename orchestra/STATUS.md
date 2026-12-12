@@ -2813,3 +2813,8 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
 - 2026-12-12 17:40 P5-T1z DONE (architect; cost 171,700 tokens): D-219 (1)/(2) and D-224 (2) in MERGE_SPEC / tolerances
   (text only, no numeric field changed); RISKS R-012 rewritten + R-013 added by the conductor (guard: RISKS is the
   conductor's). D-225. Contract committed -> P5-T4t may freeze tests. Contract change to be shown at the gate (item 1).
+- 2026-12-12 17:55 P5-T4t DONE (cost 53,279 tokens): G4.2d GPU identity adds BL-C, BL-F (F1); 12/12 G4.2d pass on src
+  eebdf70c (stream 0000000348, dirty tree: not evidence); frozen, manifests OK; committed 0e61dbeb. Pairs: 345 nofix
+  FAIL (wall 741 s incl. lock wait), 346 fix pass, 347 nofix pass, run 4 overlapped T4t's G4.2d run (checks=2: not quiet).
+  All five gate sets re-run at 0e61dbeb queued after the pairs (worktree /home/danliba/bench-runs/gates-0e61dbeb; logs
+  gates-0e61dbeb-P*.log). P5-V2 brief re-pointed to 0e61dbeb; spawned after the gates (one heavy job at a time).
