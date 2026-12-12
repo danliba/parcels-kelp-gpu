@@ -2783,3 +2783,7 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
   D-222 lock-wait field); SK4 growth explanation stays an open item. P5b gates at eebdf70c PASS
   (gates-P5b-eebdf70ced.json): G2.3c 0000000339 (kelpstep), G3.1b 0000000340 (runloop), G4.2d 0000000341 (stream).
   P5a, P5, P4a, P4 running. Next: G0.1[data] pairs (conductor, sole job), ladder, VERIFY, audit, gate, report.
+- 2026-12-12 15:30 P5-P4 (perf-runner, final G5.6 re-run: BC13 (7) layout (a) months 100k/1M/2M at eebdf70c, layout (b)
+  1M probe, D-195 1k/10k pre (4e8eb57e) vs head) SPAWNED; its drivers wait for the machine lock behind the gates. Next:
+  gates P5a/P5/P4a/P4 -> G0.1[data] pairs (conductor, quiet machine) -> VERIFY brief (suites not covered by the gate runs)
+  -> audit -> gate -> make_report P5.
