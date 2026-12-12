@@ -2821,3 +2821,6 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
 - 2026-12-12 18:10 P5-P4 DONE (8/8 ok): HEAD eebdf70c layout (a) month ns/step (loop) 100k 243.24, 1M 182.51, 2M 186.46;
   PW8 factor vs BC8 1.14 / 1.39 / 1.35 (target 2-3x missed; goal, not gate); (b) 1M probe 228.07 (loop metric; the
   brief's 315.24 comparison is a different metric); 1k PRE/HEAD 1.15, 10k 0.92 (report only). perf/P5-P4-final-ladder.md.
+- 2026-12-12 18:25 G0.1[data] pairs DONE (D-221): warm s nofix 122.2 FAIL (345) / 23.1 (347) / 35.9 (350); fix 26.2 (346)
+  / 82.8 FAIL (349, not quiet: overlapped T4t) / 21.6 (351). The reader fix adds no time; both builds flaky; cause
+  environmental (T4q report addendum). Gates at 0e61dbeb now running (bi6b2pmbs).

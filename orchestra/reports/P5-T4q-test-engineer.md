@@ -67,3 +67,24 @@ The "cold" run is also not cold in any controlled sense, it is just the first of
 - Flaky: G0.1[data] itself is flaky (22 s to 175 s on one commit); never count one pass or one fail as evidence.
 
 Cost: 74,440 subagent tokens, 116 tool uses, 5,417 s (recorded by conductor). Conductor note: incomplete (machine lock held by BL suites); one unlocked pytest run overlapped a kelpstep suite (96 MB free, swap in use) - breach of the memory rule, killed by the agent. Pairs to be re-run on a quiet machine via /tmp/claude-1000/s/569036504336/scratchpad/pairs.sh.
+
+## Conductor addendum (2026-12-12 evening): 3 alternated pairs, G0.1[data] (D-221)
+Run by the conductor with /tmp/claude-1000/s/569036504336/scratchpad/pairs2.sh (no other check.py suite at each start
+except run 4; the machine lock was otherwise shared only with the P5-P4 perf runs, which are exclusive, so they never
+overlapped a measurement). nofix = ed2e8656 (main before the reader fix), fix = a99f3811 (reader fix merge). Nested
+cold / warm elapsed from each result's extra block; the nested runs' own lock waits were 0.0 s.
+
+| run | build | result | cold s | warm s (gated, limit 60) | outcome | note |
+|---|---|---|---|---|---|---|
+| 1 | nofix | 0000000345 | 130.6 | 122.2 | FAIL | quiet start |
+| 2 | fix | 0000000346 | 107.9 | 26.2 | pass | |
+| 3 | nofix | 0000000347 | 122.0 | 23.1 | pass | |
+| 4 | fix | 0000000349 | 128.3 | 82.8 | FAIL | NOT quiet: overlapped P5-T4t's G4.2d GPU run (2 suites running) |
+| 5 | nofix | 0000000350 | 176.1 | 35.9 | pass | |
+| 6 | fix | 0000000351 | 22.3 | 21.6 | pass | |
+
+Reading (facts only): the reader fix adds no time: on quiet runs fix warm 26.2 / 21.6 s, nofix 122.2 / 23.1 / 35.9 s.
+Both builds fail and pass G0.1[data]; the no-fix build failed on a quiet start (345). The spread (warm 21.6-122.2 s on
+the same commits, cold always slower and up to 176 s) matches the bimodality since 2026-12-02 reported above; the
+cause stays environmental (page cache / disk reads by the oracle fixtures), not the fork code. The 60 s limit is
+unchanged (D-221). The pytest --durations breakdown was not run.
