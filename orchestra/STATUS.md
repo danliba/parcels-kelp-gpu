@@ -2824,3 +2824,9 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
 - 2026-12-12 18:25 G0.1[data] pairs DONE (D-221): warm s nofix 122.2 FAIL (345) / 23.1 (347) / 35.9 (350); fix 26.2 (346)
   / 82.8 FAIL (349, not quiet: overlapped T4t) / 21.6 (351). The reader fix adds no time; both builds flaky; cause
   environmental (T4q report addendum). Gates at 0e61dbeb now running (bi6b2pmbs).
+- 2026-12-12 19:15 ALL GATES PASS AT 0e61dbeb (phase head; src = eebdf70c, tests + BL-C/BL-F): P5b
+  (gates-P5b-0e61dbebd1.json): G2.3c 352, G3.1b 353, G4.2d 354. P5a (gates-P5a-0e61dbebd1.json): G0.1d 355, G2.1c 352,
+  G3.2d 356, G3.3b 353, G4.2b/G4.3a/G4.4a 354, G4.4b/G4.2e 357; G4.2c REPORT (file pending, P5-V2). P5
+  (gates-P5-0e61dbebd1.json): G5.1/G5.3/G5.4/G5.7 354; G5.2/G5.6/G5.8/G5.9 REPORT. P4a (gates-P4a-0e61dbebd1.json):
+  G0.1b/G0.6b/G0.1c 355, G2.1b/G2.3b 352, G3.1a/G3.3a 353. P4 (gates-P4-0e61dbebd1.json): G4.1-G4.5 357; G4.6/G4.7
+  REPORT. stream 354 185/185; harness 355 76/77 (only the known G0.1[data], D-221). Next: P5-V2 VERIFY (spawned now).
