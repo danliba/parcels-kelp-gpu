@@ -31,6 +31,7 @@ import math
 import os
 import pickle
 import tempfile
+import warnings
 from fractions import Fraction
 from pathlib import Path
 
@@ -252,27 +253,31 @@ def run_plan(pset, added, sc, mode: str, workdir, b_from: int = 0, b_to: int | N
     if b_from > 0:
         records.append({"b": b_from, "dump": dump_of(pset), "ret": None, "rows": None, "schema": None})
     prev = b_from
-    for b in bounds:
-        if added is not None and sc["add_at"] is not None and prev == sc["add_at"] and b_from <= sc["add_at"]:
-            pset.add(added)
-        pf = parcels.ParticleFile(outdir / f"call_{prev:04d}_{b:04d}.parquet", outputdt=OUTPUTDT, mode="w")
-        try:
-            ret = pset.execute(kernels, dt=sc["dt"], runtime=float(b - prev) * abs(sc["dt"]), output_file=pf, verbose_progress=False)
-        except ValueError as e:
-            if not sc["expect_error"]:
-                raise
-            err = {"type": type(e).__name__, "msg": str(e), "step_next": int(kio.kelp_run_clock(pset).step_next), "b": b, "prev": prev}
-            break
-        if Path(pf.path).exists():
-            schema, groups = _rl.read_groups(pf.path)
-        else:                                            # an empty set writes no file (the loop of execute does not run)
-            schema, groups = None, False
-        records.append({"b": b, "dump": dump_of(pset), "ret": ret, "rows": groups, "schema": schema})
-        prev = b
-        if ckpt_at is not None and b == ckpt_at:
-            kio.write_checkpoint(pset, ckpt_path, overwrite=True)
-            break
-    return {"records": records, "error": err}
+    # D-219: the warnings of the run are recorded (category name, message text, in order), not raised: the pyproject filterwarnings = error would abort the run at
+    # the first one (the stock ParticleSetWarning of _warn_outputdt_release_desync). The tests assert the built-in and the reference run raised the same list.
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        for b in bounds:
+            if added is not None and sc["add_at"] is not None and prev == sc["add_at"] and b_from <= sc["add_at"]:
+                pset.add(added)
+            pf = parcels.ParticleFile(outdir / f"call_{prev:04d}_{b:04d}.parquet", outputdt=OUTPUTDT, mode="w")
+            try:
+                ret = pset.execute(kernels, dt=sc["dt"], runtime=float(b - prev) * abs(sc["dt"]), output_file=pf, verbose_progress=False)
+            except ValueError as e:
+                if not sc["expect_error"]:
+                    raise
+                err = {"type": type(e).__name__, "msg": str(e), "step_next": int(kio.kelp_run_clock(pset).step_next), "b": b, "prev": prev}
+                break
+            if Path(pf.path).exists():
+                schema, groups = _rl.read_groups(pf.path)
+            else:                                        # an empty set writes no file (the loop of execute does not run)
+                schema, groups = None, False
+            records.append({"b": b, "dump": dump_of(pset), "ret": ret, "rows": groups, "schema": schema})
+            prev = b
+            if ckpt_at is not None and b == ckpt_at:
+                kio.write_checkpoint(pset, ckpt_path, overwrite=True)
+                break
+    return {"records": records, "error": err, "warnings": [(w.category.__name__, str(w.message)) for w in caught]}
 
 
 def run_scenario(fs, sc, mode: str, workdir, tag: str | None = None) -> dict:
@@ -380,10 +385,14 @@ def rows_problems(ga, gb, sa, sb, label) -> list[str]:
     return out
 
 
-def run_problems(rx, ry, label, b_min: int = 0) -> list[str]:
+def run_problems(rx, ry, label, b_min: int = 0, compare_warnings: bool = True) -> list[str]:
     """BL10 (1)-(6) of two runs X and Y (run_plan results): at every observed boundary the dumps (1)-(3), the output rows (4) of every call, the retirement
-    boundary per particle_id (5) and the value each execute call returned (6); the errors of an expect_error run equal. Returns problems (at most ~30)."""
+    boundary per particle_id (5) and the value each execute call returned (6); the errors of an expect_error run equal; the warnings the two runs raised
+    (category name and text, in order, D-219) equal (compare_warnings False only for two runs that did not execute the same calls, e.g. unbroken vs resumed).
+    Returns problems (at most ~30)."""
     out = []
+    if compare_warnings and "warnings" in rx and "warnings" in ry and list(rx["warnings"]) != list(ry["warnings"]):
+        out.append(f"{label}: the runs raised different warnings: {list(rx['warnings'])[:5]!r} vs {list(ry['warnings'])[:5]!r}")
     ex, ey = rx["error"], ry["error"]
     if (ex is None) != (ey is None):
         return [f"{label}: one run raised ({ex or ey}), the other did not"]

@@ -159,11 +159,11 @@ def norm(s):
 def docs(out):
     import parcels.gpu.cuda._context as ctxmod
     from numba.cuda.cudadrv import driver as drv
-    d = {"w1_in_install_reset_hook": norm(W1) in norm(ctxmod.install_reset_hook.__doc__ or "")}
+    d = {"w1_in_install_reset_hook": W1 in (ctxmod.install_reset_hook.__doc__ or "")}       # byte-exact (D-219), no whitespace normalising
     for name, fn in (("device_reset", drv.Device.reset), ("context_reset", drv.Context.reset)):
         wrapped = getattr(fn, "__wrapped__", None)
         orig_doc = getattr(wrapped, "__doc__", None)
-        d[f"w1_in_{name}"] = norm(W1) in norm(fn.__doc__ or "")
+        d[f"w1_in_{name}"] = W1 in (fn.__doc__ or "")
         d[f"{name}_doc_starts_with_original"] = True if orig_doc is None else norm(fn.__doc__ or "").startswith(norm(orig_doc))
         d[f"{name}_hook"] = getattr(fn, "_parcels_hook", False) is True
         d[f"{name}_wrapped_once"] = wrapped is not None and not getattr(wrapped, "_parcels_hook", False)

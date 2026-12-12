@@ -2683,3 +2683,7 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
   The MB value was not captured (log kept only FAILED/summary lines; the results JSON has no longrepr). Tally so far for
   the fix build family (00d12dfd/f7f41c7b/27f488c5): fails 254, 259, 289; control fails: none in A/B, but 108.6 MB on
   2026-12-04 pre-B4 and ctl2 ~+95 MB. Blocked on human: B4 merge -> PW10 -> BL merge chain. P5-T4p still RUNNING.
+- 2026-12-12 00:40 P5-T4p returned and committed: G4.3 scan skips only attributes of importable parents (self-test, gpu
+  ids 271); G3.1b harness records and compares warnings; T5 W1 byte-exact (W1 must be one unwrapped line in the three
+  docstrings — check on the B5 code). Manifests OK. Still PARKED for human: B4 fix after SK4 4/5 (options (a) one
+  long-lived reader thread per set, (b) tracemalloc soak now, (c) other).

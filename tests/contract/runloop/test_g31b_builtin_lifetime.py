@@ -196,7 +196,7 @@ def runs(name: str):
     return ({k: v for k, v in rx.items() if k != "pset"}, {k: v for k, v in ry.items() if k != "pset"})
 
 
-def _synthetic(ulp=False, late=False, row=False, nan_bits=0x7FF8000000000000):
+def _synthetic(ulp=False, late=False, row=False, nan_bits=0x7FF8000000000000, warn=None):
     """Two-boundary synthetic run in the records format of _bl.run_plan (6 slots, one output row group per boundary)."""
     n = 6
     recs = []
@@ -216,7 +216,7 @@ def _synthetic(ulp=False, late=False, row=False, nan_bits=0x7FF8000000000000):
              "pdata__x": x, "clock_f8": np.array([0.0, 1200.0, 0.0]), "clock_i8": np.array([b, n, n, 72], np.int64), "pdata_order": ["x"]}
         recs.append({"b": b, "dump": d, "ret": None, "rows": [{"x": xr, "particle_id": np.arange(n, dtype=np.int64)}],
                      "schema": [("x", "float"), ("particle_id", "int64")]})
-    return {"records": recs, "error": None}
+    return {"records": recs, "error": None, "warnings": [("ParticleSetWarning", "w")] if warn is None else warn}
 
 
 @_bl.cached
@@ -226,7 +226,9 @@ def harness_problems():
     problems = []
     if _bl.run_problems(_synthetic(), _synthetic(), "same"):
         problems.append("two equal synthetic runs are reported as different")
-    for name, kw in (("ulp", {"ulp": True}), ("retirement boundary", {"late": True}), ("output value", {"row": True}), ("NaN payload", {"nan_bits": 0x7FF8000000000001})):
+    for name, kw in (("ulp", {"ulp": True}), ("retirement boundary", {"late": True}), ("output value", {"row": True}), ("NaN payload", {"nan_bits": 0x7FF8000000000001}),
+                     ("warning text", {"warn": [("ParticleSetWarning", "other")]}), ("warning category", {"warn": [("UserWarning", "w")]}),
+                     ("missing warning", {"warn": []}), ("extra warning", {"warn": [("ParticleSetWarning", "w")] * 2})):
         if not _bl.run_problems(_synthetic(), _synthetic(**kw), name):
             problems.append(f"a planted {name} change is not reported")
     return problems
@@ -382,7 +384,7 @@ def test_cpu_restart_the_built_in_run_continues_bit_identically_in_a_new_process
     assert r["meta_config"].get("lifetime_s") == 2 * _bl.DAY, f"the checkpoint's saved config: {r['meta_config']}"
     res = r["result"]
     assert res["error"] is None and res["records"][0]["b"] == b0 and res["records"][-1]["b"] == 432
-    problems = _bl.run_problems(unbroken, res, f"CK13 X unbroken vs X resumed at b={b0}", b_min=b0)
+    problems = _bl.run_problems(unbroken, res, f"CK13 X unbroken vs X resumed at b={b0}", b_min=b0, compare_warnings=False)   # not the same calls
     assert not problems, "\n".join(problems[:12])
     # the resumed run retires the day-0 cohort in step 143 whichever side of the checkpoint it is on (BL7: the schedule is rebuilt from the stored items)
     assert _bl.retirement_b(res["records"])[0] == 144

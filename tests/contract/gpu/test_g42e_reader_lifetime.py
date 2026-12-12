@@ -318,7 +318,7 @@ def test_the_reset_wrappers_change_nothing_without_a_reader_thread():
     c = child("wrappers", 900)
     d = _data(c)
     assert c["rc"] == 0, f"return code {c['rc']} (no reader thread is stuck):\n{c['tail']}"
-    # (i) documentation (RL7 (8)): W1 in the three docstrings, numba's docstring first, wrapped once
+    # (i) documentation (RL7 (8)): W1 in the three docstrings (byte-exact, scripts/g42e_child.py docs(); D-219), numba's docstring first, wrapped once
     docs = d["docs"]
     assert docs["w1_in_install_reset_hook"] is True, docs
     for name in ("device_reset", "context_reset"):

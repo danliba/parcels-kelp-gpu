@@ -126,3 +126,33 @@ def test_the_scanner_reports_each_scratch_planting_and_passes_a_clean_module():
     assert not missed, f"plantings not reported: {missed}"
     assert S.import_findings("import cupy\n", "plant") and S.import_findings("from torch import nn\n", "plant")
     assert not S.import_findings("import numpy\nimport numba.cuda\n", "clean")
+
+
+def test_the_closure_skips_a_from_import_attribute_but_fails_on_a_name_that_resolves_to_nothing(tmp_path, monkeypatch):
+    """D-219: `from <module> import <name>` where <name> is an attribute of a module that imported fine is skipped; any other non-module name fails loudly."""
+    import sys
+    # the real case: a class of a plain module (parcels.gpu.interfaces is a module, not a package)
+    assert S.module_file("parcels.gpu.interfaces") is not None
+    assert S.module_file("parcels.gpu.interfaces.WSource") is None
+    with pytest.raises(ModuleNotFoundError):
+        S.module_file("parcels.gpu.interfaces.NoSuchNameAnywhere")
+    with pytest.raises(ModuleNotFoundError):
+        S.module_file("parcels.gpu.no_such_module_zz.Thing")
+    # the closure over a scratch package: a real attribute is skipped, a bogus one fails, a parent that fails to import fails
+    pkg = tmp_path / "zzscanpkg"
+    pkg.mkdir()
+    (pkg / "__init__.py").write_text("")
+    (pkg / "helper.py").write_text("class Thing:\n    pass\n\nCONST = 1\n")
+    (pkg / "broken.py").write_text("raise RuntimeError('does not import')\nThing = 1\n")
+    (pkg / "good.py").write_text("from zzscanpkg.helper import Thing, CONST\nfrom zzscanpkg import helper\n")
+    (pkg / "bogus.py").write_text("from zzscanpkg.helper import Missing\n")
+    (pkg / "brokenparent.py").write_text("from zzscanpkg.broken import Thing\n")
+    monkeypatch.syspath_prepend(str(tmp_path))
+    for m in [k for k in sys.modules if k.startswith("zzscanpkg")]:
+        monkeypatch.delitem(sys.modules, m)
+    got = S.package_closure(["zzscanpkg.good"], prefix="zzscanpkg")
+    assert sorted(got) == ["zzscanpkg", "zzscanpkg.good", "zzscanpkg.helper"], sorted(got)
+    with pytest.raises(ModuleNotFoundError):
+        S.package_closure(["zzscanpkg.bogus"], prefix="zzscanpkg")
+    with pytest.raises(ModuleNotFoundError):
+        S.package_closure(["zzscanpkg.brokenparent"], prefix="zzscanpkg")
