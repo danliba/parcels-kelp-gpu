@@ -2724,3 +2724,6 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
   kelpstep 295/295 (0000000317) -> PW10 MERGED f5d23bbf. PW3 gates P4a, P4, P5a, P5, P5b(G2.3c only judged; G3.1b,
   G4.2d need BL) RUNNING in /home/danliba/bench-runs/gates-f5d23bbf (logs gates-f5d23bbf-P*.log). P5-T4q RUNNING.
   Next: BL candidate (bl-proof + main) suites, BC13 pair, D-196 identity, profiled soak, merge with lifetime stub, gates.
+- 2026-12-12 08:55 BL candidate p5-bl-cand (/home/danliba/bench-runs/bl-cand = main de8a0c3c + B6 51a4ae22 + B6b
+  e628a3cb; lifetime stub applied uncommitted; branch checks OK). Suites runloop, stream, gpu, kelpstep, output QUEUED
+  behind the gates (log /home/danliba/bench-runs/bl-cand-suites.log). Then BC13 pair + D-196 identity + profiled soak.
