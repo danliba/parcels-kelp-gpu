@@ -1,6 +1,20 @@
 # STATUS (source of truth; conductor updates after every step)
 Phase: P4 (GPU port) · Step: 2 CONTRACT (approval pass) · Updated: 2026-11-29 (current state at the end of this file)
 
+## PARKED FOR HUMAN (2026-12-12 15:00) — Q3b: the tracemalloc soak needs a snapshot hook (D-219 (3) not runnable as stated)
+D-219 (3) approved "one soak with PYTHONTRACEMALLOC for the soak child only (no code change)". Checking before the brief:
+PYTHONTRACEMALLOC only turns tracing on; nothing in bench/, tools/ or src/ ever calls tracemalloc.take_snapshot(), so
+that run would end with no allocation data and cannot name the owner of the two ~860 MB mappings (the conductor's
+original option was wrong on this point). Options:
+(a) integration-engineer writes a diagnostic-only hook in its own worktree (tools/, not merged; loaded into the soak
+    child via PYTHONPATH only for this run) that writes tracemalloc top-allocator snapshots at days 10, 12, 32 plus the
+    smaps lines of the large anonymous mappings into the soak out dir; then one 32-day soak (~1.5-2 h, slower with
+    tracing) under the machine lock. No change to src/, tests/ or bench/soak.py.
+(b) move Q3 to Phase 5b (with a --tracemalloc option in bench/soak.py next to the D-222 lock-wait field).
+Conductor recommends (b): it is diagnostic only, SK4 is passing on main, and tonight's lock time is needed for the
+gates, the G0.1 pairs, the ladder, VERIFY and the audit. If (a), it runs after the G0.1 pairs, before the ladder.
+Nothing waits on this.
+
 ## ANSWERED D-219 (yes, after the BL merge) — Q3: one tracemalloc soak to find the owner of the two 860 MB buffers (SK4)
 SK4 growth = pages becoming resident in two ~860 MB anonymous mappings plus heap churn, in both fix and no-fix builds;
 owner unidentified; MALLOC_ARENA_MAX=2 run flat but one sample (D-218, not conclusive). Option: one 32-day soak with
