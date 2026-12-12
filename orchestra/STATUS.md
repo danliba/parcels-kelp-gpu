@@ -2687,3 +2687,5 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
   ids 271); G3.1b harness records and compares warnings; T5 W1 byte-exact (W1 must be one unwrapped line in the three
   docstrings — check on the B5 code). Manifests OK. Still PARKED for human: B4 fix after SK4 4/5 (options (a) one
   long-lived reader thread per set, (b) tracemalloc soak now, (c) other).
+- 2026-12-12 00:50 bl-proof merged main (81f77276, new T4p tests); runloop RUNNING (log /home/danliba/bench-runs/bl-proof-3.log,
+  ~70 min). W1 checked in B5 code: one unwrapped line (_context.py l. 114-137). B4 still PARKED for human.
