@@ -2743,3 +2743,6 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
   host 0.8785 -> 0.1838 s/step, user-kernel round trip 1,794.9 -> 73.5 s, now bounded by gpu_launch_wait (317.9 s, 75 %);
   peak RSS tree 7.12 -> 6.21 GB; SK3/SK4/SK5/late all false; capacity ok. (wall_total higher: includes lock wait; not
   investigated.) BL runloop 187/187 (0000000320); BL stream running; gates still waiting for the lock.
+- 2026-12-12 11:30 Human: lock-wait field in bench/soak.py -> Phase 5b (D-222 note). BL identity lifetime ON is gated
+  by P5b G3.1b (CPU, 0000000320 187/187) and G4.2d (GPU, bl-proof 0000000280; bl-cand stream running). Continue to
+  the BL merge; send the P5b gate result ids. Soak wall split recorded (4cd2ceba).
