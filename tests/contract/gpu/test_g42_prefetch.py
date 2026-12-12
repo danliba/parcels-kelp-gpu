@@ -14,6 +14,7 @@ RT6  cold loads at setup are idx_a then idx_b (loads begins 0, 1; cold >= 2); th
 RT7  see above; `loads`: Counter(loads) == kelp_record_builds, every record of the window loaded once, plus at most RT3's next record.
 """
 import functools
+import gc
 import logging
 from collections import Counter
 
@@ -128,4 +129,12 @@ def test_rt4_a_reader_exception_is_raised_on_the_main_thread_naming_a_record():
     with pytest.raises(Exception) as e:
         L.run_set(None, SEGMENTS, L.fresh_tmp("g42_pf_fail_"), patches=(L.reader_hook(fail_at_record=3),))
     msg = str(e.value)
-    assert "record 3" in msg, f"the error must name `record 3` (RT4 (iv)): {msg}"
+    try:
+        assert "record 3" in msg, f"the error must name `record 3` (RT4 (iv)): {msg}"
+    finally:
+        # A14: the ExceptionInfo's traceback holds the frame of L.run_set and with it the failed set (and its reader thread, which only the
+        # set's finalizer, the RL3 check or the exit handler stops, RT4 / RL2). Release the set explicitly so that no thread of this test
+        # outlives it: drop the exception info (this frame is part of its traceback: a reference cycle), collect, close the readers (RL3).
+        del e
+        gc.collect()
+        di.ensure_reader_threads_stopped()
