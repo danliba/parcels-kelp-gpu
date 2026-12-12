@@ -2712,3 +2712,7 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
   warm 121.8 s, cold 112.5 s vs 60 s (0000000308; first job after the soaks, nothing else running). Per the human's rule:
   STOP, B4 merge HELD, human told. Diagnostic running: G0.1 on main for comparison (log
   /home/danliba/bench-runs/b4d-accept-gpu-g01.log).
+- 2026-12-12 05:45 b4d-accept gpu 271/271 (0000000315; incl. G4.2e T1-T5, G4.3 scan, tm2 passed). G0.1[data] on MAIN
+  (no reader fix): warm 100.6 s, cold 116.0 s vs 60 s -> FAILS too (0000000316). Slowdown predates B4. Merge still
+  HELD pending the human's answer (proposed: merge with G0.1 recorded as known pre-existing failure; data-suite timing
+  to the test-engineer). All other B4 acceptance items pass.
