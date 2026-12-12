@@ -1,7 +1,7 @@
 # STATUS (source of truth; conductor updates after every step)
 Phase: P4 (GPU port) · Step: 2 CONTRACT (approval pass) · Updated: 2026-11-29 (current state at the end of this file)
 
-## PARKED FOR HUMAN (2026-12-12 15:00) — Q3b: the tracemalloc soak needs a snapshot hook (D-219 (3) not runnable as stated)
+## ANSWERED D-223 ((b), Phase 5b) — Q3b: the tracemalloc soak needs a snapshot hook (D-219 (3) not runnable as stated)
 D-219 (3) approved "one soak with PYTHONTRACEMALLOC for the soak child only (no code change)". Checking before the brief:
 PYTHONTRACEMALLOC only turns tracing on; nothing in bench/, tools/ or src/ ever calls tracemalloc.take_snapshot(), so
 that run would end with no allocation data and cannot name the owner of the two ~860 MB mappings (the conductor's
@@ -2779,3 +2779,7 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
 - 2026-12-12 14:50 P5-P3b DONE (20/20 rc 0). Final BC13 pair (informational, OPEN-113 (a)): 100k -2.34 %, 1M -2.69 %,
   2M +0.36 % (nu_B 2.66 %); table in perf/P5-P3a-bl-identity-soak.md (64d1290f). Gates at eebdf70c: P5b running.
   Next: Q3 tracemalloc soak brief (runs after the gates), T4q pairs, ladder, VERIFY, audit, gate, report.
+- 2026-12-12 15:10 D-223 (human): Q3b (b) — tracemalloc soak -> Phase 5b (--tracemalloc in bench/soak.py, next to the
+  D-222 lock-wait field); SK4 growth explanation stays an open item. P5b gates at eebdf70c PASS
+  (gates-P5b-eebdf70ced.json): G2.3c 0000000339 (kelpstep), G3.1b 0000000340 (runloop), G4.2d 0000000341 (stream).
+  P5a, P5, P4a, P4 running. Next: G0.1[data] pairs (conductor, sole job), ladder, VERIFY, audit, gate, report.

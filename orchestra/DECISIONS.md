@@ -3467,3 +3467,10 @@ Recorded by: conductor, 2026-12-12.
 Recording the machine-lock wait as its own field in bench/soak.py's JSON goes to Phase 5b. Until then the wait is read
 from each run's run.log (lock.py line), as in orchestra/perf/P5-P3a-bl-identity-soak.md. Continue to the BL merge.
 Recorded by: conductor, 2026-12-12.
+
+## D-223 2026-12-12 Memory-tracing soak deferred to Phase 5b (human)
+Q3b: D-219 (3) was not runnable as stated (PYTHONTRACEMALLOC alone takes no snapshot). Option (b): the tracemalloc soak
+goes to Phase 5b as a --tracemalloc option in bench/soak.py, next to the D-222 lock-wait field. The SK4 growth
+explanation (two ~860 MB anonymous mappings) stays an open item. Continue with the gates, G0.1 timing pairs, ladder,
+VERIFY, audit and phase gate.
+Recorded by: conductor, 2026-12-12.
