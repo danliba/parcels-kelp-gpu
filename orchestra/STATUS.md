@@ -2798,3 +2798,10 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
   report gate G4.2c (reversed-order gpu + stream runs, orchestra/perf/P5-G4.2c-order.md) was never run -> added as Part 2
   of P5-V2 (VERIFY: data, mesh, conversion, wfield + G4.2c reversed runs in scratch mode), to start after the pairs.
   Audit brief P5-A written (two sessions); P5-AUD1 (items 1-5, read-only, no runs) starting now.
+- 2026-12-12 16:45 P5-AUD1 DONE (items 1-5; cost 245,460 tokens, 94 tool uses, 813 s; the audit file is the auditor's
+  own, so the cost is recorded here): 1 major, 12 minor, no blocker, no unapproved loosening. Major A8: SK4 cannot tell
+  a leak from noise (no-fix control and pre-B4 main exceed it; cause open, D-223). Minors A1-A7, A9-A13 in
+  orchestra/reports/P5-AUDIT.md (BC13 (7) ladders after PW5/PW10 folded into P5-P4; reader fix had no own D-196 run;
+  G4.2d lacks BL-C/BL-F on GPU; B6b O(rows) caveat not in RISKS; R-012 not updated; D-219 (1)/(2) not in the contract;
+  G4.4b compares a device function with itself; warning equality has no liveness check). Pairs: run 1 nofix done (345).
+  Next: pairs runs 2-6, then P5-V2, P5-P4 report, P5-AUD2.
