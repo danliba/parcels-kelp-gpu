@@ -2720,3 +2720,7 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
   P5-T4q (test-engineer, G0.1[data] timing, alternated main-vs-fix) RUNNING. PW10: candidate p5-pw10-cand
   (/home/danliba/bench-runs/pw10-cand = main + 35518f91; branch check OK, 1 file) kelpstep RUNNING; then merge on main,
   PW3 gates P4a/P4/P5a/P5 + G2.3c. Next for BL: p5-t4m3 test edits into main + freeze (P5-T4r).
+- 2026-12-12 08:45 P5-T4r committed 02371d78 (p5-t4m3 G4.2d edits in main, frozen; manifests OK). PW10 candidate
+  kelpstep 295/295 (0000000317) -> PW10 MERGED f5d23bbf. PW3 gates P4a, P4, P5a, P5, P5b(G2.3c only judged; G3.1b,
+  G4.2d need BL) RUNNING in /home/danliba/bench-runs/gates-f5d23bbf (logs gates-f5d23bbf-P*.log). P5-T4q RUNNING.
+  Next: BL candidate (bl-proof + main) suites, BC13 pair, D-196 identity, profiled soak, merge with lifetime stub, gates.

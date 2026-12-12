@@ -4,3 +4,4 @@
 - Ids: no test added/removed; freeze-ids stream = 183, expected_ids/stream.json unchanged.
 - Manifest: verify_manifests.py freeze tests (180 files; 2 lines changed); check: manifests OK.
 - No test edited, nothing committed by the agent; no suites run (G4.2d passed 10/10 on bl-proof, 0000000280).
+Cost: 12,176 subagent tokens, 12 tool uses, 170 s (recorded by conductor).
