@@ -26,4 +26,4 @@ PRE 95 s; HEAD 10k 109 s vs PRE 28 s): fixed costs dominate at small N; report o
 particle vs the 94 estimate of BC12: a precheck estimate only. (4) The 2-3x target (PW8) is missed: 1.14-1.39x; the
 "why" is PW1's limiting resource (post-BL: gpu_launch_wait, P5-P3a).
 
-Cost: recorded by the conductor when the usage notice arrives.
+Cost: 51,872 tokens, 33 tool uses, 5,246 s (recorded by the conductor).
