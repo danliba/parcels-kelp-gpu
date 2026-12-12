@@ -2752,3 +2752,6 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
   but missed on GPU (stream l. 193). P5-T4s (test-engineer, the same one-line exemption) RUNNING; then re-run G4.2d.
   All BL identity checks (built-in vs reference, l. 101) pass. PW10 gates at f5d23bbf: P4a PASS, P4 PASS; P5a, P5, P5b
   running.
+- 2026-12-12 13:40 PW10 PW3 gates at f5d23bbf: P4a PASS, P4 PASS, P5a PASS, P5 PASS (gates-P{4a,4,5a,5}-f5d23bbf48.json);
+  P5b G2.3c PASS (kelpstep 0000000326); P5b G3.1b / G4.2d FAIL as expected before BL (lifetime_s unknown). PW10 DONE.
+  P5-T4s committed d298e052 (GPU CK13 warning exemption); bl-cand merged main (45100f22); G4.2d re-run RUNNING.
