@@ -2689,3 +2689,7 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
   long-lived reader thread per set, (b) tracemalloc soak now, (c) other).
 - 2026-12-12 00:50 bl-proof merged main (81f77276, new T4p tests); runloop RUNNING (log /home/danliba/bench-runs/bl-proof-3.log,
   ~70 min). W1 checked in B5 code: one unwrapped line (_context.py l. 114-137). B4 still PARKED for human.
+- 2026-12-12 01:00 D-220 (human): reader fix -> one long-lived reader thread per set, RL1-RL7 unchanged; then full
+  acceptance from scratch (5/5 SK4 A/B, 2 full stream, other suites) -> merge; any fix-soak failure -> tracing soak
+  immediately + tell human. P5-B4d (integration-engineer, own worktree, base e605a6e7 + main) RUNNING. BL runloop
+  RUNNING. Next: B4d return -> review -> acceptance on the conductor's scratch worktree.
