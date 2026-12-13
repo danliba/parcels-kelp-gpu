@@ -22,3 +22,14 @@ your report instead; do not start it yourself).
 scripts, the ladder runs themselves. **Rules.** Python via orchestra/bin/run; read files with the Read tool; edit with
 Write / Edit (no patch scripts through the run wrapper); a refused command: stop and report. Final message: section 8
 report; saved as orchestra/reports/P5X-W1-integration-engineer.md.
+
+**Addendum 1 (conductor, 2026-12-13, attempt 2).** Attempt 1 stopped on a harness refusal of a compound Bash command
+(heredoc writing a probe script + running it with orchestra/bin/run-oracle: "too complex to verify that it stays inside
+the worktree"). Not worked around. Attempt 1's diagnosis stands: stock's Particle has `t` (float64 s), not `time`; read
+`particles.t` (drop the dead timedelta64 branch); a module-level factory (e.g. `make_record_grid_edge(edge)`) so the
+test can import it. Write every file (code, test, any probe script) with the Write / Edit tools INSIDE your worktree
+(probes under your worktree's bench/ as a temporary file you delete before committing is NOT allowed — put probes in
+the session scratchpad via Write); then run ONE simple command per Bash call, e.g. `orchestra/bin/run-oracle python
+<abs path of probe>` or `orchestra/bin/run pytest bench` — no heredocs, pipes, `&&` chains or `cd`. The stock-env test
+may call run-oracle in a subprocess and skip if the oracle env is absent. No smoke / month run (the conductor runs the
+ladder after merge). If a simple command is refused too, stop and report.
