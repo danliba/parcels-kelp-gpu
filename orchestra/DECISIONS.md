@@ -3637,3 +3637,9 @@ Human, 2026-12-13: cancel the CPU before/after check (3+3 runs at 100k); the CPU
 CPU numbers step B produces for the README column, with the footnote. CPU performance work stays on the after-project roadmap.
 The README case 2 edit (column swap, fork CPU footnote) is held for one combined diff with the re-timed numbers.
 Recorded by: conductor, 2026-12-13. Decided by: human, 2026-12-13.
+
+## D-240 2026-12-13 Night check (P5X-1c) cancelled; 01:30-03:00 rule kept (human)
+Human, 2026-12-13: cancel the night check. Keep the rule instead: no timing benchmarks or gate runs between 01:30 and
+03:00 machine time (CET). If TM2 ever fails again, first check whether the run overlapped that window before
+investigating. P5X-1c not spawned; the conductor's 01:15 timer (pid 884338) stopped.
+Recorded by: conductor, 2026-12-13. Decided by: human, 2026-12-13.

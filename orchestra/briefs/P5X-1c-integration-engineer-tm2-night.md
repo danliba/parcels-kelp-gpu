@@ -38,3 +38,6 @@ the verdict. Saved by the conductor as orchestra/reports/P5X-1c-integration-engi
 
 **Budget.** One measurement window (≤ 25 runs, ≤ 1 h 45 min GPU). **Out of scope.** Any change on the Windows side
 (the human moves maintenance himself if it is the cause), any code / test / contract change.
+
+**CANCELLED (D-240, 2026-12-13).** Not run. Rule kept instead: no timing benchmarks or gate runs 01:30-03:00 CET; a
+future TM2 failure is first checked for overlap with that window.

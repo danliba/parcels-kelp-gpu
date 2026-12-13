@@ -36,7 +36,7 @@ Conductor recommends: (1) eps 0.05, (2) yes, (3) yes (cheap; may find a host-sid
     in the public figure too (consistent with the README); (b) plot it with a marker and the same footnote.
     Conductor recommends (a).
 
-## RULE (D-234): no timing benchmarks 01:30-03:00 machine time (CET) except the night check.
+## RULE (D-234, D-240): no timing benchmarks or gate runs 01:30-03:00 machine time (CET). Night check cancelled (D-240). If TM2 fails again, first check whether the run overlapped that window, then investigate.
 
 ## CURRENT STATE / HANDOVER (2026-12-13) — Phase 5X, step 1 PLAN (not started); read this first
 - Phase 5 closed: gate-P5 tagged (annotated) at bb0c6ae7, NOT pushed (human pushes). PHASE-P5.md final.
@@ -3042,3 +3042,4 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
 - 2026-12-13 human: Step D added (fork CPU 100k B/H x3 alternating) after Step B; if H consistently slower beyond spread, conductor names the shared code change, else noise.
 - 2026-12-13 human: README case 2 edit (column swap: vs-KELP before vs-fork-CPU; fork CPU footnote 1 'reference implementation, slower than KELP') held UNCOMMITTED in the working tree; show ONE combined diff with the re-timed 1k-100k rows + fork CPU column after P5X-P3 B/D. If the human is unreachable, park the diff question at the top of STATUS (approval from Peru).
 - 2026-12-13 D-239: Step D cancelled (addendum 4). CPU performance -> after-project roadmap. P5X-P3 attempt 3 (Step C + B) still running.
+- 2026-12-13 D-240: night check P5X-1c cancelled; 01:15 timer stopped; 01:30-03:00 rule kept (timing benchmarks and gate runs); TM2 failure -> check window overlap first. P5X-P3 attempt 3 still running (Step C done; Step B at 10k).
