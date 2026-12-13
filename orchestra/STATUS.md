@@ -2906,3 +2906,4 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
 - 2026-12-13 ~02:30 gates at ae7d48bf: P5b / P5a / P5 / P4a PASS; P4 FAIL (G4.5 TM2, gpu 368). gate-P5 NOT tagged.
   Parked Q5X-1 at the top (options a/b/c; conductor recommends (a)). Human pinged. Next (no approval needed): spawn
   P5-P0c (report-only extras, D-192) per its addendum 3.
+- 2026-12-13 P5-P0c spawned (perf-runner, background): D-192 extras, 5 runs + figure. Waiting on: Q5X-1 (human).
