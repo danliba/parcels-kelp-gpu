@@ -1,14 +1,7 @@
 # STATUS (source of truth; conductor updates after every step)
 Phase: 5X (pausing after P5X-P3 step B + README diff; D-241) · Step: BUILD/measure · Updated: 2026-12-13 (Phase 6 handover block below)
 
-## OPEN Q5X-6 — W used by the benchmarks is not what the human expected (evidence orchestra/reports/P5X-A1-explore-w-provenance.md)
-Fork case 2 (G5.6), soak (G5.8), G5.9: continuity + residual (NO surface fix), set explicitly by contract C5 / CV3 (parity
-with KELP). Fork case 1 (G4.6) and P2b fork_cpu: continuity + fixw (the default; conflicts with gates.yaml header / CV3).
-KELP: continuity, no fix. WY GPU (comparison) and stock Parcels: W from file. Contract question; the conductor decides
-nothing. Options: (a) keep (case 2 matches KELP by design) and state the W setting per code in the README / perf
-reports, and fix the wrong KELP label (case2.py l. 565); (b) also re-run case 2 with fixw (production setting);
-(c) contract change via the architect (which W the benchmarks use). Case 1 vs CV3: re-run case 1 with residual, or
-record it as an accepted exception. Conductor recommends (a) + record case 1 as an exception with its setting stated.
+## WITHDRAWN Q5X-6 (D-243: investigate first; no options pending) — W setting of the benchmarks; evidence orchestra/reports/P5X-A1-explore-w-provenance.md. PL-1 extended (brief P5X-PL1) answers it; nothing changes until the human decides.
 
 ## ANSWERED D-235 (drafts in orchestra/perf only; fixes made; gaps first: CPU at eebdf70c, GPU 100k repeats; then redraw + show) — Q5X-5
 Figures drafted (not committed): docs/figures/g56-benchmark-case2.png (public), orchestra/perf/P5-G5.6-benchmark.png
@@ -3100,3 +3093,4 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
 - 2026-12-13 D-242: PL-1 (W file vs continuity, with/without surface fix, ~10 profiles + 1 section, Oct 2013, native C-grid; fatal stop if shape/sign disagree) runs tonight after step B + README items. W provenance audit (Explore, read-only) and PL-1 file search (Explore) running.
 - 2026-12-13 PL-1 brief written: orchestra/briefs/P5X-PL1-integration-engineer-w-comparison.md (evidence /home/danliba/bench-runs/p5x-pl1-evidence; analysis only). Spawn after P5X-P3 step B finishes. W provenance audit (Explore) still running.
 - 2026-12-13 P5X-A1 W provenance audit DONE (report orchestra/reports/P5X-A1-explore-w-provenance.md, spot-checked): fork case 2 / soak / G5.9 = continuity+residual (contract C5/CV3 parity rule), NOT fixw; fork case 1 G4.6 + P2b fork_cpu = continuity+fixw (default; conflicts with gates.yaml header/CV3); KELP = continuity, no fix; WY GPU + stock = file W. case2.py KELP label wrong. Q5X-6 to the human.
+- 2026-12-13 D-243: PL-1 extended (5 variants incl. KELP via run-oracle; residual vs correction explained with source lines; magnitudes); Q5X-6 withdrawn; brief rewritten. No re-runs / README / contract changes until the human decides. Spawn after P5X-P3 step B.

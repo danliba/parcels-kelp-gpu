@@ -3665,3 +3665,17 @@ Also: confirm with evidence (config field and code path) that every benchmark an
 used W from divergence with the surface correction, not W from file; and say which W KELP, WY GPU (comparison) and
 stock Parcels used. Conductor: read-only audit started now (Explore); PL-1 brief to follow.
 Recorded by: conductor, 2026-12-13. Decided by: human, 2026-12-13.
+
+## D-243 2026-12-13 PL-1 extended; investigate first, nothing assumed wrong; no re-runs or changes until the human decides (human)
+Human, 2026-12-13 (replaces the previous message, D-242's request for confirmation and PL-1 wording): don't assume anything
+is wrong yet, neither our correction nor KELP's residual. Investigate first; no re-runs until the human has seen the
+results. PL-1 extended (analysis only, October 2013, native C-grid): W from the NEMO file vs continuity W, each
+uncorrected and corrected (our surface fix), and KELP's "continuity + residual" W; ~10 profiles (coastal upwelling,
+shelf break, offshore, north, south) + one cross-shore section, all variants on the same axes. Explain exactly what
+KELP's residual is (source lines), how our surface correction is defined, how they relate; plot the residual and our
+correction (surface value and vertical profile) at the same points. Magnitudes: typical and max W, surface divergence,
+residual and correction in m/s and as a fraction of W; amplitude and RMS differences per profile. If variants differ
+beyond round-off, explain why before proposing anything. Then figures + a short explanation. Nothing about benchmarks,
+the README or the contract changes until the human decides.
+Conductor: Q5X-6 withdrawn (no options pending); brief P5X-PL1 rewritten; runs after P5X-P3 step B.
+Recorded by: conductor, 2026-12-13. Decided by: human, 2026-12-13.
