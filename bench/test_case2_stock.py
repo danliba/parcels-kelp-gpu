@@ -69,6 +69,21 @@ def test_stock_codes_and_not_matched():
     assert "R-010" in txt and "R-011" in txt and "R-007" in txt
 
 
+def test_record_grid_edge_on_real_stock_pset():
+    """RecordGridEdge on a real stock ParticleSet (oracle env, subprocess): records id, x, y, z and t (stock's field is `t`)."""
+    import json
+    import pytest
+    launcher = HERE.parent / "orchestra" / "bin" / "run-oracle"
+    if not launcher.exists():
+        pytest.skip("run-oracle absent")
+    r = subprocess.run([str(launcher), "python", str(HERE / "stock_gridedge_check.py")], capture_output=True, text=True)
+    if r.returncode == 3 and "no python" in r.stderr:
+        pytest.skip("oracle env absent")
+    assert r.returncode == 0, r.stderr[-2000:]
+    edge = json.loads(r.stdout.strip().splitlines()[-1])
+    assert edge == [{"particle_id": 1, "t": 7.0, "x": 1.25, "y": 1.5, "z": 3.0}]
+
+
 def test_stock_driver_json_shape_error_grid_edge(tmp_path, monkeypatch):
     """The driver with a faked launch: a worker.json with status error_grid_edge becomes the run status; JSON fields present."""
     import json
