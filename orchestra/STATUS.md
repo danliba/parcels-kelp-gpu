@@ -1,6 +1,22 @@
 # STATUS (source of truth; conductor updates after every step)
 Phase: 5X · Step: 1 PLAN (not started) · Updated: 2026-12-13 (see CURRENT STATE below; log at the end of this file)
 
+## PARKED FOR HUMAN (2026-12-13) — Q5X-4: TM2 epsilon (A1) after the bounded measurement (P5X-1b)
+Report orchestra/reports/P5X-1b-integration-engineer.md; evidence /home/danliba/bench-runs/p5x1b-evidence/.
+Not reproduced in 10 instrumented GS1 runs (max ratio 0.961; normal 0.945-0.961; no link to GPU clock / P-state /
+power). Real history: 4 TM2 failures in ≈ 30 evaluated runs (not 10 of 37: 6 of those were a stub and GS1 child
+crashes; conductor's earlier count was wrong), all between UTC 00:30 and 01:46, ratios 1.0045-1.014 (≈ 1.02 worst).
+No effect seen on other G4.5 timings (step median / p95 and LT1 unchanged in failing runs).
+Decisions (the human picks; none taken):
+(1) eps: 0.05 (agent's recommendation, ≈ 2.5x the worst excess) or 0.03 (tighter, 1.1 points of margin) or other.
+    Route after approval: architect writes the TM2 sentence + the eps into the contract / tolerances.yaml; the
+    test-engineer changes test_tm2 and re-freezes; gates P4 re-run.
+(2) also add to the test (same change): record max(event_s / host_s) and the count ≥ 1.0 as record_property, so future
+    runs keep the population (yes / no).
+(3) one night-time check at UTC ~01:00 (20:00 Peru) with the same instrumentation to test the window correlation
+    (≈ 45 min GPU; measurement only) (yes / no).
+Conductor recommends: (1) eps 0.05, (2) yes, (3) yes (cheap; may find a host-side cause such as a Windows task).
+
 ## ANSWERED D-233 (g46 style, layout a, existing data, GPU 100k out, CPU pre-tuning in caption; CPU re-run cancelled) — Q5X-3: public case 2 figure
 (1) Fork CPU after tuning does not exist: fork CPU case 2 ran only at 425a16e1 (before tuning), layout (a) 1M
     (3,587 s execute) and 2M (6,870 s), plus (b) / (c); never at 1k / 10k / 100k and never at eebdf70c.
@@ -2995,3 +3011,4 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
 - 2026-12-13 Human asked for two case 2 figures (public + detailed). P5X-F1 part D (detailed, perf-runner) spawned; public part waits on two questions (fork CPU after tuning; our GPU 100k point) parked at the top.
 - 2026-12-13 P5X-F1 part D DONE (125,493 tokens, 2 attempts): detailed figure with after-tuning 1k-2M, legends below panels, mixed-commit ratio labelled (CPU 0d52c893 = 425a16e1 code). Not committed: shown to the human with the public version. Q5X-3 open.
 - 2026-12-13 D-233 (human): Q5X-3 answered. P5X-F1 part P (public figure, incl. D-232 (b) rename) spawned. 5X item: CPU case 2 at eebdf70c (cancelled for now; may update the figure later).
+- 2026-12-13 P5X-1b DONE (107,723 tokens, 81 tool uses, 2,184 s): excursion not reproduced; real history 4 of ≈ 30 runs, UTC 00:30-01:46; no effect on other G4.5 timings; proposed eps 0.05 (or 0.03). Report saved; Q5X-4 parked. P5X-F1 part P (public figure) running.
