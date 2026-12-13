@@ -1,7 +1,7 @@
 # STATUS (source of truth; conductor updates after every step)
 Phase: P4 (GPU port) · Step: 2 CONTRACT (approval pass) · Updated: 2026-11-29 (current state at the end of this file)
 
-## ANSWERED D-230 ((a): one gpu re-run at ae7d48bf after Part C, tag only on pass; else hold + tell) — Q5X-1: G4.5 TM2 FAIL at ae7d48bf
+## DONE D-230 (gpu re-run 369 271/271, P4 + P5a PASS; gate-P5 tagged) — Q5X-1: G4.5 TM2 FAIL at ae7d48bf
 Gate sets at ae7d48bf: P5b, P5a, P5, P4a all P PASS; P4 FAIL on G4.5 (gpu 0000000368, 270/271):
 test_g45_launch_time.py::test_tm2_event_time_is_not_above_the_host_cross_check_for_every_timed_launch — 8
 _soa_gather_kernel launches with CUDA event time above the host cross-check by 0.1-0.7 ms (0.3-1 %), e.g. step 15
@@ -29,7 +29,7 @@ running; an (a) re-run would wait for its current run to finish (locks).
 report need a name that does not clash (e.g. "P5x" / "P6a" / "P5b2"; contract question, the architect proposes, the
 human decides). Not blocking: the report-only ladder runs (P5-P0c / P5-P0d ids) go first. Conductor: no option picked.
 
-## APPROVED D-228 (2026-12-13) — PHASE 5 GATE PASS-WITH-ISSUES; contract text 551730c0 approved; PW8 carried to 5b
+## DONE D-228 (gate-P5 tagged 2026-12-13, not pushed) — PHASE 5 GATE PASS-WITH-ISSUES; contract text 551730c0 approved; PW8 carried to 5b
 gate-P5 to be tagged locally once all five gate sets pass at ae7d48bf (re-run in progress); human pushes.
 Previous checkpoint text (kept for the record):
 Evidence: orchestra/reports/PHASE-P5.md, PHASE-P5.generated.md, P5-AUDIT.md (PASS-WITH-ISSUES, 0 blocker, 2 major,
@@ -2923,3 +2923,4 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
   Machine quiet -> D-230 gpu re-run at ae7d48bf started (then gates P4, P5a). Next: integration-engineer fix of the
   stock driver (bench only) + Part C re-run; P5X-1 TM2 brief (GPU work after the re-run).
 - 2026-12-13 Briefs P5X-1 (TM2 clocks, integration-engineer) and P5X-W1 (stock driver fix, integration-engineer) written; both spawn after the D-230 gpu re-run (no load during a timing-sensitive run).
+- 2026-12-13 D-230 re-run: gpu 0000000369 271/271 (TM2 passed); gates P4, P5a PASS at ae7d48bf. PHASE-P5.md updated (final gate table at ae7d48bf). gate-P5 tagged (annotated) at the report commit; NOT pushed (human pushes). Phase: 5X. Next: spawn P5X-1 (TM2) then P5X-W1 (stock fix) — P5X-W1 is code + bench pytest, P5X-1 runs GPU experiments; one heavy job at a time.

@@ -1,4 +1,4 @@
-# Phase 5 — performance, prefetch, soak, built-in lifetime (G5.1-G5.9, P5a, P5b, PW3 sets): PASS-WITH-ISSUES (proposed; human checkpoint)
+# Phase 5 — performance, prefetch, soak, built-in lifetime (G5.1-G5.9, P5a, P5b, PW3 sets): PASS-WITH-ISSUES (human, D-228; tagged after D-230)
 
 Date: 2026-12-01 .. 2026-12-12.
 Agents: architect, test-engineer, oracle-keeper, numerics-engineer, integration-engineer, perf-runner, data-clerk,
@@ -6,11 +6,21 @@ gate-auditor ×2, conductor. Task reports: orchestra/reports/P5-*.md (94 + P5-AU
 Cost: about 12.8 M agent tokens by the token figures in the task reports' Cost lines (a plain sum; a report naming a
 figure twice counts twice) + audit 473,768 (P5-AUD1 245,460, P5-AUD2 228,308; recorded in STATUS because the audit
 file is the auditor's own).
-Decision: the gate is the human's (ORCHESTRA section 10 item 3). gate-P5 is NOT tagged; proposed tag: the commit
-carrying this report (gates ran at 0e61dbeb: src / bench / tools = eebdf70c, the last code merge; tests and contract
-changed after it by P5-T4t and P5-T1z). The human does the push.
+Decision: PASS-WITH-ISSUES, approved by the human (D-228: gate, contract text 551730c0, PW8 miss carried to Phase 5X).
+Tagged gate-P5 at the commit carrying this report, after D-230: the gate sets were re-run at ae7d48bf (the A14 test fix,
+P5-T4u): P5b, P5a, P5, P4a PASS; P4 FAILED once on G4.5 TM2 (gpu 0000000368: 8 _soa_gather_kernel launches with event
+time 0.3-1 % above the host cross-check; known intermittent, 10 of 35 runs); per D-230 one re-run on a quiet machine:
+gpu 0000000369 271/271, gates P4 and P5a PASS (gates-P4-ae7d48bfcc.json, gates-P5a-ae7d48bfcc.json, rewritten). TM2 is
+Phase 5X item 1 (brief P5X-1). The human does the push.
 
 ## Gate table
+**Final (tag evidence), ae7d48bf (src = eebdf70c; tests + A14 fix), canonical, clean checkout
+/home/danliba/bench-runs/gates-ae7d48bf:** P5b PASS (gates-P5b-ae7d48bfcc.json; 363-365), P5a PASS (gates-P5a-ae7d48bfcc.json,
+re-written after the re-run; 363-367, 369), P5 PASS (gates-P5-ae7d48bfcc.json; 365), P4a PASS (gates-P4a-ae7d48bfcc.json;
+363, 364, 366), P4 PASS (gates-P4-ae7d48bfcc.json re-written; gpu 369 271/271). First P4 at ae7d48bf: FAIL on G4.5 TM2
+(gpu 368, 270/271), logs gates-ae7d48bf-P*.log and gates-ae7d48bf-{gpu,P4,P5a}-rerun.log in /home/danliba/bench-runs.
+The table below is the audited run at 0e61dbeb.
+
 Generated: PHASE-P5.generated.md. All five sets computed by `check.py gates` at the clean 0e61dbeb, canonical mode, no
 overrides, all expected ids (audit item 7).
 
