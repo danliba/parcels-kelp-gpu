@@ -3777,3 +3777,9 @@ reading W_fixed and the benchmark re-runs (the benchmarks are a first view, not 
 as a named, temporary exclusion until the new data.
 Conductor: brief addendum 2; the running architect's draft is trimmed in a revision pass before it goes to the human.
 Recorded by: conductor, 2026-12-13. Decided by: human, 2026-12-13.
+
+## D-252 2026-12-13 Wc gate and fixw-required contract DRAFT written (P5X-T3b, architect)
+MERGE_SPEC v1.81 (WC1-WC12, WD1-WD7, PX1-PX5, TF1-TF46), gates.yaml and tolerances.yaml group P5c (G1.4c, G1.4d, G2.3d),
+DRAFT pointers at the conflicting approved lines. Pending human: OPEN-119..OPEN-126 (report
+orchestra/reports/P5X-T3b-architect.md). Committed as DRAFT; tolerances manifest mismatch expected until refreeze.
+Recorded by: conductor, 2026-12-13.

@@ -1,6 +1,13 @@
 # STATUS (source of truth; conductor updates after every step)
 Phase: 5X (pausing after P5X-P3 step B + README diff; D-241) · Step: BUILD/measure · Updated: 2026-12-13 (Phase 6 handover block below)
 
+## OPEN Q5X-10 — CONTRACT CHECKPOINT: Wc gate + fixw required (DRAFT v1.81; report orchestra/reports/P5X-T3b-architect.md)
+Eight decisions OPEN-119..126 (architect's recommendation in brackets): 119 gate group P5c [a]; 120 W vs -W_fixed abs
+1.0e-9 m/s [a]; 121 surface / floor abs 0 [a]; 122 enforcement: refuse residual unless parity = true [a]; 123 FILE + FIXW
+allowed [a]; 124 parity tests at most 3 steps [b]; 125 multi-step KELP tests: G2.1 trajectory + G3.2b multistep stay on
+residual in closed gates P2 / P3, everything else to fixw with regenerated fixtures F-C2 / F-W2 / F-B2 / F-G2 [b];
+126 exclusion self-check gated [a]. Conductor recommends approving all eight as recommended.
+
 ## ANSWERED D-249 (architect drafts; human approves) — Q5X-9: D-248 (Wc everywhere) vs the contract: almost every run fails (report orchestra/reports/P5X-A2-explore-wc-compliance.md)
 Complies today: only the fork runs with no config (case 1 G4.6, G4.7, G2.3). Fails: fork case 2 / soak / G5.9; every
 KELP, stock and WY run; the fork's multi-day trajectory tests and their fixtures (F-C, F-W, F-B, F-G, F-M, p0 goldens).
@@ -3147,3 +3154,4 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
 - 2026-12-13 D-250: P5X-T3 scope narrowed to gate + fixw default (+ exception definition, contract lines); no benchmark driver changes / re-runs; Ichthyop on W_fixed in Phase 6. Revision pass after P5X-T3 returns.
 - 2026-12-13 D-251: P5X-T3 trimmed (gate + fixw default + exception definition + tests/fixtures table; 7-column exclusion kept). Revision pass P5X-T3b after the running architect returns.
 - 2026-12-13 23:28 P5X-T3 failed (usage limit; wrote nothing). P5X-T3b architect spawned on the trimmed scope (brief orchestra/briefs/P5X-T3b-architect-wc-gate-fixw-default.md). P5X-P4 diagnosis (~60 min) starts only if it can end before 01:30 (start by ~00:20); else after 03:00 or tomorrow.
+- 2026-12-13 23:58 P5X-T3b DONE (DRAFT v1.81 + P5c; YAML parses; report saved); Q5X-10 contract checkpoint parked. P5X-P4 diagnosis spawned now (must end before 01:30); no commits until it ends.

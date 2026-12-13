@@ -30,7 +30,11 @@
 # D-209); group P5a gains G4.2e (suite gpu, gpu true, the reader-thread lifetime tests of MERGE_SPEC v1.80) by P5-T1y,
 # reason D-213, no existing gate changed (added 2026-12-11, P5-T1y, reason D-213); P5a G4.2e note amended by P5-T1z,
 # reason D-216 (MERGE_SPEC OPEN-117 (a) with its condition, OPEN-118 (c); new test T5 in the same file), no gate, kind,
-# suite, test path or gpu flag changed (added 2026-12-11, P5-T1z, reason D-216))
+# suite, test path or gpu flag changed (added 2026-12-11, P5-T1z, reason D-216); group P5c (G1.4c, G1.4d, G2.3d: the
+# Wc gate and the parity refusal of MERGE_SPEC v1.81) added by P5X-T3b, reasons D-248 / D-249 / D-251: DRAFT, PENDING
+# HUMAN (MERGE_SPEC OPEN-119..OPEN-126), not part of any phase gate rule until approved; DRAFT comment pointers at the
+# G1.3 note and the P2, P3, P4 block comments; no existing gate, kind, suite, test or gpu flag changed (added
+# 2026-12-13, P5X-T3b, reasons D-248 / D-251))
 #
 # Read by tests/check.py `gates <phase>`. Per gate:
 #   kind:   P (pass/fail, decided by check.py from the latest results JSON of `suite` at the current commit)
@@ -301,6 +305,16 @@
 #               tests/contract/gpu/test_g42e_reader_lifetime.py, which the gate already selects whole; header status
 #               line. No gate, kind, suite, suite flag, heavy flag, test prefix, test id, gpu flag, report path, case
 #               or contenders entry changed; no gate added or removed.
+#   2026-12-13  contract v1 amendment DRAFT, P5X-T3b architect, reasons D-248 (every particle run on the notebook's
+#               Wc, except per-step parity tests), D-249 (the Wc gate; fixw required), D-250 / D-251 (scope); brief
+#               orchestra/briefs/P5X-T3b-architect-wc-gate-fixw-default.md. PENDING HUMAN (MERGE_SPEC OPEN-119..
+#               OPEN-126). New group P5c: G1.4c (kind P, suite wfield, gpu false, tests/contract/wfield/
+#               test_g14c_wc_gate.py), G1.4d (kind P, suite gpu, gpu true, tests/contract/gpu/
+#               test_g14d_wc_gate_gpu.py), G2.3d (kind P, suite kelpstep, gpu false, tests/contract/kelpstep/
+#               test_g23d_parity_refusal.py); P5c block comment; DRAFT comment lines after the G1.3 note and in the
+#               P2, P3, P4 block comments (old -> new stated there; the approved notes and comments are unchanged);
+#               header status line. No existing gate, kind, suite, suite flag, heavy flag, test prefix, test id, gpu
+#               flag, report path, case, contenders entry or note text changed; no gate removed.
 #
 # Memory policy and check.py evidence task (added 2026-11-22, P3-T1a, approved 2026-11-22 (D-073); MERGE_SPEC v1.37; the
 # test-engineer implements it in tests/check.py and tests/contract/conftest.py as the first Phase 3 task):
@@ -584,6 +598,10 @@ P1:
       P1-G1.3-w-comparison.json. Decided 2026-11-22 (D-048 item 2): production default continuity + fixw; tests
       and every KELP comparison keep continuity + residual, set explicitly (MERGE_SPEC v1.5 W8; sentence added
       2026-11-22, P2-T1a; contract v1, approved 2026-11-22, D-052).
+    # DRAFT 2026-12-13, P5X-T3b, reason D-248, pending human: old "tests and every KELP comparison keep continuity +
+    # residual, set explicitly" -> new "only the per-step parity tests of MERGE_SPEC v1.81 PX5 (and the KX records of
+    # OPEN-125 (b)) keep continuity + residual, set explicitly with parity = true; every other run and test uses
+    # continuity + fixw (v1.81 WD1, WD2)". The note above stands until the human decides.
 
   G1.4:
     kind: P
@@ -662,6 +680,11 @@ P2a:
 # w_source = continuity, w_surface = residual explicitly (MERGE_SPEC v1.5 W8); only G2.3's user script runs with the
 # production default (continuity + fixw) and compares with no KELP output. Expected ids:
 # tests/contract/expected_ids/kelpstep.json (test-engineer, at the freeze).
+# DRAFT 2026-12-13, P5X-T3b, reason D-248, pending human: old "Every KELP comparison sets w_source = continuity,
+# w_surface = residual explicitly" -> new "the per-step parity tests of MERGE_SPEC v1.81 PX5 (G2.1 per_step, soa item
+# (5), G2.2 status, the G2.3 one-step check, G2.3 user_writes) set continuity + residual and parity = true; G2.1
+# trajectory is a KX record under OPEN-125 (b); every other test sets continuity + fixw (v1.81 TF17-TF26)". Gates,
+# kinds, suites, tests and gpu flags unchanged. The comment above stands until the human decides.
 P2:
 
   G2.1:
@@ -785,6 +808,11 @@ P4b:
 # Phase 4 items, v1.34 CK12, RISKS R-009). Every KELP comparison sets w_source = continuity, w_surface = residual
 # explicitly (v1.5 W8). Expected ids: tests/contract/expected_ids/runloop.json, output.json (test-engineer, at the
 # freeze). Both suites heavy (gates.yaml `suites`).
+# DRAFT 2026-12-13, P5X-T3b, reason D-248, pending human: old "Every KELP comparison sets w_source = continuity,
+# w_surface = residual explicitly" -> new "G3.2b edge_counts (3 steps vs F-E) is a per-step parity test of MERGE_SPEC
+# v1.81 PX5 (continuity + residual + parity = true); G3.2b multistep_counts (vs F-M) is a KX record under OPEN-125
+# (b); every other G3.x test sets continuity + fixw (v1.81 TF28, TF30-TF34)". Gates, kinds, suites, tests and gpu flags
+# unchanged. The comment above stands until the human decides.
 P3:
 
   G3.1:
@@ -1063,6 +1091,12 @@ P4a:
 # (test-engineer, at the freeze). Rule (as P3 / P3a; approved 2026-11-29, D-104; was "Proposed rule"): the Phase 4
 # gate passes iff `check.py gates P4a` and
 # `check.py gates P4` both PASS (P4a first) and the G4.6 and G4.7 reports are judged by the conductor and the human.
+# DRAFT 2026-12-13, P5X-T3b, reason D-248, pending human: old "Every KELP-path run sets w_source = continuity,
+# w_surface = residual explicitly (v1.5 W8)" -> new "G4.1 per_step, parity_api item (3) and edge_codes (vs F-C per_step
+# / edge) are per-step parity tests of MERGE_SPEC v1.81 PX5 and keep continuity + residual (+ parity = true at run
+# level); every other KELP-path run sets continuity + fixw explicitly, day10 and resume against fixture F-C2 (v1.81
+# TF9, TF35-TF39)". Gates, kinds, suites, tests and gpu flags unchanged. The comment above stands until the human
+# decides.
 # Also a Phase 4 frozen-test change outside these groups: runloop/test_g33_continuation.py's vacuous CK12 scope test
 # is replaced (MERGE_SPEC v1.54 RD6; P3 G3.3 membership unchanged).
 P4:
@@ -1575,3 +1609,62 @@ P5b:
       HD2 sync-point counts (no per-step D2H; h2d:lifetime only at retirement steps), the SB3-type host-work check
       with 1,000,000 queued particles, and the GPU restart continuation. Child processes as the stream suite's
       other runs (GS2, CX5).
+
+# P5c: DRAFT, PENDING HUMAN (P5X-T3b, 2026-12-13; MERGE_SPEC v1.81, OPEN-119..OPEN-126). Added 2026-12-13, P5X-T3b
+# architect, reasons D-248 (every particle run on the corrected W (Wc) of the human's Fix_W notebook, except per-step
+# parity tests), D-249 (the Wc gate; fixw the default and required for every non-parity run), D-250 / D-251 (scope).
+# Tolerances: tolerances.yaml P5c (DRAFT). New gate ids (the next free letters of G1.4 and G2.3), so no closed gate
+# changes membership. Proposed rule (OPEN-119 (a)): `check.py gates P5c` must PASS before Phase 6 starts (D-250) and at
+# every later phase head; P5c is not part of the Phase 5 rule (MERGE_SPEC v1.78 gate map) nor of PW3's merge sets.
+# Not part of any phase gate rule until the human approves. The tests do not exist yet; until they are written and
+# frozen, `gates P5c` FAILs as "missing" (intended). Expected on today's code: G1.4c and G1.4d PASS (the default is
+# continuity + fixw since D-048), G2.3d FAILs until the single WD2 merge (MERGE_SPEC v1.81 WD6). Units of every W
+# number: m/s (D-248).
+P5c:
+
+  G1.4c:
+    kind: P
+    suite: wfield
+    gpu: false
+    tests:
+      - tests/contract/wfield/test_g14c_wc_gate.py
+    note: >-
+      DRAFT, PENDING HUMAN (P5X-T3b, 2026-12-13; MERGE_SPEC v1.81 WC1-WC9, WC12; OPEN-119, OPEN-120, OPEN-121,
+      OPEN-126). The Wc gate on the CPU: the run path's record W (build_record_velocity with the resolved default
+      config, asserted continuity + fixw), M31 records 0-30, is 0 at the surface (k = 0) and at and below the floor
+      (k >= nlev) in every wet column, and equals -W_fixed of ~/data/golden/p1/fixw/W_2013-10fc_peru.nc at every wet
+      level k < nlev outside the temporary exclusion X-R4E (columns j 111-117, i 371; rule-4 closed east face,
+      P5X-PL1b; removed by an amendment when the new data arrive). Reports max abs(W_surface), max abs(W_floor),
+      max abs(W - (-W_fixed)) in m/s per record and over the month. Self-checks: every X-R4E column still differs by
+      more than the tolerance on every record; the residual W of the same records fails the comparison on every
+      record. Before the freeze the test-engineer's dry run reports the box-wide per-day maximum outside X-R4E
+      (precondition of OPEN-120 (a)).
+
+  G1.4d:
+    kind: P
+    suite: gpu
+    gpu: true
+    tests:
+      - tests/contract/gpu/test_g14d_wc_gate_gpu.py
+    note: >-
+      DRAFT, PENDING HUMAN (P5X-T3b, 2026-12-13; MERGE_SPEC v1.81 WC1-WC7, WC8 (1), WC9-WC11; OPEN-119..OPEN-121,
+      OPEN-126). The Wc gate on the GPU: for M31 records 0-30, load_record into a one-slot ring with the resolved
+      default config, slot.w copied back after slot.ready; the same surface, floor and -W_fixed checks as G1.4c, and
+      slot.w equal to the CPU W bit for bit (the CPU W is an input builder, MERGE_SPEC v1.58 CR7; no CPU step runs).
+      The GPU math mode is MERGE_SPEC v1.17 M1-M8 and v1.67 MM1-MM6, unchanged (fastmath off, no FMA contraction,
+      IEEE division; the W kernel uses add, mul and div only, no transcendental function).
+
+  G2.3d:
+    kind: P
+    suite: kelpstep
+    gpu: false
+    tests:
+      - tests/contract/kelpstep/test_g23d_parity_refusal.py
+    note: >-
+      DRAFT, PENDING HUMAN (P5X-T3b, 2026-12-13; MERGE_SPEC v1.81 WD2, WD3, WD7; OPEN-122, OPEN-123). fixw required
+      for every non-parity run: load_run_config refuses a run-config file that resolves to w_surface = residual
+      unless it sets parity = true (written as OPEN-122 (a)), checks the parity key, logs one WARNING for an accepted
+      parity run, and leaves a resume's saved pair alone; a static scan lists every file that writes residual into a
+      run config and accepts only the parity tests of v1.81 PX5 (and the KX records of OPEN-125 (b)), field-level and
+      resolver files, the bench drivers (results labelled "a first view on uncorrected W, not official", D-250,
+      D-251; no re-run) and KELP fixture scripts. FAILs on today's code until the WD2 merge (intended).
