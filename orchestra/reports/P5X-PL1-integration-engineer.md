@@ -1,6 +1,6 @@
 # P5X-PL1 — integration-engineer: W from file vs continuity vs KELP; residual vs surface correction (PL-1, D-242/D-243)
 
-Cost: pending (agent usage notification not yet received).
+Cost: 196,053 tokens, 64 tool uses, 878 s.
 Evidence: /home/danliba/bench-runs/p5x-pl1-evidence/ (PL1-report.md, pl1_tables.md, pl1_numbers.json, 7 PNGs).
 Conductor checks: viewed pl1_profiles_top200.png and pl1_map_surface_residual.png (consistent with the text); pl1_numbers.json has K-C0 entries.
 
