@@ -31,3 +31,12 @@ only via orchestra/bin/run. A refused command: stop and report. Attempt budget 2
 named as now in the internal figure. Final message: section 8 report with what the faded line was, what you changed in
 the script (summary of the diff), the list of plotted series, and the PNG path. Saved by the conductor as
 orchestra/reports/P5X-F1-perf-runner.md.
+
+**Addendum 1 (conductor, 2026-12-13, part D attempt 2).** Attempt 1: after-tuning 1k-2M points added via the JSON copies;
+the "faded line" is KELP layout (a) drawn under panel 1's semi-transparent legend; no script change kept. Now:
+(1) move every panel's legend OUTSIDE the plot area (e.g. one shared legend below the panels or to the right; nothing
+may cover data), so the KELP line shows fully; (2) panel 2's "fork GPU vs fork CPU, layout a, after tuning" speedups
+divide eebdf70c GPU times by 425a16e1 CPU times (no CPU run after tuning exists): label that series explicitly as
+"fork GPU after tuning (eebdf70c) vs fork CPU before tuning (425a16e1)" or drop it; state which. Do the same check for
+every other "after" ratio (KELP / WY are external codes: no commit issue). Keep all other content. Caption: add one
+line only if a label is not self-explanatory. Final attempt (2 of 2).
