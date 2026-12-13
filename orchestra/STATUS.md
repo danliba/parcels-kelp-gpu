@@ -2922,3 +2922,4 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
   appended by the conductor (perf-runner has no Edit tool: my brief error). Our GPU 1k / 10k now in the figure.
   Machine quiet -> D-230 gpu re-run at ae7d48bf started (then gates P4, P5a). Next: integration-engineer fix of the
   stock driver (bench only) + Part C re-run; P5X-1 TM2 brief (GPU work after the re-run).
+- 2026-12-13 Briefs P5X-1 (TM2 clocks, integration-engineer) and P5X-W1 (stock driver fix, integration-engineer) written; both spawn after the D-230 gpu re-run (no load during a timing-sensitive run).
