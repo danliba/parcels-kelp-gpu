@@ -3595,3 +3595,15 @@ particle-steps for KELP)"; title without "M31 records"). Phase 5X fills the gaps
 layout (a) (the ~3.5 h run), outside 01:30-03:00 CET; (2) fork GPU at 100k with repeated runs to explain the odd value.
 Then the case 2 figure is redrawn in the case 1 style, shown to the human, and only then added to the README.
 Recorded by: conductor, 2026-12-13. Approved by: human, 2026-12-13.
+
+## D-236 2026-12-13 Fork GPU small-N growth: 10k added to the repeats, explicit per-part split, production estimate (human)
+
+Human, 2026-12-13: for the 100k repeat runs (P5X-P1) also run 10k the same way, and split the timing parts explicitly: PW5's
+per-cell precompute, the built-in lifetime's cache rebuild (R-013), field loading and transfer, compilation, and the step loop.
+Before tuning went 27.7 s -> 108.9 s at 10k and 79 s -> 183 s at 100k; find which part grew. If it is a per-execute-call cost,
+estimate its effect on a production season (daily releases, 100-day drift, ~2.5M larvae).
+Conductor action: P5X-I1 (integration-engineer, bench/case2.py --split / --profile, no src change) first; P5X-P1 revised
+(10k and 100k, B 4e8eb57e / H eebdf70c x5 each, interleaved, plus one profiled run per N and commit) after I1 is merged.
+Note: case 2 runs no lifetime kernel, so the R-013 rebuild is expected not to occur on this path; the split records it either
+way, and its season cost is measured in the 5X soak item (soak.py --profile category b).
+Recorded by: conductor, 2026-12-13. Requested by: human, 2026-12-13.
