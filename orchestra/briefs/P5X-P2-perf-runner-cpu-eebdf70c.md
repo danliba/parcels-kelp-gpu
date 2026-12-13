@@ -26,3 +26,5 @@ message (the perf-runner has no Edit tool; the conductor appends it to orchestra
 **Rules.** Read files only with Read; ONE simple command per Bash call (no heredocs, pipes, `&&`, `cd`); never kill
 processes; a refused command: stop and report; no commit. **Attempt budget.** 2 per run. Final message: section 8
 report; saved by the conductor as orchestra/reports/P5X-P2-perf-runner.md.
+
+**Addendum (2026-12-13, D-237).** Fork CPU at 1k, 10k and 100k is timed by P5X-P3 (warm, same conditions as the other codes). This task runs only N = 1M and 2M (in that order); pre-read the five input files with dd before each run as P5X-P3 defines it, and record free -m before / after.

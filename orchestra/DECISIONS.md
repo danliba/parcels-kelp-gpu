@@ -3609,3 +3609,15 @@ way, and its season cost is measured in the 5X soak item (soak.py --profile cate
 Recorded by: conductor, 2026-12-13. Requested by: human, 2026-12-13.
 
 Addendum to D-236 (human, 2026-12-13): the production-season estimate uses ~223 daily execute calls per season (releases Oct-Jan, ~123 days, plus a 100-day drift; as in the G5.5 223-day run), not ~140.
+
+## D-237 2026-12-13 Small-N timing: data loading check and fair re-timing (human; P5X-P1 result)
+
+P5X-P1 (fork GPU 10k / 100k, 5+5 interleaved runs, 14:00-14:21, just after the human's 24 GB backup had read the disk): 10k
+B 11.83 s, H 11.51 s; 100k B 37.49 s, H 27.57 s (H faster; PW5 tables 0.3 s once; R-013 path <= 0.4 s per run). The old
+single runs (10k 108.86 s, 100k 183.17 s) had k3_setup_s 97.9 / 117.8 s (now ~4 s) and import_s 11.4 s.
+Human, 2026-12-13: the fast runs may be fast only because the backup had loaded the data into memory. Check if data loading
+explains the old slow runs. If yes, re-time the small sizes (1k-100k) for all codes under the same conditions, so the
+comparison is fair. Conductor action: P5X-P3 (Step A cold vs warm at 100k; Step B, only if A says yes, warm re-timing of
+fork GPU, fork CPU, KELP, WY GPU (comparison) at 1k-100k); P5X-P2 reduced to CPU 1M / 2M. Stale wait loops of finished
+tasks stopped on the human's request (17 shells, no locks held).
+Recorded by: conductor, 2026-12-13. Requested by: human, 2026-12-13.
