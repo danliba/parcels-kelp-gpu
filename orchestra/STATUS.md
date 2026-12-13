@@ -1,7 +1,7 @@
 # STATUS (source of truth; conductor updates after every step)
 Phase: 5X (pausing after P5X-P3 step B + README diff; D-241) · Step: BUILD/measure · Updated: 2026-12-13 (Phase 6 handover block below)
 
-## RULE (D-244): the fork never runs particles on uncorrected W (production and Phase 6); uncorrected W only in per-step parity tests vs an uncorrected KELP. Case 2 re-run decision waits for PL-1.
+## RULE (D-244, D-245): NO code ever runs particles on uncorrected W: our fork, KELP, stock Parcels, WY GPU (comparison), Ichthyop (Phase 6). Uncorrected W only in per-step parity tests that need bit-identity with an uncorrected reference. Existing case 2 runs break it; re-run decision and how other codes get corrected W wait for PL-1 (D-245 notes).
 
 ## WITHDRAWN Q5X-6 (D-243: investigate first; no options pending) — W setting of the benchmarks; evidence orchestra/reports/P5X-A1-explore-w-provenance.md. PL-1 extended (brief P5X-PL1) answers it; nothing changes until the human decides.
 
@@ -65,6 +65,7 @@ conductor starts only after that, and only after the human approves the start of
 - Due BEFORE Phase 6 (human, 2026-11-22): PL-1, W vs continuity-W comparison for the human to inspect (profiles at
   offshore / shelf / near-coast points and one section, each with and without the fixw surface fix). Not started.
   The new conductor should raise it in PLAN (ask the human whether it runs first or alongside the contract).
+- W rule (D-244, D-245): no code runs particles on uncorrected W, Ichthyop included; Ichthyop validation runs need corrected W (how: open, after PL-1).
 - Phase 6 input: orchestra/PHASE6-NOTES.md (design input + 6 open decisions). Points the new conductor must handle:
   * ORCHESTRA.md has no Phase 6 section in section 7 and lists biology as out of scope in section 6 (line 17: current
     scope Phases 0-5). The agents, gates and scope of Phase 6 need the human's approval; the conductor may not decide them.
@@ -3098,3 +3099,4 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
 - 2026-12-13 D-243: PL-1 extended (5 variants incl. KELP via run-oracle; residual vs correction explained with source lines; magnitudes); Q5X-6 withdrawn; brief rewritten. No re-runs / README / contract changes until the human decides. Spawn after P5X-P3 step B.
 - 2026-12-13 D-244: standing rule (no particle runs on uncorrected W, except per-step KELP parity tests); D-243 clarified (brief unchanged); PL-1 top priority, spawned now with machine.lock exclusive on heavy runs (addendum 1). Step B at its last 100k w3 runs.
 - 2026-12-13 21:55 P5X-PL1 spawned (integration-engineer, main checkout, evidence /home/danliba/bench-runs/p5x-pl1-evidence; heavy runs under machine.lock exclusive). Estimate: report ~00:00-00:30. README items + figure after PL-1.
+- 2026-12-13 D-245: W rule extended to every code (fork, KELP, stock, WY GPU (comparison), Ichthyop); open points recorded (does file W count as uncorrected; how other codes get corrected W); wait for PL-1. Handover updated.

@@ -3692,3 +3692,16 @@ machine, or right away if it does not need the lock.
 Conductor: PL-1 spawned now; its heavy analysis runs take machine.lock exclusive (orchestra/bin/lock.py), so they
 wait for step B's current run and never overlap a timing run (brief addendum 1).
 Recorded by: conductor, 2026-12-13. Decided by: human, 2026-12-13.
+
+## D-245 2026-12-13 W rule extended to every code (human; amends D-244 (1))
+Human, 2026-12-13: no code ever runs particles on uncorrected W: our fork, KELP, stock Parcels, WY GPU (comparison), and
+Ichthyop in Phase 6. Uncorrected W is allowed only in per-step parity tests that need bit-identity with an uncorrected
+reference.
+Conductor notes (no action taken; questions for the human after PL-1):
+- All existing case 2 runs break the rule: the fork and KELP used continuity without correction (P5X-A1); stock Parcels
+  and WY GPU (comparison) used W from the file, no correction. The fork's case 1 runs used continuity + fixw.
+- Open: (a) does "uncorrected" also cover file W (vovecrtz) as read by stock Parcels / WY / Ichthyop, or only
+  continuity W with its divergent surface layer? (b) how the other codes get corrected W (KELP has no correction option
+  in its reader as far as P5X-A1 saw; stock / WY / Ichthyop read a W file, so they would need a corrected W file, e.g. a
+  Fix_W product). Both wait for the PL-1 results and the human's decision; no re-runs until then (D-243).
+Recorded by: conductor, 2026-12-13. Decided by: human, 2026-12-13.
