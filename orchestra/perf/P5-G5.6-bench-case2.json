@@ -1400,5 +1400,177 @@
   },
   "section": "orchestra/perf/P5-P2a-pw5-pair.md",
   "acceptance": "not judged by the perf-runner (conductor applies BC13 (6) with PW3)"
+ },
+ "extra_comparison_points": {
+  "task": "P5-P0c",
+  "decision": "D-192",
+  "status": "report only; never part of BC8, BC13, PW8 or any acceptance rule",
+  "label": "WY GPU (comparison) (D-172)",
+  "bench_commit": "03a5e7008c18da7b07d0f43675df1596d73d9100",
+  "main_checkout_commit_at_spawn": "03a5e7008c18da7b07d0f43675df1596d73d9100",
+  "precheck": {
+   "free_mem_mb_total": 9948,
+   "free_mem_mb_available_at_precheck": 9286,
+   "disk_free_gb": 835,
+   "estimate_gb": {
+    "wy_28B_per_row_on_1M_rows_from_fork_run_93M_rows": 5.46,
+    "kelp_53B_per_row_1M_180M_rows": 9.58,
+    "total_uncompressed_estimate": 15.1
+   },
+   "threshold_3x_estimate_gb": 45.3,
+   "result": "pass"
+  },
+  "runs_in_order": {
+   "1_wy_a_100000": {
+    "json": "/home/danliba/bench-runs/case2/json/case2_wyatt_gpu_a_100000.json",
+    "status": "ok",
+    "exit_code": 0,
+    "execute_s": 252.86580494299415,
+    "wall_total_s": 357.83984274300747,
+    "particle_steps_released": 111607200,
+    "ns_per_particle_step_released": 2265.676452262884,
+    "peak_rss_tree_kb": 6390548,
+    "vram_max_memory_reserved_bytes": 2894069760,
+    "output_bytes_on_disk": 176888605,
+    "output_bytes_uncompressed_estimate": 260083264,
+    "rows": 9288688,
+    "n_deleted": 1901,
+    "n_released_by_end": 100000,
+    "fork": "WY GPU (comparison), fork_sha bc714add26d31b8d93c08c6a1561d2d28c68d5d4",
+    "bench_commit": "03a5e7008c18da7b07d0f43675df1596d73d9100",
+    "not_matched_vs_bc1_count": 11
+   },
+   "2_wy_b_1000000": {
+    "json": "/home/danliba/bench-runs/case2/json/case2_wyatt_gpu_b_1000000.json",
+    "status": "ok",
+    "exit_code": 0,
+    "execute_s": 546.2687688689912,
+    "wall_total_s": 641.097548130987,
+    "particle_steps_released": 1116007200,
+    "ns_per_particle_step_released": 489.48498618018874,
+    "peak_rss_tree_kb": 6256900,
+    "vram_max_memory_reserved_bytes": 4370464768,
+    "output_bytes_on_disk": 1354975481,
+    "output_bytes_uncompressed_estimate": 2536699620,
+    "rows": 90596415,
+    "n_deleted": 52110,
+    "n_released_by_end": 1000000,
+    "fork": "WY GPU (comparison), fork_sha bc714add26d31b8d93c08c6a1561d2d28c68d5d4",
+    "bench_commit": "03a5e7008c18da7b07d0f43675df1596d73d9100",
+    "not_matched_vs_bc1_count": 11
+   },
+   "3_wy_c_1000000": {
+    "json": "/home/danliba/bench-runs/case2/json/case2_wyatt_gpu_c_1000000.json",
+    "status": "ok",
+    "exit_code": 0,
+    "execute_s": 468.2162741140055,
+    "wall_total_s": 548.774982582021,
+    "particle_steps_released": 1116007200,
+    "ns_per_particle_step_released": 419.54592597073344,
+    "peak_rss_tree_kb": 6160848,
+    "vram_max_memory_reserved_bytes": 3821010944,
+    "output_bytes_on_disk": 1201890846,
+    "output_bytes_uncompressed_estimate": 2183423088,
+    "rows": 77979396,
+    "n_deleted": 217710,
+    "n_released_by_end": 1000000,
+    "fork": "WY GPU (comparison), fork_sha bc714add26d31b8d93c08c6a1561d2d28c68d5d4",
+    "bench_commit": "03a5e7008c18da7b07d0f43675df1596d73d9100",
+    "not_matched_vs_bc1_count": 11
+   },
+   "4_kelp_a_100000_month": {
+    "json": "/home/danliba/bench-runs/case2/json/case2_kelp_a_100000_month.json",
+    "status": "ok",
+    "exit_code": 0,
+    "execute_s": 952.0668005080079,
+    "wall_total_s": 963.693082118989,
+    "particle_steps_kelp_basis": 216000000,
+    "ns_per_particle_step_kelp_basis": 4407.716669018555,
+    "peak_rss_tree_kb": 2120116,
+    "output_bytes_on_disk": 747683963,
+    "output_bytes_uncompressed_estimate": 957601440,
+    "rows": 18000000,
+    "n_alive": 99288,
+    "status_counts_final": {
+     "1": 99288,
+     "3": 712
+    },
+    "kelp_version": "1.1.0",
+    "bench_commit": "03a5e7008c18da7b07d0f43675df1596d73d9100",
+    "not_matched_vs_bc1": [
+     "release_t (all particles released at t=0)",
+     "W source (KELP's own, not continuity+residual)",
+     "30 daily execute segments / per-day output files",
+     "output dtype / default Particle columns",
+     "state dumps (BC10 excludes KELP)"
+    ]
+   },
+   "5_kelp_c_1000000": {
+    "json": "/home/danliba/bench-runs/case2/json/case2_kelp_c_1000000.json",
+    "status": "ok",
+    "exit_code": 0,
+    "execute_s": 4900.058951555984,
+    "wall_total_s": 4904.672625186009,
+    "particle_steps_kelp_basis": 2160000000,
+    "ns_per_particle_step_kelp_basis": 2268.5458109055485,
+    "peak_rss_tree_kb": 2738252,
+    "output_bytes_on_disk": 7324496578,
+    "output_bytes_uncompressed_estimate": 9576001440,
+    "rows": 180000000,
+    "n_alive": 695015,
+    "status_counts_final": {
+     "1": 695015,
+     "3": 304985
+    },
+    "kelp_version": "1.1.0",
+    "bench_commit": "03a5e7008c18da7b07d0f43675df1596d73d9100",
+    "not_matched_vs_bc1": [
+     "release_t (all particles released at t=0)",
+     "W source (KELP's own, not continuity+residual)",
+     "30 daily execute segments / per-day output files",
+     "output dtype / default Particle columns",
+     "state dumps (BC10 excludes KELP)"
+    ]
+   }
+  },
+  "fork_gpu_same_layout_N": {
+   "a_100000": {
+    "json": "/home/danliba/bench-runs/case2/json/case2_gpu_a_100000.json",
+    "bench_commit": "425a16e1b946a7ca25bec80681d0a168950ef286",
+    "execute_s": 79.2836703559442,
+    "particle_steps_released": 111607200,
+    "ns_per_particle_step_released": 710.3813226740228,
+    "wall_total_s": 127.8371694520174,
+    "peak_rss_tree_kb": 5962024
+   },
+   "a_1000000": {
+    "json": "/home/danliba/bench-runs/case2/json/case2_gpu_a_1000000.json",
+    "bench_commit": "425a16e1b946a7ca25bec80681d0a168950ef286",
+    "execute_s": 299.28505328283063,
+    "particle_steps_released": 1116007200,
+    "ns_per_particle_step_released": 268.1748408816992,
+    "wall_total_s": 373.30554817197844,
+    "peak_rss_tree_kb": 6383680
+   },
+   "b_1000000": {
+    "json": "/home/danliba/bench-runs/case2/json/case2_gpu_b_1000000.json",
+    "bench_commit": "425a16e1b946a7ca25bec80681d0a168950ef286",
+    "execute_s": 302.3944986190472,
+    "particle_steps_released": 1116007200,
+    "ns_per_particle_step_released": 270.96106424676043,
+    "wall_total_s": 418.4883919710119,
+    "peak_rss_tree_kb": 6364208
+   },
+   "c_1000000": {
+    "json": "/home/danliba/bench-runs/case2/json/case2_gpu_c_1000000.json",
+    "bench_commit": "425a16e1b946a7ca25bec80681d0a168950ef286",
+    "execute_s": 240.34391569704167,
+    "particle_steps_released": 1116007200,
+    "ns_per_particle_step_released": 215.3605422053206,
+    "wall_total_s": 358.9656716210011,
+    "peak_rss_tree_kb": 6309936
+   }
+  },
+  "not_like_for_like": "fork_gpu and WY GPU (comparison) differ in scheme (R-010, R-011), output and deletion; KELP uses N x 2160 basis at t=0 for all particles; all shown side by side only."
  }
 }
