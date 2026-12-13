@@ -1,6 +1,17 @@
 # STATUS (source of truth; conductor updates after every step)
 Phase: 5X · Step: 1 PLAN (not started) · Updated: 2026-12-13 (see CURRENT STATE below; log at the end of this file)
 
+## PARKED FOR HUMAN (2026-12-13) — Q5X-3: public case 2 figure — two data gaps (detailed figure in progress, P5X-F1 D)
+(1) Fork CPU after tuning does not exist: fork CPU case 2 ran only at 425a16e1 (before tuning), layout (a) 1M
+    (3,587 s execute) and 2M (6,870 s), plus (b) / (c); never at 1k / 10k / 100k and never at eebdf70c.
+    Options (none taken): (a) run fork CPU at eebdf70c, layout (a), 1k / 10k / 100k / 1M / 2M (~3.5 h machine,
+    one at a time, after P5X-1b); (b) show fork CPU at 1M / 2M from 425a16e1, labelled with its commit (breaks "after
+    tuning only"); (c) leave fork CPU out of the public figure.
+    Conductor recommends (a): the public figure then has one commit for both fork builds and all sizes.
+(2) Our GPU at 100k: the README shows "—" (D-232); the after-tuning run exists (183 s). Options: (a) omit the point
+    in the public figure too (consistent with the README); (b) plot it with a marker and the same footnote.
+    Conductor recommends (a).
+
 ## CURRENT STATE / HANDOVER (2026-12-13) — Phase 5X, step 1 PLAN (not started); read this first
 - Phase 5 closed: gate-P5 tagged (annotated) at bb0c6ae7, NOT pushed (human pushes). PHASE-P5.md final.
 - Phase 5X approved to start (D-228; name D-229). Done in 5X so far (in the Phase 5 conductor session, before the
@@ -2981,3 +2992,4 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
   G0.1[data], tuning PW9/6/4/7).
 - 2026-12-13 D-231 (human): Q5X-2 (C). Brief P5X-1b (TM2 bounded measurement: historical ratios, 10 instrumented GS1 runs with nvidia-smi log, impact on other G4.5 timings, proposed A1 eps). Spawned (integration-engineer, worktree).
 - 2026-12-13 D-232 (human): README Status committed (4e9d5342; GPU 100k shown as '—' under investigation). 5X items added: whole-run time variation (1k-100k); rename wyatt -> wy in the public figure script. P5X-1b (TM2 measurement) still running.
+- 2026-12-13 Human asked for two case 2 figures (public + detailed). P5X-F1 part D (detailed, perf-runner) spawned; public part waits on two questions (fork CPU after tuning; our GPU 100k point) parked at the top.
