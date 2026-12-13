@@ -1,6 +1,19 @@
 # STATUS (source of truth; conductor updates after every step)
 Phase: 5X (pausing after P5X-P3 step B + README diff; D-241) · Step: BUILD/measure · Updated: 2026-12-13 (Phase 6 handover block below)
 
+## OPEN Q5X-9 — D-248 (Wc everywhere) vs the contract: almost every run fails (report orchestra/reports/P5X-A2-explore-wc-compliance.md)
+Complies today: only the fork runs with no config (case 1 G4.6, G4.7, G2.3). Fails: fork case 2 / soak / G5.9; every
+KELP, stock and WY run; the fork's multi-day trajectory tests and their fixtures (F-C, F-W, F-B, F-G, F-M, p0 goldens).
+Exception candidates (one-step parity): G2.1 per_step, G4.1 per_step, G2.3 l. 226, G3.2b nonfinite; borderline 3-step
+edge tests. The contract mandates residual in ~30 places (C5, CV3, W7, W8, gates.yaml headers). Other codes cannot
+take Wc today: stock / WY drivers hard-code vovecrtz; KELP has no correction hook. Wc data exists for Oct 2013
+(golden W_2013-10fc_peru.nc, W_fixed). Conductor decides nothing (contract change = checkpoint 1). Proposed route, for
+the human to approve or change: (1) architect drafts contract v-next for D-248 (Wc everywhere; exact exception list;
+how KELP gets Wc, e.g. a driver-side correction after KELP's reader; how stock / WY read W_fixed) -> human approves;
+(2) oracle-keeper regenerates the residual fixtures with Wc; test-engineer updates and re-freezes the tests;
+integration-engineer adds Wc options to the drivers; (3) gates P2-P5 re-run; (4) benchmarks re-run. Large: likely a
+phase of its own (before Phase 6?). Waits for P5X-PL1b (fork fixw vs notebook).
+
 ## SUPERSEDED by D-247 (PL-1 re-scoped) — Q5X-8: PL-1 result: the stop rule triggered at 7 columns (report orchestra/reports/P5X-PL1-integration-engineer.md)
 At the 10 standard points all five W variants follow each other in shape and sign (K = C0 bit-identical; F0 = C0 to
 float32 round-off; the correction is ~0.2 % of W). At 7 columns next to the rule-4 east-edge cells (j 111-117, i 371,
@@ -3127,3 +3140,4 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
 - 2026-12-13 P5X-I2 merged 3e12bbcf (bench 118 passed; manifests OK). Next: P5X-P4 perf-runner setup diagnosis (fork GPU 100k + fork CPU 100k, --setup-split --load-log) after P5X-PL1b finishes (machine lock); no checkout work during those runs (D-246).
 - 2026-12-13 P5X-P4 brief written (orchestra/briefs/P5X-P4-perf-runner-setup-diagnosis.md): 5 gpu + 2 cpu at 100k with --setup-split --load-log; spawn when P5X-PL1b finishes; no checkout work or commits during its runs.
 - 2026-12-13 D-248: W rule Wc for every code; units m/s only. P5X-A2 compliance audit (Explore) started. PL-1b brief addendum (units; agent already running: conductor checks its output).
+- 2026-12-13 P5X-A2 Wc compliance audit DONE (report orchestra/reports/P5X-A2-explore-wc-compliance.md); Q5X-9 parked at top of STATUS. PL-1b still running; P5X-P4 waits for it.
