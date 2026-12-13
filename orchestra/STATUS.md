@@ -1,7 +1,7 @@
 # STATUS (source of truth; conductor updates after every step)
 Phase: 5X · Step: 1 PLAN (not started) · Updated: 2026-12-13 (see CURRENT STATE below; log at the end of this file)
 
-## PARKED FOR HUMAN (2026-12-13) — Q5X-5: public case 2 figure — three small fixes before committing both figures
+## ANSWERED D-235 (drafts in orchestra/perf only; fixes made; gaps first: CPU at eebdf70c, GPU 100k repeats; then redraw + show) — Q5X-5
 Figures drafted (not committed): docs/figures/g56-benchmark-case2.png (public), orchestra/perf/P5-G5.6-benchmark.png
 (detailed); reports orchestra/reports/P5X-F1-perf-runner.md. Proposed (conductor edits; agent budgets used):
 (1) caption: "Fork CPU points are pre-tuning (code of 425a16e1)" instead of naming commit 0d52c893;
@@ -3026,3 +3026,4 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
 - 2026-12-13 10:10 D-234 (human): eps 0.05 + TM2 sentence; ratio logging; night check 01:20-03:00 CET with Windows maintenance log; rule: no timing benchmarks 01:30-03:00 CET. P5X-T1 (architect, TM2 text) spawned; then P5X-T2 (test-engineer: test + record_property, freeze), gates P4 (+P5a) re-run before 01:30. Brief P5X-1c (night check) written; spawn ~01:15 CET. Q5X-5 (figure fixes) parked.
 - 2026-12-13 P5X-T1 DONE (66,699 tokens): TM2 contract text + tolerances tm2_cross_check rel 0.05; committed 05029998 (tests manifest mismatch expected until P5X-T2 re-freezes). P5X-T2 (test-engineer: test + record_property + freeze) spawned. Then gates P4 / P5a re-run before 01:30 CET. Night check timer set for 01:15 CET.
 - 2026-12-13 10:16 P5X-T2 DONE (23,989 tokens): TM2 test eps from tolerances + record_property; frozen; committed fedaeebe (manifests OK). Gates P4, P5a running at fedaeebe (worktree /home/danliba/bench-runs/gates-fedaeebe). Night check 01:15 CET. Q5X-5 open (figures stay uncommitted).
+- 2026-12-13 D-235 (human): case 2 figures committed as drafts in orchestra/perf only (public draft copied from docs/figures, docs/figures returned to its committed state, README case 2 figure link removed); three caption fixes made in the draft script (re-render after the gates). Briefs P5X-P1 (GPU 100k repeats, B 4e8eb57e / H eebdf70c x5) and P5X-P2 (CPU at eebdf70c 1k-2M); run after the gates at fedaeebe, outside 01:30-03:00 CET. Then redraw (case 1 style), show the human, then README.

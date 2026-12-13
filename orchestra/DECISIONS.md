@@ -3585,3 +3585,13 @@ instrumentation, also logging Windows Automatic Maintenance activity in that win
 maintenance turns out to be the cause, tell the human (who will move its time by remote desktop). (4) Until then, no
 timing benchmarks between 01:30 and 03:00 machine time (CET), except the night check itself.
 Recorded by: conductor, 2026-12-13. Approved by: human, 2026-12-13.
+
+## D-235 2026-12-13 Q5X-5: case 2 figure stays a draft; gaps filled first (human)
+Decided by the human, 2026-12-13: the case 2 figure is not put in the README yet (incomplete); case 1 stays the README
+figure. The case 2 figures are committed only to orchestra/perf, as drafts (public draft: orchestra/perf/
+plot_g56_public_draft.py, P5-G5.6-public-draft.png; detailed: plot_g56.py, P5-G5.6-benchmark.png); docs/figures keeps
+its committed state. The three caption fixes are made (CPU "code of 425a16e1"; KELP speedup label "(more
+particle-steps for KELP)"; title without "M31 records"). Phase 5X fills the gaps: (1) fork CPU case 2 at eebdf70c,
+layout (a) (the ~3.5 h run), outside 01:30-03:00 CET; (2) fork GPU at 100k with repeated runs to explain the odd value.
+Then the case 2 figure is redrawn in the case 1 style, shown to the human, and only then added to the README.
+Recorded by: conductor, 2026-12-13. Approved by: human, 2026-12-13.

@@ -58,8 +58,6 @@ most 4.3e-4 m (coastal layout (c), 2M); vertical gaps are at most 2.6e-11 m
 ([case 2 report, section 8](orchestra/perf/P5-G5.6-bench-case2.md)). Every tuning change kept a coastal
 reference run (layout (c), 100k, 10 days) bit-identical to the run before it.
 
-Figure: [docs/figures/g56-benchmark-case2.png](docs/figures/g56-benchmark-case2.png)
-
 ### Phase 4: case 1 (idealised)
 
 The GPU step matches the CPU/KELP reference: per-step results are

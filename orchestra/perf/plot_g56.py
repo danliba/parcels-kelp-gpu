@@ -11,6 +11,11 @@ tag contains "month" is used.
 Fork GPU runs are grouped by fork commit: "before tuning" = commit 425a16e1 or 4e8eb57e (solid lines); any other
 commit is "after tuning" (dashed lines, labelled with the commit). Other codes are drawn once.
 
+Panel 2 after-tuning fork GPU vs fork CPU ratios divide by the fork CPU run, labelled with the commit that the fork
+CPU JSON records (no fork CPU run exists after tuning). KELP and stock ratios are labelled as such.
+
+Legends are drawn once, below the panels (outside every plot area), so no legend covers data.
+
 Panel 3 uses ns per RELEASED particle-step = execute_s * 1e9 / particle_steps_released, for fork GPU and WY only.
 KELP (different release basis) and stock Parcels and fork CPU are not drawn in panel 3.
 """
@@ -144,6 +149,22 @@ def label(key):
     return f"{CODES[code][0]}, layout {lay}{gdesc(g)}"
 
 
+def cpu_desc(cpu):
+    # fork CPU run(s) for this layout: name the commit exactly as the fork CPU JSON records it
+    if not cpu:
+        return "fork CPU"
+    c = next(iter(cpu.values()))["commit"][:8]
+    return f"fork CPU (commit {c})"
+
+
+def fork_ratio_label(lay, g, cpu):
+    # panel 2 label for fork GPU vs fork CPU; the after-tuning case names both commits explicitly
+    if g.startswith("after"):
+        gpu_c = g[len("after:"):]
+        return f"fork GPU after tuning ({gpu_c}) vs {cpu_desc(cpu)}, layout {lay}"
+    return f"fork GPU vs fork CPU, layout {lay}{gdesc(g)}"
+
+
 fig, ax = plt.subplots(1, 3, figsize=(16, 5))
 
 # Panel 1: execute time vs particles
@@ -168,9 +189,9 @@ for key in keys_in_order(["fork_gpu"]):
     if common:
         sp = [cpu[n]["execute_s"] / gpu[n]["execute_s"] for n in common]
         ax[1].semilogx(common, sp, linestyle=style(g, len(common)), marker=MARKER[lay], color=CODES["fork_gpu"][1],
-                       label=f"fork GPU vs fork CPU, layout {lay}{gdesc(g)}")
+                       label=fork_ratio_label(lay, g, cpu))
         for n, s in zip(common, sp):
-            print(f"  fork GPU{gdesc(g)} vs fork CPU  layout {lay} N={n}: {s:.4f}")
+            print(f"  fork GPU{gdesc(g)} vs {cpu_desc(cpu)}  layout {lay} N={n}: {s:.4f}")
     if lay == "a":
         for other, colour, name in (("kelp", CODES["kelp"][1], "KELP"), ("stock", CODES["stock"][1], "stock Parcels")):
             base = runs.get((other, "a", ""), {})
@@ -204,7 +225,16 @@ ax[2].set_title("GPU cost per released particle-step")
 
 for a in ax:
     a.grid(True, which="both", alpha=0.3)
-    a.legend(fontsize=6)
+
+# one shared legend below the panels, outside every plot area (merged over all panels, no duplicates)
+handles, labels = [], []
+for a in ax:
+    h, l = a.get_legend_handles_labels()
+    for hh, ll in zip(h, l):
+        if ll not in labels:
+            handles.append(hh)
+            labels.append(ll)
+fig.legend(handles, labels, loc="upper center", bbox_to_anchor=(0.5, 0.25), ncol=5, fontsize=6, frameon=False)
 
 # table of every plotted point (stdout)
 print("\nplotted points:")
@@ -234,6 +264,6 @@ fig.suptitle(
     "cores per code: fork CPU 6, KELP 6, stock Parcels 1, GPU codes on the GPU"
 )
 fig.text(0.01, 0.01, caption, fontsize=7, wrap=True)
-fig.tight_layout(rect=(0, 0.12, 1, 0.94))
+fig.tight_layout(rect=(0, 0.32, 1, 0.94))
 fig.savefig(out, dpi=130)
 print("written", out)
