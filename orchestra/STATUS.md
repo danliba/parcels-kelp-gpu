@@ -2910,3 +2910,4 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
 - 2026-12-13 P5-P0c DONE (cost 84,353 tokens, 29 tool uses, 7,490 s): 5/5 ok (WY a 100k 2265.7 ns, b 1M 489.5, c 1M
   419.5; KELP a 100k month 4407.7, c 1M 2268.5 ns/p-step on its basis); perf section E.1-E.6, figure re-run. Report
   saved. Next: P5-P0d Part A rest (WY a 1k, 10k; KELP a 1k, 10k, 2M), then Part C (stock). Q5X-1 still open.
+- 2026-12-13 P5-P0d Part A spawned (perf-runner, background): WY a 1k, 10k; KELP a 1k, 10k, 2M; figure. Q5X-1 open.
