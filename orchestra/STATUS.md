@@ -1,6 +1,24 @@
 # STATUS (source of truth; conductor updates after every step)
 Phase: P4 (GPU port) · Step: 2 CONTRACT (approval pass) · Updated: 2026-11-29 (current state at the end of this file)
 
+## PARKED FOR HUMAN (2026-12-13) — Q5X-2: TM2 (G4.5) — what to do about the event-vs-host clock check
+P5X-1 (orchestra/reports/P5X-1-integration-engineer.md; evidence /home/danliba/bench-runs/p5x1-evidence/): no code
+defect (the host bracket encloses the event pair). On this machine the CUDA-event clock reads ≈ 5 % slow against
+perf_counter (event/host ≈ 0.945-0.973, by GPU power state). TM2 fails only when that ratio jumps to ≥ 1.0 (≈ 1.004 in
+368, a ≈ +5 % excursion); never reproduced on a quiet machine (max 0.9524 over 1,296 gathers); cause of the excursion
+unknown. Gathers are exposed because they are resolved immediately (no slack).
+Options (the human picks; none taken):
+(A1) TM2 test + contract: `event_s <= host_s * (1 + eps)`, eps set by the human (agent suggests ~2 %; observed
+     excursions 0.3-1 % above host), plus a TM2 sentence: event and host clocks are independent, agree to a few percent.
+     Architect drafts, test-engineer changes the frozen test, human approves the number (tolerance change).
+(A2) a two-sided sanity bound `0 < event_s <= host_s * k`, plus a lower bound; same route.
+(C)  keep TM2 strict for now and run one bounded capture to explain the excursion first: e.g. 10 instrumented GS1 runs
+     (~1 h GPU) under gate-like conditions (not quiet), logging nvidia-smi clocks / power state, then decide A1/A2.
+     Until decided, TM2 stays strict and can fail intermittently in gate runs (10 of 37 so far).
+Conductor recommends (C) then (A1): the strict check is physically unsound, so a wording change is likely needed, but
+a +5 % unexplained timer excursion also touches the event-timed G4.5 quantities (LT1); one capture to explain it is
+cheap. No tolerance changed. Meanwhile: stock ladder (P5-P0d Part C) runs (no approval needed).
+
 ## DONE D-230 (gpu re-run 369 271/271, P4 + P5a PASS; gate-P5 tagged) — Q5X-1: G4.5 TM2 FAIL at ae7d48bf
 Gate sets at ae7d48bf: P5b, P5a, P5, P4a all P PASS; P4 FAIL on G4.5 (gpu 0000000368, 270/271):
 test_g45_launch_time.py::test_tm2_event_time_is_not_above_the_host_cross_check_for_every_timed_launch — 8
@@ -2931,3 +2949,7 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
   from main, now that the fix is merged) — new attempt budget for Part C (previous 2 used on the brief / guard and
   the driver bug).
 - 2026-12-13 P5X-1 spawned (integration-engineer, worktree): TM2 clock investigation; machine kept quiet. Part C (stock ladder from main) queued after it.
+- 2026-12-13 P5X-1 DONE (68,659 tokens, 52 tool uses, 880 s): TM2 = clock-rate disagreement (event clock ≈ 5 % slow;
+  failures = rare ≥ +5 % excursions, cause unknown); no code defect; no change. Evidence copied to
+  /home/danliba/bench-runs/p5x1-evidence/. Parked Q5X-2 (A1 / A2 / C; conductor recommends C then A1). Next (no
+  approval): P5-P0d Part C re-run from main (stock fix merged fd871ca8).
