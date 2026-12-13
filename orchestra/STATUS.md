@@ -1,7 +1,7 @@
 # STATUS (source of truth; conductor updates after every step)
 Phase: 5X (pausing after P5X-P3 step B + README diff; D-241) · Step: BUILD/measure · Updated: 2026-12-13 (Phase 6 handover block below)
 
-## OPEN Q5X-9 — D-248 (Wc everywhere) vs the contract: almost every run fails (report orchestra/reports/P5X-A2-explore-wc-compliance.md)
+## ANSWERED D-249 (architect drafts; human approves) — Q5X-9: D-248 (Wc everywhere) vs the contract: almost every run fails (report orchestra/reports/P5X-A2-explore-wc-compliance.md)
 Complies today: only the fork runs with no config (case 1 G4.6, G4.7, G2.3). Fails: fork case 2 / soak / G5.9; every
 KELP, stock and WY run; the fork's multi-day trajectory tests and their fixtures (F-C, F-W, F-B, F-G, F-M, p0 goldens).
 Exception candidates (one-step parity): G2.1 per_step, G4.1 per_step, G2.3 l. 226, G3.2b nonfinite; borderline 3-step
@@ -3142,3 +3142,4 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
 - 2026-12-13 D-248: W rule Wc for every code; units m/s only. P5X-A2 compliance audit (Explore) started. PL-1b brief addendum (units; agent already running: conductor checks its output).
 - 2026-12-13 P5X-A2 Wc compliance audit DONE (report orchestra/reports/P5X-A2-explore-wc-compliance.md); Q5X-9 parked at top of STATUS. PL-1b still running; P5X-P4 waits for it.
 - 2026-12-13 P5X-PL1b DONE (report orchestra/reports/P5X-PL1b-integration-engineer.md): fork CPU = GPU bit-identical; fork = notebook Wc to round-off (<= 1.2e-10 m/s monthly) except the 7 rule-4 columns (up to 1.13e-4 m/s daily); KELP and stock lack the notebook correction (diff = notebook term, median 2.9e-8 m/s at the surface; KELP also the 7 columns up to 6.3e-4 m/s). Figures sent to the human. Next: P5X-P4 setup diagnosis spawned now; no commits until it ends (D-246).
+- 2026-12-13 D-249: Wc gate + fixw required + KELP driver-side correction + stock/WY read W_fixed + benchmark re-runs; architect P5X-T3 drafting now; P5X-P4 after it.

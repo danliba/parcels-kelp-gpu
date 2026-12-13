@@ -3743,3 +3743,20 @@ Conductor note: "fork fixw identical to the notebook" is being verified now by P
 W_2013-10fc_peru.nc. P5X-PL1 verified only that fixw equals its own formula (7e-19 m/s), not the comparison with the
 notebook. Compliance audit P5X-A2 (Explore, read-only) started.
 Recorded by: conductor, 2026-12-13. Decided by: human, 2026-12-13.
+
+## D-249 2026-12-13 D-248 made concrete: Wc gate, fixw required, KELP corrected by our driver, stock / WY read W_fixed; architect drafts (human)
+Human, 2026-12-13 (priority before Phase 6):
+- New gate: with fixw, our fork's W used in particle runs must be exactly 0 (to round-off) at the surface and at the
+  seafloor in every wet column, on every day, on CPU and GPU (the array the device holds), and must equal the golden
+  W_fixed. Report max |W_surface| in m/s. Exclude the 7 known east-edge columns (j 111-117, i 371) until the new data.
+- fixw becomes the default and is required for every non-parity run: production, Phase 6, the Ichthyop comparison and
+  benchmarks.
+- KELP is not non-divergent at the surface (PL-1 residual), so in benchmarks our driver applies the notebook correction
+  to KELP's W. Stock Parcels and WY GPU (comparison) read W_fixed. Re-run the benchmarks with Wc for all codes (speed
+  should not change).
+- Per-step parity tests against uncorrected KELP stay the allowed exception.
+- The architect drafts this after PL-1b reports, for the human's approval.
+Conductor: PL-1b reported (fork = W_fixed to <= 1.2e-10 m/s monthly outside the 7 columns; CPU = GPU bit-identical).
+Architect task P5X-T3 spawned. The P5X-P4 timing diagnosis runs after the architect finishes (D-246: no checkout work
+during timing runs). Q5X-9 answered by this decision.
+Recorded by: conductor, 2026-12-13. Decided by: human, 2026-12-13.
