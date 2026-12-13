@@ -1,6 +1,14 @@
 # STATUS (source of truth; conductor updates after every step)
 Phase: 5X (pausing after P5X-P3 step B + README diff; D-241) · Step: BUILD/measure · Updated: 2026-12-13 (Phase 6 handover block below)
 
+## OPEN Q5X-7 — README case 2 small sizes: fork GPU timing not stable (report orchestra/reports/P5X-P3-perf-runner-attempt3.md)
+Step B (warm): fork GPU first-call setup (k3_setup) 13-123 s, so 100k execute is 142-152 s, against 27 s in P5X-P1
+and step A on the same code. Neither the page cache (step A) nor a shared JIT cache (step C) explains it. KELP is
+stable; WY and fork CPU vary by 10-25 %. Options: (a) put the step B medians in the README with a variance footnote;
+(b) update the KELP / WY / fork CPU cells now and keep fork GPU 1k-100k as before or "—", then one diagnosis task after
+PL-1 (fork GPU 100k with --split / --profile, a few runs, to find what inside first-call setup takes 100 s);
+(c) hold the whole README table until (b)'s diagnosis. Conductor recommends (c): one combined diff, as you asked.
+
 ## RULE (D-244, D-245): NO code ever runs particles on uncorrected W: our fork, KELP, stock Parcels, WY GPU (comparison), Ichthyop (Phase 6). Uncorrected W only in per-step parity tests that need bit-identity with an uncorrected reference. Existing case 2 runs break it; re-run decision and how other codes get corrected W wait for PL-1 (D-245 notes).
 
 ## WITHDRAWN Q5X-6 (D-243: investigate first; no options pending) — W setting of the benchmarks; evidence orchestra/reports/P5X-A1-explore-w-provenance.md. PL-1 extended (brief P5X-PL1) answers it; nothing changes until the human decides.
