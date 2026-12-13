@@ -1,5 +1,5 @@
 # STATUS (source of truth; conductor updates after every step)
-Phase: 5X · Step: 1 PLAN (not started) · Updated: 2026-12-13 (see CURRENT STATE below; log at the end of this file)
+Phase: 5X (pausing after P5X-P3 step B + README diff; D-241) · Step: BUILD/measure · Updated: 2026-12-13 (Phase 6 handover block below)
 
 ## ANSWERED D-235 (drafts in orchestra/perf only; fixes made; gaps first: CPU at eebdf70c, GPU 100k repeats; then redraw + show) — Q5X-5
 Figures drafted (not committed): docs/figures/g56-benchmark-case2.png (public), orchestra/perf/P5-G5.6-benchmark.png
@@ -38,7 +38,51 @@ Conductor recommends: (1) eps 0.05, (2) yes, (3) yes (cheap; may find a host-sid
 
 ## RULE (D-234, D-240): no timing benchmarks or gate runs 01:30-03:00 machine time (CET). Night check cancelled (D-240). If TM2 fails again, first check whether the run overlapped that window, then investigate.
 
-## CURRENT STATE / HANDOVER (2026-12-13) — Phase 5X, step 1 PLAN (not started); read this first
+## HANDOVER TO THE PHASE 6 CONDUCTOR (D-241; written 2026-12-13) — read this first
+Status when written: Phase 5X still running its last two items. Phase 5X PAUSES once both are done; the fresh Phase 6
+conductor starts only after that, and only after the human approves the start of Phase 6 (section 10, checkpoint 3).
+- Last two 5X items: (a) P5X-P3 step B = warm re-timing, 1k / 10k / 100k × fork GPU, fork CPU, KELP, WY GPU (comparison)
+  (JSONs in /home/danliba/bench-runs/case2/json-warm; report orchestra/reports/P5X-P3-perf-runner.md); (b) one combined
+  README case 2 diff (re-timed rows + fork CPU column, footnote 1, vs-KELP column before vs-fork-CPU) shown to the human;
+  README is NOT committed until approved (D-238/D-239). Check the log at the end of this file for whether (a) and (b) are done.
+- Last gate: gate-P5 (bb0c6ae7, PASS-WITH-ISSUES, tagged, not pushed; the human pushes). Phase 5X has no gate of its
+  own; done in 5X: P5X-W1 (stock driver fix), TM2 eps 0.05 + record_property (D-234; P5X-T1/T2, fedaeebe; gates P4 and
+  P5a PASS), case2.py --split/--profile/--src-repo (P5X-I1, merged b4a87938), GPU 10k/100k repeats with timing split
+  (P5X-P1: no per-call season cost; R-013 rebuild <= 0.40 s per call), cold-vs-warm page cache (P5X-P3 step A: not the
+  cause of the old slow runs), shared-JIT-cache test (P5X-P3 step C), fork CPU 1M / 2M at eebdf70c (P5X-P2).
+- Moved to AFTER Phase 6 (D-241): tuning PW9, PW6, PW4, PW7 (then fast mode, D-228); the leak-rate check (MB/day days
+  10-32 vs a no-fix control, plus the 100-day soak with restarts and the built-in lifetime); the tracemalloc soak
+  (bench/soak.py --tracemalloc + lock-wait field; D-222/D-223/D-224). Also after the project: CPU performance (D-239, PL-3).
+- 5X items D-241 did NOT place (ask the human; conductor recommends after Phase 6 unless the human says otherwise):
+  G5.2 DW3 margin at the head; NumPy timedelta DeprecationWarning source (A20); G0.1[data] cause (D-221); rename
+  "wyatt" -> "wy" in docs/figures/plot_g56_public.py (D-232 (b)); re-render orchestra/perf/P5-G5.6-public-draft.png with
+  the three caption fixes (D-235) and the case 2 redraw in case 1 style (show the human before the README); P5-AUDIT.md
+  minors A3-A5, A11-A13, A16, A18-A21, A23, A25.
+- Due BEFORE Phase 6 (human, 2026-11-22): PL-1, W vs continuity-W comparison for the human to inspect (profiles at
+  offshore / shelf / near-coast points and one section, each with and without the fixw surface fix). Not started.
+  The new conductor should raise it in PLAN (ask the human whether it runs first or alongside the contract).
+- Phase 6 input: orchestra/PHASE6-NOTES.md (design input + 6 open decisions). Points the new conductor must handle:
+  * ORCHESTRA.md has no Phase 6 section in section 7 and lists biology as out of scope in section 6 (line 17: current
+    scope Phases 0-5). The agents, gates and scope of Phase 6 need the human's approval; the conductor may not decide them.
+  * Step 1 PLAN: brief the architect for the biology contract (MERGE_SPEC section, interfaces stubs, tolerances, gates)
+    from the design input: GPU kernel path only (no Python user kernels), per-particle stage / age / stage_age / length,
+    the `if stage <= 0 or stage == 4: return` guard, the existing counter-based RNG, parameters as run-config,
+    clean-room from published equations, statistical validation vs Ichthyop on October 2013, bitwise CPU vs GPU.
+  * Open decisions 1-5 (dead larvae, growth law, vertical migration, lethal temperature, recruitment) go to the human
+    at the step 2 contract checkpoint; the architect proposes options, the human picks.
+  * Open decision 6 (Ichthyop via pixi, Java + official release, no sudo, licence): a software/disk request ->
+    ask the human before installing (section 10, item 4); no agent type is defined to install it; record who does it.
+    Ichthyop's Java source is never read (clean-room; section 6 "Ichthyop source code" out of scope).
+- Rules in force: D-227 (human away from 2026-12-13 for a month, reachable by phone in Peru, UTC-5: park approval
+  questions at the top of STATUS, never pick an option for the human, skip GPU counters and systemd); one heavy job
+  at a time, WSL memory < 10 GB; no timing benchmarks or gate runs 01:30-03:00 CET (D-234, D-240; a TM2 failure is
+  first checked for overlap with that window); never loosen a test or tolerance; the human pushes; git add specific
+  files; bench drivers take the locks themselves.
+- Infra items still waiting for the human (D-227): guard false positives on read-only commands (agents must use one
+  simple command per call, no pipes / heredocs / cd); test-engineer writes under orchestra/perf/; perf-runner has no
+  Edit tool (conductor appends perf sections); G0.1 locking fix.
+
+## SUPERSEDED by the Phase 6 handover above — CURRENT STATE / HANDOVER (2026-12-13) — Phase 5X, step 1 PLAN
 - Phase 5 closed: gate-P5 tagged (annotated) at bb0c6ae7, NOT pushed (human pushes). PHASE-P5.md final.
 - Phase 5X approved to start (D-228; name D-229). Done in 5X so far (in the Phase 5 conductor session, before the
   ORCHESTRA section 5 "one conductor session per phase" rule was applied): P5X-W1 stock driver fix merged fd871ca8;
@@ -3043,3 +3087,4 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
 - 2026-12-13 human: README case 2 edit (column swap: vs-KELP before vs-fork-CPU; fork CPU footnote 1 'reference implementation, slower than KELP') held UNCOMMITTED in the working tree; show ONE combined diff with the re-timed 1k-100k rows + fork CPU column after P5X-P3 B/D. If the human is unreachable, park the diff question at the top of STATUS (approval from Peru).
 - 2026-12-13 D-239: Step D cancelled (addendum 4). CPU performance -> after-project roadmap. P5X-P3 attempt 3 (Step C + B) still running.
 - 2026-12-13 D-240: night check P5X-1c cancelled; 01:15 timer stopped; 01:30-03:00 rule kept (timing benchmarks and gate runs); TM2 failure -> check window overlap first. P5X-P3 attempt 3 still running (Step C done; Step B at 10k).
+- 2026-12-13 D-241: Phase 5X pauses after P5X-P3 step B + the combined README diff; PW9/6/4/7, leak-rate check and tracemalloc soak -> after Phase 6. Phase 6 handover block written at the top of STATUS (from PHASE6-NOTES.md). P5X-P3 attempt 3 still running (step B).

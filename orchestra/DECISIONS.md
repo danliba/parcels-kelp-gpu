@@ -3643,3 +3643,13 @@ Human, 2026-12-13: cancel the night check. Keep the rule instead: no timing benc
 03:00 machine time (CET). If TM2 ever fails again, first check whether the run overlapped that window before
 investigating. P5X-1c not spawned; the conductor's 01:15 timer (pid 884338) stopped.
 Recorded by: conductor, 2026-12-13. Decided by: human, 2026-12-13.
+
+## D-241 2026-12-13 Phase 5X pauses after P5X-P3 step B and the README diff; tuning and soaks to after Phase 6 (human)
+Human, 2026-12-13: after step B and the README diff, pause Phase 5X. Move PW9, PW6, PW4, PW7, the leak-rate check and
+the tracemalloc soak to after Phase 6. Write the handover block in STATUS for the fresh Phase 6 conductor, using
+orchestra/PHASE6-NOTES.md.
+Conductor notes: the other open 5X items (G5.2 DW3, A20, G0.1[data], wyatt -> wy rename, the public-draft PNG
+re-render and case 2 redraw, audit minors) were not placed by this decision; they are listed in the handover as a
+question for the human. PL-1 (W comparison) is marked due before Phase 6. Starting Phase 6 still needs the human's
+approval (section 10, checkpoint 3); ORCHESTRA.md has no Phase 6 section yet.
+Recorded by: conductor, 2026-12-13. Decided by: human, 2026-12-13.
