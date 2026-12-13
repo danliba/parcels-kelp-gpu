@@ -2953,3 +2953,4 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
   failures = rare ≥ +5 % excursions, cause unknown); no code defect; no change. Evidence copied to
   /home/danliba/bench-runs/p5x1-evidence/. Parked Q5X-2 (A1 / A2 / C; conductor recommends C then A1). Next (no
   approval): P5-P0d Part C re-run from main (stock fix merged fd871ca8).
+- 2026-12-13 P5-P0d Part C re-run (addendum 6: from main, tag r2, fresh budget) spawned.

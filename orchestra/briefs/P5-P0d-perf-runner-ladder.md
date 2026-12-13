@@ -66,3 +66,15 @@ worktrees/agent-a6888478978d89ae2), 1k month:
 --json-dir /home/danliba/bench-runs/case2/json` (days default 30; wall limit default 21600 s for 1k; for larger N set
 --wall-limit-s to 1.5 x the estimate). Same form for 10k, 100k, 1M with their release file and out-dir stock_a_<N>.
 If this command form is refused, stop and report.
+
+**Addendum 6 (conductor, 2026-12-13, Part C re-run after the driver fix).** The stock driver bug (KeyError 'time') is
+fixed and merged (P5X-W1, fd871ca8; real-stock-pset test). Part C now runs from the MAIN checkout /home/danliba/parcels-
+gpu (the W2 worktree @ 17fc9469 lacks the fix; stock runs in the oracle env and does not use the fork's src/; the D-189
+reason for the worktree has passed). Command: `env -C /home/danliba/parcels-gpu orchestra/bin/run python bench/case2.py
+run --build stock --layout a --n <N> --release-file /home/danliba/bench-runs/case2/release/release_layout_a_<N>.npz
+--out-dir /home/danliba/bench-runs/case2/stock_a_<N>_r2 --json-dir /home/danliba/bench-runs/case2/json --tag r2`
+(the failed 1k JSON exists: never overwrite; tag r2 for every N). Fresh attempt budget: 2 per run. Stop rules of
+addendum 2 unchanged. Read files only with the Read tool; one simple command per Bash call (no heredocs, pipes, &&, cd).
+The perf-runner has no Edit tool: do NOT modify P5-G5.6-bench-case2.md / .json; put the section text
+("Four-code ladder, part C: stock Parcels (D-193, report only)") and the JSON key content (ladder_layout_a_stock) in
+your final report; the conductor appends them. Then re-run the figure (P5-P1f commands) and view both PNGs.
