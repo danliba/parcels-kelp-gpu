@@ -202,6 +202,47 @@ order counts). The JSON gives, per field and day, the number of differing ids, t
 and a verdict `identical` / `differs`. Exit code 0 when identical, 1 otherwise (a gate helper). No GPU. Tests:
 `bench/test_identity_case2.py`.
 
+## case2.py --split / --profile (P5X-I1; D-236; report only, no gate)
+
+`--split` (fork_gpu only, default off; other builds exit 2) installs the `_timed`-style wrappers of `SPLIT_TARGETS` in the worker and adds
+`split` to the worker and run JSON: `split.per_call` (one dict per execute call, i.e. per simulated day: `execute_s`, `buckets` with `s` and
+`calls`, `other_s`, `functions` (per wrapped function: calls, inclusive seconds, outermost calls), `detail`, and `outside_execute_before`
+for wrapped calls between two executes, e.g. the per-day ParticleFile open), `split.setup`, `split.totals`, `split.method` (the exact wrapped
+list, with `installed` and a note for every function this src does not have) and `split.null_buckets`. With the flag off no wrapper is
+installed and the JSON has no new key.
+
+Buckets and wrapped functions (module `parcels.` omitted):
+
+| bucket | wrapped |
+|---|---|
+| `pw5_tables` | `gpu.cuda._parity.PW5Tables.__init__` (the two table kernels and their sync; once per StepMesh) |
+| `row_slots_rebuild` | `kelp.run._run._row_slots`, `_finish_plain_call`, `_KelpRun.rebuild_map`, `_KelpRun.lookup` (case 2 runs no lifetime kernel: expect `_row_slots` / `rebuild_map` not to be called per step; the `functions` entry shows what is measured) |
+| `field_load_transfer` | `gpu.device._device._GpuSet.prepare_step`, `.h2d`, `.d2h`, `.upload_setup`, `._timed_transfer`; the reader thread's `read_record_host` is reported as `detail.reader_reads` / `reader_read_s` only (another thread, never in a bucket) |
+| `compile` | `_GpuSet._record_launch`: the (t0, t1) of every launch that compiled; plus `detail.jit_s_new` (the JIT seconds `kelp_launch_stats` reports) |
+| `step_loop` | marker `kelp.run._run._one_step_gpu`: first step start to last step end of the call, minus the named calls; `detail.step_kernel_event_s` (CUDA events), `copy_stream_event_s`, `soa_transfer_event_s` |
+| `output` | `_core.particlefile.ParticleFile.__init__`, `.write`, `.close`; `gpu.stream._stream.kelp_write`, `check_error` |
+| `call_entry_exit` | window start to first step plus last step to window end, minus the named calls and the `_setup` scope |
+| `other` | `execute_s` minus every bucket (the unnamed rest of `_setup`, the first call's K3 set-up, is here; `detail.k3_setup_s` gives it) |
+
+No double counting: a wrapped call that runs inside another wrapped call of the main thread is counted (`calls`, `functions`) but not
+timed (outermost wins); the one exception is `compile`, which is taken out of whatever call contains it. Per call
+`sum(buckets) + other_s == execute_s` (to 1e-9 s) and `other_s >= 0`. A function missing in the src under test gives a null bucket
+(`s: null`, a note), never an error. The wrappers cost a `perf_counter` pair per call; they are installed for the whole run.
+
+`--profile` (fork_gpu only, default off, not with `--split`: the profile slows the run): pyinstrument around the execute calls with
+`soak.py`'s interval, `finish_profile` and `categorize_profile` reused by import; writes `profile.pyisession`, `profile.txt`,
+`profile.html` in the out-dir and a `profile` block in the JSON. Run it separately from the timing runs.
+
+Two checkouts (src of an older commit, this driver): the driver reads `bench_commit` / `bench_dirty` from its own checkout and, with
+a flag on, `fork_commit` / `fork_dirty` (also `environment.fork_commit`) from the src checkout. The worker command takes `orchestra/bin/run`
+(and so `src/`, `.numba_cache`) from the src checkout, started with that checkout as the working directory, and `bench/case2.py` from the driver's.
+From the src checkout `<S>` and the driver checkout `<D>`:
+
+    cd <S> && orchestra/bin/run python <D>/bench/case2.py run --split --src-repo <S> --build gpu --layout a --n N --release-file F --out-dir O --json-dir J
+
+`--src-repo` is explicit; without it a flag on uses the checkout `orchestra/bin/run` was invoked from (`ORCHESTRA_WORKTREE`). Tests:
+`bench/test_case2_driver.py` (fake set, no GPU).
+
 ## case2.py probe-mode loop time
 
 In probe mode the discarded warm-up execute puts its K3 setup into the same k3 bucket as the measured run's. The fields

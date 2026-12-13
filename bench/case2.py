@@ -18,7 +18,9 @@ device times are CUDA events (TM2) as reported by `kelp_launch_stats`. No wall c
 """
 import argparse
 import datetime
+import bisect
 import gc
+import importlib
 import json
 import math
 import os
@@ -26,6 +28,7 @@ import resource
 import statistics
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -110,6 +113,317 @@ def loop_seconds(exec_total, k3_total, k3_warm, jit_s) -> float:
     part the warm-up contributed, which is not inside ``exec_total`` and so must not be subtracted from it.
     """
     return exec_total - ((k3_total or 0.0) - (k3_warm or 0.0)) - sum(jit_s.values())
+
+
+# ======================================================================================================================== --split (P5X-I1)
+SPLIT_BUCKETS = ("pw5_tables", "row_slots_rebuild", "field_load_transfer", "compile", "step_loop", "output", "call_entry_exit")
+_RUN = "parcels.kelp.run._run"
+_DEV = "parcels.gpu.device._device"
+_PF = "parcels._core.particlefile"
+_STR = "parcels.gpu.stream._stream"
+# (module, attribute path, bucket, kind). kind "interval": outermost wins (a call inside another wrapped call is counted, not timed);
+# "compile": _GpuSet._record_launch, its (t0, t1) of a launch that compiled is a compile interval; "step": a marker around one step of the
+# per-step loop (first start / last end delimit the loop, no time of its own, does not count as nesting); "scope": a window that is
+# reported (k3_setup_s) but not a bucket: what is not named inside it is `other`, not call_entry_exit.
+SPLIT_TARGETS = (
+    ("parcels.gpu.cuda._parity", "PW5Tables.__init__", "pw5_tables", "interval"),
+    (_RUN, "_row_slots", "row_slots_rebuild", "interval"),
+    (_RUN, "_finish_plain_call", "row_slots_rebuild", "interval"),
+    (_RUN, "_KelpRun.rebuild_map", "row_slots_rebuild", "interval"),
+    (_RUN, "_KelpRun.lookup", "row_slots_rebuild", "interval"),
+    (_DEV, "_GpuSet.prepare_step", "field_load_transfer", "interval"),
+    (_DEV, "_GpuSet.h2d", "field_load_transfer", "interval"),
+    (_DEV, "_GpuSet.d2h", "field_load_transfer", "interval"),
+    (_DEV, "_GpuSet.upload_setup", "field_load_transfer", "interval"),
+    (_DEV, "_GpuSet._timed_transfer", "field_load_transfer", "interval"),
+    (_DEV, "read_record_host", "field_load_transfer", "interval"),          # the reader thread: reported as background, never subtracted
+    (_DEV, "_GpuSet._record_launch", "compile", "compile"),
+    (_RUN, "_one_step_gpu", "step_loop", "step"),
+    (_RUN, "_setup", None, "scope"),
+    (_PF, "ParticleFile.__init__", "output", "interval"),
+    (_PF, "ParticleFile.write", "output", "interval"),
+    (_PF, "ParticleFile.close", "output", "interval"),
+    (_STR, "kelp_write", "output", "interval"),
+    (_STR, "check_error", "output", "interval"),
+)
+SPLIT_RULES = ("Per execute call, in the driver's window [t_a, t_b] (execute_s = t_b - t_a): a wrapped call counts in its bucket only if no other wrapped "
+               "call of the main thread is running (outermost wins, nested calls are counted, not timed); a launch that compiled "
+               "(_GpuSet._record_launch, t0..t1) is `compile` and is taken out of whatever outer call contains it; `step_loop` = first step start to "
+               "last step end of the call minus the named calls; `call_entry_exit` = window start to first step plus last step to window end, "
+               "minus the named calls and minus the _setup scope; `other` = execute_s minus every bucket (so buckets + other == execute_s). "
+               "Calls outside the windows go to `setup` (before the first window) or to `outside_execute_before` of the next call (e.g. the "
+               "per-day ParticleFile open). The reader thread's read_record_host is `detail.reader_*`, never in a bucket.")
+
+
+def _merge(ivs) -> list:
+    out: list = []
+    for s, e in sorted(ivs):
+        if e <= s:
+            continue
+        if out and s <= out[-1][1]:
+            out[-1][1] = max(out[-1][1], e)
+        else:
+            out.append([s, e])
+    return out
+
+
+def _measure(m) -> float:
+    return float(sum(e - s for s, e in m))
+
+
+def _overlap(a, b) -> float:
+    """Measure of the intersection of two merged interval lists."""
+    i = j = 0
+    tot = 0.0
+    while i < len(a) and j < len(b):
+        lo, hi = max(a[i][0], b[j][0]), min(a[i][1], b[j][1])
+        if hi > lo:
+            tot += hi - lo
+        if a[i][1] < b[j][1]:
+            i += 1
+        else:
+            j += 1
+    return tot
+
+
+def _clipped(ivs, lo, hi) -> list:
+    return [(max(s, lo), min(e, hi)) for s, e in ivs if min(e, hi) > max(s, lo)]
+
+
+class SplitRecorder:
+    """Events of the wrapped functions of one worker (no parcels import; ``clock`` and ``main_ident`` are injectable for the tests)."""
+
+    def __init__(self, clock=time.perf_counter, main_ident=None):
+        self.clock = clock
+        self.main = threading.get_ident() if main_ident is None else main_ident
+        self.depth = 0
+        self.events: list = []          # (start, end, bucket, func, outermost)  main thread
+        self.compiles: list = []        # (start, end)
+        self.steps: list = []           # (start, end) of _one_step_gpu
+        self.scopes: list = []          # (start, end) of _setup
+        self.background: list = []      # (func, start, end) other threads
+        self.windows: list = []         # (t_a, t_b, detail)
+        self.targets: list = []         # installation report
+        self.undo: list = []
+
+    def call(self, fn, bucket, func, kind, args, kwargs):
+        if threading.get_ident() != self.main:
+            t = self.clock()
+            try:
+                return fn(*args, **kwargs)
+            finally:
+                self.background.append((func, t, self.clock()))
+        t = self.clock()
+        if kind in ("step", "scope", "compile"):
+            try:
+                return fn(*args, **kwargs)
+            finally:
+                end = self.clock()
+                if kind == "step":
+                    self.steps.append((t, end))
+                elif kind == "scope":
+                    self.scopes.append((t, end))
+                else:
+                    try:                                                    # (self, name, n, e0, e1, t0, compiled, t1)
+                        t0, compiled, t1 = args[5], args[6], args[7]
+                    except IndexError:
+                        t0, compiled, t1 = kwargs.get("t0"), kwargs.get("compiled"), kwargs.get("t1")
+                    if compiled and t0 is not None and t1 is not None:
+                        self.compiles.append((float(t0), float(t1)))
+                        self.events.append((float(t0), float(t1), "compile", func, False))
+        outer = self.depth == 0
+        self.depth += 1
+        try:
+            return fn(*args, **kwargs)
+        finally:
+            self.depth -= 1
+            self.events.append((t, self.clock(), bucket, func, outer))
+
+    def add_window(self, t_a, t_b, detail=None) -> None:
+        self.windows.append((float(t_a), float(t_b), dict(detail or {})))
+
+    def restore(self) -> None:
+        for obj, name, orig in reversed(self.undo):
+            setattr(obj, name, orig)
+        self.undo = []
+
+    # ------------------------------------------------------------------------------------------------------------ report
+    def _installed(self, bucket) -> bool:
+        key = "step_loop" if bucket == "call_entry_exit" else bucket
+        return any(t["bucket"] == key and t["installed"] for t in self.targets)
+
+    def _null_buckets(self) -> dict:
+        out = {}
+        for b in SPLIT_BUCKETS:
+            if not self._installed(b):
+                miss = [t["target"] + (f" ({t['note']})" if t["note"] else "") for t in self.targets
+                        if t["bucket"] == ("step_loop" if b == "call_entry_exit" else b)]
+                out[b] = "null: no wrapped function of this bucket exists in this src: " + "; ".join(miss)
+        return out
+
+    @staticmethod
+    def _bucket_block(events, null, lo=None, hi=None) -> dict:
+        """{bucket: {"s", "calls"}} of a set of events (a call window, the setup, the time between calls): the outermost calls of the
+        bucket, the compile intervals carved out of them; clipped to [lo, hi] if given. step_loop / call_entry_exit are not here."""
+        def clip(ivs):
+            return _clipped(ivs, lo, hi) if lo is not None else [(s, e) for s, e in ivs if e > s]
+        comp_m = _merge(clip([(ev[0], ev[1]) for ev in events if ev[2] == "compile"]))
+        blk = {}
+        for b in SPLIT_BUCKETS:
+            if b in null or b in ("step_loop", "call_entry_exit"):
+                continue
+            if b == "compile":
+                blk[b] = {"s": _measure(comp_m), "calls": sum(1 for ev in events if ev[2] == "compile")}
+                continue
+            m = _merge(clip([(ev[0], ev[1]) for ev in events if ev[2] == b and ev[4]]))
+            blk[b] = {"s": _measure(m) - _overlap(m, comp_m), "calls": sum(1 for ev in events if ev[2] == b)}
+        return blk
+
+    def finalize(self) -> dict:
+        null = self._null_buckets()
+        wins = sorted(self.windows, key=lambda w: w[0])
+        starts = [w[0] for w in wins]
+
+        def slot(t):
+            """-1: before the first window; (i, True): inside window i; (i, False): after window i (belongs to the next call)."""
+            i = bisect.bisect_right(starts, t) - 1
+            if i < 0:
+                return (-1, False)
+            return (i, t <= wins[i][1])
+
+        per = [{"in": [], "before": []} for _ in wins]
+        setup_ev, after_ev = [], []
+        for ev in self.events:
+            sl = slot(ev[0])
+            if sl[0] >= 0 and sl[1]:
+                per[sl[0]]["in"].append(ev)
+            elif sl[0] < 0:
+                setup_ev.append(ev)
+            elif sl[0] + 1 < len(wins):
+                per[sl[0] + 1]["before"].append(ev)
+            else:
+                after_ev.append(ev)
+        out_calls = []
+        for i, (lo, hi, detail) in enumerate(wins):
+            evs = per[i]["in"]
+            named = _merge(_clipped([(ev[0], ev[1]) for ev in evs if ev[4] or ev[2] == "compile"], lo, hi))
+            scope_m = _merge(_clipped(self.scopes, lo, hi))
+            blocked = _merge(named + scope_m)
+            execute_s = hi - lo
+            blk = self._bucket_block(evs, null, lo, hi)
+            buckets = {}
+            for b in SPLIT_BUCKETS:
+                if b in null:
+                    buckets[b] = {"s": None, "calls": None, "note": null[b]}
+                elif b in blk:
+                    buckets[b] = blk[b]
+            st = [(s, e) for s, e in self.steps if lo <= s <= hi]
+            if "step_loop" not in null:
+                if st:
+                    s0, e0 = min(s for s, _ in st), min(max(e for _, e in st), hi)
+                    loop = (e0 - s0) - _overlap(blocked, [[s0, e0]])
+                    entry = (s0 - lo) - _overlap(blocked, [[lo, s0]]) + (hi - e0) - _overlap(blocked, [[e0, hi]])
+                else:
+                    loop, entry = 0.0, execute_s - _overlap(blocked, [[lo, hi]])
+                buckets["step_loop"] = {"s": loop, "calls": len(st)}
+                buckets["call_entry_exit"] = {"s": entry, "calls": 1}
+            buckets = {b: buckets[b] for b in SPLIT_BUCKETS}
+            named_s = sum(v["s"] for v in buckets.values() if v["s"] is not None)
+            other = execute_s - named_s
+            if other < 0.0 and other > -1e-9:
+                other = 0.0
+            funcs: dict = {}
+            for s, e, bk, fn_name, o in evs:
+                f = funcs.setdefault(f"{bk}:{fn_name}", {"calls": 0, "incl_s": 0.0, "outermost_calls": 0})
+                f["calls"] += 1
+                f["incl_s"] += e - s
+                f["outermost_calls"] += int(o)
+            reads = [(s, e) for fn_name, s, e in self.background if fn_name == "read_record_host" and lo <= s <= hi]
+            det = dict(detail)
+            det["k3_setup_s"] = _measure(scope_m)
+            det["reader_reads"] = len(reads)
+            det["reader_read_s"] = float(sum(e - s for s, e in reads))
+            row = {"execute_s": execute_s, "buckets": buckets, "other_s": other, "functions": funcs, "detail": det}
+            bef = per[i]["before"]
+            if bef:
+                row["outside_execute_before"] = self._bucket_block(bef, null)
+            out_calls.append(row)
+        setup = {"buckets": self._bucket_block(setup_ev, null),
+                 "window_note": "wrapped calls that started before the first execute call (the probe's warm-up execute is in here)"}
+        totals = {"execute_s": sum(r["execute_s"] for r in out_calls), "other_s": sum(r["other_s"] for r in out_calls), "buckets": {}}
+        for b in SPLIT_BUCKETS:
+            vals = [r["buckets"][b] for r in out_calls]
+            ok = b not in null
+            totals["buckets"][b] = {"s": sum(v["s"] for v in vals) if ok else None, "calls": sum(v["calls"] for v in vals) if ok else None}
+        totals["accounted_check_s"] = totals["execute_s"] - totals["other_s"] - sum(v["s"] for v in totals["buckets"].values() if v["s"] is not None)
+        if after_ev:
+            totals["after_last_execute"] = self._bucket_block(after_ev, null)
+        return {"method": {"wrapped": list(self.targets), "buckets": list(SPLIT_BUCKETS), "rules": SPLIT_RULES,
+                           "clock": "time.perf_counter", "main_thread_only": True},
+                "null_buckets": null, "setup": setup, "per_call": out_calls, "totals": totals}
+
+
+def _split_wrapper(rec, fn, bucket, func, kind):
+    def wrapper(*args, **kwargs):
+        return rec.call(fn, bucket, func, kind, args, kwargs)
+
+    wrapper.__wrapped__ = fn
+    return wrapper
+
+
+def install_split(rec, targets=SPLIT_TARGETS, importer=importlib.import_module):
+    """Wrap the functions of ``targets`` (the `_timed` mechanism). A function or module missing in this src is recorded in
+    ``rec.targets`` (installed False, a note) and the bucket reported null; never an error."""
+    for mod_name, attr, bucket, kind in targets:
+        entry = {"target": f"{mod_name}.{attr}", "bucket": bucket, "kind": kind, "installed": False, "note": None}
+        rec.targets.append(entry)
+        parts = attr.split(".")
+        try:
+            obj = importer(mod_name)
+            for p in parts[:-1]:
+                obj = getattr(obj, p)
+            fn = getattr(obj, parts[-1])
+        except Exception as exc:                                                             # noqa: BLE001
+            entry["note"] = f"missing in this src: {type(exc).__name__}: {exc}"
+            continue
+
+        wrapper = _split_wrapper(rec, fn, bucket, attr, kind)
+        rec.undo.append((obj, parts[-1], fn))
+        setattr(obj, parts[-1], wrapper)
+        entry["installed"] = True
+    return rec
+
+
+def make_split_recorder(a):
+    """The wrapped recorder for --split, None (and nothing wrapped) otherwise."""
+    return install_split(SplitRecorder()) if getattr(a, "split", False) else None
+
+
+def make_profiler(a):
+    """--profile: a pyinstrument Profiler with soak.py's interval (its categorize_profile / finish_profile are reused by import); None otherwise."""
+    if not getattr(a, "profile", False):
+        return None
+    from pyinstrument import Profiler
+    import soak
+    return Profiler(interval=soak.PROFILE_INTERVAL_S, async_mode="disabled")
+
+
+def launch_detail(launches, jit_s, jit_seen, step_kernel) -> dict:
+    """The CUDA-event sums of one call from `kelp_launch_stats` rows (name, step_i, n, event_s, host_s, compiled); not buckets."""
+    step = copy = xfer = 0.0
+    n_comp = 0
+    for name, step_i, _n, ev, _host, compiled in launches:
+        if compiled:
+            n_comp += 1
+        elif name == step_kernel and step_i >= 0:
+            step += ev
+        elif "gather" in name.lower() or "scatter" in name.lower():
+            xfer += ev
+        else:
+            copy += ev
+    new = {k: float(v) for k, v in jit_s.items() if k not in jit_seen}
+    return {"step_kernel_event_s": float(step), "copy_stream_event_s": float(copy), "soa_transfer_event_s": float(xfer),
+            "compiled_launches": n_comp, "jit_s_new": new, "jit_s_new_sum": float(sum(new.values()))}
 
 
 # ======================================================================================================================== the worker
@@ -556,6 +870,8 @@ def worker(a):
     _timed(run_mod, "_setup", "k3", k3)
     _timed(parcels.ParticleFile, "write", "output", out_t)
     _timed(parcels.ParticleFile, "close", "output", out_t)
+    rec, prof = make_split_recorder(a), make_profiler(a)       # P5X-I1: both None (nothing installed, no key added) with the flags off
+    jit_prev = set()
 
     t0 = time.perf_counter()
     with np.load(a.release_file) as z:
@@ -623,10 +939,18 @@ def worker(a):
         path = out_dir / f"traj_day{d + 1:02d}.parquet"
         pf = parcels.ParticleFile(path, outputdt=np.timedelta64(int(OUTPUT_DT), "s"), mode="w")
         t_a = time.perf_counter()
-        pset.execute([parcels.kernels.AdvectionRK4_3D_KELP], runtime=np.timedelta64(1, "D"), dt=np.timedelta64(int(DT), "s"),
-                     output_file=pf, verbose_progress=False)
+        if prof is not None:
+            prof.start()
+        try:
+            pset.execute([parcels.kernels.AdvectionRK4_3D_KELP], runtime=np.timedelta64(1, "D"), dt=np.timedelta64(int(DT), "s"),
+                         output_file=pf, verbose_progress=False)
+        finally:
+            if prof is not None:
+                prof.stop()
         seg_s = time.perf_counter() - t_a
         exec_total += seg_s
+        if rec is not None:
+            rec.add_window(t_a, t_a + seg_s, {"day": d + 1})
         files.append(str(path))
         row = {"day": d + 1, "execute_s": seg_s}
         soa = ri.kelp_state(pset)                      # HD2 (v) D2H of every column; outside the timed execute
@@ -642,6 +966,9 @@ def worker(a):
             for name, step_i, nthr, ev, host, compiled in ls.launches[launch_seen:]:
                 if name == dev.STEP_KERNEL and step_i >= 0 and not compiled:
                     step_ev[step_i] = step_ev.get(step_i, 0.0) + ev
+            if rec is not None:                        # the call's CUDA-event sums (detail, not buckets); window i is the last one added
+                rec.windows[-1][2].update(launch_detail(ls.launches[launch_seen:], ls.jit_s, jit_prev, dev.STEP_KERNEL))
+                jit_prev = set(ls.jit_s)
             launch_seen = len(ls.launches)
             vals = [step_ev[k] for k in sorted(step_ev)]
             row.update({"kernel_step_median_s": pct(vals, 50), "kernel_step_p95_s": pct(vals, 95), "kernel_step_max_s": max(vals) if vals else None,
@@ -722,6 +1049,14 @@ def worker(a):
                        "total_bytes": plan.total_bytes, "static_bytes": sum(plan.static_bytes.values()),
                        "staging_bytes": getattr(plan, "staging_bytes", None), "bytes_per_slot": dict(plan.bytes_per_slot)}
         res["plan_dry"] = _dry_plans(a, plan)
+    if rec is not None:
+        res["split"] = rec.finalize()
+        res["split"]["setup"]["detail"] = {"import_s": res["import_s"], "fieldset_s": res["fieldset_s"], "pset_s": res["pset_s"],
+                                           "k3_setup_s_total": k3.get("k3"), "k3_setup_s_warmup": k3_warm,
+                                           "setup_split_s": dict(split), "jit_s": res.get("jit_s")}
+    if prof is not None:
+        import soak
+        res["profile"] = soak.finish_profile(prof, out_dir, n_steps, exec_total)
     soa = ri.kelp_state(pset)
     listed = (soa.slot_state == int(ri.SlotState.PENDING)) | (soa.slot_state == int(ri.SlotState.ACTIVE))
     evaluated = listed & (soa.kelp_status == int(ri.KelpStatus.ALIVE))
@@ -818,21 +1153,34 @@ def _launch_env(a, out_dir):
     return e
 
 
-def worker_command(a, out_dir, repo=None):
+def src_checkout(a) -> Path:
+    """P5X-I1: the checkout whose src/ the worker imports (its `orchestra/bin/run` is the launcher). Default: this driver's own
+    checkout, so nothing changes. `--src-repo` names another one explicitly; with --split / --profile on, the checkout `orchestra/bin/run`
+    was invoked from (ORCHESTRA_WORKTREE) is used when the driver file lives in a different checkout."""
+    p = getattr(a, "src_repo", None)
+    if not p and (getattr(a, "split", False) or getattr(a, "profile", False)):
+        p = os.environ.get("ORCHESTRA_WORKTREE")
+    return Path(p).resolve() if p else REPO
+
+
+def worker_command(a, out_dir, repo=None, src_repo=None):
     """The locked worker command line. Everything is under `repo` (default: the checkout of this case2.py), so the code that
-    runs is the code whose commit is recorded (P5-I3)."""
+    runs is the code whose commit is recorded (P5-I3). `src_repo` (P5X-I1, default `repo`): the checkout whose src/ the worker imports;
+    only the launcher comes from it, the worker script is always `repo`'s bench/case2.py."""
     repo = Path(repo) if repo else REPO
+    src_repo = Path(src_repo) if src_repo else repo
     bin_dir = repo / "orchestra" / "bin"
     gpu = a.build in ("gpu", "wyatt")
     lock = [sys.executable, str(bin_dir / "lock.py"), "machine", "--exclusive", "--"]
     if gpu:
         lock += [sys.executable, str(bin_dir / "lock.py"), "gpu", "--"]
     launcher = ([WYATT_ENV_PY] if a.build == "wyatt"
-                else [str(bin_dir / ("run-oracle" if a.build in ("kelp", "stock") else "run")), "python"])
+                else [str(src_repo / "orchestra" / "bin" / ("run-oracle" if a.build in ("kelp", "stock") else "run")), "python"])
     cmd = lock + ["timeout", "-s", "KILL", str(int(a.wall_limit_s)), *launcher,
                   str(repo / "bench" / "case2.py"), "worker", "--build", a.build, "--layout", a.layout, "--n", str(a.n),
                   "--release-file", a.release_file, "--out-dir", str(out_dir), "--days", str(a.days)]
-    for flag, on in (("--probe", a.probe), ("--cold-read", a.cold_read), ("--no-bc9", not a.bc9)):
+    for flag, on in (("--probe", a.probe), ("--cold-read", a.cold_read), ("--no-bc9", not a.bc9),
+                     ("--split", getattr(a, "split", False)), ("--profile", getattr(a, "profile", False))):
         if on:
             cmd.append(flag)
     return cmd
@@ -858,17 +1206,27 @@ def run(a):
     if a.build == "stock" and (a.probe or a.cold_read):
         print("[case2] stock: --probe / --cold-read are not supported by the stock adapter")
         return 2
+    split, profile = bool(getattr(a, "split", False)), bool(getattr(a, "profile", False))
+    if (split or profile) and a.build != "gpu":
+        print(f"[case2] --split / --profile are for the fork_gpu build only (got --build {a.build})")
+        return 2
+    if split and profile:
+        print("[case2] --split and --profile are not combined: the profile slows the run, so a split taken with it is not a timing; run them separately")
+        return 2
+    src = src_checkout(a)
     tag = f"_{a.tag}" if a.tag else ""
     jp = Path(a.json_dir) / f"case2_{CONTENDER_ID[a.build] if a.build in ('wyatt', 'stock') else a.build}_{a.layout}_{a.n}{'_probe' if a.probe else ''}{tag}.json"
     wj = out_dir / "worker.json"
     if wj.exists():
         wj.unlink()
-    cmd = worker_command(a, out_dir)
+    cmd = worker_command(a, out_dir, src_repo=src)
     env = _launch_env(a, out_dir)
+    if src != REPO and a.build == "gpu" and a.jit_cache == "default":     # never share the driver checkout's numba cache with another src
+        env["NUMBA_CACHE_DIR"] = str(src / ".numba_cache")
     smi_before = nvidia_smi_state() if gpu else None
     t0 = time.perf_counter()
     with open(out_dir / "run.log", "w") as log:
-        proc = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT, cwd=REPO, env=env, start_new_session=True)
+        proc = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT, cwd=src, env=env, start_new_session=True)   # src == REPO unless P5X-I1
         rc = proc.wait()
     total = time.perf_counter() - t0
     smi_after = nvidia_smi_state() if gpu else None
@@ -892,6 +1250,16 @@ def run(a):
                                         "NUMBA_NUM_THREADS")},
         "run_dir": str(out_dir), "log": str(out_dir / "run.log"),
     }
+    if split or profile:                               # P5X-I1: two commits when the src checkout is not the driver's (flags off: no new key)
+        out["fork_commit"] = sh(["git", "rev-parse", "HEAD"], cwd=src)
+        out["fork_dirty"] = bool(sh(["git", "status", "--porcelain", "--untracked-files=no"], cwd=src))
+        out["src_checkout"], out["bench_checkout"] = str(src), str(REPO)
+        out["environment"]["fork_commit"], out["environment"]["fork_dirty"] = out["fork_commit"], out["fork_dirty"]
+        out["split_requested"], out["profile_requested"] = split, profile
+        if split and "split" in worker_res:
+            out["split"] = worker_res["split"]
+        if profile and "profile" in worker_res:
+            out["profile"] = worker_res["profile"]
     if a.build == "wyatt":
         out["contender"] = "wyatt_gpu"
         out["fork_sha"] = worker_res.get("fork_sha")
@@ -946,7 +1314,11 @@ def main():
         p.add_argument("--probe", action="store_true")
         p.add_argument("--cold-read", action="store_true")
         p.add_argument("--no-bc9", dest="bc9", action="store_false")
+        p.add_argument("--split", action="store_true", help="fork_gpu only: per-part timing split (JSON `split`; P5X-I1)")
+        p.add_argument("--profile", action="store_true", help="fork_gpu only: pyinstrument profile of the execute calls (JSON `profile`; not with --split)")
         if name == "run":
+            p.add_argument("--src-repo", default=None, help="checkout whose src/ the worker imports (default: this driver's checkout; "
+                                                            "with --split / --profile the checkout orchestra/bin/run was invoked from)")
             p.add_argument("--json-dir", required=True)
             p.add_argument("--jit-cache", choices=["default", "cold", "warm"], default="default")
             p.add_argument("--output-mode", choices=["async", "sync"], default=None)
