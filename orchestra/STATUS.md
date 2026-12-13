@@ -1,7 +1,15 @@
 # STATUS (source of truth; conductor updates after every step)
 Phase: 5X · Step: 1 PLAN (not started) · Updated: 2026-12-13 (see CURRENT STATE below; log at the end of this file)
 
-## PARKED FOR HUMAN (2026-12-13) — Q5X-4: TM2 epsilon (A1) after the bounded measurement (P5X-1b)
+## PARKED FOR HUMAN (2026-12-13) — Q5X-5: public case 2 figure — three small fixes before committing both figures
+Figures drafted (not committed): docs/figures/g56-benchmark-case2.png (public), orchestra/perf/P5-G5.6-benchmark.png
+(detailed); reports orchestra/reports/P5X-F1-perf-runner.md. Proposed (conductor edits; agent budgets used):
+(1) caption: "Fork CPU points are pre-tuning (code of 425a16e1)" instead of naming commit 0d52c893;
+(2) speedup over KELP (29x at 1M) is inflated by KELP's t = 0 release: (a) keep, (b) add "(more particle-steps for
+    KELP)" to its legend label [conductor recommends], (c) drop the series from panel 2;
+(3) title: "case 2: Peru, October 2013 (30 days, dt 1200 s, daily releases), layout (a), RTX 2060, i5-9400F".
+
+## ANSWERED D-234 (eps 0.05 + sentence; ratio logging yes; night check + Windows maintenance log yes) — Q5X-4: TM2 epsilon
 Report orchestra/reports/P5X-1b-integration-engineer.md; evidence /home/danliba/bench-runs/p5x1b-evidence/.
 Not reproduced in 10 instrumented GS1 runs (max ratio 0.961; normal 0.945-0.961; no link to GPU clock / P-state /
 power). Real history: 4 TM2 failures in ≈ 30 evaluated runs (not 10 of 37: 6 of those were a stub and GS1 child
@@ -27,6 +35,8 @@ Conductor recommends: (1) eps 0.05, (2) yes, (3) yes (cheap; may find a host-sid
 (2) Our GPU at 100k: the README shows "—" (D-232); the after-tuning run exists (183 s). Options: (a) omit the point
     in the public figure too (consistent with the README); (b) plot it with a marker and the same footnote.
     Conductor recommends (a).
+
+## RULE (D-234): no timing benchmarks 01:30-03:00 machine time (CET) except the night check.
 
 ## CURRENT STATE / HANDOVER (2026-12-13) — Phase 5X, step 1 PLAN (not started); read this first
 - Phase 5 closed: gate-P5 tagged (annotated) at bb0c6ae7, NOT pushed (human pushes). PHASE-P5.md final.
@@ -3013,3 +3023,4 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
 - 2026-12-13 D-233 (human): Q5X-3 answered. P5X-F1 part P (public figure, incl. D-232 (b) rename) spawned. 5X item: CPU case 2 at eebdf70c (cancelled for now; may update the figure later).
 - 2026-12-13 P5X-1b DONE (107,723 tokens, 81 tool uses, 2,184 s): excursion not reproduced; real history 4 of ≈ 30 runs, UTC 00:30-01:46; no effect on other G4.5 timings; proposed eps 0.05 (or 0.03). Report saved; Q5X-4 parked. P5X-F1 part P (public figure) running.
 - 2026-12-13 P5X-F1 part P DONE (54,686 tokens): public figure drafted; both figures shown to the human, not committed. Q5X-4 (TM2 eps) open.
+- 2026-12-13 10:10 D-234 (human): eps 0.05 + TM2 sentence; ratio logging; night check 01:20-03:00 CET with Windows maintenance log; rule: no timing benchmarks 01:30-03:00 CET. P5X-T1 (architect, TM2 text) spawned; then P5X-T2 (test-engineer: test + record_property, freeze), gates P4 (+P5a) re-run before 01:30. Brief P5X-1c (night check) written; spawn ~01:15 CET. Q5X-5 (figure fixes) parked.

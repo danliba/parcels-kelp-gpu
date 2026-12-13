@@ -3574,3 +3574,14 @@ Legends outside the plots. The 3.5 h CPU re-run at eebdf70c is cancelled for now
 figure later). Shown to the human before committing. Task P5X-F1 part P (perf-runner), which also does the D-232 (b)
 rename "wyatt" -> "wy" in docs/figures/plot_g56_public.py.
 Recorded by: conductor, 2026-12-13. Approved by: human, 2026-12-13.
+
+## D-234 2026-12-13 Q5X-4: TM2 epsilon 0.05; ratio logging; night check with Windows maintenance log (human)
+Decided by the human, 2026-12-13: (1) A1 with eps = 0.05: TM2 requires event_s <= host_s * (1 + 0.05) for every timed
+launch, with the TM2 contract sentence that the CUDA-event and host perf_counter clocks are independent and agree only
+to a few percent (tolerance + contract change approved; the architect writes it, the test-engineer changes and
+re-freezes the test, gates P4 re-run). (2) The TM2 test records, in every run, the maximum event_s / host_s and the
+count of launches with ratio >= 1.0 (record_property). (3) One night-time check at ~01:00 UTC with the P5X-1b
+instrumentation, also logging Windows Automatic Maintenance activity in that window (default 02:00 local); if
+maintenance turns out to be the cause, tell the human (who will move its time by remote desktop). (4) Until then, no
+timing benchmarks between 01:30 and 03:00 machine time (CET), except the night check itself.
+Recorded by: conductor, 2026-12-13. Approved by: human, 2026-12-13.
