@@ -2930,3 +2930,4 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
   passed; merged fd871ca8. Next: P5X-1 (TM2 investigation, quiet machine), then P5-P0d Part C re-run (stock ladder
   from main, now that the fix is merged) — new attempt budget for Part C (previous 2 used on the brief / guard and
   the driver bug).
+- 2026-12-13 P5X-1 spawned (integration-engineer, worktree): TM2 clock investigation; machine kept quiet. Part C (stock ladder from main) queued after it.
