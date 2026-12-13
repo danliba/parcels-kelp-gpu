@@ -73,3 +73,12 @@ and B after H (C4) are slow while H after H (C3) is fast. Report the pattern; no
 Step B as written above (warm = pre-read before every run; gpu, cpu, kelp, wyatt; N = 1k, 10k, 100k; rounds w1 / w2 in
 alternating order; w3 if the two differ by > 10 %). Pass `--tag` on every run and check that the JSON has the tagged name
 (attempt 2 wrote untagged files); never overwrite an existing JSON.
+
+**Addendum 3 (2026-12-13, human): Step D, fork CPU before vs after at 100k.** After Step B. Fork CPU (`--build cpu`),
+layout a, N = 100,000, main's driver with `--src-repo <S>` (S = /home/danliba/bench-runs/gates-4e8eb57e for before (B),
+/home/danliba/bench-runs/gates-eebdf70c for after (H)), invoked as in Step B. Alternate B1 H1 B2 H2 B3 H3 (tags cpuB1 ...
+cpuH3), pre-read before each, json-dir /home/danliba/bench-runs/case2/json-warm, out-dir
+/home/danliba/bench-runs/case2/warm/cpu_100000_<tag>. Record execute_s, ns per released particle-step, k3_setup_s,
+fieldset_s, import_s, free -m. Report: per commit median, min, max; whether every H is slower than every B and whether
+the median difference exceeds the within-commit spread (max minus min). No code reading (the conductor names the code
+change if the difference is real).
