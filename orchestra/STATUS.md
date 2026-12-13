@@ -3146,3 +3146,4 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
 - 2026-12-13 22:35 P5X-T3 architect spawned (brief orchestra/briefs/P5X-T3-architect-wc-rule.md). P5X-P4 (timing) waits until the architect is done.
 - 2026-12-13 D-250: P5X-T3 scope narrowed to gate + fixw default (+ exception definition, contract lines); no benchmark driver changes / re-runs; Ichthyop on W_fixed in Phase 6. Revision pass after P5X-T3 returns.
 - 2026-12-13 D-251: P5X-T3 trimmed (gate + fixw default + exception definition + tests/fixtures table; 7-column exclusion kept). Revision pass P5X-T3b after the running architect returns.
+- 2026-12-13 23:28 P5X-T3 failed (usage limit; wrote nothing). P5X-T3b architect spawned on the trimmed scope (brief orchestra/briefs/P5X-T3b-architect-wc-gate-fixw-default.md). P5X-P4 diagnosis (~60 min) starts only if it can end before 01:30 (start by ~00:20); else after 03:00 or tomorrow.

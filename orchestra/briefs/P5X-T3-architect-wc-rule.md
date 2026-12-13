@@ -129,3 +129,5 @@ Scope is ONLY:
 (b) fixw as the required default for every non-parity run (item 2);
 (c) the parity-exception definition and the tests-and-fixtures table (item 6).
 Contract lines (item 7) change only as far as (a)-(c) need. DROPPED: KELP driver correction (item 3), stock / WY reading W_fixed (item 4), benchmark re-runs (item 5); the existing benchmark results stay as a first view on uncorrected W, not official, with no driver change. A revision pass removes anything outside (a)-(c) from the draft.
+
+**SUPERSEDED** by orchestra/briefs/P5X-T3b-architect-wc-gate-fixw-default.md (D-251). The P5X-T3 run stopped on a usage limit at about 23:00 and wrote nothing (no contract file changed).
