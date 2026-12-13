@@ -56,3 +56,20 @@ status=none` (posix_fadvise DONTNEED on the whole file; no root). Check it worke
 GB/s); then drop U again. Step A anew: A1 drop, run (tag coldA1b); A2 pre-read, run (warmA2b); A3 drop, run (coldA3b);
 A4 pre-read, run (warmA4b). Same records and the same verdict rule; also record fieldset_s and import_s. Step B is
 unchanged (warm = pre-read before every run). Report each run's numbers as soon as all four Step A runs are done.
+
+**Addendum 2 (2026-12-13, D-238, human approved): Step C, then Step B unconditionally.** Attempt 2's Step A verdict was
+no. The human approved (a) a shared-JIT-cache test and (b) the fair re-timing. Run Step C, then Step B; Step B no
+longer depends on Step A.
+Step C (shared JIT cache, the P5-P4 method). Fork GPU, layout a, N = 100,000; each run from its own checkout with
+that checkout's own driver and run wrapper (no --split, no --src-repo), and the main checkout's JIT cache as the old runs
+had:
+`env -C <S> NUMBA_CACHE_DIR=/home/danliba/parcels-gpu/.numba_cache <S>/orchestra/bin/run python <S>/bench/case2.py run
+--build gpu --layout a --n 100000 --release-file /home/danliba/bench-runs/case2/release/release_layout_a_100000.npz
+--out-dir /home/danliba/bench-runs/case2/shared/<tag> --json-dir /home/danliba/bench-runs/case2/json-shared --tag <tag>`
+with S = /home/danliba/bench-runs/gates-4e8eb57e (B) or /home/danliba/bench-runs/gates-eebdf70c (H). Order and tags:
+sharedC1 B, sharedC2 H, sharedC3 H, sharedC4 B, sharedC5 H. Pre-read before each. Record execute_s, k3_setup_s,
+fieldset_s, import_s, jit fields present, the env NUMBA_CACHE_DIR in the JSON. Shows a cache clash if H after B (C2, C5)
+and B after H (C4) are slow while H after H (C3) is fast. Report the pattern; no verdict rule.
+Step B as written above (warm = pre-read before every run; gpu, cpu, kelp, wyatt; N = 1k, 10k, 100k; rounds w1 / w2 in
+alternating order; w3 if the two differ by > 10 %). Pass `--tag` on every run and check that the JSON has the tagged name
+(attempt 2 wrote untagged files); never overwrite an existing JSON.

@@ -3621,3 +3621,12 @@ comparison is fair. Conductor action: P5X-P3 (Step A cold vs warm at 100k; Step 
 fork GPU, fork CPU, KELP, WY GPU (comparison) at 1k-100k); P5X-P2 reduced to CPU 1M / 2M. Stale wait loops of finished
 tasks stopped on the human's request (17 shells, no locks held).
 Recorded by: conductor, 2026-12-13. Requested by: human, 2026-12-13.
+
+## D-238 2026-12-13 Shared-JIT-cache test and fair small-N re-timing (human)
+
+P5X-P3 Step A verdict no: a cold page cache leaves execute (1.01x) and K3 (1.05x) unchanged; only fieldset_s grows (7x, outside
+execute). Human, 2026-12-13: yes to (a) the 10-minute shared-cache test after the CPU run, then (b) the fair re-timing at 1k, 10k
+and 100k for our GPU, our CPU, KELP and WY GPU (comparison), two runs each, alternating, inputs in memory, outside 01:30-03:00.
+Skip stock Parcels. Then update the README case 2 table with the new small-size numbers and show the diff before committing.
+Conductor action: P5X-P3 addendum 2 (Step C, Step B); attempt 3 after P5X-P2.
+Recorded by: conductor, 2026-12-13. Approved by: human, 2026-12-13.
