@@ -39,3 +39,5 @@ env -C where a working directory is needed); never kill processes; a refused com
 **Attempt budget.** 2 per run. **Dependencies.** P5X-I1 merged into main.
 
 **Invocation (from P5X-I1's report; filled in by the conductor before spawning).**
+
+**Addendum (D-236, human 2026-12-13).** The season has ~223 daily execute calls (releases Oct-Jan ~123 days + 100-day drift, as in the G5.5 223-day run). State the per-call cost c so the conductor can compute c x 223 (and its dependence on N up to ~2.5M larvae).

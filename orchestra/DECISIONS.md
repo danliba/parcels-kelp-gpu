@@ -3607,3 +3607,5 @@ Conductor action: P5X-I1 (integration-engineer, bench/case2.py --split / --profi
 Note: case 2 runs no lifetime kernel, so the R-013 rebuild is expected not to occur on this path; the split records it either
 way, and its season cost is measured in the 5X soak item (soak.py --profile category b).
 Recorded by: conductor, 2026-12-13. Requested by: human, 2026-12-13.
+
+Addendum to D-236 (human, 2026-12-13): the production-season estimate uses ~223 daily execute calls per season (releases Oct-Jan, ~123 days, plus a 100-day drift; as in the G5.5 223-day run), not ~140.
