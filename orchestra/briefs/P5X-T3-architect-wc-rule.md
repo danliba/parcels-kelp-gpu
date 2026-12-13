@@ -122,3 +122,10 @@ The conductor saves it as `orchestra/reports/P5X-T3-architect.md`.
 
 ## Addendum 1 (D-250, human, 2026-12-13)
 SKIP parts 3, 4 and 5: no KELP driver correction, no stock / WY W_fixed option, no benchmark re-runs (the benchmarks are a first view, not official). Keep parts 1, 2, 6 and 7. In part 7, benchmark rows (CV3, v1.68 case 2, v1.73 soak) keep their current W setting with a note that benchmark results are a first view on uncorrected W (D-250), not an exception to the particle-run rule for production / Phase 6.
+
+## Addendum 2 (human, 2026-12-13; supersedes the goal list and addendum 1)
+Scope is ONLY:
+(a) the Wc gate (item 1), keeping the 7 east-edge columns (j 111-117, i 371) as a named, temporary exclusion until the new data;
+(b) fixw as the required default for every non-parity run (item 2);
+(c) the parity-exception definition and the tests-and-fixtures table (item 6).
+Contract lines (item 7) change only as far as (a)-(c) need. DROPPED: KELP driver correction (item 3), stock / WY reading W_fixed (item 4), benchmark re-runs (item 5); the existing benchmark results stay as a first view on uncorrected W, not official, with no driver change. A revision pass removes anything outside (a)-(c) from the draft.

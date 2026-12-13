@@ -3769,3 +3769,11 @@ Conductor: P5X-T3 was already running with the full brief; a revision pass remov
 the draft and keeps 1, 2, 6 (exception definition, needed for 2) and 7 (contract lines). PHASE6-NOTES.md and the
 handover updated with Ichthyop on W_fixed. The benchmark results stay labelled as uncorrected W (first view).
 Recorded by: conductor, 2026-12-13. Decided by: human, 2026-12-13.
+
+## D-251 2026-12-13 P5X-T3 trimmed (human; restates D-250)
+Human, 2026-12-13: trim P5X-T3 to the decision: only the Wc gate and fixw as the required default for every non-parity
+run, plus the parity-exception definition and the tests-and-fixtures table. Drop the KELP driver correction, stock / WY
+reading W_fixed and the benchmark re-runs (the benchmarks are a first view, not official). Keep the 7 east-edge columns
+as a named, temporary exclusion until the new data.
+Conductor: brief addendum 2; the running architect's draft is trimmed in a revision pass before it goes to the human.
+Recorded by: conductor, 2026-12-13. Decided by: human, 2026-12-13.
