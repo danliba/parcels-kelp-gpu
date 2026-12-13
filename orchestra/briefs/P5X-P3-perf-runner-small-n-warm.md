@@ -82,3 +82,5 @@ cpuH3), pre-read before each, json-dir /home/danliba/bench-runs/case2/json-warm,
 fieldset_s, import_s, free -m. Report: per commit median, min, max; whether every H is slower than every B and whether
 the median difference exceeds the within-commit spread (max minus min). No code reading (the conductor names the code
 change if the difference is real).
+
+**Addendum 4 (2026-12-13, human): Step D CANCELLED.** Do not run the fork CPU before-vs-after runs of addendum 3. Step B's fork CPU runs stay (README column). CPU performance work is on the after-project roadmap.

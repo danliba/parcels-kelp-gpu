@@ -3630,3 +3630,10 @@ and 100k for our GPU, our CPU, KELP and WY GPU (comparison), two runs each, alte
 Skip stock Parcels. Then update the README case 2 table with the new small-size numbers and show the diff before committing.
 Conductor action: P5X-P3 addendum 2 (Step C, Step B); attempt 3 after P5X-P2.
 Recorded by: conductor, 2026-12-13. Approved by: human, 2026-12-13.
+
+## D-239 2026-12-13 Fork CPU before/after check cancelled; CPU performance to the after-project roadmap (human)
+
+Human, 2026-12-13: cancel the CPU before/after check (3+3 runs at 100k); the CPU path's speed is not a priority now. Keep the
+CPU numbers step B produces for the README column, with the footnote. CPU performance work stays on the after-project roadmap.
+The README case 2 edit (column swap, fork CPU footnote) is held for one combined diff with the re-timed numbers.
+Recorded by: conductor, 2026-12-13. Decided by: human, 2026-12-13.
