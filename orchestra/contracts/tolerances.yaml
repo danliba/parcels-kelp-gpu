@@ -38,7 +38,9 @@
 # by P5-T1x, reason D-209 (the human's (P3) addition), contract v1, approved 2026-12-11 (D-209), abs 0, rel 0; no
 # existing entry changed (added 2026-12-11, P5-T1x, reason D-209); P4.G4.3 source_scan, P5b.G3.1b cpu_identity,
 # cpu_restart and P5b.G4.2d gpu_identity, gpu_restart quantity text amended by P5-T1z, reasons D-219 (1), (2) and
-# D-224 (2), no number changed (added 2026-12-12, P5-T1z, reasons D-219 / D-224))
+# D-224 (2), no number changed (added 2026-12-12, P5-T1z, reasons D-219 / D-224); P4.G4.5 tm2_cross_check added by
+# P5X-T1, reason D-234 (human-approved tolerance and contract change, eps = 0.05), contract v1, approved 2026-12-13
+# (D-234), rel 0.05; no existing entry changed (added 2026-12-13, P5X-T1, reason D-234))
 #
 # Change log
 #   2026-11-20  contract v0 (Phase 0), P0-T0 architect. Reason: D-001 (G0.1 limit, G0.5 and G0.5b need numbers).
@@ -415,6 +417,16 @@
 #               the P5b block comment; header status line. No abs, rel, scale, threshold, metric, subset, horizon,
 #               exact_expected, nan_rule, reference, dataset, test path, report path, gate, suite or status changed;
 #               no entry added or removed.
+#   2026-12-13  contract v1 amendment, P5X-T1 architect, reason D-234 (human, 2026-12-13: TM2 eps = 0.05, "TM2 requires
+#               event_s <= host_s * (1 + 0.05) for every timed launch"; the test records the maximum event_s / host_s
+#               and the count of launches with ratio >= 1.0 in every run), with D-230 / D-231; brief
+#               orchestra/briefs/P5X-T1-architect-tm2-eps.md. Changes: new entry P4.G4.5 tm2_cross_check (tests
+#               tests/contract/gpu/test_g45_launch_time.py, as launch_time; quantity event_s / host_s per timed launch
+#               of the GS1 run, MERGE_SPEC v1.55 TM2 as amended 2026-12-13; abs null, rel 0.05, bound ratio <= 1 +
+#               rel; metric max over timed launches (<= 1 + rel)); header status line. Before this entry TM2's
+#               cross-check had no tolerance (event_s <= host_s, MERGE_SPEC TM2 test idea). No existing abs, rel,
+#               scale, threshold, metric, subset, horizon, exact_expected, nan_rule, reference, dataset, test path,
+#               report path, gate, suite, status or quantity changed; no entry removed. gates.yaml unchanged.
 #
 # Comparison rule (all entries unless stated otherwise):
 #   a = value under test, b = reference. Both widened to float64 (exact for float32 -> float64).
@@ -2234,6 +2246,35 @@ P4:
         and the other kernels stay short at the plan's 2.0 M peak. CUDA events time the device work alone
         (D-098 (2): no wall clock).
       status: contract v1, approved 2026-11-29 (D-104) (P4-T1b, D-100)
+    tm2_cross_check:
+      tests: tests/contract/gpu/test_g45_launch_time.py
+      quantity: >-
+        MERGE_SPEC v1.55 TM2 (amended 2026-12-13, P5X-T1, D-234): event_s / host_s per timed launch of the GS1
+        scenario run, where event_s is the launch's CUDA-event time and host_s its host cross-check (perf_counter
+        over an interval that encloses the event pair: launch + stream synchronisation); timed launches as
+        launch_time (unchanged dispatcher overload count). Recorded in every run (record_property, D-234 (2)): the
+        maximum event_s / host_s over the timed launches and the count of launches with ratio >= 1.0.
+      dataset: peru, W10 (the GS1 scenario)
+      subsets: [all]
+      abs: null
+      rel: 0.05            # bound: event_s / host_s <= 1 + rel, i.e. event_s <= host_s * (1 + 0.05)
+      horizon: the scenario run (72 steps)
+      metric: max over timed launches (<= 1 + rel)
+      exact_expected: n/a
+      nan_rule: n/a
+      reason: >-
+        The CUDA-event clock and the host perf_counter clock are independent and agree only to a few percent, so the
+        strict event_s <= host_s failed intermittently (D-230; the count corrected by P5X-1b: 4 real TM2 failures in
+        about 30 evaluated gpu runs, visible ratios 1.0045-1.0140 (P5-B4: up to about
+        1.02), all on the last gather chunk of a d2h). The investigation (D-230; orchestra/reports/P5X-1-integration-engineer.md) showed the event clock
+        slow against perf_counter (event / host about 0.945-0.973 with the GPU power state) and the event pair
+        correctly enclosed by the host interval; the bounded measurement (D-231;
+        orchestra/reports/P5X-1b-integration-engineer.md, 10 instrumented GS1 runs) found the normal ratio
+        0.945-0.961 (event clock about 5 % slow), no launch reaching 1.0 (one control-probe outlier 1.0235), and
+        no effect of the excursion on the other G4.5 timings. eps = 0.05 is about 2.5x the worst excess seen
+        and still catches a >= 6 % excess, unit errors or a non-enclosing event pair. Approved by the human,
+        2026-12-13 (D-234 (1)); the ratio logging is D-234 (2).
+      status: contract v1, approved 2026-12-13 (D-234) (entry added 2026-12-13, P5X-T1, reason D-234)
     jit_reported:
       tests: tests/contract/gpu/test_g45_jit.py
       quantity: >-
