@@ -3038,3 +3038,4 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
 - 2026-12-13 14:4x P5X-P3 attempt 1 stopped after A1/A2 (dd evict did not evict; not a cold test). Addendum 1 (dd iflag=nocache drop + rate check); attempt 2 running.
 - 2026-12-13 14:5x P5X-P3 attempt 2: Step A verdict NO (cold page cache: execute 1.01x, K3 1.05x; only fieldset_s 7x, outside execute). Step B not run; asking the human (D-237 conditional). Candidate: shared JIT cache dir in the old runs. P5X-P2 (CPU 1M/2M) started meanwhile.
 - 2026-12-13 D-238: approved (a) shared-JIT-cache test (Step C) + (b) warm re-time 1k-100k gpu/cpu/kelp/wyatt (Step B); P5X-P3 attempt 3 after P5X-P2 (CPU 1M/2M, running). Then README case 2 small-N update, diff to human before commit.
+- 2026-12-13 17:3x P5X-P2 done: CPU eebdf70c 1M 3,424.9 ns (execute 3,822 s), 2M 3,273.1 ns (7,307 s); 6-7 % slower than pre-tuning single runs. Perf section appended. Next: P5X-P3 attempt 3 (Step C, Step B).
