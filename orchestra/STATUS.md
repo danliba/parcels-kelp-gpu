@@ -2915,3 +2915,4 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
   (KELP 2M 2,778.1 ns on N x 2160, 3.3 h). Report saved. Addendum 4 (Part C + figure copy of our GPU 1k / 10k into
   json/). Next: spawn Part C (stock, W2 worktree). Q5X-1 open.
 - 2026-12-13 P5-P0d Part C spawned (perf-runner, background, W2 worktree): stock a 1k, 10k, 100k, 1M with stop rules; figure incl. our GPU 1k / 10k. Q5X-1 open.
+- 2026-12-13 P5-P0d Part C attempt 1 STOPPED (cost 21,449 tokens, 6 tool uses, 17 s): guard refused a read-only sed of bench/case2.py (known false positive; agent should have used Read per the brief). Nothing run or written. Addendum 5 (Read tool only; exact command). Attempt 2 spawned.

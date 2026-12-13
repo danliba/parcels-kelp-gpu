@@ -55,3 +55,14 @@ delete) /home/danliba/bench-runs/case2/json-final/case2_gpu_a_1000_final.json an
 /home/danliba/bench-runs/case2/json/ so the figure plots our GPU's head 1k / 10k. If the figure scripts reject or
 mislabel the tagged names, do not change the scripts: report it. Append Part C as section "Four-code ladder, part C:
 stock Parcels (D-193, report only)" and key ladder_layout_a_stock in the .json.
+
+**Addendum 5 (conductor, 2026-12-13, Part C attempt 2).** Attempt 1 stopped at its first command: a read of
+bench/case2.py with `sed` through Bash was refused by the guard (known false positive on read-only shell commands that
+name bench/ paths; infra item waiting for the human). Read files ONLY with the Read tool (absolute paths); use Bash only
+for the run commands, free -m, df -h, cp -n and the figure commands. Command form (W = /home/danliba/parcels-gpu/.claude/
+worktrees/agent-a6888478978d89ae2), 1k month:
+`env -C W W/orchestra/bin/run python bench/case2.py run --build stock --layout a --n 1000 --release-file
+/home/danliba/bench-runs/case2/release/release_layout_a_1000.npz --out-dir /home/danliba/bench-runs/case2/stock_a_1000
+--json-dir /home/danliba/bench-runs/case2/json` (days default 30; wall limit default 21600 s for 1k; for larger N set
+--wall-limit-s to 1.5 x the estimate). Same form for 10k, 100k, 1M with their release file and out-dir stock_a_<N>.
+If this command form is refused, stop and report.
