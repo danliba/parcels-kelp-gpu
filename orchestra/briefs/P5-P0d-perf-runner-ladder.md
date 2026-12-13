@@ -47,3 +47,11 @@ it. Part A remaining: WY (a) 1k, 10k (100k comes from P5-P0c run 1: reuse its JS
 only if an untagged JSON of that N exists), 2M; 100k month from P5-P0c run 4 (reuse). Part C unchanged (W2 worktree
 /home/danliba/parcels-gpu/.claude/worktrees/agent-a6888478978d89ae2 @ 17fc9469). After each part, re-run the figure
 with the commands in orchestra/briefs/P5-P1f-perf-runner-g56-figure.md; you may write the files that brief lists.
+
+**Addendum 4 (conductor, 2026-12-13, Part C spawn).** Part A done (report orchestra/reports/P5-P0d-A-perf-runner.md).
+Part C: stock Parcels (a) 1k, 10k, 100k, 1M from the W2 worktree (addendum 2 rules: 12 h / memory stop; grid-edge stop).
+Figure gap (Part A contract issues 3/4): before the final figure re-run, COPY (cp -n, never overwrite, never move or
+delete) /home/danliba/bench-runs/case2/json-final/case2_gpu_a_1000_final.json and case2_gpu_a_10000_final.json into
+/home/danliba/bench-runs/case2/json/ so the figure plots our GPU's head 1k / 10k. If the figure scripts reject or
+mislabel the tagged names, do not change the scripts: report it. Append Part C as section "Four-code ladder, part C:
+stock Parcels (D-193, report only)" and key ladder_layout_a_stock in the .json.
