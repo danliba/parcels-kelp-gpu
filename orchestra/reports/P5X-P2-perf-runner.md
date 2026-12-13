@@ -2,7 +2,7 @@
 
 Brief: orchestra/briefs/P5X-P2-perf-runner-cpu-eebdf70c.md (with the D-237 addendum: 1M and 2M only).
 Status: done; both ok, exit 0, attempt 1 of 2 each. 1M ~14:40-15:40 CET, 2M 15:41-17:34 CET (outside 01:30-03:00).
-Cost: 27,260+ tokens (final usage line below), 27+ tool uses, ~3,770 s+.
+Cost: 44,466 tokens, 32 tool uses, 10,606 s.
 JSONs (new, tag head): /home/danliba/bench-runs/case2/json/case2_cpu_a_{1000000,2000000}_head.json; out-dirs
 /home/danliba/bench-runs/case2/cpu_a_{1000000,2000000}_head. Driver and src: /home/danliba/bench-runs/gates-eebdf70c.
 Pre-read (dd, the P5X-P3 definition plus the release file) before each run. free -m before 1M: available 9,257 MB
