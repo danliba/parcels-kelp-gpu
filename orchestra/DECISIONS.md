@@ -3760,3 +3760,12 @@ Conductor: PL-1b reported (fork = W_fixed to <= 1.2e-10 m/s monthly outside the 
 Architect task P5X-T3 spawned. The P5X-P4 timing diagnosis runs after the architect finishes (D-246: no checkout work
 during timing runs). Q5X-9 answered by this decision.
 Recorded by: conductor, 2026-12-13. Decided by: human, 2026-12-13.
+
+## D-250 2026-12-13 Wc scope narrowed: gate + fixw default before Phase 6; no benchmark driver changes or re-runs; Ichthyop on Wc in Phase 6 (human)
+Human, 2026-12-13: skip parts 3 and 4 of P5X-T3 (KELP correction in our driver; stock / WY read W_fixed): the benchmarks
+are a first view, not official, so no driver changes or re-runs. Do parts 1 and 2 (the non-divergence gate and fixw as
+the default) before Phase 6. For Phase 6, Ichthyop must also run with Wc (W_fixed); include that in its setup.
+Conductor: P5X-T3 was already running with the full brief; a revision pass removes parts 3-5 (benchmark re-runs) from
+the draft and keeps 1, 2, 6 (exception definition, needed for 2) and 7 (contract lines). PHASE6-NOTES.md and the
+handover updated with Ichthyop on W_fixed. The benchmark results stay labelled as uncorrected W (first view).
+Recorded by: conductor, 2026-12-13. Decided by: human, 2026-12-13.

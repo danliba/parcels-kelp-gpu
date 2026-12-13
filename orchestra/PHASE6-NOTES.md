@@ -23,5 +23,6 @@ Record only, no action until Phase 6. Written 2026-12-13 from the human's text.
 4. Lethal temperature instant or after exposure?
 5. Recruitment in scope?
 6. Ichthyop isn't installed: install it in Phase 6 via pixi (Java plus the official release), no sudo; confirm its licence.
+7. Ichthyop must run with Wc (the notebook-corrected W, W_fixed), like every code (D-248, D-250): part of its Phase 6 setup.
 
 See also ORCHESTRA.md section 6, plan inconsistency 4 (Ichthyop reference runs deferred to Phase 6).

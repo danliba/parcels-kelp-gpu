@@ -119,3 +119,6 @@ Final message: the ORCHESTRA section 8 report. Include:
 - the work list after approval (oracle-keeper / test-engineer / integration-engineer / perf-runner) with dependencies.
 
 The conductor saves it as `orchestra/reports/P5X-T3-architect.md`.
+
+## Addendum 1 (D-250, human, 2026-12-13)
+SKIP parts 3, 4 and 5: no KELP driver correction, no stock / WY W_fixed option, no benchmark re-runs (the benchmarks are a first view, not official). Keep parts 1, 2, 6 and 7. In part 7, benchmark rows (CV3, v1.68 case 2, v1.73 soak) keep their current W setting with a note that benchmark results are a first view on uncorrected W (D-250), not an exception to the particle-run rule for production / Phase 6.

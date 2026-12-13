@@ -97,7 +97,7 @@ conductor starts only after that, and only after the human approves the start of
 - Due BEFORE Phase 6 (human, 2026-11-22): PL-1, W vs continuity-W comparison for the human to inspect (profiles at
   offshore / shelf / near-coast points and one section, each with and without the fixw surface fix). Not started.
   The new conductor should raise it in PLAN (ask the human whether it runs first or alongside the contract).
-- W rule (D-244, D-245): no code runs particles on uncorrected W, Ichthyop included; Ichthyop validation runs need corrected W (how: open, after PL-1).
+- W rule (D-248, D-249, D-250): every code runs particles on Wc; before Phase 6: the Wc gate + fixw as the required default (P5X-T3 contract draft -> human approval -> tests -> gates). Benchmarks stay a first view on uncorrected W (no re-runs). Ichthyop runs with W_fixed (its Phase 6 setup; PHASE6-NOTES item 7).
 - Phase 6 input: orchestra/PHASE6-NOTES.md (design input + 6 open decisions). Points the new conductor must handle:
   * ORCHESTRA.md has no Phase 6 section in section 7 and lists biology as out of scope in section 6 (line 17: current
     scope Phases 0-5). The agents, gates and scope of Phase 6 need the human's approval; the conductor may not decide them.
@@ -3144,3 +3144,4 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
 - 2026-12-13 P5X-PL1b DONE (report orchestra/reports/P5X-PL1b-integration-engineer.md): fork CPU = GPU bit-identical; fork = notebook Wc to round-off (<= 1.2e-10 m/s monthly) except the 7 rule-4 columns (up to 1.13e-4 m/s daily); KELP and stock lack the notebook correction (diff = notebook term, median 2.9e-8 m/s at the surface; KELP also the 7 columns up to 6.3e-4 m/s). Figures sent to the human. Next: P5X-P4 setup diagnosis spawned now; no commits until it ends (D-246).
 - 2026-12-13 D-249: Wc gate + fixw required + KELP driver-side correction + stock/WY read W_fixed + benchmark re-runs; architect P5X-T3 drafting now; P5X-P4 after it.
 - 2026-12-13 22:35 P5X-T3 architect spawned (brief orchestra/briefs/P5X-T3-architect-wc-rule.md). P5X-P4 (timing) waits until the architect is done.
+- 2026-12-13 D-250: P5X-T3 scope narrowed to gate + fixw default (+ exception definition, contract lines); no benchmark driver changes / re-runs; Ichthyop on W_fixed in Phase 6. Revision pass after P5X-T3 returns.
