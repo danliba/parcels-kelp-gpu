@@ -3564,3 +3564,13 @@ time at small and mid N (case 2 layout (a): 1k / 10k / 100k; e.g. 100k 79.3 s at
 the loop metric improved 1.14x), so the README's 100k cell can be filled; (b) rename the internal identifier "wyatt" to
 "wy" in the public figure script docs/figures/plot_g56_public.py (label stays "WY GPU (comparison)", D-172).
 Recorded by: conductor, 2026-12-13. Approved by: human, 2026-12-13.
+
+## D-233 2026-12-13 Q5X-3: public case 2 figure (human)
+Decided by the human, 2026-12-13: the public case 2 figure (docs/figures/g56-benchmark-case2.png) in the same style as
+the Phase 4 figure (docs/figures/g46-benchmark-case1.png); layout (a) only; after tuning (eebdf70c) where available;
+our GPU, our CPU, KELP, WY GPU (comparison) plus stock Parcels; missing data left out (gap); no new runs now. Our CPU
+uses the existing points (1M, 2M; code = 425a16e1), marked pre-tuning in the caption. Our GPU at 100k left out.
+Legends outside the plots. The 3.5 h CPU re-run at eebdf70c is cancelled for now (a Phase 5X item that can update the
+figure later). Shown to the human before committing. Task P5X-F1 part P (perf-runner), which also does the D-232 (b)
+rename "wyatt" -> "wy" in docs/figures/plot_g56_public.py.
+Recorded by: conductor, 2026-12-13. Approved by: human, 2026-12-13.

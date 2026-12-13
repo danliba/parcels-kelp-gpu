@@ -40,3 +40,31 @@ divide eebdf70c GPU times by 425a16e1 CPU times (no CPU run after tuning exists)
 "fork GPU after tuning (eebdf70c) vs fork CPU before tuning (425a16e1)" or drop it; state which. Do the same check for
 every other "after" ratio (KELP / WY are external codes: no commit issue). Keep all other content. Caption: add one
 line only if a label is not self-explanatory. Final attempt (2 of 2).
+
+**Part P brief (conductor, 2026-12-13, D-233).** Rewrite docs/figures/plot_g56_public.py to produce
+docs/figures/g56-benchmark-case2.png in the SAME STYLE as docs/figures/g46-benchmark-case1.png (read
+docs/figures/plot_g46_public.py and view that PNG): three panels — execute time, speedup of fork GPU (execute_s
+ratio), GPU cost per particle-step — log x axis 1e3..2e6, same colours / markers / fonts / title style.
+Content: layout (a) only. Series and points (status ok, 30-day runs only, from /home/danliba/bench-runs/case2/json):
+- fork GPU (RTX 2060): after tuning only, eebdf70c `_final` JSONs at 1k, 10k, 1M, 2M — 100k LEFT OUT (gap; D-232).
+- fork CPU (6 cores): the existing layout (a) 1M and 2M runs (pre-tuning; code = 425a16e1); caption says so.
+- KELP (6 cores): layout (a) 1k, 10k, 100k (the month run, tag month; NOT the 1-day file), 1M, 2M.
+- WY GPU (comparison): layout (a) 1k, 10k, 100k, 1M (2M not run).
+- stock Parcels (1 core): legend entry kept for consistency with g46 only if a point exists; it has none (1k stopped by
+  R-007 on day 9) — say so in the caption instead.
+- Panel 2: fork GPU vs fork CPU (1M, 2M; mark as GPU after tuning vs CPU pre-tuning, e.g. dashed + caption),
+  fork GPU vs KELP, WY GPU (comparison) vs fork CPU only if both exist at that N (as g46). Panel 3: fork GPU and WY
+  only, ns per RELEASED particle-step (execute_s x 1e9 / particle_steps_released).
+- No before/after mixing for fork GPU (no `_pre` points, no 425a16e1 / 4e8eb57e GPU points). Legends OUTSIDE the plot
+  areas (one shared legend below the panels, no frame). Missing data = gap.
+- Caption (short, like g46): durations by time.perf_counter; cores per code; layout (a), 30 days, dt 1200 s, daily
+  releases (October 2013); ONE line: KELP releases all particles at t = 0 (more particle-steps than the other codes;
+  not like-for-like); fork CPU points are pre-tuning (425a16e1); fork GPU 100k omitted (whole-run time at this size
+  varies between runs; under investigation); stock Parcels stopped at 1k on day 9 (R-007), not plotted; WY 2M not run.
+- Labels: the comparison fork only ever "WY GPU (comparison)"; no person's name anywhere (labels, title, caption,
+  code comments). D-232 (b): rename internal identifiers "wyatt" -> "wy" in this script; the only allowed remaining
+  occurrence is the file-name pattern needed to match the JSON files on disk (case2_wyatt_gpu_*.json) — say so.
+Command: `orchestra/bin/run python docs/figures/plot_g56_public.py /home/danliba/bench-runs/case2/json
+docs/figures/g56-benchmark-case2.png` from /home/danliba/parcels-gpu (adjust if the script's arguments differ; state
+the command). View the PNG with Read. Files you may write: docs/figures/plot_g56_public.py,
+docs/figures/g56-benchmark-case2.png. Nothing else; no commit. Same rules as part D. Attempt budget 2.

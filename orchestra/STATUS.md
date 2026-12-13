@@ -1,7 +1,7 @@
 # STATUS (source of truth; conductor updates after every step)
 Phase: 5X · Step: 1 PLAN (not started) · Updated: 2026-12-13 (see CURRENT STATE below; log at the end of this file)
 
-## PARKED FOR HUMAN (2026-12-13) — Q5X-3: public case 2 figure — two data gaps (detailed figure in progress, P5X-F1 D)
+## ANSWERED D-233 (g46 style, layout a, existing data, GPU 100k out, CPU pre-tuning in caption; CPU re-run cancelled) — Q5X-3: public case 2 figure
 (1) Fork CPU after tuning does not exist: fork CPU case 2 ran only at 425a16e1 (before tuning), layout (a) 1M
     (3,587 s execute) and 2M (6,870 s), plus (b) / (c); never at 1k / 10k / 100k and never at eebdf70c.
     Options (none taken): (a) run fork CPU at eebdf70c, layout (a), 1k / 10k / 100k / 1M / 2M (~3.5 h machine,
@@ -2994,3 +2994,4 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
 - 2026-12-13 D-232 (human): README Status committed (4e9d5342; GPU 100k shown as '—' under investigation). 5X items added: whole-run time variation (1k-100k); rename wyatt -> wy in the public figure script. P5X-1b (TM2 measurement) still running.
 - 2026-12-13 Human asked for two case 2 figures (public + detailed). P5X-F1 part D (detailed, perf-runner) spawned; public part waits on two questions (fork CPU after tuning; our GPU 100k point) parked at the top.
 - 2026-12-13 P5X-F1 part D DONE (125,493 tokens, 2 attempts): detailed figure with after-tuning 1k-2M, legends below panels, mixed-commit ratio labelled (CPU 0d52c893 = 425a16e1 code). Not committed: shown to the human with the public version. Q5X-3 open.
+- 2026-12-13 D-233 (human): Q5X-3 answered. P5X-F1 part P (public figure, incl. D-232 (b) rename) spawned. 5X item: CPU case 2 at eebdf70c (cancelled for now; may update the figure later).
