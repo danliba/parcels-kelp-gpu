@@ -3012,3 +3012,4 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
 - 2026-12-13 P5X-F1 part D DONE (125,493 tokens, 2 attempts): detailed figure with after-tuning 1k-2M, legends below panels, mixed-commit ratio labelled (CPU 0d52c893 = 425a16e1 code). Not committed: shown to the human with the public version. Q5X-3 open.
 - 2026-12-13 D-233 (human): Q5X-3 answered. P5X-F1 part P (public figure, incl. D-232 (b) rename) spawned. 5X item: CPU case 2 at eebdf70c (cancelled for now; may update the figure later).
 - 2026-12-13 P5X-1b DONE (107,723 tokens, 81 tool uses, 2,184 s): excursion not reproduced; real history 4 of ≈ 30 runs, UTC 00:30-01:46; no effect on other G4.5 timings; proposed eps 0.05 (or 0.03). Report saved; Q5X-4 parked. P5X-F1 part P (public figure) running.
+- 2026-12-13 P5X-F1 part P DONE (54,686 tokens): public figure drafted; both figures shown to the human, not committed. Q5X-4 (TM2 eps) open.
