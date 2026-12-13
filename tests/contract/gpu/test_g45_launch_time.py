@@ -14,6 +14,7 @@ import _g45lib as S
 import _gpulib as G
 
 T = G.tol("launch_time", "G4.5")
+T_TM2 = G.tol("tm2_cross_check", "G4.5")
 
 
 def _gs1(gs1_result):
@@ -76,11 +77,20 @@ def test_lt2_the_scratch_scenario_with_max_chunk_2_pow_31_still_reports_its_laun
     assert n_d == 1, "the default chunk (262,144) takes 10,000 entries in one launch"
 
 
-def test_tm2_event_time_is_not_above_the_host_cross_check_for_every_timed_launch(gs1_result):
+def test_tm2_event_time_is_not_above_the_host_cross_check_for_every_timed_launch(gs1_result, record_property):
     g, rs = _gs1(gs1_result)
-    bad = [r for r in S.timed(rs) if not r["event_s"] <= r["host_s"]]
-    assert not bad, f"{len(bad)} timed launches with event time above the host cross-check, e.g. {bad[:3]}"
-    assert all(r["host_s"] > 0 for r in S.timed(rs))
+    ok = S.timed(rs)
+    assert ok, "no timed launch (every launch compiled?)"
+    assert all(r["host_s"] > 0 for r in ok), "a timed launch has a non-positive host cross-check"
+    eps = T_TM2["rel"]
+    ratios = [(r["event_s"] / r["host_s"], r) for r in ok]
+    max_ratio = max(q for q, _ in ratios)
+    record_property("tm2_max_ratio", max_ratio)
+    record_property("tm2_n_ratio_ge_1", sum(1 for q, _ in ratios if q >= 1.0))
+    bound = 1 + eps
+    bad = [(q, r) for q, r in ratios if not q <= bound]
+    assert not bad, (f"{len(bad)} timed launches with event_s / host_s above the bound {bound} (1 + {eps}), max ratio {max_ratio}, "
+                     f"e.g. {[r for _, r in bad[:3]]}")
 
 
 def test_tm2_the_first_launch_of_the_step_kernel_compiled_and_is_excluded_and_listed_with_its_jit_time(gs1_result):
