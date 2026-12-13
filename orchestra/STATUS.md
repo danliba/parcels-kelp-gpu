@@ -1,7 +1,7 @@
 # STATUS (source of truth; conductor updates after every step)
 Phase: P4 (GPU port) · Step: 2 CONTRACT (approval pass) · Updated: 2026-11-29 (current state at the end of this file)
 
-## PARKED FOR HUMAN (2026-12-13 ~02:30) — Q5X-1: gate-P5 NOT tagged: G4.5 FAILS in the re-run at ae7d48bf
+## ANSWERED D-230 ((a): one gpu re-run at ae7d48bf after Part C, tag only on pass; else hold + tell) — Q5X-1: G4.5 TM2 FAIL at ae7d48bf
 Gate sets at ae7d48bf: P5b, P5a, P5, P4a all P PASS; P4 FAIL on G4.5 (gpu 0000000368, 270/271):
 test_g45_launch_time.py::test_tm2_event_time_is_not_above_the_host_cross_check_for_every_timed_launch — 8
 _soa_gather_kernel launches with CUDA event time above the host cross-check by 0.1-0.7 ms (0.3-1 %), e.g. step 15
@@ -2916,3 +2916,9 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
   json/). Next: spawn Part C (stock, W2 worktree). Q5X-1 open.
 - 2026-12-13 P5-P0d Part C spawned (perf-runner, background, W2 worktree): stock a 1k, 10k, 100k, 1M with stop rules; figure incl. our GPU 1k / 10k. Q5X-1 open.
 - 2026-12-13 P5-P0d Part C attempt 1 STOPPED (cost 21,449 tokens, 6 tool uses, 17 s): guard refused a read-only sed of bench/case2.py (known false positive; agent should have used Read per the brief). Nothing run or written. Addendum 5 (Read tool only; exact command). Attempt 2 spawned.
+- 2026-12-13 D-230 (human): Q5X-1 (a). gpu re-run at ae7d48bf queued after P5-P0d Part C (stock) finishes; then gates P4 / P5a; tag gate-P5 only on pass, else hold and tell. Phase 5X item 1: TM2 clock investigation (brief next; GPU experiments after the re-run).
+- 2026-12-13 P5-P0d Part C attempt 2 STOPPED (65,349 tokens, 22 tool uses, 126 s): stock 1k month rc 1, KeyError 'time'
+  in bench/case2.py RecordGridEdge (driver bug; smoke never hit a grid edge). Budget 2/2 used. Report saved; perf note
+  appended by the conductor (perf-runner has no Edit tool: my brief error). Our GPU 1k / 10k now in the figure.
+  Machine quiet -> D-230 gpu re-run at ae7d48bf started (then gates P4, P5a). Next: integration-engineer fix of the
+  stock driver (bench only) + Part C re-run; P5X-1 TM2 brief (GPU work after the re-run).

@@ -3538,3 +3538,13 @@ set "P5b" (G2.3c, G3.1b, G4.2d) keeps its name. Earlier mentions of "Phase 5b" i
 Phase 5X; they are not rewritten. The architect adopts the name at Phase 5X's contract pass. Report-only ladder tasks
 keep their existing ids (P5-P0c, P5-P0d).
 Recorded by: conductor, 2026-12-13. Approved by: human, 2026-12-13.
+
+## D-230 2026-12-13 Q5X-1: G4.5 TM2 failure at ae7d48bf — option (a), single re-run; TM2 = first Phase 5X item (human)
+Decided by the human, 2026-12-13: (a) one re-run of the gpu suite at ae7d48bf when the machine is quiet; tag gate-P5
+only if it passes. No further retries: if it fails, do not tag, hold (c) and tell the human. Either way, the TM2
+intermittent failure (10 of 35 gpu runs) is the first Phase 5X item: find out whether the CUDA-event and host clocks can
+legitimately disagree by ~1 %, and propose a fix with evidence. No tolerance change without the human's approval.
+Conductor: the re-run is `suite gpu --gpu` at the gates-ae7d48bf checkout after the running report-only ladder job
+(P5-P0d Part C) has finished, nothing else running; then `gates P4` and `gates P5a` there (the sets that read gpu
+evidence); tag on all P PASS.
+Recorded by: conductor, 2026-12-13. Approved by: human, 2026-12-13.
