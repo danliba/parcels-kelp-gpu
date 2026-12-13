@@ -3728,3 +3728,18 @@ notebook's method. Analysis only; send the figures as soon as they are ready.
 Conductor: reference on disk = golden month W_2013-10fc_peru.nc (oracle/fixture_fixw_month.py, notebook cells 4-19;
 the notebook's own output file is not on disk). Task P5X-PL1b spawned. Q5X-8 (rule-4 columns) superseded by this scope.
 Recorded by: conductor, 2026-12-13. Decided by: human, 2026-12-13.
+
+## D-248 2026-12-13 W rule: every code runs particles on the corrected W (Wc) of the human's Fix_W notebook; units m/s only (human)
+Human, 2026-12-13. All codes run with the corrected W (Wc), as defined in the human's Fix_W notebook:
+- stock Parcels and WY GPU (comparison): read the Wc field (the notebook-corrected W file), not the raw file W;
+- KELP: computes its W from divergence, then the notebook correction is applied, giving Wc;
+- our fork: computes W from divergence, then fixw, giving Wc.
+No particle run of any code uses uncorrected W, except per-step parity tests that need bit-identity with an
+uncorrected reference. Check each code's setup against this and list any run or config that does not comply.
+(Supersedes the wording of D-244 / D-245; same intent.)
+UNITS RULE: report all W values, differences and residuals in m/s only, in every report and figure; no m/day and no
+percentages.
+Conductor note: "fork fixw identical to the notebook" is being verified now by P5X-PL1b against the golden month
+W_2013-10fc_peru.nc. P5X-PL1 verified only that fixw equals its own formula (7e-19 m/s), not the comparison with the
+notebook. Compliance audit P5X-A2 (Explore, read-only) started.
+Recorded by: conductor, 2026-12-13. Decided by: human, 2026-12-13.

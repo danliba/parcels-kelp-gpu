@@ -87,3 +87,6 @@ repository. No code, test, contract, benchmark or README change.
 - First, as soon as the figures exist, list their paths in `PL1b-report.md`.
 - Final message: the ORCHESTRA section 8 report, with the per-code tables, the figure paths and any where/why. The
   conductor saves it as `orchestra/reports/P5X-PL1b-integration-engineer.md`.
+
+## Addendum 1 (D-248)
+Units: give all W values, differences and residuals in m/s only (tables and figures); no m/day and no percentages (fractions of W are allowed as plain ratios only if the human asked for them: "as a fraction of W" = ratio, not percent).

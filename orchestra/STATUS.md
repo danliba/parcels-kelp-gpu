@@ -18,7 +18,9 @@ PL-1 (fork GPU 100k with --split / --profile, a few runs, to find what inside fi
 
 ## RULE (D-246): no commits or other work on the main checkout while timing runs are going.
 
-## RULE (D-244, D-245): NO code ever runs particles on uncorrected W: our fork, KELP, stock Parcels, WY GPU (comparison), Ichthyop (Phase 6). Uncorrected W only in per-step parity tests that need bit-identity with an uncorrected reference. Existing case 2 runs break it; re-run decision and how other codes get corrected W wait for PL-1 (D-245 notes).
+## RULE (D-248, replaces D-244/D-245 wording): every code runs particles on Wc (the Fix_W notebook-corrected W): stock + WY GPU (comparison) read the Wc file; KELP = divergence W + notebook correction; fork = continuity + fixw. Uncorrected W only in per-step parity tests needing bit-identity with an uncorrected reference.
+
+## RULE (D-248): W values, differences and residuals in m/s only, in every report and figure; no m/day, no percentages.
 
 ## WITHDRAWN Q5X-6 (D-243: investigate first; no options pending) — W setting of the benchmarks; evidence orchestra/reports/P5X-A1-explore-w-provenance.md. PL-1 extended (brief P5X-PL1) answers it; nothing changes until the human decides.
 
@@ -3124,3 +3126,4 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
 - 2026-12-13 D-247: PL-1 re-scoped (each code vs the notebook's corrected W; reference golden W_2013-10fc_peru.nc). P5X-PL1b spawned (main checkout, evidence /home/danliba/bench-runs/p5x-pl1b-evidence; machine + gpu locks). P5X-I2 still running in its worktree.
 - 2026-12-13 P5X-I2 merged 3e12bbcf (bench 118 passed; manifests OK). Next: P5X-P4 perf-runner setup diagnosis (fork GPU 100k + fork CPU 100k, --setup-split --load-log) after P5X-PL1b finishes (machine lock); no checkout work during those runs (D-246).
 - 2026-12-13 P5X-P4 brief written (orchestra/briefs/P5X-P4-perf-runner-setup-diagnosis.md): 5 gpu + 2 cpu at 100k with --setup-split --load-log; spawn when P5X-PL1b finishes; no checkout work or commits during its runs.
+- 2026-12-13 D-248: W rule Wc for every code; units m/s only. P5X-A2 compliance audit (Explore) started. PL-1b brief addendum (units; agent already running: conductor checks its output).
