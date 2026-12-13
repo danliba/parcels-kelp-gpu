@@ -3653,3 +3653,15 @@ re-render and case 2 redraw, audit minors) were not placed by this decision; the
 question for the human. PL-1 (W comparison) is marked due before Phase 6. Starting Phase 6 still needs the human's
 approval (section 10, checkpoint 3); ORCHESTRA.md has no Phase 6 section yet.
 Recorded by: conductor, 2026-12-13. Decided by: human, 2026-12-13.
+
+## D-242 2026-12-13 PL-1 (W file vs continuity) runs tonight, before Phase 6; W provenance audit (human)
+Human, 2026-12-13: PL-1 must be done before Phase 6 starts. Run it tonight after step B and the README items: compare W
+from the GLORYS/NEMO file with W from horizontal divergence (continuity), both without and with the surface correction,
+October 2013; vertical profiles at ~10 representative grid points (coastal upwelling, shelf break, offshore, north and
+south of the box) plus one cross-shore section; amplitude and RMS differences per profile and the vertical structure,
+with figures; no correlation statistics. If the profiles do not clearly follow each other in shape and sign: stop and
+tell the human (fatal error). Analysis only: no code, test or contract changes. Native C-grid only.
+Also: confirm with evidence (config field and code path) that every benchmark and gate run of the fork (GPU and CPU)
+used W from divergence with the surface correction, not W from file; and say which W KELP, WY GPU (comparison) and
+stock Parcels used. Conductor: read-only audit started now (Explore); PL-1 brief to follow.
+Recorded by: conductor, 2026-12-13. Decided by: human, 2026-12-13.
