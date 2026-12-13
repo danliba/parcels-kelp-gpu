@@ -392,6 +392,22 @@ STOCK_NOT_MATCHED = [
 ]
 
 
+def make_record_grid_edge(edge):
+    """Stock kernel factory: appends (particle_id, t, x, y, z) of particles in state ErrorGridSearching (code 52) to the list `edge`;
+    changes nothing (the error still raises). Stock's default Particle has `t` (float64 seconds), not `time`."""
+    import numpy as np
+
+    def RecordGridEdge(particles, fieldset):
+        hit = np.asarray(particles.state) == STOCK_GRID_SEARCH_CODE
+        if np.any(hit):
+            pid, tt = np.asarray(particles.particle_id)[hit], np.asarray(particles.t)[hit]
+            xx, yy, zq = (np.asarray(getattr(particles, k))[hit] for k in ("x", "y", "z"))
+            for i in range(len(pid)):
+                edge.append({"particle_id": int(pid[i]), "t": float(tt[i]), "x": float(xx[i]), "y": float(yy[i]), "z": float(zq[i])})
+
+    return RecordGridEdge
+
+
 def worker_stock(a):
     """P5-W2: stock Parcels (oracle env, 1 core), AdvectionRK4_3D, case 2 as far as stock supports it. Code 60 is deleted (R-011);
     code 52 (R-007) raises: the worker records status error_grid_edge with the particle's id, position and step and ends cleanly."""
@@ -412,17 +428,7 @@ def worker_stock(a):
     fieldset = _fieldset()
     deleted, edge = [], []
 
-    def RecordGridEdge(particles, fieldset):
-        """Records (id, t, x, y, z) of particles whose state is ErrorGridSearching; changes nothing (the error still raises)."""
-        st = np.asarray(particles.state)
-        hit = st == STOCK_GRID_SEARCH_CODE
-        if np.any(hit):
-            pid, tt = np.asarray(particles.particle_id)[hit], np.asarray(particles.time)[hit]
-            xx, yy, zq = (np.asarray(getattr(particles, k))[hit] for k in ("x", "y", "z"))
-            for i in range(len(pid)):
-                edge.append({"particle_id": int(pid[i]), "t": float(np.asarray(tt[i]).astype("timedelta64[s]").astype(np.int64))
-                             if np.issubdtype(np.asarray(tt).dtype, np.timedelta64) else float(tt[i]),
-                             "x": float(xx[i]), "y": float(yy[i]), "z": float(zq[i])})
+    RecordGridEdge = make_record_grid_edge(edge)
 
     def DeleteOutOfBounds(particles, fieldset):
         """Deletes code 60 only (stock's own end for R-011); every other error code is left to raise."""
