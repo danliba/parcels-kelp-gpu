@@ -160,3 +160,12 @@ Return your task report (ORCHESTRA section 8 template) as your final message. In
 
 The conductor saves it as `orchestra/reports/P5X-PL1-integration-engineer.md`. Leave `PL1-report.md` and all figures
 in the evidence directory.
+
+## Addendum 1 (D-244, 2026-12-13)
+- Top priority. Start now. Reading code and writing scripts needs no lock. Every run of an analysis script that reads
+  the forcing files must be wrapped in the machine lock, held exclusive. Use this as one command:
+  `orchestra/bin/lock.py machine --exclusive -- orchestra/bin/run python <script> ...`
+  (or `... -- orchestra/bin/run-oracle python <script> ...`). It waits while a P5X-P3 timing run holds the lock, and
+  keeps the next timing run from starting while yours runs. Small test runs on 1-2 days also take the lock.
+- Standing rule D-244 (context only; it changes nothing in this task): the fork never runs particles on uncorrected W.
+  Uncorrected W is allowed only in per-step parity tests against an uncorrected KELP.

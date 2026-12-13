@@ -3679,3 +3679,16 @@ beyond round-off, explain why before proposing anything. Then figures + a short 
 the README or the contract changes until the human decides.
 Conductor: Q5X-6 withdrawn (no options pending); brief P5X-PL1 rewritten; runs after P5X-P3 step B.
 Recorded by: conductor, 2026-12-13. Decided by: human, 2026-12-13.
+
+## D-244 2026-12-13 Standing rule: the fork never runs particles on uncorrected W; PL-1 top priority (human)
+Human, 2026-12-13. Clarification of D-243: the replacement withdrew only the benchmark re-run and KELP-label part of
+the earlier message; the PL-1 brief stays as written (c4c82b38).
+(1) STANDING RULE: our fork never runs particles on uncorrected W (the surface layer is divergent; the correction makes
+the column non-divergent). Applies to all production runs and to Phase 6. Uncorrected W (w_surface = residual) is
+allowed only in per-step parity tests against KELP, and only if KELP is itself uncorrected. Whether the case 2
+benchmarks (run with continuity + residual, P5X-A1) are re-run waits for the PL-1 results.
+(2) PL-1 is the top priority, ahead of the README items and the figure; start it as soon as step B releases the
+machine, or right away if it does not need the lock.
+Conductor: PL-1 spawned now; its heavy analysis runs take machine.lock exclusive (orchestra/bin/lock.py), so they
+wait for step B's current run and never overlap a timing run (brief addendum 1).
+Recorded by: conductor, 2026-12-13. Decided by: human, 2026-12-13.
