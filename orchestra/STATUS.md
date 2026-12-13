@@ -2914,3 +2914,4 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
 - 2026-12-13 P5-P0d Part A DONE (cost 85,691 tokens, 33 tool uses, 13,089 s): WY a 1k / 10k, KELP a 1k / 10k / 2M ok
   (KELP 2M 2,778.1 ns on N x 2160, 3.3 h). Report saved. Addendum 4 (Part C + figure copy of our GPU 1k / 10k into
   json/). Next: spawn Part C (stock, W2 worktree). Q5X-1 open.
+- 2026-12-13 P5-P0d Part C spawned (perf-runner, background, W2 worktree): stock a 1k, 10k, 100k, 1M with stop rules; figure incl. our GPU 1k / 10k. Q5X-1 open.
