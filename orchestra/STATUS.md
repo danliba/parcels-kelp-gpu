@@ -2954,3 +2954,9 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
   /home/danliba/bench-runs/p5x1-evidence/. Parked Q5X-2 (A1 / A2 / C; conductor recommends C then A1). Next (no
   approval): P5-P0d Part C re-run from main (stock fix merged fd871ca8).
 - 2026-12-13 P5-P0d Part C re-run (addendum 6: from main, tag r2, fresh budget) spawned.
+- 2026-12-13 P5-P0d Part C re-run DONE (35,122 tokens, 14 tool uses, 155 s): stock (a) 1k month error_grid_edge
+  (R-007) at particle 150, step 626; per D-193 Part C stops (10k-1M not run). Perf section + JSON key appended by the
+  conductor; figure re-run. D-193 ladder complete as far as its rules allow. Waiting on: Q5X-2 (TM2, human).
+  Next approval-free 5X work: none queued that needs no decision except the 5X list items below (see PHASE-P5 5b list);
+  conductor to draft the 5X plan / briefs (leak check + 100-day soak, tracemalloc, R-013, G5.2 DW3, DeprecationWarning,
+  G0.1[data], tuning PW9/6/4/7).

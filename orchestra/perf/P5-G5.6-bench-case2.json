@@ -1766,5 +1766,56 @@
   "head_points_by_reference": "orchestra/perf/P5-P4-final-ladder.md (fork_gpu HEAD eebdf70c, layout a, 100k 1M 2M; P4 loop-basis ns)",
   "wyatt_not_matched_items": 11,
   "kelp_not_matched_items": 5
+ },
+ "ladder_layout_a_stock": {
+  "build": "stock",
+  "layout": "a",
+  "kernel": "AdvectionRK4_3D",
+  "basis": "released particle-steps (floor((T - release_t)/dt) summed), 1 core",
+  "stop": "Part C stopped after N=1000 (R-007 error_grid_edge); no larger N run, no retry (D-193)",
+  "runs": [
+   {
+    "N": 1000,
+    "tag": "r2",
+    "status": "error_grid_edge",
+    "execute_s": 38.89681497597485,
+    "wall_total_s": 103.5985753799905,
+    "particle_steps_released": 1123200,
+    "ns_per_particle_step_released": null,
+    "peak_rss_tree_kb": 5869740,
+    "output_bytes_on_disk": 205502,
+    "rows": 8874,
+    "n_deleted": 0,
+    "grid_edge": {
+     "particle_id": 150,
+     "step": 626,
+     "t_s": 751200.0,
+     "x": -93.95833587646484,
+     "y": -6.26971435546875,
+     "z": 170.0951690673828,
+     "error_type": "GridSearchingError"
+    },
+    "release_file_sha256": "1a466b84368769140ca90644ff3a2795e6b1172b07eac5dc403f2a5ee078b47d",
+    "json": "/home/danliba/bench-runs/case2/json/case2_parcels_stock_a_1000_r2.json",
+    "bench_commit": "6655a2b4f0ba3c4ba90f90b91751db11517fd16f",
+    "versions": {
+     "parcels": "4.0.4.dev7",
+     "numba": "0.68.1",
+     "numpy": "2.5.4",
+     "xarray": "2026.9.0",
+     "pyarrow": "26.0.1",
+     "netCDF4": "1.7.5"
+    }
+   }
+  ],
+  "earlier_failed_run": "case2_parcels_stock_a_1000.json (W2 worktree 17fc9469): driver bug KeyError 'time', fixed fd871ca8 (P5X-W1)",
+  "not_run": [
+   10000,
+   100000,
+   1000000
+  ],
+  "not_matched_vs_bc1": "as listed in the run JSON",
+  "not_like_for_like_with_fork_gpu": true,
+  "written_by": "conductor from P5-P0d-C2 perf-runner report"
  }
 }
