@@ -3717,3 +3717,14 @@ started now so the diagnosis (P5X-P4, perf-runner) can start right after PL-1. C
 CPU "4-6x slow" compared against the conductor's own estimate in the P5X-P3 brief (<= ~400 s), not a measurement; fork
 CPU was never timed at 1k-100k before. The diagnosis still checks it.
 Recorded by: conductor, 2026-12-13. Decided by: human, 2026-12-13.
+
+## D-247 2026-12-13 PL-1 re-scoped: does each code use the notebook's corrected W? (human)
+Human, 2026-12-13: the reference is the corrected W from the human's Fix_W notebook. The question is only whether each
+code uses that same W: (1) the fork's corrected W (fixw), CPU and GPU, as computed inside the code; (2) KELP's W as
+KELP computes it; (3) stock Parcels' W as it reads or uses it. For each, compare against the notebook's corrected W,
+October 2013, ~10 profile points + one section: max and RMS difference in m/s and as a fraction of W; plot each code's
+W over the reference; if any code differs beyond round-off, say where and why from its code. No explanation of the
+notebook's method. Analysis only; send the figures as soon as they are ready.
+Conductor: reference on disk = golden month W_2013-10fc_peru.nc (oracle/fixture_fixw_month.py, notebook cells 4-19;
+the notebook's own output file is not on disk). Task P5X-PL1b spawned. Q5X-8 (rule-4 columns) superseded by this scope.
+Recorded by: conductor, 2026-12-13. Decided by: human, 2026-12-13.
