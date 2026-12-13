@@ -3548,3 +3548,10 @@ Conductor: the re-run is `suite gpu --gpu` at the gates-ae7d48bf checkout after 
 (P5-P0d Part C) has finished, nothing else running; then `gates P4` and `gates P5a` there (the sets that read gpu
 evidence); tag on all P PASS.
 Recorded by: conductor, 2026-12-13. Approved by: human, 2026-12-13.
+
+## D-231 2026-12-13 Q5X-2: TM2 — option (C), one bounded measurement first (human)
+Decided by the human, 2026-12-13: (C) run the one bounded measurement (~10 instrumented GS1 runs, logging GPU clocks and
+power state), then bring the result with a proposed A1 epsilon based on the measured spread. TM2 stays strict until the
+human approves the number. If the excursion turns out to affect other G4.5 timings, tell the human. Task P5X-1b
+(integration-engineer; no code, no test, no contract change).
+Recorded by: conductor, 2026-12-13. Approved by: human, 2026-12-13.

@@ -6,7 +6,7 @@ Phase: 5X · Step: 1 PLAN (not started) · Updated: 2026-12-13 (see CURRENT STAT
 - Phase 5X approved to start (D-228; name D-229). Done in 5X so far (in the Phase 5 conductor session, before the
   ORCHESTRA section 5 "one conductor session per phase" rule was applied): P5X-W1 stock driver fix merged fd871ca8;
   P5X-1 TM2 investigation (report; no code); D-192/D-193 report-only ladder complete (stock stopped by R-007 at 1k).
-- Open for the human: Q5X-2 (TM2 option A1 / A2 / C), below. Nothing else waits on the human.
+- Q5X-2 answered (D-231: C). P5X-1b (TM2 measurement) running. Nothing waits on the human until its result.
 - Phase 5X list (PHASE-P5.md "Phase 5b list"; 5b = 5X): (1) TM2 per Q5X-2; (2) stronger leak check MB/day days 10-32
   vs a no-fix control + one 100-day soak at the head with restarts and the built-in lifetime; bench/soak.py
   --tracemalloc + lock-wait field (D-222, D-223, D-224 (1)); (3) R-013 rebuild cost; G5.2 DW3 margin at the head; the
@@ -18,7 +18,7 @@ Phase: 5X · Step: 1 PLAN (not started) · Updated: 2026-12-13 (see CURRENT STAT
 - Next action: a FRESH conductor session runs Phase 5X step 1 PLAN (briefs, then step 2 CONTRACT via the architect ->
   human approval). Machine idle; no agent running.
 
-## PARKED FOR HUMAN (2026-12-13) — Q5X-2: TM2 (G4.5) — what to do about the event-vs-host clock check
+## ANSWERED D-231 ((C): one bounded measurement, then a proposed A1 eps; TM2 strict until approved) — Q5X-2: TM2 (G4.5)
 P5X-1 (orchestra/reports/P5X-1-integration-engineer.md; evidence /home/danliba/bench-runs/p5x1-evidence/): no code
 defect (the host bracket encloses the event pair). On this machine the CUDA-event clock reads ≈ 5 % slow against
 perf_counter (event/host ≈ 0.945-0.973, by GPU power state). TM2 fails only when that ratio jumps to ≥ 1.0 (≈ 1.004 in
@@ -2977,3 +2977,4 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
   Next approval-free 5X work: none queued that needs no decision except the 5X list items below (see PHASE-P5 5b list);
   conductor to draft the 5X plan / briefs (leak check + 100-day soak, tracemalloc, R-013, G5.2 DW3, DeprecationWarning,
   G0.1[data], tuning PW9/6/4/7).
+- 2026-12-13 D-231 (human): Q5X-2 (C). Brief P5X-1b (TM2 bounded measurement: historical ratios, 10 instrumented GS1 runs with nvidia-smi log, impact on other G4.5 timings, proposed A1 eps). Spawned (integration-engineer, worktree).
