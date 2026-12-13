@@ -1,5 +1,22 @@
 # STATUS (source of truth; conductor updates after every step)
-Phase: P4 (GPU port) · Step: 2 CONTRACT (approval pass) · Updated: 2026-11-29 (current state at the end of this file)
+Phase: 5X · Step: 1 PLAN (not started) · Updated: 2026-12-13 (see CURRENT STATE below; log at the end of this file)
+
+## CURRENT STATE / HANDOVER (2026-12-13) — Phase 5X, step 1 PLAN (not started); read this first
+- Phase 5 closed: gate-P5 tagged (annotated) at bb0c6ae7, NOT pushed (human pushes). PHASE-P5.md final.
+- Phase 5X approved to start (D-228; name D-229). Done in 5X so far (in the Phase 5 conductor session, before the
+  ORCHESTRA section 5 "one conductor session per phase" rule was applied): P5X-W1 stock driver fix merged fd871ca8;
+  P5X-1 TM2 investigation (report; no code); D-192/D-193 report-only ladder complete (stock stopped by R-007 at 1k).
+- Open for the human: Q5X-2 (TM2 option A1 / A2 / C), below. Nothing else waits on the human.
+- Phase 5X list (PHASE-P5.md "Phase 5b list"; 5b = 5X): (1) TM2 per Q5X-2; (2) stronger leak check MB/day days 10-32
+  vs a no-fix control + one 100-day soak at the head with restarts and the built-in lifetime; bench/soak.py
+  --tracemalloc + lock-wait field (D-222, D-223, D-224 (1)); (3) R-013 rebuild cost; G5.2 DW3 margin at the head; the
+  NumPy timedelta DeprecationWarning source (A20); G0.1[data] cause (D-221); (4) tuning PW9, PW6, PW4, PW7 toward the
+  carried 2-3x kernel target (D-228), then fast mode after Phase 6. Audit minors carried: P5-AUDIT.md A3-A5, A11-A13,
+  A16, A18-A21, A23, A25.
+- Infra items waiting for the human (D-227): guard false positives on read-only commands; test-engineer writes under
+  orchestra/perf/ (and perf-runner has no Edit tool: conductor appends perf sections); G0.1 locking fix.
+- Next action: a FRESH conductor session runs Phase 5X step 1 PLAN (briefs, then step 2 CONTRACT via the architect ->
+  human approval). Machine idle; no agent running.
 
 ## PARKED FOR HUMAN (2026-12-13) — Q5X-2: TM2 (G4.5) — what to do about the event-vs-host clock check
 P5X-1 (orchestra/reports/P5X-1-integration-engineer.md; evidence /home/danliba/bench-runs/p5x1-evidence/): no code
