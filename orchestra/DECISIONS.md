@@ -3555,3 +3555,12 @@ power state), then bring the result with a proposed A1 epsilon based on the meas
 human approves the number. If the excursion turns out to affect other G4.5 timings, tell the human. Task P5X-1b
 (integration-engineer; no code, no test, no contract change).
 Recorded by: conductor, 2026-12-13. Approved by: human, 2026-12-13.
+
+## D-232 2026-12-13 README Status for Phase 5; two Phase 5X items added (human)
+Decided by the human, 2026-12-13: the conductor's README Status draft accepted with one change: our GPU at 100k shows
+"—", footnoted "whole-run time at this size is dominated by fixed costs and varies between runs; under investigation"
+(committed 4e9d5342). Phase 5X items added: (a) investigate the run-to-run variation of fork GPU whole-run execute
+time at small and mid N (case 2 layout (a): 1k / 10k / 100k; e.g. 100k 79.3 s at 425a16e1 vs 183.2 s at eebdf70c while
+the loop metric improved 1.14x), so the README's 100k cell can be filled; (b) rename the internal identifier "wyatt" to
+"wy" in the public figure script docs/figures/plot_g56_public.py (label stays "WY GPU (comparison)", D-172).
+Recorded by: conductor, 2026-12-13. Approved by: human, 2026-12-13.

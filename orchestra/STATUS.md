@@ -11,7 +11,9 @@ Phase: 5X · Step: 1 PLAN (not started) · Updated: 2026-12-13 (see CURRENT STAT
   vs a no-fix control + one 100-day soak at the head with restarts and the built-in lifetime; bench/soak.py
   --tracemalloc + lock-wait field (D-222, D-223, D-224 (1)); (3) R-013 rebuild cost; G5.2 DW3 margin at the head; the
   NumPy timedelta DeprecationWarning source (A20); G0.1[data] cause (D-221); (4) tuning PW9, PW6, PW4, PW7 toward the
-  carried 2-3x kernel target (D-228), then fast mode after Phase 6. Audit minors carried: P5-AUDIT.md A3-A5, A11-A13,
+  carried 2-3x kernel target (D-228), then fast mode after Phase 6; (5) fork GPU whole-run execute-time variation at
+  1k / 10k / 100k (README 100k cell, D-232 (a)); (6) rename "wyatt" -> "wy" in docs/figures/plot_g56_public.py (D-232
+  (b)). Audit minors carried: P5-AUDIT.md A3-A5, A11-A13,
   A16, A18-A21, A23, A25.
 - Infra items waiting for the human (D-227): guard false positives on read-only commands; test-engineer writes under
   orchestra/perf/ (and perf-runner has no Edit tool: conductor appends perf sections); G0.1 locking fix.
@@ -2978,3 +2980,4 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
   conductor to draft the 5X plan / briefs (leak check + 100-day soak, tracemalloc, R-013, G5.2 DW3, DeprecationWarning,
   G0.1[data], tuning PW9/6/4/7).
 - 2026-12-13 D-231 (human): Q5X-2 (C). Brief P5X-1b (TM2 bounded measurement: historical ratios, 10 instrumented GS1 runs with nvidia-smi log, impact on other G4.5 timings, proposed A1 eps). Spawned (integration-engineer, worktree).
+- 2026-12-13 D-232 (human): README Status committed (4e9d5342; GPU 100k shown as '—' under investigation). 5X items added: whole-run time variation (1k-100k); rename wyatt -> wy in the public figure script. P5X-1b (TM2 measurement) still running.
