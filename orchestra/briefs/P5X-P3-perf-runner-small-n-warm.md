@@ -46,3 +46,13 @@ that could reach 01:30 (stop and report). Memory: at most one run at a time; if 
 run each month run in the background and wait for its notice; never kill processes; a refused command: stop and report;
 no commit. **Attempt budget.** 2 per run. **Dependencies.** P5X-I1 merged (b4a87938); P5X-P1 done.
 **Report.** Final message = section 8 report; saved by the conductor as orchestra/reports/P5X-P3-perf-runner.md.
+
+**Addendum 1 (2026-12-13, conductor): Step A redone with a real cache drop.** Attempt 1 ran A1 (cold by "evict") and A2
+(warm), then stopped. Streaming 8 GB of other data with dd did not evict the inputs (Linux keeps repeatedly read files on
+its active list; U / V / W read back at 5-7 GB/s), so A1 was not cold: keep A1 / A2 as attempt-1 evidence only.
+New "drop" (replaces "evict"): for each of the five input files and the release file, `dd if=<file> iflag=nocache count=0
+status=none` (posix_fadvise DONTNEED on the whole file; no root). Check it worked before each cold run: drop; then
+`dd if=<U file> of=/dev/null bs=16M count=4` and record the rate dd prints (cold = tens to a few hundred MB/s, cached =
+GB/s); then drop U again. Step A anew: A1 drop, run (tag coldA1b); A2 pre-read, run (warmA2b); A3 drop, run (coldA3b);
+A4 pre-read, run (warmA4b). Same records and the same verdict rule; also record fieldset_s and import_s. Step B is
+unchanged (warm = pre-read before every run). Report each run's numbers as soon as all four Step A runs are done.
