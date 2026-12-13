@@ -243,6 +243,56 @@ From the src checkout `<S>` and the driver checkout `<D>`:
 `--src-repo` is explicit; without it a flag on uses the checkout `orchestra/bin/run` was invoked from (`ORCHESTRA_WORKTREE`). Tests:
 `bench/test_case2_driver.py` (fake set, no GPU).
 
+## case2.py --setup-split / --load-log (P5X-I2; D-246; report only, no gate)
+
+Both default off; with both off nothing is installed and the JSON gets no new key. Run them separately from timing runs you want
+undisturbed (the wrappers cost a `perf_counter` pair per call; the sampler 0.2 % of one core measured on a 34-process host).
+
+`--setup-split` (gpu and cpu builds; other builds, and `--profile`, exit 2; may be combined with `--split`) splits all host time from the
+worker's start (before numba / parcels are imported) to the first step of the run into `numba_compile`, `cuda_context` (gpu), `field_setup`
+and `other`; JSON `setup_split` (worker and run JSON): `total_s`, `buckets` (`s` each, null + note where nothing could be wrapped),
+`dispatchers` (table), `whole_run`, `stats_cross_check`, `numba_events`, `cache_dir`, `cache_files`, `cuda_device`, `marks`
+(worker-relative start of the warm-up / first execute call), `detail` (`import_s`, `fieldset_s`, `pset_s`, `k3_setup_s_*`; `k3_setup_scope_s` is
+the `_setup` scope inside the window), `method.wrapped` (every wrapper with `installed` and a note). `buckets + other == total_s` to 1e-9.
+
+- **numba_compile**: `Dispatcher.compile` of CPU `@njit` (`numba.core.dispatcher`) and `CUDADispatcher.compile` (kernels) /
+  `compile_device` (device functions), wrapped at class level BEFORE the parcels import (so eager compiles at import count). Hits and
+  misses are the delta of each dispatcher's own `stats.cache_hits` / `cache_misses` across the call, per call, and are cross-checked at the end
+  against the dispatchers' final `stats` (`stats_cross_check.agree`). Per dispatcher: `cache_hits`, `cache_misses`, `incl_s`, `self_s` (nested
+  compiles taken out), and `miss_compile_self_s` (a miss: compile + cache write), `hit_load_self_s` (a hit: cache load),
+  `no_cache_self_s`. Limits: `compile_device` has no cache counters (device functions are typed inside the kernel's compile, and cached
+  with the kernel), so they show time only; a kernel's cache hit still has the cubin load / link at its first launch, which is outside
+  `compile` and lands in `other` (or in `field_setup` if inside a wrapped call). Independent record: `numba_events` is the
+  `numba:compile` event stream (CPU: `numba.core.event`); numba-cuda fires that event only for lifted loops, not for kernels, so for CUDA the
+  evidence is the stats delta plus the cache files below. Only the main thread is bucketed (others under `background`).
+- **cache files**: `cache_files` is a before / after snapshot of the `.nbi` / `.nbc` files (path, size, mtime_ns) under `NUMBA_CACHE_DIR`
+  (the driver sets one per checkout for `--build gpu` with another `--src-repo`) or, if unset, the parcels package tree (numba's in-tree
+  `__pycache__`); counts of created / rewritten / unchanged / deleted files, by suffix. The after snapshot is taken at the end of the run, so
+  it includes compiles after the first step. `cache_dir` records `NUMBA_CACHE_DIR`, `exists`, `writable`.
+- **cuda_context**: the first call of `_Runtime._get_or_create_context_uncached` / `_activate_context_for` (numba-cuda's creation path, so a
+  context created implicitly by an allocation is seen too); `creation_s`, the thread, calls seen; `cuda_device` (name, compute capability,
+  driver and runtime versions) after the run. A `cuInit` done at an earlier import is in `other`.
+- **field_setup**: `_resolve_setup_config`, `_converted_and_step_mesh`, `_check_mesh`, `_record_times`, `_check_w_file`, `_build_record`,
+  `convert_mesh`, gpu: `_build_gpu`, `_finish_gpu`, `plan_device_memory`, `read_record_host`, `_GpuSet.upload_setup`, `prepare_step`, `h2d`,
+  `allocate_device_soa`, `allocate_record_slots`, `build_step_mesh` (cuda and step interfaces), and the driver's `_fieldset()` call. The
+  window end is the first call of `_one_step_gpu` (gpu) / `_one_step` (cpu); with `--probe` that is the warm-up execute's.
+- **rule (no double counting)**: within a bucket the outermost wrapped call is timed and nested ones only counted. Across buckets the
+  priority is numba_compile > cuda_context > field_setup > other: a compile or the context creation inside a field call is taken out of
+  `field_setup` (the strict outermost-wins value is `field_setup_outermost_incl_s`).
+
+`--load-log` (any build, driver side, started before the worker and stopped after it) samples `/proc` every 1 s and writes `load.jsonl`
+in the out-dir (per sample: `total_busy_pct` of the machine, `tree_cores_pct` and `other_cores_pct` in % of ONE core, top-5 other
+processes `pid` / `name` / `cores_pct`, `loadavg`, `mem_available_kb`) and a `load` summary in the JSON: mean / max of `other_cores_pct`,
+`time_above_50pct_of_one_core_s`, `top_offenders_by_cpu_s`, load average and MemAvailable summaries, `sampler_cpu_s` and
+`sampler_cost_pct_of_one_core`. "Other" is the machine's busy time minus the bench tree (driver, worker and their children, sticky); a
+process that starts and exits between two samples is in `other_cores_pct` but not in the top-5.
+
+Two-checkout run with both flags (from the src checkout `<S>`, driver checkout `<D>`; the `gates-eebdf70c` checkout as `<S>`):
+
+    cd /home/danliba/bench-runs/gates-eebdf70c && orchestra/bin/run python <D>/bench/case2.py run --setup-split --load-log --src-repo /home/danliba/bench-runs/gates-eebdf70c --build gpu --layout a --n 100000 --release-file F --out-dir O --json-dir J
+
+Tests: `bench/test_case2_driver.py` (fake modules, a real CPU `@njit` hit / miss, fake `/proc`; no GPU).
+
 ## case2.py probe-mode loop time
 
 In probe mode the discarded warm-up execute puts its K3 setup into the same k3 bucket as the measured run's. The fields

@@ -17,10 +17,12 @@ the one definition) on the run's own set, inside the worker, before the set is d
 device times are CUDA events (TM2) as reported by `kelp_launch_stats`. No wall clock.
 """
 import argparse
+import contextlib
 import datetime
 import bisect
 import gc
 import importlib
+import importlib.util
 import json
 import math
 import os
@@ -424,6 +426,705 @@ def launch_detail(launches, jit_s, jit_seen, step_kernel) -> dict:
     new = {k: float(v) for k, v in jit_s.items() if k not in jit_seen}
     return {"step_kernel_event_s": float(step), "copy_stream_event_s": float(copy), "soa_transfer_event_s": float(xfer),
             "compiled_launches": n_comp, "jit_s_new": new, "jit_s_new_sum": float(sum(new.values()))}
+
+
+# ======================================================================================================================== --setup-split (P5X-I2)
+SETUP_BUCKETS = ("numba_compile", "cuda_context", "field_setup", "other")
+_KI = "parcels.kelp.interfaces"
+_CI = "parcels.gpu.cuda.interfaces"
+_SI = "parcels.gpu.step.interfaces"
+# (module, attribute path, bucket, kind). kind "interval": a call of field_setup (outermost of the bucket is timed); "step": the first call
+# of any of them ends the setup window (no time of its own); "scope": reported (k3_setup_s) but not a bucket.
+SETUP_TARGETS_BOTH = (
+    (_RUN, "_resolve_setup_config", "field_setup", "interval"),
+    (_RUN, "_converted_and_step_mesh", "field_setup", "interval"),
+    (_RUN, "_check_mesh", "field_setup", "interval"),
+    (_RUN, "_record_times", "field_setup", "interval"),
+    (_RUN, "_check_w_file", "field_setup", "interval"),
+    (_RUN, "_build_record", "field_setup", "interval"),
+    (_KI, "convert_mesh", "field_setup", "interval"),
+    (_RUN, "_setup", "k3_setup", "scope"),
+)
+SETUP_TARGETS_GPU = (
+    (_RUN, "_build_gpu", "field_setup", "interval"),
+    (_RUN, "_finish_gpu", "field_setup", "interval"),
+    (_DEV, "plan_device_memory", "field_setup", "interval"),
+    (_DEV, "read_record_host", "field_setup", "interval"),
+    (_DEV, "_GpuSet.upload_setup", "field_setup", "interval"),
+    (_DEV, "_GpuSet.prepare_step", "field_setup", "interval"),
+    (_DEV, "_GpuSet.h2d", "field_setup", "interval"),
+    (_CI, "allocate_device_soa", "field_setup", "interval"),
+    (_CI, "allocate_record_slots", "field_setup", "interval"),
+    (_CI, "build_step_mesh", "field_setup", "interval"),
+    (_SI, "build_step_mesh", "field_setup", "interval"),
+    (_RUN, "_one_step_gpu", "first_step", "step"),
+)
+SETUP_TARGETS_CPU = ((_RUN, "_one_step", "first_step", "step"),)
+# (module, class, method, kind): the compile entry points. `compile` of a CPU @njit and of a numba-cuda kernel dispatcher both do the
+# disk-cache lookup and bump the dispatcher's own stats (cache_hits / cache_misses); `compile_device` (device functions) has no cache of its own.
+COMPILE_TARGETS_CPU = (("numba.core.dispatcher", "Dispatcher", "compile", "cpu"),)
+COMPILE_TARGETS_GPU = (("numba.cuda.dispatcher", "CUDADispatcher", "compile", "cuda"),
+                       ("numba.cuda.dispatcher", "CUDADispatcher", "compile_device", "cuda_device"))
+CONTEXT_TARGETS = (("numba.cuda.cudadrv.devices", "_Runtime", "_get_or_create_context_uncached"),
+                   ("numba.cuda.cudadrv.devices", "_Runtime", "_activate_context_for"))
+EVENT_MODULES = (("cpu", "numba.core.event"), ("cuda", "numba.cuda.core.event"))
+SETUP_RULES = ("Window = worker start (before numba / parcels are imported) to the start of the first step of the run (first call of _one_step_gpu / "
+               "_one_step; with --probe that is the warm-up execute's first step). total_s = window length; the first execute call's own setup "
+               "(k3_setup_s) is inside it. All wrapped calls are main-thread; other threads are listed under `background`, never in a bucket. "
+               "Priority, so that no instant is counted twice: numba_compile > cuda_context > field_setup > other. numba_compile = union of the "
+               "outermost wrapped Dispatcher.compile calls (nested compiles counted, not timed), cuda_context = the first call that creates the "
+               "context, field_setup = union of the outermost wrapped field calls MINUS the instants already numba_compile or cuda_context "
+               "(a compile or the context creation inside a field call is the compile / the context, not field_setup; field_setup_outermost_incl_s "
+               "is the strict outermost-wins value without that carve-out), other = total_s minus the three, so the buckets + other == total_s.")
+
+
+def _subtract_s(a, others) -> float:
+    """Measure of merged list ``a`` minus the union of the interval lists in ``others``."""
+    m = _merge([tuple(x) for o in others for x in o])
+    return _measure(a) - _overlap(a, m)
+
+
+def snapshot_cache(roots, exts=(".nbi", ".nbc")) -> dict:
+    """{path: [size, mtime_ns]} of the numba cache index (.nbi) and data (.nbc) files under ``roots``."""
+    out = {}
+    for root in roots:
+        for dp, _dn, fns in os.walk(root):
+            for fn in fns:
+                if fn.endswith(exts):
+                    p = os.path.join(dp, fn)
+                    try:
+                        st = os.stat(p)
+                    except OSError:
+                        continue
+                    out[p] = [int(st.st_size), int(st.st_mtime_ns)]
+    return out
+
+
+def diff_snapshots(before, after, keep=60) -> dict:
+    """created (only in after), rewritten (in both, size or mtime differs), unchanged, deleted; counts, counts by suffix, and the first ``keep`` paths."""
+    created = sorted(p for p in after if p not in before)
+    deleted = sorted(p for p in before if p not in after)
+    rewritten = sorted(p for p in after if p in before and after[p] != before[p])
+    unchanged = sorted(p for p in after if p in before and after[p] == before[p])
+
+    def by_ext(paths):
+        d: dict = {}
+        for p in paths:
+            d[os.path.splitext(p)[1]] = d.get(os.path.splitext(p)[1], 0) + 1
+        return d
+    return {"n_before": len(before), "n_after": len(after),
+            "created": len(created), "rewritten": len(rewritten), "unchanged": len(unchanged), "deleted": len(deleted),
+            "by_suffix": {"created": by_ext(created), "rewritten": by_ext(rewritten), "unchanged": by_ext(unchanged)},
+            "created_paths": created[:keep], "rewritten_paths": rewritten[:keep], "deleted_paths": deleted[:keep]}
+
+
+def cache_dir_info(env=None, parcels_dir=None) -> dict:
+    """NUMBA_CACHE_DIR (env) and whether it exists / is writable; unset means numba's default (a __pycache__ beside each source file, then the user cache)."""
+    env = os.environ if env is None else env
+    d = env.get("NUMBA_CACHE_DIR")
+    if d:
+        return {"NUMBA_CACHE_DIR": d, "exists": os.path.isdir(d), "writable": bool(os.path.isdir(d) and os.access(d, os.W_OK)),
+                "snapshot_roots": [d] if os.path.isdir(d) else [], "default_locator": False}
+    roots = [parcels_dir] if parcels_dir and os.path.isdir(parcels_dir) else []
+    return {"NUMBA_CACHE_DIR": None, "exists": None, "writable": None, "snapshot_roots": roots, "default_locator": True,
+            "note": "NUMBA_CACHE_DIR unset: numba's default in-tree __pycache__ next to each source file; the snapshot walks the parcels package tree"}
+
+
+def _disp_name(d) -> str:
+    f = getattr(d, "py_func", None)
+    if f is None:
+        return f"<{type(d).__name__}>"
+    return f"{getattr(f, '__module__', '?')}.{getattr(f, '__qualname__', getattr(f, '__name__', '?'))}"
+
+
+def _disp_counts(d):
+    """(cache_hits, cache_misses) from the dispatcher's own ``stats``; None where it has none."""
+    try:
+        st = d.stats
+        return int(sum(st.cache_hits.values())), int(sum(st.cache_misses.values()))
+    except Exception:                                                                        # noqa: BLE001
+        return None
+
+
+class SetupRecorder:
+    """Events of the setup of one worker (no parcels / numba import here; ``clock`` and ``main_ident`` are injectable for the tests)."""
+
+    def __init__(self, clock=time.perf_counter, main_ident=None):
+        self.clock = clock
+        self.main = threading.get_ident() if main_ident is None else main_ident
+        self.t0 = clock()
+        self.depth: dict = {}
+        self.events: list = []          # (start, end, bucket, func, outermost)  main thread
+        self.cstack: list = []          # child-inclusive accumulators of the compile calls in flight
+        self.ccalls: list = []          # (kind, name, t0, t1, self_s, d_hits, d_misses, outermost, counted)
+        self.dispatchers: dict = {}     # (kind, name) -> [dispatcher objects]  (for the stats cross-check)
+        self.first_step = None
+        self.steps_seen = 0
+        self.scopes: list = []
+        self.background: list = []      # (func, start, end)
+        self.marks: dict = {}
+        self.ctx = {"calls": 0, "first": None, "thread": None, "depth": 0, "first_func": None}
+        self.ev: dict = {}              # module key -> {"open": [t...], "calls": [(name, s, e, outermost)]}
+        self.targets: list = []
+        self.undo: list = []
+        self.cache_before = None
+        self.cache_before_s = None
+        self.cache_info = None
+        self.notes: list = []
+
+    # ------------------------------------------------------------------------------------------------------------ recording
+    def mark(self, name, t=None) -> None:
+        self.marks[name] = (self.clock() if t is None else float(t)) - self.t0
+
+    def call(self, fn, bucket, func, kind, args, kwargs):
+        if threading.get_ident() != self.main:
+            t = self.clock()
+            try:
+                return fn(*args, **kwargs)
+            finally:
+                self.background.append((func, t, self.clock()))
+        t = self.clock()
+        if kind == "step":
+            if self.first_step is None:
+                self.first_step = t
+            self.steps_seen += 1
+            return fn(*args, **kwargs)
+        if kind == "scope":
+            try:
+                return fn(*args, **kwargs)
+            finally:
+                self.scopes.append((t, self.clock()))
+        outer = self.depth.get(bucket, 0) == 0
+        self.depth[bucket] = self.depth.get(bucket, 0) + 1
+        try:
+            return fn(*args, **kwargs)
+        finally:
+            self.depth[bucket] -= 1
+            self.events.append((t, self.clock(), bucket, func, outer))
+
+    def span(self, bucket, func):
+        """Context manager for driver code: the same accounting as a wrapped call."""
+        import contextlib
+
+        @contextlib.contextmanager
+        def cm():
+            t = self.clock()
+            outer = self.depth.get(bucket, 0) == 0
+            self.depth[bucket] = self.depth.get(bucket, 0) + 1
+            try:
+                yield
+            finally:
+                self.depth[bucket] -= 1
+                self.events.append((t, self.clock(), bucket, func, outer))
+        return cm()
+
+    def compile_call(self, fn, kind, disp, args, kwargs):
+        """One call of a wrapped Dispatcher.compile: its time, and the delta of the dispatcher's own cache counters."""
+        name = _disp_name(disp)
+        if threading.get_ident() != self.main:
+            t = self.clock()
+            try:
+                return fn(disp, *args, **kwargs)
+            finally:
+                self.background.append((f"compile:{kind}:{name}", t, self.clock()))
+        c0 = _disp_counts(disp)
+        t0 = self.clock()
+        self.cstack.append(0.0)
+        outer = len(self.cstack) == 1
+        try:
+            return fn(disp, *args, **kwargs)
+        finally:
+            t1 = self.clock()
+            child = self.cstack.pop()
+            incl = t1 - t0
+            if self.cstack:
+                self.cstack[-1] += incl
+            c1 = _disp_counts(disp)
+            counted = c0 is not None and c1 is not None
+            dh, dm = (c1[0] - c0[0], c1[1] - c0[1]) if counted else (0, 0)
+            self.ccalls.append((kind, name, t0, t1, incl - child, dh, dm, outer, counted))
+            self.events.append((t0, t1, "numba_compile", f"{kind}:{name}", outer))
+            lst = self.dispatchers.setdefault((kind, name), [])
+            if not any(x is disp for x in lst):
+                lst.append(disp)
+
+    def context_call(self, fn, func, args, kwargs):
+        """The first call that reaches the context creation is the creation (its time is the bucket); later calls are only counted."""
+        c = self.ctx
+        c["calls"] += 1
+        if c["first"] is not None or c["depth"] > 0:           # created already, or nested inside the creating call
+            return fn(*args, **kwargs)
+        c["depth"] += 1
+        t = self.clock()
+        try:
+            return fn(*args, **kwargs)
+        finally:
+            c["depth"] -= 1
+            e = self.clock()
+            c["first"] = (t, e)
+            c["thread"] = threading.current_thread().name
+            c["first_func"] = func
+            if threading.get_ident() == self.main:
+                self.events.append((t, e, "cuda_context", func, True))
+            else:
+                self.background.append((f"cuda_context:{func}", t, e))
+
+    # numba.core.event listeners (the independent record of compile events)
+    def ev_start(self, key, name, t=None):
+        d = self.ev.setdefault(key, {"open": [], "calls": []})
+        d["open"].append((self.clock() if t is None else t, name))
+
+    def ev_end(self, key, t=None):
+        d = self.ev.setdefault(key, {"open": [], "calls": []})
+        if not d["open"]:
+            return
+        s, name = d["open"].pop()
+        d["calls"].append((name, s, self.clock() if t is None else t, not d["open"]))
+
+    def restore(self) -> None:
+        for obj, name, orig in reversed(self.undo):
+            setattr(obj, name, orig)
+        self.undo = []
+        for key, lst in getattr(self, "_listeners", {}).items():
+            try:
+                mod, lis = lst
+                mod.unregister("numba:compile", lis)
+            except Exception:                                                                # noqa: BLE001
+                pass
+        self._listeners = {}
+
+    # ------------------------------------------------------------------------------------------------------------ report
+    def _installed(self, bucket) -> bool:
+        return any(t["bucket"] == bucket and t["installed"] for t in self.targets)
+
+    def _null_note(self, bucket) -> str:
+        miss = [t["target"] + (f" ({t['note']})" if t["note"] else "") for t in self.targets if t["bucket"] == bucket]
+        return "null: no wrapped function of this bucket exists in this src / build: " + "; ".join(miss or ["(none requested)"])
+
+    def finalize(self, t_end=None, detail=None, cache_after=None) -> dict:
+        t0 = self.t0
+        end_found = self.first_step is not None
+        t1 = self.first_step if end_found else (self.clock() if t_end is None else t_end)
+        total = t1 - t0
+        evs = [e for e in self.events if e[1] > t0 and e[0] < t1]
+
+        def ivs(bucket, outer_only=True):
+            return _merge(_clipped([(e[0], e[1]) for e in evs if e[2] == bucket and (e[4] or not outer_only)], t0, t1))
+        comp_m, ctx_m, field_m = ivs("numba_compile"), ivs("cuda_context"), ivs("field_setup")
+        nulls = {b: self._null_note(b) for b in ("numba_compile", "cuda_context", "field_setup") if not self._installed(b)}
+        calls_in = {b: sum(1 for e in evs if e[2] == b) for b in ("numba_compile", "cuda_context", "field_setup")}
+        buckets: dict = {}
+        named = 0.0
+        if "numba_compile" in nulls:
+            buckets["numba_compile"] = {"s": None, "note": nulls["numba_compile"]}
+        else:
+            buckets["numba_compile"] = {"s": _measure(comp_m), "calls": calls_in["numba_compile"]}
+            named += buckets["numba_compile"]["s"]
+        if "cuda_context" in nulls:
+            buckets["cuda_context"] = {"s": None, "note": nulls["cuda_context"]}
+        else:
+            s = _subtract_s(ctx_m, [comp_m])
+            buckets["cuda_context"] = {"s": s, "calls": calls_in["cuda_context"], "context_calls_seen": self.ctx["calls"],
+                                       "creation_thread": self.ctx["thread"], "creation_call": self.ctx["first_func"],
+                                       "creation_s": (self.ctx["first"][1] - self.ctx["first"][0]) if self.ctx["first"] else None}
+            named += s
+        if "field_setup" in nulls:
+            buckets["field_setup"] = {"s": None, "note": nulls["field_setup"]}
+        else:
+            s = _subtract_s(field_m, [comp_m, ctx_m])
+            buckets["field_setup"] = {"s": s, "calls": calls_in["field_setup"], "field_setup_outermost_incl_s": _measure(field_m)}
+            named += s
+        other = total - named
+        if -1e-9 < other < 0.0:
+            other = 0.0
+        buckets["other"] = {"s": other}
+
+        # per-dispatcher table: the calls that started inside the window (the whole run is in `whole_run`)
+        def table(calls):
+            tb: dict = {}
+            for kind, name, a, b, self_s, dh, dm, outer, counted in calls:
+                r = tb.setdefault(f"{kind}:{name}", {"kind": kind, "name": name, "calls": 0, "cache_hits": 0, "cache_misses": 0, "incl_s": 0.0,
+                                                     "self_s": 0.0, "miss_compile_self_s": 0.0, "hit_load_self_s": 0.0, "no_cache_self_s": 0.0,
+                                                     "stats_available": counted})
+                r["calls"] += 1
+                r["cache_hits"] += dh
+                r["cache_misses"] += dm
+                r["incl_s"] += b - a
+                r["self_s"] += self_s
+                r["miss_compile_self_s" if dm > 0 else "hit_load_self_s" if dh > 0 else "no_cache_self_s"] += self_s
+            return tb
+
+        def sums(tb):
+            out: dict = {}
+            for r in tb.values():
+                o = out.setdefault(r["kind"], {"dispatchers": 0, "calls": 0, "cache_hits": 0, "cache_misses": 0, "self_s": 0.0,
+                                               "miss_compile_self_s": 0.0, "hit_load_self_s": 0.0, "no_cache_self_s": 0.0})
+                o["dispatchers"] += 1
+                for k in ("calls", "cache_hits", "cache_misses", "self_s", "miss_compile_self_s", "hit_load_self_s", "no_cache_self_s"):
+                    o[k] += r[k]
+            return out
+        in_win = [c for c in self.ccalls if c[2] < t1]
+        tb_win, tb_all = table(in_win), table(self.ccalls)
+        if "numba_compile" not in nulls:
+            buckets["numba_compile"].update({"by_kind": sums(tb_win),
+                                             "cache_hits": sum(r["cache_hits"] for r in tb_win.values()),
+                                             "cache_misses": sum(r["cache_misses"] for r in tb_win.values())})
+        check = []
+        for (kind, name), lst in self.dispatchers.items():
+            got = [_disp_counts(d) for d in lst]
+            if any(g is None for g in got):
+                continue
+            rec_h, rec_m = tb_all[f"{kind}:{name}"]["cache_hits"], tb_all[f"{kind}:{name}"]["cache_misses"]
+            check.append({"name": f"{kind}:{name}", "stats_hits": sum(g[0] for g in got), "stats_misses": sum(g[1] for g in got),
+                          "recorded_hits": rec_h, "recorded_misses": rec_m,
+                          "agree": sum(g[0] for g in got) == rec_h and sum(g[1] for g in got) == rec_m})
+        events = {}
+        for key, d in self.ev.items():
+            cl = [c for c in d["calls"] if c[1] < t1]
+            by: dict = {}
+            for name, s, e, o in cl:
+                r = by.setdefault(name, {"n": 0, "s": 0.0})
+                r["n"] += 1
+                r["s"] += (e - s) if o else 0.0
+            events[key] = {"n_events": len(cl), "outermost_wall_s": sum(e - s for _n, s, e, o in cl if o), "by_dispatcher": by}
+        rep = {"method": {"rules": SETUP_RULES, "clock": "time.perf_counter", "wrapped": list(self.targets), "main_thread_only": True},
+               "window": {"start": "worker start", "end": "start of the first step" if end_found else "end of the run (no step started)",
+                          "end_found": end_found, "steps_seen_by_marker": self.steps_seen},
+               "total_s": total, "buckets": buckets,
+               "accounted_check_s": total - sum(v["s"] for v in buckets.values() if v["s"] is not None),
+               "dispatchers": sorted(tb_win.values(), key=lambda r: -r["self_s"]),
+               "whole_run": {"by_kind": sums(tb_all), "calls": len(self.ccalls)},
+               "stats_cross_check": check, "numba_events": events,
+               "marks": dict(self.marks), "k3_setup_scope_s": _measure(_merge(_clipped(self.scopes, t0, t1))) if self.scopes else None,
+               "background": [{"func": f, "s": e - s} for f, s, e in self.background][:100],
+               "cache_dir": self.cache_info, "notes": list(self.notes)}
+        if self.cache_before is not None and cache_after is not None:
+            rep["cache_files"] = diff_snapshots(self.cache_before, cache_after)
+            rep["cache_files"]["snapshot_before_s"] = self.cache_before_s
+        if detail:
+            rep["detail"] = detail
+        return rep
+
+
+def _patch(rec, obj, name, wrapper) -> None:
+    orig = getattr(obj, name)
+    wrapper.__wrapped__ = orig
+    rec.undo.append((obj, name, orig))
+    setattr(obj, name, wrapper)
+
+
+def _make_event_listener(rec, key, ev_mod):
+    class _L(ev_mod.Listener):
+        def on_start(self, event):
+            if threading.get_ident() != rec.main:
+                return
+            try:
+                name = _disp_name(event.data["dispatcher"])
+            except Exception:                                                                # noqa: BLE001
+                name = "?"
+            rec.ev_start(key, name)
+
+        def on_end(self, event):
+            if threading.get_ident() == rec.main:
+                rec.ev_end(key)
+    return _L()
+
+
+def install_numba(rec, gpu, importer=importlib.import_module, compile_targets=None, context_targets=None, event_modules=None) -> SetupRecorder:
+    """Wrap the numba compile entry points (and the CUDA context creation, gpu) and listen to ``numba:compile`` events. Call it BEFORE the
+    parcels import so that eager compiles at import are seen. A missing class / method is a note, never an error."""
+    cts = (COMPILE_TARGETS_CPU + (COMPILE_TARGETS_GPU if gpu else ())) if compile_targets is None else compile_targets
+    for mod_name, cls_name, meth, kind in cts:
+        entry = {"target": f"{mod_name}.{cls_name}.{meth}", "bucket": "numba_compile", "kind": f"compile:{kind}", "installed": False, "note": None}
+        rec.targets.append(entry)
+        try:
+            cls = getattr(importer(mod_name), cls_name)
+            getattr(cls, meth)
+        except Exception as exc:                                                             # noqa: BLE001
+            entry["note"] = f"missing: {type(exc).__name__}: {exc}"
+            continue
+
+        def make(kind):
+            def wrapper(disp, *args, **kwargs):
+                return rec.compile_call(wrapper.__wrapped__, kind, disp, args, kwargs)
+            return wrapper
+        _patch(rec, cls, meth, make(kind))
+        entry["installed"] = True
+    xts = (CONTEXT_TARGETS if gpu else ()) if context_targets is None else context_targets
+    if not gpu and context_targets is None:
+        rec.targets.append({"target": "(cuda context)", "bucket": "cuda_context", "kind": "context", "installed": False,
+                            "note": "cpu build: no CUDA context is created"})
+    for mod_name, cls_name, meth in xts:
+        entry = {"target": f"{mod_name}.{cls_name}.{meth}", "bucket": "cuda_context", "kind": "context", "installed": False, "note": None}
+        rec.targets.append(entry)
+        try:
+            cls = getattr(importer(mod_name), cls_name)
+            getattr(cls, meth)
+        except Exception as exc:                                                             # noqa: BLE001
+            entry["note"] = f"missing: {type(exc).__name__}: {exc}"
+            continue
+
+        def make_c(meth):
+            def wrapper(*args, **kwargs):
+                return rec.context_call(wrapper.__wrapped__, meth, args, kwargs)
+            return wrapper
+        _patch(rec, cls, meth, make_c(meth))
+        entry["installed"] = True
+    rec._listeners = {}
+    for key, mod_name in (EVENT_MODULES if event_modules is None else event_modules):
+        if key == "cuda" and not gpu:
+            continue
+        try:
+            ev_mod = importer(mod_name)
+            lis = _make_event_listener(rec, key, ev_mod)
+            ev_mod.register("numba:compile", lis)
+            rec._listeners[key] = (ev_mod, lis)
+        except Exception as exc:                                                             # noqa: BLE001
+            rec.notes.append(f"numba:compile events of {mod_name} not recorded: {type(exc).__name__}: {exc}")
+    return rec
+
+
+def install_setup_targets(rec, targets, importer=importlib.import_module) -> SetupRecorder:
+    """Wrap the field / step / scope functions (after the parcels import). Missing: ``installed`` False with a note, the bucket null."""
+    for mod_name, attr, bucket, kind in targets:
+        entry = {"target": f"{mod_name}.{attr}", "bucket": bucket, "kind": kind, "installed": False, "note": None}
+        rec.targets.append(entry)
+        parts = attr.split(".")
+        try:
+            obj = importer(mod_name)
+            for p in parts[:-1]:
+                obj = getattr(obj, p)
+            fn = getattr(obj, parts[-1])
+        except Exception as exc:                                                             # noqa: BLE001
+            entry["note"] = f"missing in this src: {type(exc).__name__}: {exc}"
+            continue
+
+        def make(fn, bucket, attr, kind):
+            def wrapper(*args, **kwargs):
+                return rec.call(fn, bucket, attr, kind, args, kwargs)
+            return wrapper
+        _patch(rec, obj, parts[-1], make(fn, bucket, attr, kind))
+        entry["installed"] = True
+    return rec
+
+
+def make_setup_recorder(a, env=None):
+    """The recorder for --setup-split (it takes the cache-file snapshot first), None with the flag off: nothing installed, no key."""
+    if not getattr(a, "setup_split", False):
+        return None
+    t = time.perf_counter()
+    try:
+        spec = importlib.util.find_spec("parcels")
+        pdir = list(spec.submodule_search_locations)[0] if spec and spec.submodule_search_locations else None
+    except Exception:                                                                        # noqa: BLE001
+        pdir = None
+    info = cache_dir_info(env, pdir)
+    before = snapshot_cache(info["snapshot_roots"])
+    snap_s = time.perf_counter() - t
+    rec = SetupRecorder()
+    rec.cache_info, rec.cache_before, rec.cache_before_s = info, before, snap_s
+    return rec
+
+
+def cuda_device_info() -> dict:
+    """Device and driver info once the context exists (no context is created here if none exists is not guaranteed: call after the run)."""
+    out: dict = {}
+    try:
+        from numba import cuda
+        d = cuda.get_current_device()
+        out["name"] = d.name.decode() if isinstance(d.name, bytes) else str(d.name)
+        out["compute_capability"] = list(d.compute_capability)
+        try:
+            out["driver_version"] = list(cuda.cudadrv.driver.driver.get_version())
+        except Exception:                                                                    # noqa: BLE001
+            out["driver_version"] = None
+        try:
+            out["runtime_version"] = list(cuda.runtime.get_version())
+        except Exception:                                                                    # noqa: BLE001
+            out["runtime_version"] = None
+    except Exception as exc:                                                                 # noqa: BLE001
+        out["error"] = f"{type(exc).__name__}: {exc}"
+    return out
+
+
+# ======================================================================================================================== --load-log (P5X-I2)
+class ProcReader:
+    """/proc (or a fake root in the tests): cumulative CPU ticks, per-process ticks, loadavg, MemAvailable."""
+
+    def __init__(self, root="/proc"):
+        self.root = root
+
+    def _read(self, rel) -> str:
+        fd = os.open(os.path.join(self.root, rel), os.O_RDONLY)
+        try:
+            return os.read(fd, 1 << 16).decode("utf-8", "replace")
+        finally:
+            os.close(fd)
+
+    def cpu(self):
+        """(busy_ticks, total_ticks) of the first line of /proc/stat; guest time is inside user, idle = idle + iowait."""
+        f = [int(x) for x in self._read("stat").split("\n", 1)[0].split()[1:9]]
+        total = sum(f)
+        return total - f[3] - (f[4] if len(f) > 4 else 0), total
+
+    def procs(self) -> dict:
+        out = {}
+        for e in os.listdir(self.root):
+            if not e.isdigit():
+                continue
+            try:
+                s = self._read(f"{e}/stat")
+            except OSError:
+                continue
+            i, j = s.find("("), s.rfind(")")
+            rest = s[j + 2:].split()
+            try:
+                out[int(e)] = (int(rest[1]), s[i + 1:j], int(rest[11]) + int(rest[12]))
+            except (IndexError, ValueError):
+                continue
+        return out
+
+    def loadavg(self):
+        return [float(x) for x in self._read("loadavg").split()[:3]]
+
+    def mem_available_kb(self):
+        for line in self._read("meminfo").splitlines():
+            if line.startswith("MemAvailable:"):
+                return int(line.split()[1])
+        return None
+
+
+class LoadSampler:
+    """1 s sampler of the machine's CPU load by processes other than the bench process tree (``root_pid`` and its descendants).
+
+    other_cores_pct = (machine busy ticks - the tree's ticks) / clk_tck / dt * 100, in % of ONE core (200 = two cores busy); the tree is the
+    driver, the worker and their children, and stays sticky (a pid seen in the tree stays in it). The top-5 are per-process deltas of the
+    processes outside the tree. A process that starts and exits between two samples is in `other` (machine busy) but not in the top-5."""
+
+    def __init__(self, reader=None, root_pid=None, interval=1.0, path=None, clk_tck=None, clock=time.perf_counter):
+        self.reader = reader or ProcReader()
+        self.root_pid = os.getpid() if root_pid is None else root_pid
+        self.interval = interval
+        self.path = path
+        self.clk = clk_tck or (os.sysconf("SC_CLK_TCK") if hasattr(os, "sysconf") else 100)
+        self.clock = clock
+        self.samples: list = []
+        self.tree: set = {self.root_pid}
+        self.prev = None
+        self.offenders: dict = {}
+        self._stop = threading.Event()
+        self._thread = None
+        self._fh = None
+        self.cpu_s = 0.0
+        self.t_begin = None
+        self.t_end = None
+
+    def sample(self):
+        now = self.clock()
+        busy, total = self.reader.cpu()
+        procs = self.reader.procs()
+        cur = {"t": now, "busy": busy, "total": total, "procs": procs}
+        prev, self.prev = self.prev, cur
+        if prev is None:
+            return None
+        kids = True
+        while kids:
+            kids = False
+            for pid, (ppid, _n, _t) in procs.items():
+                if ppid in self.tree and pid not in self.tree:
+                    self.tree.add(pid)
+                    kids = True
+        dt = max(now - prev["t"], 1e-9)
+        tree_d = other_d = 0
+        deltas = []
+        for pid, (_pp, name, ticks) in procs.items():
+            d = ticks - prev["procs"].get(pid, (0, "", 0))[2]
+            if d < 0:
+                d = 0
+            if pid in self.tree:
+                tree_d += d
+            else:
+                other_d += d
+                if d > 0:
+                    deltas.append((d, pid, name))
+        busy_d, total_d = busy - prev["busy"], max(total - prev["total"], 1)
+        other_machine = max(busy_d - tree_d, 0)
+        top = sorted(deltas, reverse=True)[:5]
+        for d, pid, name in deltas:
+            k = (pid, name)
+            self.offenders[k] = self.offenders.get(k, 0.0) + d / self.clk
+        s = {"t": now - (self.t_begin if self.t_begin is not None else prev["t"]), "dt": dt,
+             "total_busy_pct": 100.0 * busy_d / total_d,
+             "tree_cores_pct": 100.0 * tree_d / self.clk / dt,
+             "other_cores_pct": 100.0 * other_machine / self.clk / dt,
+             "top": [{"pid": pid, "name": name, "cores_pct": 100.0 * d / self.clk / dt} for d, pid, name in top],
+             "loadavg": self.reader.loadavg(), "mem_available_kb": self.reader.mem_available_kb(), "n_procs": len(procs)}
+        self.samples.append(s)
+        if self._fh is not None:
+            self._fh.write(json.dumps(s) + "\n")
+            self._fh.flush()
+        return s
+
+    def _loop(self):
+        try:
+            while not self._stop.is_set():
+                try:
+                    self.sample()
+                except Exception:                                                            # noqa: BLE001
+                    pass
+                self._stop.wait(self.interval)
+        finally:
+            self.cpu_s = time.thread_time()
+
+    def start(self):
+        if self.path:
+            self._fh = open(self.path, "w")
+        self.t_begin = self.clock()
+        self._thread = threading.Thread(target=self._loop, daemon=True, name="bench-load-sampler")
+        self._thread.start()
+        return self
+
+    def stop(self) -> dict:
+        self._stop.set()
+        if self._thread is not None:
+            self._thread.join(timeout=10)
+        self.t_end = self.clock()
+        if self._fh is not None:
+            self._fh.close()
+            self._fh = None
+        return self.summary()
+
+    def summary(self) -> dict:
+        s = self.samples
+        wall = (self.t_end - self.t_begin) if (self.t_end is not None and self.t_begin is not None) else None
+
+        def mm(key):
+            v = [x[key] for x in s]
+            return (sum(v) / len(v), max(v)) if v else (None, None)
+        o_mean, o_max = mm("other_cores_pct")
+        t_mean, t_max = mm("total_busy_pct")
+        mem = [x["mem_available_kb"] for x in s if x["mem_available_kb"] is not None]
+        la = [x["loadavg"][0] for x in s]
+        top = sorted(self.offenders.items(), key=lambda kv: -kv[1])[:10]
+        return {"n_samples": len(s), "interval_s": self.interval,
+                "other_cores_pct_mean": o_mean, "other_cores_pct_max": o_max,
+                "time_above_50pct_of_one_core_s": float(sum(x["dt"] for x in s if x["other_cores_pct"] > 50.0)),
+                "total_busy_pct_mean": t_mean, "total_busy_pct_max": t_max,
+                "tree_cores_pct_mean": mm("tree_cores_pct")[0],
+                "loadavg_1m_mean": (sum(la) / len(la)) if la else None, "loadavg_1m_max": max(la) if la else None,
+                "mem_available_kb_min": min(mem) if mem else None, "mem_available_kb_mean": (sum(mem) / len(mem)) if mem else None,
+                "top_offenders_by_cpu_s": [{"pid": k[0], "name": k[1], "cpu_s": v} for k, v in top],
+                "sampler_cpu_s": self.cpu_s, "sampler_cost_pct_of_one_core": (100.0 * self.cpu_s / wall) if wall else None,
+                "wall_s": wall, "clk_tck": self.clk, "samples_file": self.path,
+                "definitions": "other_cores_pct is % of ONE core (200 = two cores): machine busy minus the bench process tree (driver, worker, "
+                               "their children). Processes that start and exit between two samples are in other_cores_pct but not in the top-5."}
+
+
+def make_load_sampler(a, out_dir):
+    """--load-log: a started sampler writing <out_dir>/load.jsonl; None with the flag off."""
+    if not getattr(a, "load_log", False):
+        return None
+    return LoadSampler(root_pid=os.getpid(), path=str(Path(out_dir) / "load.jsonl")).start()
 
 
 # ======================================================================================================================== the worker
@@ -836,6 +1537,11 @@ def worker(a):
         return worker_stock(a)
     if a.build == "wyatt":
         return worker_wyatt(a)
+    ss = make_setup_recorder(a)                        # P5X-I2: None (nothing installed, no key) with --setup-split off
+    if ss is not None:
+        if a.build not in ("gpu", "cpu"):
+            raise SystemExit(2)
+        install_numba(ss, a.build == "gpu")            # before the parcels import: eager compiles at import are seen
     import numpy as np
     res = {"started_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(), "build": a.build, "layout": a.layout, "N": a.n,
            "probe": bool(a.probe), "cold_read": bool(a.cold_read)}
@@ -856,6 +1562,8 @@ def worker(a):
         import parcels.gpu.device._device as dev
         import parcels.gpu.step.interfaces as si
     res["import_s"] = time.perf_counter() - t_imp
+    if ss is not None:
+        install_setup_targets(ss, SETUP_TARGETS_BOTH + (SETUP_TARGETS_GPU if gpu else SETUP_TARGETS_CPU))
 
     split, k3, out_t = {}, {}, {}
     _timed(run_mod, "_resolve_setup_config", "config", split)
@@ -883,12 +1591,15 @@ def worker(a):
     else:
         n = n_all
     res["N_run"] = int(n)
-    fieldset = _fieldset()
+    with (ss.span("field_setup", "driver._fieldset") if ss is not None else contextlib.nullcontext()):
+        fieldset = _fieldset()
     res["fieldset_s"] = time.perf_counter() - t0
 
     days = 1 if a.probe else int(a.days)
     if a.probe:                                        # a discarded warm-up execute in the same process (BR3): JIT is warm
-        wset = _make_pset(fieldset, lon[:1000], lat[:1000], zz[:1000], np.zeros(min(1000, n)))
+        if ss is not None:
+            ss.mark("warmup_execute_start")
+        wset =_make_pset(fieldset, lon[:1000], lat[:1000], zz[:1000], np.zeros(min(1000, n)))
         wset.execute([parcels.kernels.AdvectionRK4_3D_KELP], runtime=np.timedelta64(1, "D"), dt=np.timedelta64(int(DT), "s"),
                      verbose_progress=False)
         del wset
@@ -939,6 +1650,8 @@ def worker(a):
         path = out_dir / f"traj_day{d + 1:02d}.parquet"
         pf = parcels.ParticleFile(path, outputdt=np.timedelta64(int(OUTPUT_DT), "s"), mode="w")
         t_a = time.perf_counter()
+        if ss is not None and d == 0:
+            ss.mark("first_execute_call_start", t_a)
         if prof is not None:
             prof.start()
         try:
@@ -1054,6 +1767,14 @@ def worker(a):
         res["split"]["setup"]["detail"] = {"import_s": res["import_s"], "fieldset_s": res["fieldset_s"], "pset_s": res["pset_s"],
                                            "k3_setup_s_total": k3.get("k3"), "k3_setup_s_warmup": k3_warm,
                                            "setup_split_s": dict(split), "jit_s": res.get("jit_s")}
+    if ss is not None:
+        after = snapshot_cache((ss.cache_info or {}).get("snapshot_roots", []))
+        det = {"import_s": res["import_s"], "fieldset_s": res["fieldset_s"], "pset_s": res["pset_s"], "k3_setup_s_total": k3.get("k3"),
+               "k3_setup_s_warmup": k3_warm, "setup_split_s": dict(split)}
+        res["setup_split"] = ss.finalize(detail=det, cache_after=after)
+        if gpu:
+            res["setup_split"]["cuda_device"] = cuda_device_info()
+        ss.restore()
     if prof is not None:
         import soak
         res["profile"] = soak.finish_profile(prof, out_dir, n_steps, exec_total)
@@ -1158,7 +1879,7 @@ def src_checkout(a) -> Path:
     checkout, so nothing changes. `--src-repo` names another one explicitly; with --split / --profile on, the checkout `orchestra/bin/run`
     was invoked from (ORCHESTRA_WORKTREE) is used when the driver file lives in a different checkout."""
     p = getattr(a, "src_repo", None)
-    if not p and (getattr(a, "split", False) or getattr(a, "profile", False)):
+    if not p and (getattr(a, "split", False) or getattr(a, "profile", False) or getattr(a, "setup_split", False)):
         p = os.environ.get("ORCHESTRA_WORKTREE")
     return Path(p).resolve() if p else REPO
 
@@ -1180,13 +1901,21 @@ def worker_command(a, out_dir, repo=None, src_repo=None):
                   str(repo / "bench" / "case2.py"), "worker", "--build", a.build, "--layout", a.layout, "--n", str(a.n),
                   "--release-file", a.release_file, "--out-dir", str(out_dir), "--days", str(a.days)]
     for flag, on in (("--probe", a.probe), ("--cold-read", a.cold_read), ("--no-bc9", not a.bc9),
-                     ("--split", getattr(a, "split", False)), ("--profile", getattr(a, "profile", False))):
+                     ("--split", getattr(a, "split", False)), ("--profile", getattr(a, "profile", False)),
+                     ("--setup-split", getattr(a, "setup_split", False))):
         if on:
             cmd.append(flag)
     return cmd
 
 
 def run(a):
+    setup_split, load_log = bool(getattr(a, "setup_split", False)), bool(getattr(a, "load_log", False))
+    if setup_split and a.build not in ("gpu", "cpu"):
+        print(f"[case2] --setup-split is for the gpu and cpu builds only (got --build {a.build})")
+        return 2
+    if setup_split and getattr(a, "profile", False):
+        print("[case2] --setup-split and --profile are not combined: the profile slows the run, so a split taken with it is not a timing")
+        return 2
     import bench                                      # bench/bench.py: the BR4 environment block (its main() is guarded)
     out_dir = Path(a.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -1224,10 +1953,14 @@ def run(a):
     if src != REPO and a.build == "gpu" and a.jit_cache == "default":     # never share the driver checkout's numba cache with another src
         env["NUMBA_CACHE_DIR"] = str(src / ".numba_cache")
     smi_before = nvidia_smi_state() if gpu else None
+    sampler = make_load_sampler(a, out_dir)            # P5X-I2: None with --load-log off (started before the worker, stopped after it)
     t0 = time.perf_counter()
-    with open(out_dir / "run.log", "w") as log:
-        proc = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT, cwd=src, env=env, start_new_session=True)   # src == REPO unless P5X-I1
-        rc = proc.wait()
+    try:
+        with open(out_dir / "run.log", "w") as log:
+            proc = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT, cwd=src, env=env, start_new_session=True)   # src == REPO unless P5X-I1
+            rc = proc.wait()
+    finally:
+        load = sampler.stop() if sampler is not None else None
     total = time.perf_counter() - t0
     smi_after = nvidia_smi_state() if gpu else None
     r1 = resource.getrusage(resource.RUSAGE_CHILDREN)
@@ -1250,7 +1983,14 @@ def run(a):
                                         "NUMBA_NUM_THREADS")},
         "run_dir": str(out_dir), "log": str(out_dir / "run.log"),
     }
-    if split or profile:                               # P5X-I1: two commits when the src checkout is not the driver's (flags off: no new key)
+    if load is not None:
+        out["load"] = load
+        out["load_log_requested"] = True
+    if setup_split:
+        out["setup_split_requested"] = True
+        if "setup_split" in worker_res:
+            out["setup_split"] = worker_res["setup_split"]
+    if split or profile or setup_split:                # P5X-I1: two commits when the src checkout is not the driver's (flags off: no new key)
         out["fork_commit"] = sh(["git", "rev-parse", "HEAD"], cwd=src)
         out["fork_dirty"] = bool(sh(["git", "status", "--porcelain", "--untracked-files=no"], cwd=src))
         out["src_checkout"], out["bench_checkout"] = str(src), str(REPO)
@@ -1316,6 +2056,10 @@ def main():
         p.add_argument("--no-bc9", dest="bc9", action="store_false")
         p.add_argument("--split", action="store_true", help="fork_gpu only: per-part timing split (JSON `split`; P5X-I1)")
         p.add_argument("--profile", action="store_true", help="fork_gpu only: pyinstrument profile of the execute calls (JSON `profile`; not with --split)")
+        p.add_argument("--setup-split", action="store_true", help="gpu / cpu builds: split the setup before the first step (numba compile with cache "
+                                                                  "hits / misses, CUDA context, field setup, other; JSON `setup_split`; P5X-I2)")
+        p.add_argument("--load-log", action="store_true", help="any build: 1 s sampler of the CPU load by other processes (load.jsonl, JSON `load`; "
+                                                               "driver side; P5X-I2)")
         if name == "run":
             p.add_argument("--src-repo", default=None, help="checkout whose src/ the worker imports (default: this driver's checkout; "
                                                             "with --split / --profile the checkout orchestra/bin/run was invoked from)")

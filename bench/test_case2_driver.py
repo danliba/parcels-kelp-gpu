@@ -354,3 +354,452 @@ def test_profile_reuses_soak_categories():
     assert case2.make_profiler(_run_args(profile=True)) is not None
     assert callable(soak.finish_profile) and callable(soak.categorize_profile)
     assert soak.PROFILE_INTERVAL_S > 0
+
+
+# ======================================================================================================================== P5X-I2: --setup-split / --load-log
+import collections  # noqa: E402
+import os  # noqa: E402
+
+
+def _sa(**kw):
+    kw.setdefault("setup_split", True)
+    kw.setdefault("load_log", False)
+    return _run_args(**kw)
+
+
+class _FakeDisp:
+    """A dispatcher with numba's `stats` shape; its compile() takes the fake clock's time and bumps the hit / miss Counter."""
+    def __init__(self, name, clk, outcome="miss", dur=0.0, nested=None):
+        self.py_func = types.SimpleNamespace(__module__="fake", __qualname__=name)
+        self._h, self._m = collections.Counter(), collections.Counter()
+        self.clk, self.outcome, self.dur, self.nested = clk, outcome, dur, nested
+
+    @property
+    def stats(self):
+        return types.SimpleNamespace(cache_hits=self._h, cache_misses=self._m)
+
+    def compile(self, sig):
+        (self._m if self.outcome == "miss" else self._h)[sig] += 1
+        if self.nested is not None:
+            self.clk.adv(self.dur / 3)
+            self.nested.compile(sig)
+            self.clk.adv(self.dur - self.dur / 3 - self.nested.dur)
+        else:
+            self.clk.adv(self.dur)
+
+
+def _fake_setup(clk, gpu=True, field_missing=False):
+    """Fake modules + a SetupRecorder installed on them. Returns (rec, mods, disps)."""
+    cls = type("Dispatcher", (_FakeDisp,), {})          # the class whose compile() is wrapped (a subclass: the patch never leaks)
+    made = []
+    rt = type("_Runtime", (), {"_get_or_create_context_uncached": lambda self: None if made else (made.append(1), clk.adv(2.0))})   # only the first creates
+    run_m = types.SimpleNamespace(_field_a=lambda: clk.adv(0.25), _step=lambda: None)
+    mods = {"fake.disp": types.SimpleNamespace(Dispatcher=cls), "fake.dev": types.SimpleNamespace(_Runtime=rt), "fake.run": run_m}
+    rec = case2.SetupRecorder(clock=clk)
+    case2.install_numba(rec, gpu, importer=mods.__getitem__, compile_targets=(("fake.disp", "Dispatcher", "compile", "cpu"),),
+                        context_targets=(("fake.dev", "_Runtime", "_get_or_create_context_uncached"),) if gpu else None, event_modules=())
+    tg = (("fake.run", "_field_a", "field_setup", "interval"), ("fake.run", "_step", "first_step", "step"))
+    if field_missing:
+        tg = (("fake.run", "_gone", "field_setup", "interval"),) + tg[1:]
+    case2.install_setup_targets(rec, tg, importer=mods.__getitem__)
+    return rec, mods, cls
+
+
+def _timeline(clk, rec, mods, cls):
+    a_in = cls("B_inner", clk, "hit", 0.5)
+    a = cls("A_outer", clk, "miss", 1.5, nested=a_in)
+    c = cls("C_top", clk, "hit", 0.25)
+    run_m = mods["fake.run"]
+    ctx_inst = mods["fake.dev"]._Runtime()
+    clk.adv(1.0)                                        # other
+    f1_start = clk()
+
+    def f1():
+        clk.adv(0.25)
+        run_m._field_a()                                # nested field call: counted once, not timed again (outermost wins)
+        a.compile("sigA")                               # a compile with a nested compile inside a field call
+        ctx_inst._get_or_create_context_uncached()      # the context creation inside a field call
+        ctx_inst._get_or_create_context_uncached()      # a second call: counted only
+        clk.adv(0.25)
+    rec.call(f1, "field_setup", "f1", "interval", (), {})
+    assert clk() - f1_start == pytest.approx(0.25 + 0.25 + 1.5 + 2.0 + 0.25)         # 4.25
+    clk.adv(0.5)
+    c.compile("sigC")
+    clk.adv(0.75)
+    run_m._step()                                       # the first step ends the window
+    clk.adv(10.0)
+    c.compile("after")                                  # after the window: not in the buckets
+    return a, a_in, c
+
+
+def test_setup_accounting_nested_once_and_sum_is_total():
+    clk = _Clock(100.0)
+    rec, mods, cls = _fake_setup(clk)
+    _timeline(clk, rec, mods, cls)
+    r = rec.finalize()
+    b = r["buckets"]
+    assert r["total_s"] == pytest.approx(6.75) and r["window"]["end_found"]
+    assert b["numba_compile"]["s"] == pytest.approx(1.5 + 0.25)             # A (B nested inside, counted once) + C
+    assert b["cuda_context"]["s"] == pytest.approx(2.0) and b["cuda_context"]["context_calls_seen"] == 2
+    assert b["field_setup"]["s"] == pytest.approx(4.25 - 1.5 - 2.0)         # f1 outermost 4.25 s minus the compile and the context in it
+    assert b["field_setup"]["field_setup_outermost_incl_s"] == pytest.approx(4.25)
+    assert b["other"]["s"] == pytest.approx(2.25) and b["other"]["s"] >= 0.0
+    assert sum(v["s"] for v in b.values()) == pytest.approx(r["total_s"], abs=1e-9)
+    assert abs(r["accounted_check_s"]) < 1e-9
+
+
+def test_setup_dispatcher_table_hits_misses_and_cross_check():
+    clk = _Clock(0.0)
+    rec, mods, cls = _fake_setup(clk)
+    _timeline(clk, rec, mods, cls)
+    r = rec.finalize()
+    tb = {d["name"]: d for d in r["dispatchers"]}
+    assert set(tb) == {"fake.A_outer", "fake.B_inner", "fake.C_top"}        # the call after the window is not in the window table
+    assert (tb["fake.A_outer"]["cache_misses"], tb["fake.A_outer"]["cache_hits"]) == (1, 0)
+    assert (tb["fake.B_inner"]["cache_misses"], tb["fake.B_inner"]["cache_hits"]) == (0, 1)
+    assert tb["fake.A_outer"]["incl_s"] == pytest.approx(1.5) and tb["fake.A_outer"]["self_s"] == pytest.approx(1.0)   # B's 0.5 s is B's own
+    assert tb["fake.A_outer"]["miss_compile_self_s"] == pytest.approx(1.0) and tb["fake.B_inner"]["hit_load_self_s"] == pytest.approx(0.5)
+    assert r["buckets"]["numba_compile"]["cache_hits"] == 2 and r["buckets"]["numba_compile"]["cache_misses"] == 1
+    assert r["whole_run"]["by_kind"]["cpu"]["cache_hits"] == 3                          # C again after the window
+    assert all(c["agree"] for c in r["stats_cross_check"]) and len(r["stats_cross_check"]) == 3
+
+
+def test_setup_window_without_step_ends_at_finalize():
+    clk = _Clock(5.0)
+    rec, mods, cls = _fake_setup(clk)
+    clk.adv(3.0)
+    r = rec.finalize()
+    assert not r["window"]["end_found"] and r["total_s"] == pytest.approx(3.0) and r["buckets"]["other"]["s"] == pytest.approx(3.0)
+
+
+def test_setup_missing_function_null_bucket_with_note():
+    clk = _Clock(0.0)
+    rec, mods, cls = _fake_setup(clk, field_missing=True)
+    clk.adv(2.0)
+    rec.mark("m")
+    r = rec.finalize()
+    fs = r["buckets"]["field_setup"]
+    assert fs["s"] is None and "missing in this src" in fs["note"] and "fake.run._gone" in fs["note"]
+    assert r["buckets"]["other"]["s"] == pytest.approx(2.0)
+    assert sum(v["s"] for v in r["buckets"].values() if v["s"] is not None) == pytest.approx(r["total_s"], abs=1e-9)
+    assert [t for t in r["method"]["wrapped"] if t["target"] == "fake.run._gone"][0]["installed"] is False
+    rec.restore()
+
+
+def test_setup_missing_numba_class_and_cpu_build_context_null():
+    clk = _Clock(0.0)
+    rec = case2.SetupRecorder(clock=clk)
+    case2.install_numba(rec, False, importer=lambda n: types.SimpleNamespace(), compile_targets=(("x.y", "Nope", "compile", "cpu"),), event_modules=())
+    clk.adv(1.0)
+    b = rec.finalize()["buckets"]
+    assert b["numba_compile"]["s"] is None and "missing" in b["numba_compile"]["note"]
+    assert b["cuda_context"]["s"] is None and "cpu build" in b["cuda_context"]["note"]
+    assert b["other"]["s"] == pytest.approx(1.0)
+
+
+def test_setup_restore_and_reader_thread_is_background():
+    import threading
+    clk = _Clock(0.0)
+    rec, mods, cls = _fake_setup(clk)
+    orig = cls.compile
+    assert getattr(orig, "__wrapped__", None) is not None
+    t = threading.Thread(target=lambda: mods["fake.run"]._field_a())
+    t.start()
+    t.join()
+    assert rec.events == [] and rec.background and rec.background[0][0] == "_field_a"
+    rec.restore()
+    assert not hasattr(cls.compile, "__wrapped__") and not hasattr(mods["fake.run"]._field_a, "__wrapped__")
+
+
+def test_setup_span_counts_driver_code_outermost_only():
+    clk = _Clock(0.0)
+    rec = case2.SetupRecorder(clock=clk)
+    rec.targets.append({"target": "driver", "bucket": "field_setup", "kind": "span", "installed": True, "note": None})
+    with rec.span("field_setup", "outer"):
+        clk.adv(1.0)
+        with rec.span("field_setup", "inner"):
+            clk.adv(1.0)
+    clk.adv(1.0)
+    r = rec.finalize()
+    assert r["buckets"]["field_setup"]["s"] == pytest.approx(2.0) and r["buckets"]["field_setup"]["calls"] == 2
+    assert r["buckets"]["other"]["s"] == pytest.approx(1.0)
+
+
+def test_numba_event_listener_record():
+    clk = _Clock(0.0)
+    rec = case2.SetupRecorder(clock=clk)
+    rec.ev_start("cpu", "outer")
+    clk.adv(1.0)
+    rec.ev_start("cpu", "inner")
+    clk.adv(1.0)
+    rec.ev_end("cpu")
+    rec.ev_end("cpu")
+    clk.adv(1.0)
+    ev = rec.finalize()["numba_events"]["cpu"]
+    assert ev["n_events"] == 2 and ev["outermost_wall_s"] == pytest.approx(2.0)
+
+
+def test_real_numba_cpu_dispatcher_hits_and_misses(tmp_path, monkeypatch):
+    numba = pytest.importorskip("numba")
+    import numba.core.config
+    import numba.core.dispatcher
+    orig_compile = numba.core.dispatcher.Dispatcher.compile
+    monkeypatch.setattr(numba.core.config, "CACHE_DIR", str(tmp_path / "nc"))
+    src = tmp_path / "njmod.py"
+    src.write_text("import numba\n\n@numba.njit(cache=True)\ndef f(x):\n    return x * 2 + 1\n")
+
+    def load(name):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location(name, src)
+        m = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(m)
+        return m
+    rec = case2.SetupRecorder()
+    case2.install_numba(rec, False)
+    try:
+        assert load("njmod_a").f(3) == 7                      # first process-like load: a miss, compiled, cache written
+        assert load("njmod_b").f(3) == 7                      # a second dispatcher of the same source: a cache hit
+    finally:
+        rec.restore()
+    r = rec.finalize()
+    cpu = r["buckets"]["numba_compile"]["by_kind"]["cpu"]
+    assert cpu["cache_misses"] == 1 and cpu["cache_hits"] == 1
+    assert r["numba_events"]["cpu"]["n_events"] >= 1                                    # numba:compile fired for the miss
+    assert all(c["agree"] for c in r["stats_cross_check"])
+    assert numba.core.dispatcher.Dispatcher.compile is orig_compile                     # restored
+
+
+def test_cache_snapshot_diff(tmp_path):
+    d = tmp_path / "cache"
+    (d / "sub").mkdir(parents=True)
+    for n in ("a.nbi", "a.nbc", "b.nbi", "c.nbc", "sub/d.nbi", "ignored.txt"):
+        (d / n).write_bytes(b"x" * 10)
+    before = case2.snapshot_cache([str(d)])
+    assert len(before) == 5 and not any(p.endswith(".txt") for p in before)
+    st = os.stat(d / "a.nbi")
+    (d / "a.nbi").write_bytes(b"y" * 20)                                    # rewritten (size differs)
+    (d / "b.nbi").write_bytes(b"x" * 10)
+    os.utime(d / "b.nbi", ns=(st.st_atime_ns, st.st_mtime_ns + 5_000_000_000))   # rewritten (same size, mtime differs)
+    (d / "new.nbc").write_bytes(b"z")                                       # created
+    (d / "sub" / "e.nbi").write_bytes(b"z")                                 # created
+    os.remove(d / "c.nbc")                                                  # deleted
+    diff = case2.diff_snapshots(before, case2.snapshot_cache([str(d)]))
+    assert (diff["created"], diff["rewritten"], diff["unchanged"], diff["deleted"]) == (2, 2, 2, 1)
+    assert diff["by_suffix"]["created"] == {".nbc": 1, ".nbi": 1} and diff["by_suffix"]["rewritten"] == {".nbi": 2}
+    assert diff["rewritten_paths"] == sorted(str(d / n) for n in ("a.nbi", "b.nbi")) and diff["n_before"] == 5 and diff["n_after"] == 6
+    assert case2.snapshot_cache([str(tmp_path / "nope")]) == {}
+
+
+def test_cache_dir_info(tmp_path):
+    d = tmp_path / "nc"
+    assert case2.cache_dir_info({"NUMBA_CACHE_DIR": str(d)})["exists"] is False
+    d.mkdir()
+    i = case2.cache_dir_info({"NUMBA_CACHE_DIR": str(d)})
+    assert i["exists"] is True and i["writable"] is True and i["snapshot_roots"] == [str(d)]
+    j = case2.cache_dir_info({}, str(tmp_path))
+    assert j["NUMBA_CACHE_DIR"] is None and j["default_locator"] and j["snapshot_roots"] == [str(tmp_path)]
+
+
+class _FakeReader:
+    """A scripted /proc: `frames` is a list of (busy, total, {pid: (ppid, name, ticks)}, loadavg, mem_kb)."""
+    def __init__(self, frames):
+        self.frames, self.i = frames, -1
+
+    def _f(self):
+        return self.frames[self.i]
+
+    def cpu(self):
+        self.i += 1
+        return self._f()[0], self._f()[1]
+
+    def procs(self):
+        return self._f()[2]
+
+    def loadavg(self):
+        return self._f()[3]
+
+    def mem_available_kb(self):
+        return self._f()[4]
+
+
+def test_load_sampler_excludes_own_tree_and_summary():
+    P = lambda s, w, c, st, ot: {10: (1, "driver", s), 11: (10, "worker", w), 12: (11, "child", c), 20: (1, "stress", st), 21: (1, "other2", ot)}   # noqa: E731
+    frames = [
+        (0, 0, P(0, 0, 0, 0, 0), [0.1, 0.1, 0.1], 9000),
+        # 1 s later, 4 cores (total +400 ticks): tree 10+90+50 = 150, stress 120, other2 30, kernel 5 not in any process -> other = 155
+        (305, 400, P(10, 90, 50, 120, 30), [1.0, 0.5, 0.2], 8000),
+        (365, 800, P(10, 90, 50, 180, 30), [1.5, 0.6, 0.2], 7000),                       # stress +60: other 60, tree 0
+        (375, 1200, P(10, 90, 50, 180, 40), [2.0, 0.7, 0.2], 7500),                       # other2 +10: other 10
+    ]
+    t = _Clock(1000.0)
+    s = case2.LoadSampler(reader=_FakeReader(frames), root_pid=10, clk_tck=100, clock=t)
+    assert s.sample() is None                                                           # the baseline
+    out = []
+    for _ in range(3):
+        t.adv(1.0)
+        out.append(s.sample())
+    assert out[0]["tree_cores_pct"] == pytest.approx(150.0) and out[0]["other_cores_pct"] == pytest.approx(155.0)
+    assert out[0]["total_busy_pct"] == pytest.approx(305 / 400 * 100)
+    assert [x["name"] for x in out[0]["top"]] == ["stress", "other2"] and out[0]["top"][0]["cores_pct"] == pytest.approx(120.0)
+    assert all(x["pid"] not in (10, 11, 12) for o in out for x in o["top"])             # the driver, worker and child are never offenders
+    assert out[1]["other_cores_pct"] == pytest.approx(60.0) and out[2]["other_cores_pct"] == pytest.approx(10.0)
+    s.t_begin, s.t_end, s.cpu_s = 1000.0, 1003.0, 0.012
+    sm = s.summary()
+    assert sm["n_samples"] == 3 and sm["other_cores_pct_mean"] == pytest.approx((155 + 60 + 10) / 3) and sm["other_cores_pct_max"] == pytest.approx(155.0)
+    assert sm["time_above_50pct_of_one_core_s"] == pytest.approx(2.0)
+    assert sm["top_offenders_by_cpu_s"][0] == {"pid": 20, "name": "stress", "cpu_s": pytest.approx(1.8)}
+    assert sm["loadavg_1m_max"] == 2.0 and sm["mem_available_kb_min"] == 7000
+    assert sm["sampler_cost_pct_of_one_core"] == pytest.approx(0.4)
+
+
+def test_load_sampler_tree_is_sticky_and_new_children_join():
+    f0 = {10: (1, "driver", 0), 20: (1, "x", 0)}
+    f1 = {10: (1, "driver", 10), 30: (10, "late_child", 100), 20: (1, "x", 0)}          # a child born between the samples, 100 ticks
+    f2 = {10: (1, "driver", 10), 20: (1, "x", 0), 31: (30, "gc", 50)}                    # 30 exited; its child 31 is orphaned to ppid 30 (still in the set)
+    frames = [(0, 0, f0, [0, 0, 0], 1), (110, 400, f1, [0, 0, 0], 1), (160, 800, f2, [0, 0, 0], 1)]
+    t = _Clock(0.0)
+    s = case2.LoadSampler(reader=_FakeReader(frames), root_pid=10, clk_tck=100, clock=t)
+    s.sample()
+    t.adv(1.0)
+    a = s.sample()
+    t.adv(1.0)
+    b = s.sample()
+    assert a["tree_cores_pct"] == pytest.approx(110.0) and a["other_cores_pct"] == pytest.approx(0.0)
+    assert b["other_cores_pct"] == pytest.approx(0.0) and 31 in s.tree
+
+
+def test_proc_reader_on_a_fake_proc_root(tmp_path):
+    (tmp_path / "stat").write_text("cpu  100 0 50 800 20 5 5 0 0 0\ncpu0 1 2 3\n")
+    (tmp_path / "loadavg").write_text("0.50 0.25 0.10 1/200 999\n")
+    (tmp_path / "meminfo").write_text("MemTotal:  1000 kB\nMemAvailable:    4242 kB\n")
+    (tmp_path / "10").mkdir()
+    (tmp_path / "10" / "stat").write_text("10 (my (odd) proc) S 1 10 10 0 -1 4194304 1 0 0 0 5 7 0 0 20 0 1 0 1\n")
+    (tmp_path / "self").mkdir()
+    r = case2.ProcReader(str(tmp_path))
+    assert r.cpu() == (100 + 50 + 5 + 5, 100 + 50 + 800 + 20 + 5 + 5)               # busy = total - idle - iowait
+    assert r.procs() == {10: (1, "my (odd) proc", 12)}
+    assert r.loadavg() == [0.5, 0.25, 0.1] and r.mem_available_kb() == 4242
+
+
+@pytest.mark.skipif(not os.path.isdir("/proc/self"), reason="needs /proc")
+def test_real_load_sampler_runs_and_writes_jsonl(tmp_path):
+    p = tmp_path / "load.jsonl"
+    s = case2.LoadSampler(root_pid=os.getpid(), interval=0.05, path=str(p)).start()
+    import time as _t
+    _t.sleep(0.5)
+    sm = s.stop()
+    assert sm["n_samples"] >= 3 and os.getpid() in s.tree
+    rows = [json.loads(x) for x in p.read_text().splitlines()]
+    assert len(rows) == sm["n_samples"] and {"other_cores_pct", "top", "loadavg", "mem_available_kb", "total_busy_pct"} <= set(rows[0])
+    assert sm["sampler_cost_pct_of_one_core"] is not None and sm["sampler_cost_pct_of_one_core"] < 80.0   # a 20 Hz test run; 1 Hz is reported by the run
+
+
+def test_setup_load_flags_off_nothing_installed(tmp_path, monkeypatch):
+    def boom(*a, **k):
+        raise AssertionError("installed with the flags off")
+    for name in ("install_numba", "install_setup_targets", "snapshot_cache"):
+        monkeypatch.setattr(case2, name, boom)
+    monkeypatch.setattr(case2, "LoadSampler", boom)
+    assert case2.make_setup_recorder(_run_args()) is None and case2.make_setup_recorder(argparse.Namespace()) is None
+    assert case2.make_load_sampler(_run_args(), tmp_path) is None and case2.make_load_sampler(argparse.Namespace(), tmp_path) is None
+    cmd = case2.worker_command(_run_args(), "/o")
+    assert "--setup-split" not in cmd and "--load-log" not in cmd
+    out_dir, jdir = tmp_path / "o", tmp_path / "j"
+    out_dir.mkdir()
+    rel = tmp_path / "r.npz"
+    import numpy as np
+    import bench
+    np.savez(rel, lon=np.zeros(1))
+
+    class P:
+        def __init__(self, cmd, **kw):
+            (out_dir / "worker.json").write_text(json.dumps({"execute_s": 1.0}))
+
+        def wait(self):
+            return 0
+    monkeypatch.setattr(case2.subprocess, "Popen", P)
+    monkeypatch.setattr(bench, "env_block", lambda c: {"fork_commit": "x"})
+    monkeypatch.setattr(case2, "nvidia_smi_state", lambda: None)
+    a = _run_args(tmp=tmp_path, release_file=str(rel), out_dir=str(out_dir), setup_split=False, load_log=False)
+    assert case2.run(a) == 0
+    d = json.load(open(jdir / "case2_gpu_a_10.json"))
+    for k in ("setup_split", "load", "setup_split_requested", "load_log_requested", "fork_commit", "src_checkout"):
+        assert k not in d, k
+    assert not (out_dir / "load.jsonl").exists()
+    a2 = argparse.Namespace(**{k: v for k, v in vars(a).items() if k not in ("setup_split", "load_log")})    # a pre-P5X-I2 Namespace
+    assert case2.run(a2) == 0
+
+
+@pytest.mark.parametrize("build", ["kelp", "wyatt", "stock"])
+def test_setup_split_refused_for_other_builds(tmp_path, build):
+    assert case2.run(_sa(build=build, tmp=tmp_path)) == 2
+
+
+def test_setup_split_with_profile_refused(tmp_path):
+    assert case2.run(_sa(tmp=tmp_path, profile=True)) == 2
+
+
+def test_cli_exit_code_2_for_kelp_setup_split(tmp_path):
+    r = subprocess.run([sys.executable, str(HERE / "case2.py"), "run", "--build", "kelp", "--layout", "a", "--n", "10", "--release-file", "r.npz",
+                        "--out-dir", str(tmp_path / "o"), "--json-dir", str(tmp_path / "j"), "--setup-split"], capture_output=True, text=True)
+    assert r.returncode == 2, r.stdout + r.stderr
+
+
+@pytest.mark.parametrize("build", ["gpu", "cpu"])
+def test_setup_split_and_load_log_two_checkout_run(tmp_path, monkeypatch, build):
+    src = tmp_path / "src_checkout"
+    (src / "orchestra" / "bin").mkdir(parents=True)
+    a = _sa(build=build, tmp=tmp_path, src_repo=str(src), load_log=True)
+    cmd = case2.worker_command(a, "/o", src_repo=case2.src_checkout(a))
+    assert "--setup-split" in cmd and "--load-log" not in cmd                            # the sampler is the driver's
+    assert str(src.resolve() / "orchestra" / "bin" / "run") in cmd
+    monkeypatch.setenv("ORCHESTRA_WORKTREE", str(src))
+    assert case2.src_checkout(_sa(build=build)) == src.resolve()
+    monkeypatch.delenv("ORCHESTRA_WORKTREE")
+    import numpy as np
+    import bench
+    out_dir, jdir = tmp_path / "o", tmp_path / "j"
+    out_dir.mkdir()
+    rel = tmp_path / "r.npz"
+    np.savez(rel, lon=np.zeros(1))
+
+    class P:
+        def __init__(self, cmd, **kw):
+            (out_dir / "worker.json").write_text(json.dumps({"execute_s": 1.0, "setup_split": {"total_s": 4.0, "marker": 1}}))
+
+        def wait(self):
+            return 0
+    monkeypatch.setattr(case2.subprocess, "Popen", P)
+    monkeypatch.setattr(bench, "env_block", lambda c: {"fork_commit": "driver"})
+    monkeypatch.setattr(case2, "nvidia_smi_state", lambda: None)
+    monkeypatch.setattr(case2, "sh", lambda cmd, **kw: "SRC_SHA" if kw.get("cwd") == src.resolve() else "BENCH_SHA")
+    a = _sa(build=build, tmp=tmp_path, release_file=str(rel), out_dir=str(out_dir), src_repo=str(src), load_log=True)
+    assert case2.run(a) == 0
+    d = json.load(open(jdir / f"case2_{build}_a_10.json"))
+    assert d["setup_split"]["marker"] == 1 and d["setup_split_requested"] and d["load_log_requested"]
+    assert d["fork_commit"] == "SRC_SHA" and d["bench_commit"] == "BENCH_SHA" and d["src_checkout"] == str(src.resolve())
+    assert "n_samples" in d["load"] and d["load"]["samples_file"] == str(out_dir / "load.jsonl") and (out_dir / "load.jsonl").exists()
+    assert "split" not in d
+
+
+def test_load_log_works_for_any_build(tmp_path, monkeypatch):
+    import numpy as np
+    import bench
+    out_dir, jdir = tmp_path / "o", tmp_path / "j"
+    out_dir.mkdir()
+    rel = tmp_path / "r.npz"
+    np.savez(rel, lon=np.zeros(1))
+
+    class P:
+        def __init__(self, cmd, **kw):
+            assert "--load-log" not in cmd and "--setup-split" not in cmd
+            (out_dir / "worker.json").write_text(json.dumps({"execute_s": 1.0}))
+
+        def wait(self):
+            return 0
+    monkeypatch.setattr(case2.subprocess, "Popen", P)
+    monkeypatch.setattr(bench, "env_block", lambda c: {"fork_commit": "x"})
+    a = _run_args(build="kelp", tmp=tmp_path, release_file=str(rel), out_dir=str(out_dir), load_log=True)
+    assert case2.run(a) == 0
+    d = json.load(open(jdir / "case2_kelp_a_10.json"))
+    assert "load" in d and "setup_split" not in d
