@@ -1,6 +1,15 @@
 # STATUS (source of truth; conductor updates after every step)
 Phase: 5X (pausing after P5X-P3 step B + README diff; D-241) · Step: BUILD/measure · Updated: 2026-12-13 (Phase 6 handover block below)
 
+## OPEN Q5X-6 — W used by the benchmarks is not what the human expected (evidence orchestra/reports/P5X-A1-explore-w-provenance.md)
+Fork case 2 (G5.6), soak (G5.8), G5.9: continuity + residual (NO surface fix), set explicitly by contract C5 / CV3 (parity
+with KELP). Fork case 1 (G4.6) and P2b fork_cpu: continuity + fixw (the default; conflicts with gates.yaml header / CV3).
+KELP: continuity, no fix. WY GPU (comparison) and stock Parcels: W from file. Contract question; the conductor decides
+nothing. Options: (a) keep (case 2 matches KELP by design) and state the W setting per code in the README / perf
+reports, and fix the wrong KELP label (case2.py l. 565); (b) also re-run case 2 with fixw (production setting);
+(c) contract change via the architect (which W the benchmarks use). Case 1 vs CV3: re-run case 1 with residual, or
+record it as an accepted exception. Conductor recommends (a) + record case 1 as an exception with its setting stated.
+
 ## ANSWERED D-235 (drafts in orchestra/perf only; fixes made; gaps first: CPU at eebdf70c, GPU 100k repeats; then redraw + show) — Q5X-5
 Figures drafted (not committed): docs/figures/g56-benchmark-case2.png (public), orchestra/perf/P5-G5.6-benchmark.png
 (detailed); reports orchestra/reports/P5X-F1-perf-runner.md. Proposed (conductor edits; agent budgets used):
