@@ -41,3 +41,13 @@ env -C where a working directory is needed); never kill processes; a refused com
 **Invocation (from P5X-I1's report; filled in by the conductor before spawning).**
 
 **Addendum (D-236, human 2026-12-13).** The season has ~223 daily execute calls (releases Oct-Jan ~123 days + 100-day drift, as in the G5.5 223-day run). State the per-call cost c so the conductor can compute c x 223 (and its dependence on N up to ~2.5M larvae).
+
+**Invocation (filled 2026-12-13 from P5X-I1's report; main at b4a87938).** S = /home/danliba/bench-runs/gates-4e8eb57e (B)
+or /home/danliba/bench-runs/gates-eebdf70c (H); the driver is main's /home/danliba/parcels-gpu/bench/case2.py:
+`env -C <S> <S>/orchestra/bin/run python /home/danliba/parcels-gpu/bench/case2.py run --split --src-repo <S> --build gpu
+--layout a --n <N> --release-file /home/danliba/bench-runs/case2/release/release_layout_a_<N>.npz --out-dir <O>
+--json-dir /home/danliba/bench-runs/case2/json-rep --tag <tag>` (smoke: add `--days 1`, N = 1000, tag smoke<B|H>).
+Profiled runs: the same with `--profile` in place of `--split` (never both: exit 2). Check in every JSON that
+`worker.parcels_file` points into `<S>/src` and `fork_commit` is S's commit; stop and report if not. At B, buckets whose
+functions do not exist in 4e8eb57e (e.g. pw5_tables: PW5 was merged after it) are null with a note: expected, not an
+error. The worker takes the machine and gpu locks. You may create the out-dirs and json-rep with mkdir -p.
