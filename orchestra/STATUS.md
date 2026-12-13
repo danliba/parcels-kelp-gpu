@@ -1,13 +1,15 @@
 # STATUS (source of truth; conductor updates after every step)
 Phase: 5X (pausing after P5X-P3 step B + README diff; D-241) · Step: BUILD/measure · Updated: 2026-12-13 (Phase 6 handover block below)
 
-## OPEN Q5X-7 — README case 2 small sizes: fork GPU timing not stable (report orchestra/reports/P5X-P3-perf-runner-attempt3.md)
+## ANSWERED D-246 ((c) hold; setup diagnosis after PL-1) — Q5X-7: README case 2 small sizes: fork GPU timing not stable (report orchestra/reports/P5X-P3-perf-runner-attempt3.md)
 Step B (warm): fork GPU first-call setup (k3_setup) 13-123 s, so 100k execute is 142-152 s, against 27 s in P5X-P1
 and step A on the same code. Neither the page cache (step A) nor a shared JIT cache (step C) explains it. KELP is
 stable; WY and fork CPU vary by 10-25 %. Options: (a) put the step B medians in the README with a variance footnote;
 (b) update the KELP / WY / fork CPU cells now and keep fork GPU 1k-100k as before or "—", then one diagnosis task after
 PL-1 (fork GPU 100k with --split / --profile, a few runs, to find what inside first-call setup takes 100 s);
 (c) hold the whole README table until (b)'s diagnosis. Conductor recommends (c): one combined diff, as you asked.
+
+## RULE (D-246): no commits or other work on the main checkout while timing runs are going.
 
 ## RULE (D-244, D-245): NO code ever runs particles on uncorrected W: our fork, KELP, stock Parcels, WY GPU (comparison), Ichthyop (Phase 6). Uncorrected W only in per-step parity tests that need bit-identity with an uncorrected reference. Existing case 2 runs break it; re-run decision and how other codes get corrected W wait for PL-1 (D-245 notes).
 
@@ -3109,3 +3111,4 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
 - 2026-12-13 21:55 P5X-PL1 spawned (integration-engineer, main checkout, evidence /home/danliba/bench-runs/p5x-pl1-evidence; heavy runs under machine.lock exclusive). Estimate: report ~00:00-00:30. README items + figure after PL-1.
 - 2026-12-13 D-245: W rule extended to every code (fork, KELP, stock, WY GPU (comparison), Ichthyop); open points recorded (does file W count as uncorrected; how other codes get corrected W); wait for PL-1. Handover updated.
 - 2026-12-13 P5X-P3 attempt 3 DONE (224,316 tokens; report orchestra/reports/P5X-P3-perf-runner-attempt3.md). Step C: no cache-clash pattern. Step B: fork GPU k3_setup 13-123 s again (100k execute 142-152 s vs 27 s in P5X-P1 / step A) -> README fork GPU numbers not stable; README diff on hold, question to the human. PL-1 running (top priority).
+- 2026-12-13 D-246: README held; setup diagnosis after PL-1 (P5X-I2 instrumentation now in a worktree, then P5X-P4 perf-runner); rule: no checkout work during timing runs.

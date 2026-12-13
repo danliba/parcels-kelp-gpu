@@ -3705,3 +3705,15 @@ Conductor notes (no action taken; questions for the human after PL-1):
   in its reader as far as P5X-A1 saw; stock / WY / Ichthyop read a W file, so they would need a corrected W file, e.g. a
   Fix_W product). Both wait for the PL-1 results and the human's decision; no re-runs until then (D-243).
 Recorded by: conductor, 2026-12-13. Decided by: human, 2026-12-13.
+
+## D-246 2026-12-13 Q5X-7 (c): README table held; fork GPU setup diagnosis after PL-1; no checkout work during timing runs (human)
+Human, 2026-12-13: (c) hold the README table. After PL-1, run the fork GPU setup diagnosis at 100k, splitting setup into
+numba compile time with explicit cache hit / miss counts, CUDA context creation, field setup and everything else. Log
+CPU load from other processes during each run. Fork CPU was also slow in the same runs: check whether both share the
+cause (numba recompiling).
+RULE from now on: no commits or other work on the checkout while timing runs are going.
+Conductor: the instrumentation is a bench/ change (P5X-I2, integration-engineer, worktree; code only, runs no timing),
+started now so the diagnosis (P5X-P4, perf-runner) can start right after PL-1. Correction told to the human: the fork
+CPU "4-6x slow" compared against the conductor's own estimate in the P5X-P3 brief (<= ~400 s), not a measurement; fork
+CPU was never timed at 1k-100k before. The diagnosis still checks it.
+Recorded by: conductor, 2026-12-13. Decided by: human, 2026-12-13.
