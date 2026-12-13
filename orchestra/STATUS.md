@@ -1,6 +1,29 @@
 # STATUS (source of truth; conductor updates after every step)
 Phase: P4 (GPU port) · Step: 2 CONTRACT (approval pass) · Updated: 2026-11-29 (current state at the end of this file)
 
+## PARKED FOR HUMAN (2026-12-13 ~02:30) — Q5X-1: gate-P5 NOT tagged: G4.5 FAILS in the re-run at ae7d48bf
+Gate sets at ae7d48bf: P5b, P5a, P5, P4a all P PASS; P4 FAIL on G4.5 (gpu 0000000368, 270/271):
+test_g45_launch_time.py::test_tm2_event_time_is_not_above_the_host_cross_check_for_every_timed_launch — 8
+_soa_gather_kernel launches with CUDA event time above the host cross-check by 0.1-0.7 ms (0.3-1 %), e.g. step 15
+event 52.60 ms vs host 52.36 ms. P5a shows the same failure under its gpu evidence but passes (G4.5 is a P4 gate).
+History (all gpu results): TM2 passed 25 times, failed 10: six in P4 development (2026-11-29/30), three in P5-B4's
+dirty worktree (294-296, 2026-12-12; also with the OLD end_execute body, so not caused by the reader fix: B4 report
+line 77), and now 368. Canonical runs 315, 344, 357 and 362 (dirty, with the A14 test fix) passed. The A14 change
+touched only test_g42_prefetch.py; src/ is unchanged since eebdf70c, where G4.5 passed (357). Nothing else ran
+during 368 (the gate sets ran alone, one after another).
+Evidence: /home/danliba/bench-runs/gates-ae7d48bf-P4.log, gates-ae7d48bf-P5a.log (failure text),
+~/.orchestra-results/gates-P4-ae7d48bfcc.json, orchestra/reports/P5-B4-integration-engineer.md line 77.
+Options (the human picks; none taken):
+(a) re-run the gpu suite once at ae7d48bf when the machine is quiet, then gates P4; tag gate-P5 if it passes, and
+    add "TM2 intermittent: event time above host time on _soa_gather_kernel" to Phase 5X as a finding to investigate
+    (test or timing code; no tolerance change).
+(b) tag gate-P5 now, on the human's ruling that this is the known intermittent TM2 (recorded as an issue), with
+    the same Phase 5X item.
+(c) no tag until TM2's cause is found and fixed in Phase 5X.
+Conductor recommends (a): it is a P gate, so the tag should rest on a passing canonical run, and 4 of the last 5
+canonical runs passed; the intermittency itself is a real finding for 5X. Meanwhile: report-only ladder (P5-P0c)
+running; an (a) re-run would wait for its current run to finish (locks).
+
 ## ANSWERED D-229 ("Phase 5X": gates P5X-..., reports P5X-...) — Q5b-1: name of Phase 5b vs the existing gate set "P5b"
 "P5b" is already a Phase 5 gate set (G2.3c, G3.1b, G4.2d; gates-P5b-*.json). Phase 5b's own gates, task ids and phase
 report need a name that does not clash (e.g. "P5x" / "P6a" / "P5b2"; contract question, the architect proposes, the
@@ -2880,3 +2903,6 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
   ae7d48bf finish (one heavy job at a time). Open: Q5b-1 naming (top). Next: gates done -> tag gate-P5 -> spawn P5-P0c.
 - 2026-12-13 D-229 (human): follow-up phase named "Phase 5X" (gates / tasks / reports P5X-...). Human away (goodnight);
   approvals / pushes by phone or remote desktop. Waiting on: gates at ae7d48bf -> tag gate-P5 -> spawn P5-P0c.
+- 2026-12-13 ~02:30 gates at ae7d48bf: P5b / P5a / P5 / P4a PASS; P4 FAIL (G4.5 TM2, gpu 368). gate-P5 NOT tagged.
+  Parked Q5X-1 at the top (options a/b/c; conductor recommends (a)). Human pinged. Next (no approval needed): spawn
+  P5-P0c (report-only extras, D-192) per its addendum 3.
