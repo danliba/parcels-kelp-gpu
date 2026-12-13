@@ -1,6 +1,13 @@
 # STATUS (source of truth; conductor updates after every step)
 Phase: 5X (pausing after P5X-P3 step B + README diff; D-241) · Step: BUILD/measure · Updated: 2026-12-13 (Phase 6 handover block below)
 
+## OPEN Q5X-8 — PL-1 result: the stop rule triggered at 7 columns (report orchestra/reports/P5X-PL1-integration-engineer.md)
+At the 10 standard points all five W variants follow each other in shape and sign (K = C0 bit-identical; F0 = C0 to
+float32 round-off; the correction is ~0.2 % of W). At 7 columns next to the rule-4 east-edge cells (j 111-117, i 371,
+21.2-21.6S) continuity W (fork and KELP alike) does NOT follow the file W: the derived mesh closes their east face, so
+the continuity sum misses that flux (surface residual up to 2.1e-4 m/s, 18 m/day monthly mean; 6.3e-4 daily). The
+correction removes most of it but not all (5 of 17 levels opposite sign at j111). Human decides next steps.
+
 ## ANSWERED D-246 ((c) hold; setup diagnosis after PL-1) — Q5X-7: README case 2 small sizes: fork GPU timing not stable (report orchestra/reports/P5X-P3-perf-runner-attempt3.md)
 Step B (warm): fork GPU first-call setup (k3_setup) 13-123 s, so 100k execute is 142-152 s, against 27 s in P5X-P1
 and step A on the same code. Neither the page cache (step A) nor a shared JIT cache (step C) explains it. KELP is
@@ -3113,3 +3120,4 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
 - 2026-12-13 P5X-P3 attempt 3 DONE (224,316 tokens; report orchestra/reports/P5X-P3-perf-runner-attempt3.md). Step C: no cache-clash pattern. Step B: fork GPU k3_setup 13-123 s again (100k execute 142-152 s vs 27 s in P5X-P1 / step A) -> README fork GPU numbers not stable; README diff on hold, question to the human. PL-1 running (top priority).
 - 2026-12-13 D-246: README held; setup diagnosis after PL-1 (P5X-I2 instrumentation now in a worktree, then P5X-P4 perf-runner); rule: no checkout work during timing runs.
 - 2026-12-13 P5X-I2 spawned (integration-engineer, worktree p5x-i2-setup-split; brief orchestra/briefs/P5X-I2-integration-engineer-setup-split.md). Then merge checks -> P5X-P4 perf-runner diagnosis (fork GPU 100k, + fork CPU) after PL-1.
+- 2026-12-13 P5X-PL1 DONE (report orchestra/reports/P5X-PL1-integration-engineer.md). K = C0 bit-identical; F0 = C0 to float32 round-off except 7 columns (j 111-117, i 371, 21.2-21.6S) next to the rule-4 cells, where the derived mesh's closed east face gives a surface residual up to 2.1e-4 m/s (18 m/day); correction elsewhere ~0.2 % of W. Shape/sign: 10/10 standard points yes; rule-4 columns NO -> human's stop rule: told the human, waiting (Q5X-8). P5X-I2 (worktree) continues; it is not W work.
