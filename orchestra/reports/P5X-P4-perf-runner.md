@@ -1,6 +1,6 @@
 # P5X-P4 — perf-runner: fork GPU / CPU setup diagnosis at 100k (D-246)
 
-Cost: 45,572 tokens, 63 tool uses, 1,700 s. These are interim figures: the agent hit its 30-turn limit and then
+Cost: 69,322 tokens, 106 tool uses, 3,210 s.
 reported after its last run.
 Brief: orchestra/briefs/P5X-P4-perf-runner-setup-diagnosis.md.
 Evidence:
