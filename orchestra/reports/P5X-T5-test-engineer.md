@@ -1,6 +1,6 @@
 # P5X-T5 attempt 2 — test-engineer: P5c gate tests written and frozen
 
-Cost: see the STATUS log (agent usage notification pending at the time of saving).
+Cost: 157,177 tokens, 97 tool uses, 4,451 s (attempt 2).
 Attempt 1: orchestra/reports/P5X-T5-test-engineer-attempt1.md.
 
 ## Result
