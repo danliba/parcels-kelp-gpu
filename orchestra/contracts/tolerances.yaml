@@ -43,7 +43,10 @@
 # (D-234), rel 0.05; no existing entry changed (added 2026-12-13, P5X-T1, reason D-234); group P5c (the Wc gate
 # G1.4c / G1.4d and the parity refusal G2.3d of MERGE_SPEC v1.81) added by P5X-T3b, reasons D-248 / D-249 / D-251:
 # DRAFT, PENDING HUMAN (MERGE_SPEC OPEN-119..OPEN-126), tolerance options stated in the entries, written as the
-# recommendations; no existing entry changed (added 2026-12-13, P5X-T3b, reasons D-248 / D-251))
+# recommendations; no existing entry changed (added 2026-12-13, P5X-T3b, reasons D-248 / D-251); group P5c: contract
+# v1, approved 2026-12-14 (D-254) (MERGE_SPEC OPEN-119..OPEN-126 decided as recommended: wc_equals_w_fixed abs 1.0e-9
+# m/s, rel 0; surface and floor exactly 0), statuses changed and the settled `options` keys removed by P5X-T4, no
+# number changed (added 2026-12-14, P5X-T4, reason D-254))
 #
 # Change log
 #   2026-11-20  contract v0 (Phase 0), P0-T0 architect. Reason: D-001 (G0.1 limit, G0.5 and G0.5b need numbers).
@@ -440,6 +443,23 @@
 #               floor abs 0 (OPEN-121 (a)). A new set X-R4E is defined in the P5c block comment. Header status line.
 #               No existing abs, rel, scale, threshold, metric, subset, horizon, exact_expected, nan_rule,
 #               reference, dataset, test path, report path, gate, suite, status or quantity changed; no entry removed.
+#               (Approved 2026-12-14 (D-254); see the next entry; note added 2026-12-14, P5X-T4, reason D-254.)
+#   2026-12-14  contract v1 approval record, P5X-T4 architect, reason D-254 (human, 2026-12-14, Q5X-10: MERGE_SPEC
+#               OPEN-119 (a); OPEN-120 (a) abs 1.0e-9 m/s, rel 0; OPEN-121 (a) exactly 0; OPEN-122 (a); OPEN-123 (a);
+#               OPEN-124 (b) N = 3; OPEN-125 (b); OPEN-126 (a); all as recommended); brief
+#               orchestra/briefs/P5X-T4-architect-v181-approval.md. Text only: every P5c status "DRAFT, pending human
+#               (P5X-T3b, 2026-12-13; MERGE_SPEC OPEN-1xx)" -> "contract v1, approved 2026-12-14 (D-254) (P5X-T3b;
+#               OPEN-1xx decided ...; was ...; changed 2026-12-14, P5X-T4)"; the `options` keys removed as settled
+#               (G1.4c and G1.4d wc_surface_zero, wc_floor_zero: OPEN-121 (a) abs 0 vs (b) abs 1.0e-15 m/s; G1.4c and
+#               G1.4d wc_equals_w_fixed: OPEN-120 (a) abs 1.0e-9 rel 0 vs (b) plus rel 1.1920929e-07, (c) abs
+#               5.0e-10, (d) abs 1.0e-8, all m/s; G1.4c and G1.4d exclusion_still_needed: OPEN-126 (a) gated vs (b)
+#               reported only; G2.3d parity_refusal: OPEN-122 (a)-(e)); the full option texts stay in MERGE_SPEC
+#               v1.81's OPEN rows; the "# m/s; DRAFT, OPEN-120 (a)" abs comments -> "# m/s; OPEN-120 (a), D-254";
+#               parity_refusal's quantity: "written as" -> "decided", E-W1's fixed parts gain "KX" (MERGE_SPEC v1.81
+#               WD2, wording settled at approval); residual_users_listed's quantity "under OPEN-125 (b)" -> "OPEN-125
+#               (b), decided"; the P5c block comment; header status line. No abs, rel, scale, threshold, metric,
+#               subset, horizon, exact_expected, nan_rule, reference, dataset, test path, report path, gate or suite
+#               changed; no entry added or removed.
 #
 # Comparison rule (all entries unless stated otherwise):
 #   a = value under test, b = reference. Both widened to float64 (exact for float32 -> float64).
@@ -4505,11 +4525,16 @@ P5b:
       status: contract v1, approved 2026-12-11 (D-209) (entry added 2026-12-11, P5-T1x, reason D-209, the human's (P3) addition)
 
 # ---------------------------------------------------------------------------------------------------------------
-# P5c: DRAFT, PENDING HUMAN (P5X-T3b, 2026-12-13; MERGE_SPEC v1.81 WC1-WC12, WD2, WD3, WD7; OPEN-119..OPEN-126).
+# P5c: contract v1, approved 2026-12-14 (D-254) (MERGE_SPEC v1.81 WC1-WC12, WD2, WD3, WD7; OPEN-119..OPEN-126
+# decided as recommended) (was "DRAFT, PENDING HUMAN (P5X-T3b, 2026-12-13; ...; OPEN-119..OPEN-126)"; changed
+# 2026-12-14, P5X-T4, reason D-254).
 # Added 2026-12-13, P5X-T3b architect, reasons D-248 (every particle run on the corrected W (Wc) of the human's Fix_W
 # notebook; W values in m/s only, no m/day, no percentages), D-249 (the Wc gate), D-250 / D-251 (scope). Gates:
-# gates.yaml P5c (DRAFT). Entries are written as the recommendations; the options are in each entry's `options` key
-# (ignored by every test). New gate ids, so no closed gate changes membership. No existing entry changed.
+# gates.yaml P5c (approved, D-254). Every entry here is gated by its gate. The entries were written as the
+# recommendations and stand; the settled `options` keys are removed (the options stay in MERGE_SPEC v1.81's OPEN
+# rows) (changed 2026-12-14, P5X-T4, reason D-254; was "Gates: gates.yaml P5c (DRAFT). Entries are written as the
+# recommendations; the options are in each entry's `options` key (ignored by every test)."). New gate ids, so no
+# closed gate changes membership. No existing entry changed; no number changed by the approval.
 # Sets used below (MERGE_SPEC v1.81 WC3, WC7; indices crop-local 0-based, derived mesh):
 #   C_wet = the wet columns (nlev = derived mbathy >= 1; 121,243 on Peru)
 #   X-R4E = {(j, 371): j = 111..117}, the "rule-4 east-face columns": the wet columns (j, nx - 2) whose east neighbour
@@ -4543,7 +4568,7 @@ P5c:
       reason: >-
         The gate tests the default (D-249: "fixw becomes the default and is required"); if the default moved, every
         other entry would test a different W, so this check fails first.
-      status: DRAFT, pending human (P5X-T3b, 2026-12-13; MERGE_SPEC OPEN-119)
+      status: contract v1, approved 2026-12-14 (D-254) (P5X-T3b, 2026-12-13; MERGE_SPEC OPEN-119 decided (a); was DRAFT, pending human; changed 2026-12-14, P5X-T4)
     wc_surface_zero:
       tests: tests/contract/wfield/test_g14c_wc_gate.py
       quantity: >-
@@ -4559,13 +4584,11 @@ P5c:
       metric: max over C_wet and over the records (+0.0 and -0.0 both pass)
       exact_expected: true
       nan_rule: a NaN or inf fails
-      options: >-
-        MERGE_SPEC OPEN-121: (a) abs 0 (recommended); (b) abs 1.0e-15 m/s.
       reason: >-
         Exact by construction: at d = 0 the factor (H - 0)/H is exactly 1 for finite H > 0, so w - 1*w = 0 (v1.5 W5;
         as P1.G1.4 surface_and_floor_zero on record 0). P5X-PL1b measured exactly 0 on all 31 days. A non-zero value
         is an index or formula error, not rounding, so no tolerance is given (OPEN-121 (a)).
-      status: DRAFT, pending human (P5X-T3b, 2026-12-13; MERGE_SPEC OPEN-121)
+      status: contract v1, approved 2026-12-14 (D-254) (P5X-T3b, 2026-12-13; MERGE_SPEC OPEN-121 decided (a), exactly 0; was DRAFT, pending human; changed 2026-12-14, P5X-T4)
     wc_floor_zero:
       tests: tests/contract/wfield/test_g14c_wc_gate.py
       quantity: >-
@@ -4582,12 +4605,10 @@ P5c:
       metric: max over the floor points and over the records (+0.0 and -0.0 both pass)
       exact_expected: true
       nan_rule: a NaN or inf fails
-      options: >-
-        MERGE_SPEC OPEN-121: (a) abs 0 (recommended); (b) abs 1.0e-15 m/s.
       reason: >-
         Exact by construction: d[nlev] = H (v1.5 W6), so the factor (H - H)/H is 0 and w_fixed[nlev] =
         w_cont[nlev] = 0, also at partial bottom cells; below nlev W is 0.0 (W3).
-      status: DRAFT, pending human (P5X-T3b, 2026-12-13; MERGE_SPEC OPEN-121)
+      status: contract v1, approved 2026-12-14 (D-254) (P5X-T3b, 2026-12-13; MERGE_SPEC OPEN-121 decided (a), exactly 0; was DRAFT, pending human; changed 2026-12-14, P5X-T4)
     wc_equals_w_fixed:
       tests: tests/contract/wfield/test_g14c_wc_gate.py
       quantity: >-
@@ -4600,15 +4621,12 @@ P5c:
       reference: -W_fixed, /home/danliba/data/golden/p1/fixw/W_2013-10fc_peru.nc (the human's Fix_W notebook, month golden P5-O1, D-163)
       dataset: peru, M31 records 0-30
       subsets: [all]   # C = C_wet without X-R4E
-      abs: 1.0e-9          # m/s; DRAFT, OPEN-120 (a)
+      abs: 1.0e-9          # m/s; OPEN-120 (a), D-254
       rel: 0.0
       horizon: M31 records 0-30 (31 daily records; no time stepping)
       metric: max over E per record and over the month (gated); median and p95 reported
       exact_expected: false (float32 reference; float64 continuity from float32 u, v)
       nan_rule: a NaN ref or a non-finite W at a point of E fails; points outside E are not compared here
-      options: >-
-        MERGE_SPEC OPEN-120: (a) abs 1.0e-9, rel 0 (recommended); (b) abs 1.0e-9 plus rel 1.1920929e-07 (one float32
-        unit of the reference); (c) abs 5.0e-10, rel 0; (d) abs 1.0e-8, rel 0. All m/s.
       reason: >-
         P5X-PL1b, m/s: outside X-R4E the largest difference of the monthly mean is 1.2e-10 (deep levels 1.3-1.8 km;
         median 1.6e-11), the largest per-day difference at the 10 standard points 3.3e-10, the median over columns of
@@ -4620,7 +4638,7 @@ P5c:
         by P5X-PL1b: the test-engineer's dry run before the freeze reports it; if it exceeds abs / 3 the test is not
         frozen and the numbers go to the human (no automatic widening). No relative-only tolerance: 8 columns differ
         by more than 1e-5 of their column RMS (P5X-PL1b).
-      status: DRAFT, pending human (P5X-T3b, 2026-12-13; MERGE_SPEC OPEN-120)
+      status: contract v1, approved 2026-12-14 (D-254) (P5X-T3b, 2026-12-13; MERGE_SPEC OPEN-120 decided (a), abs 1.0e-9 m/s, rel 0; was DRAFT, pending human; changed 2026-12-14, P5X-T4)
     exclusion_still_needed:
       tests: tests/contract/wfield/test_g14c_wc_gate.py
       quantity: >-
@@ -4636,14 +4654,12 @@ P5c:
       metric: min over records of the per-column maximum must exceed abs, every X-R4E column (gated, OPEN-126 (a))
       exact_expected: n/a
       nan_rule: as wc_equals_w_fixed
-      options: >-
-        MERGE_SPEC OPEN-126: (a) gated (recommended); (b) reported only.
       reason: >-
         A test of the test and the trigger for removing the temporary exclusion: P5X-PL1b's daily minimum there is
         1.6e-7 m/s (j = 117), 160 times the tolerance. The inputs are frozen, so a column that agrees means the code,
         mesh or data changed; the failure message names the column and record and sends it to the human (D-251:
         "until the new data").
-      status: DRAFT, pending human (P5X-T3b, 2026-12-13; MERGE_SPEC OPEN-126)
+      status: contract v1, approved 2026-12-14 (D-254) (P5X-T3b, 2026-12-13; MERGE_SPEC OPEN-126 decided (a), gated; was DRAFT, pending human; changed 2026-12-14, P5X-T4)
     residual_detected:
       tests: tests/contract/wfield/test_g14c_wc_gate.py
       quantity: >-
@@ -4663,7 +4679,7 @@ P5c:
       reason: >-
         Shows that the gate tells Wc from uncorrected W: KELP and stock, whose W this is (v1.5 W11), miss the
         reference by a median of 2.9e-8 m/s and by up to 1.1e-6 m/s per day (P5X-PL1b).
-      status: DRAFT, pending human (P5X-T3b, 2026-12-13; MERGE_SPEC OPEN-120)
+      status: contract v1, approved 2026-12-14 (D-254) (P5X-T3b, 2026-12-13; MERGE_SPEC OPEN-120 decided (a), abs 1.0e-9 m/s, rel 0; was DRAFT, pending human; changed 2026-12-14, P5X-T4)
 
   G1.4d:
     wc_surface_zero:
@@ -4681,12 +4697,10 @@ P5c:
       metric: max over C_wet and over the records (+0.0 and -0.0 both pass)
       exact_expected: true
       nan_rule: a NaN or inf fails
-      options: >-
-        MERGE_SPEC OPEN-121: (a) abs 0 (recommended); (b) abs 1.0e-15 m/s.
       reason: >-
         As P5c.G1.4c wc_surface_zero; on the device the factor (H - 0)/H is computed with the correctly rounded
         division and no contraction (MERGE_SPEC v1.17 M1-M8, v1.67 MM1-MM6), so it is exactly 1 as on the CPU.
-      status: DRAFT, pending human (P5X-T3b, 2026-12-13; MERGE_SPEC OPEN-121)
+      status: contract v1, approved 2026-12-14 (D-254) (P5X-T3b, 2026-12-13; MERGE_SPEC OPEN-121 decided (a), exactly 0; was DRAFT, pending human; changed 2026-12-14, P5X-T4)
     wc_floor_zero:
       tests: tests/contract/gpu/test_g14d_wc_gate_gpu.py
       quantity: As P5c.G1.4c wc_floor_zero on the downloaded slot.w of each record.
@@ -4699,10 +4713,8 @@ P5c:
       metric: max over the floor points and over the records (+0.0 and -0.0 both pass)
       exact_expected: true
       nan_rule: a NaN or inf fails
-      options: >-
-        MERGE_SPEC OPEN-121: (a) abs 0 (recommended); (b) abs 1.0e-15 m/s.
       reason: As P5c.G1.4c wc_floor_zero (factor exactly 0 at d = H on the device as on the CPU).
-      status: DRAFT, pending human (P5X-T3b, 2026-12-13; MERGE_SPEC OPEN-121)
+      status: contract v1, approved 2026-12-14 (D-254) (P5X-T3b, 2026-12-13; MERGE_SPEC OPEN-121 decided (a), exactly 0; was DRAFT, pending human; changed 2026-12-14, P5X-T4)
     wc_equals_w_fixed:
       tests: tests/contract/gpu/test_g14d_wc_gate_gpu.py
       quantity: >-
@@ -4711,19 +4723,16 @@ P5c:
       reference: -W_fixed, /home/danliba/data/golden/p1/fixw/W_2013-10fc_peru.nc
       dataset: peru, M31 records 0-30
       subsets: [all]   # C = C_wet without X-R4E
-      abs: 1.0e-9          # m/s; DRAFT, OPEN-120 (a)
+      abs: 1.0e-9          # m/s; OPEN-120 (a), D-254
       rel: 0.0
       horizon: M31 records 0-30
       metric: max over E per record and over the month (gated); median and p95 reported
       exact_expected: false (float32 reference)
       nan_rule: as P5c.G1.4c wc_equals_w_fixed
-      options: >-
-        MERGE_SPEC OPEN-120: (a) abs 1.0e-9, rel 0 (recommended); (b) abs 1.0e-9 plus rel 1.1920929e-07; (c) abs
-        5.0e-10, rel 0; (d) abs 1.0e-8, rel 0. All m/s; always the same choice as P5c.G1.4c.
       reason: >-
         As P5c.G1.4c wc_equals_w_fixed; implied by cpu_gpu_identity and G1.4c, run on the device array because D-249
         asks for the array the device holds.
-      status: DRAFT, pending human (P5X-T3b, 2026-12-13; MERGE_SPEC OPEN-120)
+      status: contract v1, approved 2026-12-14 (D-254) (P5X-T3b, 2026-12-13; MERGE_SPEC OPEN-120 decided (a), abs 1.0e-9 m/s, rel 0; was DRAFT, pending human; changed 2026-12-14, P5X-T4)
     exclusion_still_needed:
       tests: tests/contract/gpu/test_g14d_wc_gate_gpu.py
       quantity: As P5c.G1.4c exclusion_still_needed (2) on the downloaded slot.w.
@@ -4736,10 +4745,8 @@ P5c:
       metric: min over records of the per-column maximum must exceed abs, every X-R4E column (gated, OPEN-126 (a))
       exact_expected: n/a
       nan_rule: as wc_equals_w_fixed
-      options: >-
-        MERGE_SPEC OPEN-126: (a) gated (recommended); (b) reported only.
       reason: As P5c.G1.4c exclusion_still_needed.
-      status: DRAFT, pending human (P5X-T3b, 2026-12-13; MERGE_SPEC OPEN-126)
+      status: contract v1, approved 2026-12-14 (D-254) (P5X-T3b, 2026-12-13; MERGE_SPEC OPEN-126 decided (a), gated; was DRAFT, pending human; changed 2026-12-14, P5X-T4)
     cpu_gpu_identity:
       tests: tests/contract/gpu/test_g14d_wc_gate_gpu.py
       quantity: >-
@@ -4761,20 +4768,22 @@ P5c:
         with fastmath off and no FMA contraction, and no transcendental function (MERGE_SPEC v1.17 M1-M8, v1.67
         MM1-MM6, v1.81 WC11), so it equals the CPU W bit for bit (MM5; P4.G4.1 record_upload on W10). P5X-PL1b: 0 of
         7,418,970 values differ on each of the 31 days.
-      status: DRAFT, pending human (P5X-T3b, 2026-12-13; MERGE_SPEC OPEN-119)
+      status: contract v1, approved 2026-12-14 (D-254) (P5X-T3b, 2026-12-13; MERGE_SPEC OPEN-119 decided (a); was DRAFT, pending human; changed 2026-12-14, P5X-T4)
 
   G2.3d:
     parity_refusal:
       tests: tests/contract/kelpstep/test_g23d_parity_refusal.py
       quantity: >-
-        MERGE_SPEC v1.81 WD2, WD3 (written as OPEN-122 (a), OPEN-123 (a)): load_run_config on TOML files named by
-        PARCELS_KELP_CONFIG: {mesh_path} -> (CONTINUITY, FIXW), no WARNING; {mesh_path, w_surface = "residual"} ->
-        ValueError with E-W1's fixed parts ("residual", "parity = true", "v1.81 PX1", "D-248"); the same with
+        MERGE_SPEC v1.81 WD2, WD3 (OPEN-122 (a), OPEN-123 (a), decided 2026-12-14, D-254): load_run_config on TOML
+        files named by PARCELS_KELP_CONFIG: {mesh_path} -> (CONTINUITY, FIXW), no WARNING; {mesh_path, w_surface =
+        "residual"} -> ValueError with E-W1's fixed parts ("residual", "parity = true", "v1.81 PX1", "KX", "D-248";
+        E-W1's wording settled at approval, MERGE_SPEC v1.81 WD2); the same with
         w_source = "file" and w_file -> ValueError (E-W1); {..., w_surface = "residual", parity = true} ->
         (CONTINUITY, RESIDUAL) and exactly one WARNING on the parcels logger with its fixed parts; {mesh_path, parity =
         true} -> ValueError naming parity; parity = "yes" and parity = 1 -> ValueError naming parity; a resume of
         F-C's residual checkpoint resume/ck_day5.npz (no parity key) with PARCELS_KELP_CONFIG unset keeps the saved
-        pair (kelp_run_config(pset) equals the saved one; MERGE_SPEC v1.34 CK7).
+        pair (kelp_run_config(pset) equals the saved one; MERGE_SPEC v1.34 CK7). (Changed 2026-12-14, P5X-T4, reason
+        D-254; was "(written as OPEN-122 (a), OPEN-123 (a))" and E-W1's fixed parts without "KX".)
       reference: MERGE_SPEC v1.81 WD2 (messages, behaviour)
       dataset: TOML files in tmp; ~/data/golden/p4/cpu_ref/resume/ck_day5.npz
       subsets: [all]
@@ -4784,22 +4793,19 @@ P5c:
       metric: exact (raised or not, exception type, message substrings, warning count, enum values)
       exact_expected: true
       nan_rule: n/a
-      options: >-
-        MERGE_SPEC OPEN-122: (a) refusal unless parity = true, resume exempt, one WARNING (recommended); (b) the same
-        with an environment variable as the permission; (c) a separate parity-only config value; (d) a WARNING only;
-        (e) documentation only. Under (b)-(e) this entry's cases change as OPEN-122's consequences state.
       reason: >-
         D-248 / D-249: fixw is required for every non-parity run; the refusal sits at the new-run entry so the
         resolver, the field-level tests and a resume (whose frozen checkpoints save residual) are unchanged.
-      status: DRAFT, pending human (P5X-T3b, 2026-12-13; MERGE_SPEC OPEN-122, OPEN-123)
+      status: contract v1, approved 2026-12-14 (D-254) (P5X-T3b, 2026-12-13; MERGE_SPEC OPEN-122 (a), OPEN-123 (a) decided; was DRAFT, pending human; changed 2026-12-14, P5X-T4)
     residual_users_listed:
       tests: tests/contract/kelpstep/test_g23d_parity_refusal.py
       quantity: >-
         MERGE_SPEC v1.81 WD7: a text and AST scan of tests/, bench/ and oracle/ for files that write w_surface
         "residual" into a run config or build a particle-step input with WSurface.RESIDUAL; count of files outside the
-        allowed classes (PX5 and, under OPEN-125 (b), KX tests and their helpers, with parity = true in every TOML
-        writer; PX4 field-level and resolver files; WD4's bench drivers; oracle scripts of KELP-made fixtures and of
-        fixtures on PX5's list). The offending files are named in the failure message.
+        allowed classes (PX5 and the KX tests of OPEN-125 (b), decided, and their helpers, with parity = true in every
+        TOML writer; PX4 field-level and resolver files; WD4's bench drivers; oracle scripts of KELP-made fixtures and
+        of fixtures on PX5's list). The offending files are named in the failure message. (Changed 2026-12-14,
+        P5X-T4, reason D-254; was "PX5 and, under OPEN-125 (b), KX tests".)
       reference: 0 files
       dataset: the repository tree at the tested commit
       subsets: [all]
@@ -4812,4 +4818,4 @@ P5c:
       reason: >-
         Keeps the exception closed (MERGE_SPEC v1.81 PX5): a new residual user must be added to the list by a
         contract change, not by habit. Fails on today's tree until the WD2 merge (intended).
-      status: DRAFT, pending human (P5X-T3b, 2026-12-13; MERGE_SPEC OPEN-122, OPEN-124, OPEN-125)
+      status: contract v1, approved 2026-12-14 (D-254) (P5X-T3b, 2026-12-13; MERGE_SPEC OPEN-122 (a), OPEN-124 (b), OPEN-125 (b) decided; was DRAFT, pending human; changed 2026-12-14, P5X-T4)

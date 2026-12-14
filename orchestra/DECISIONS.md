@@ -3801,3 +3801,9 @@ checkpoint is held open for that review; the conductor uses the fixtures meanwhi
 Order: P5X-T4 (architect) -> commit -> P5X-T5 (tests + dry run + freeze) -> P5X-O1 (fixtures, one heavy job at a time)
 -> P5X-I3 + T7 (one merge) -> gates P4a, P4, P5a, P5, P5b, P5c; none between 01:30 and 03:00 CET.
 Recorded by: conductor, 2026-12-14. Decided by: human, 2026-12-14.
+
+## D-255 2026-12-14 v1.81 marked approved (P5X-T4, architect)
+MERGE_SPEC v1.81, its pointers, gates.yaml P5c and tolerances.yaml P5c marked contract v1, approved 2026-12-14 (D-254);
+options keys removed; E-W1 settled to name v1.81 PX1 and the class KX (fixed parts gain `KX`; the parity WARNING
+likewise, accepted by the conductor as following from OPEN-125 (b)); no rule, number, gate or test changed.
+Recorded by: conductor, 2026-12-14. Decided by: human (D-254).
