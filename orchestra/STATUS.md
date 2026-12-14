@@ -1,7 +1,7 @@
 # STATUS (source of truth; conductor updates after every step)
 Phase: 5X (Wc gate work before Phase 6, waiting on Q5X-10; D-241, D-249, D-251) · Step: CONTRACT checkpoint · Updated: 2026-12-14 (human travelling; Phase 6 handover block below)
 
-## OPEN Q5X-10 — CONTRACT CHECKPOINT (human away, approve from Peru): Wc gate + fixw required, DRAFT v1.81
+## ANSWERED D-254 (all eight as recommended; go ahead) — Q5X-10: Wc gate + fixw required, DRAFT v1.81
 Report orchestra/reports/P5X-T3b-architect.md; contract MERGE_SPEC v1.81, gates.yaml / tolerances.yaml group P5c. Reply per line (e.g. "all as recommended").
 - OPEN-119 gate placement: (a) new group P5c: G1.4c CPU, G1.4d GPU, G2.3d refusal + scan; must PASS before Phase 6 · (b) one GPU gate · (c) into P5a. Rec: (a)
 - OPEN-120 W vs -W_fixed tolerance: (a) abs 1.0e-9 m/s · (b) 1.0e-9 + rel 1.19e-7 · (c) 5.0e-10 · (d) 1.0e-8. Rec: (a) (dry run must stay <= abs/3, else back to the human)
@@ -3176,3 +3176,4 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
 - 2026-12-14 D-253: setup diagnosis stopped; PL-5 on the after-project roadmap; README case 2 diff (1M / 2M only, fork CPU 3,425 / 3,273 ns, speedup over fork CPU 17.5x / 17.2x) shown to the human, NOT committed.
 - 2026-12-14 README case 2 committed (human approved, with the 'First view on one desktop' line). Push: human.
 - 2026-12-14 Q5X-10 rewritten at the top of STATUS as one line per OPEN-119..126; handover updated; draft post-approval briefs written (P5X-T4 architect approval pass, P5X-T5 P5c tests + dry run, P5X-O1 fixtures F-C2/F-W2/F-B2/F-G2, P5X-I3+T7 WD2 build + test switch); nothing spawned until Q5X-10. Machine idle.
+- 2026-12-14 D-254: Q5X-10 all as recommended. P5X-T4 architect spawned (brief orchestra/briefs/P5X-T4-architect-v181-approval.md, decision D-254).

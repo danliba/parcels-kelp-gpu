@@ -3791,3 +3791,13 @@ after-project roadmap. README case 2 table (first view): show only 1M and 2M, wh
 shown." Show the diff before committing.
 Conductor: roadmap item PL-5 added to STATUS "Planned items". README diff shown to the human; not committed until approved.
 Recorded by: conductor, 2026-12-14. Decided by: human, 2026-12-14.
+
+## D-254 2026-12-14 Q5X-10 answered: v1.81 approved, all eight as recommended; go ahead (human)
+Human, 2026-12-14: OPEN-119 (a) P5c group; OPEN-120 (a) abs 1.0e-9 m/s; OPEN-121 (a) exactly 0; OPEN-122 (a) refuse
+residual unless parity = true; OPEN-123 (a) FILE + FIXW allowed; OPEN-124 (b) N = 3; OPEN-125 (b) KX class + fixtures
+F-C2 / F-W2 / F-B2 / F-G2 regenerated with fixw; OPEN-126 (a) gated. Go ahead with P5X-T4, T5, I3 and T7, then gate P5c.
+Fixtures: proceed with the regeneration; the human reviews each fixture's result when back online (the fixture
+checkpoint is held open for that review; the conductor uses the fixtures meanwhile, as the human allowed).
+Order: P5X-T4 (architect) -> commit -> P5X-T5 (tests + dry run + freeze) -> P5X-O1 (fixtures, one heavy job at a time)
+-> P5X-I3 + T7 (one merge) -> gates P4a, P4, P5a, P5, P5b, P5c; none between 01:30 and 03:00 CET.
+Recorded by: conductor, 2026-12-14. Decided by: human, 2026-12-14.
