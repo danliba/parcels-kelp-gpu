@@ -21,31 +21,31 @@ Case 2 is a month off Peru (GLORYS12, October 2013, dt 1200 s) with particles re
 month and output every 4 h. Nanoseconds per particle-step for the whole run (execute time divided by
 particle-steps), release layout (a), RTX 2060 and i5-9400F:
 
-| Particles | fork GPU (RTX 2060) | fork CPU (6 cores)¹ | KELP (6 cores)² | WY GPU (comparison)³ | GPU speedup over fork CPU | GPU speedup over KELP² | GPU speedup over WY |
+| Particles | fork GPU (RTX 2060)⁴ | fork CPU (6 cores)¹ | KELP (6 cores)² | WY GPU (comparison)³ | GPU speedup over KELP² | GPU speedup over fork CPU¹ | GPU speedup over WY |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| 1k | 28,653 | — | 175,253 | 217,989 | — | 6.1× | 7.6× |
-| 10k | 9,749 | — | 18,745 | 20,954 | — | 1.9× | 2.1× |
-| 100k | —⁴ | — | 4,408 | 2,266 | — | — | — |
-| 1M | 196⁵ | — | 2,963 | 550 | — | 15.1× | 2.8× |
-| 2M | 190⁵ | — | 2,778 | —⁶ | — | 14.6× | — |
+| 1M | 196 | 3,425 | 2,963 | 550 | 15.1× | 17.5× | 2.8× |
+| 2M | 190 | 3,273 | 2,778 | —⁵ | 14.6× | 17.2× | — |
+
+First view on one desktop (RTX 2060, i5-9400F); not an official benchmark.
+Smaller sizes are dominated by variable setup time on this machine; not shown.
 
 stock Parcels (1 core) stopped with a grid-search error (R-007) on day 9 at 1k; see the
 [report](orchestra/perf/P5-G5.6-bench-case2.md) (part C).
 
-"—" means not run at that size (or not shown, footnotes 1 and 4). Speedups are ratios of the
+"—" means not run at that size. Speedups are ratios of the
 ns-per-particle-step figures in the table. The codes differ in scheme and output, so the numbers are shown side by
 side, not as a like-for-like race (details and the list of differences in the
 [case 2 report](orchestra/perf/P5-G5.6-bench-case2.md), sections 12 and "Four-code ladder").
 
-1. Fork CPU at the after-tuning commit (eebdf70c) is being run in Phase 5X; filled in when it finishes.
+1. The fork's CPU path is the bit-identical reference implementation, not performance-optimised; it is slower
+   than KELP. The meaningful speed comparisons are vs KELP and vs WY GPU (comparison). Fork CPU after tuning
+   (commit eebdf70c), single runs (case 2 report, section "P5X-P2").
 2. KELP releases all particles at t = 0, so its basis is N × 2160 particle-steps; the other codes count
    released particle-steps only. The speedup over KELP therefore compares different particle-step bases.
 3. A separate GPU fork of Parcels, run as a comparison point with stock Parcels' RK4 scheme.
-4. Fork GPU at 100k: whole-run time at this size is dominated by fixed costs and varies between runs;
-   under investigation.
-5. Fork GPU after tuning (commit eebdf70c), from the execute times in the
+4. Fork GPU after tuning (commit eebdf70c), from the execute times in the
    [final ladder](orchestra/perf/P5-P4-final-ladder.md) and the released particle-steps of the case 2 report.
-6. Not run: the 1M run already reserved 4.93 GB of the card's 6 GB.
+5. Not run: the 1M run already reserved 4.93 GB of the card's 6 GB.
 
 **Tuning.** On the kernel benchmark (ns per particle-step in the step loop) Phase 5's tuning made the
 GPU **1.14×, 1.39× and 1.35× faster** at 100k, 1M and 2M ([final ladder](orchestra/perf/P5-P4-final-ladder.md)).
