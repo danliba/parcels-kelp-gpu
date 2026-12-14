@@ -3828,3 +3828,9 @@ abs 1.0e-9 -> 5.0e-9 m/s, rel 0. Thresholds stated: > 5.0e-9 m/s (exclusion, res
 surface), dry-run bound abs / 3 = 1.67e-9 m/s. Basis P5X-T5 dry run 1.19763e-9 m/s (0.24 of abs). Surface and floor
 abs 0 unchanged (D-256); gates.yaml unchanged; no other rule, number, gate or test changed.
 Recorded by: conductor, 2026-12-14. Decided by: human (D-257).
+
+## D-259 2026-12-14 v1.81 clarifications CL1-CL5 drafted (P5X-T5c, architect); pending human (Q5X-15)
+G2.3d in PX4 / WD7 (b); TF28 role-swap file vs WD5 / WD7; WD7 (a) helper files checked per function; _g42lib /
+_streamlib uploads are step inputs (ii), TF39 gains launch_shape; WD7 (d) gains the record producers and the P5X-O1
+scripts. Pending human; P5X-T7 waits.
+Recorded by: conductor, 2026-12-14.

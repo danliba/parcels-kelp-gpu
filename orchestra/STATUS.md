@@ -1,6 +1,15 @@
 # STATUS (source of truth; conductor updates after every step)
 Phase: 5X (Wc gate work before Phase 6, waiting on Q5X-10; D-241, D-249, D-251) · Step: CONTRACT checkpoint · Updated: 2026-12-14 (human travelling; Phase 6 handover block below)
 
+## OPEN Q5X-15 — CONTRACT CHECKPOINT: v1.81 clarifications CL1-CL5 (DRAFT; report orchestra/reports/P5X-T5c-architect.md)
+Found while writing G2.3d; wording / scope fixes, no number, tolerance, gate or test id changes. Reply per line.
+- CL1 G2.3d itself writes residual TOML (to test the refusal): list it with the field-level exceptions (PX4 / WD7 b). Rec: adopt
+- CL2 TF28 restart test's "other file": (a) FILE + FIXW via the default helper, no exception · (b) name it as the one exception. Rec: (a)
+- CL3 "helper" = function, not file: p2lib / _gpulib checked function by function; residual built via helpers or the string "RESIDUAL" counts. Rec: adopt
+- CL4 _g42lib / _streamlib uploads feed particle steps: (a) switch to FIXW, add G4.3 launch_shape to TF39 · (b) keep residual as an exception (contradicts WD1). Rec: (a)
+- CL5 allow by name the old fixture producer scripts (unchanged, not re-run) and the five P5X-O1 scripts. Rec: adopt
+Conductor recommends all as recommended. P5X-T7 (test switch) waits for this and Q5X-14 (fixtures + golden freeze).
+
 ## OPEN Q5X-14 — FIXTURE + MANIFEST CHECKPOINT: review F-C2 / F-W2 / F-B2 / F-G2 and freeze them (report orchestra/reports/P5X-O1-oracle-keeper.md)
 All four built with continuity + fixw, every self-check passed (F-G2 GPU vs F-C2 CPU: 2.0e-10 m horizontal, 0 code
 mismatches). Not frozen: the permission system refused the agent's `verify_manifests.py freeze golden`; the conductor
@@ -3217,3 +3226,4 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
 - 2026-12-14 P5X-T5 DONE (G1.4c, G1.4d PASS; G2.3d fails as intended until WD2; tests frozen, 183 files). Manifest check fails only on the 32 unfrozen golden files (Q5X-14). Next: P5X-T5c architect confirms the WD7 allowed lists; P5X-I3 (WD2 build, worktree) spawned; T7 after I3; merge waits for Q5X-14.
 - 2026-12-14 07:03 P5X-I3 (integration, worktree: WD2 refusal) and P5X-T5c (architect: confirm WD7 allowed lists / TF28) spawned. Then P5X-T7 (test switch). Merge waits for Q5X-14 (golden freeze).
 - 2026-12-14 P5X-I3 DONE on branch worktree-agent-af3b014820eba71f8 (e50b654b; branch check OK). Kelpstep: G2.3d 11/12 (WD7 scan waits for T7); 35 other residual writers fail until T7, as expected. Waiting for P5X-T5c, then P5X-T7.
+- 2026-12-14 P5X-T5c DONE: DRAFT CL1-CL5 (report saved) -> Q5X-15 parked. P5X-T7 blocked on Q5X-15 and Q5X-14. Machine idle.
