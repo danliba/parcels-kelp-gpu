@@ -46,7 +46,10 @@
 # recommendations; no existing entry changed (added 2026-12-13, P5X-T3b, reasons D-248 / D-251); group P5c: contract
 # v1, approved 2026-12-14 (D-254) (MERGE_SPEC OPEN-119..OPEN-126 decided as recommended: wc_equals_w_fixed abs 1.0e-9
 # m/s, rel 0; surface and floor exactly 0), statuses changed and the settled `options` keys removed by P5X-T4, no
-# number changed (added 2026-12-14, P5X-T4, reason D-254))
+# number changed (added 2026-12-14, P5X-T4, reason D-254); P5c.G1.4c wc_equals_w_fixed, exclusion_still_needed,
+# residual_detected and P5c.G1.4d wc_equals_w_fixed, exclusion_still_needed: abs 1.0e-9 -> 5.0e-9 m/s by P5X-T4b,
+# reason D-257 (human, Q5X-13 (a): OPEN-120 amended), rel 0 unchanged; surface and floor abs 0 unchanged (D-256); no
+# other number changed (added 2026-12-14, P5X-T4b, reason D-257))
 #
 # Change log
 #   2026-11-20  contract v0 (Phase 0), P0-T0 architect. Reason: D-001 (G0.1 limit, G0.5 and G0.5b need numbers).
@@ -459,7 +462,23 @@
 #               WD2, wording settled at approval); residual_users_listed's quantity "under OPEN-125 (b)" -> "OPEN-125
 #               (b), decided"; the P5c block comment; header status line. No abs, rel, scale, threshold, metric,
 #               subset, horizon, exact_expected, nan_rule, reference, dataset, test path, report path, gate or suite
-#               changed; no entry added or removed.
+#               changed; no entry added or removed. (OPEN-120's abs amended to 5.0e-9 m/s by D-257; see the next
+#               entry; note added 2026-12-14, P5X-T4b, reason D-257.)
+#   2026-12-14  contract v1 amendment, P5X-T4b architect, reason D-257 (human, 2026-12-14, Q5X-13 (a): MERGE_SPEC
+#               OPEN-120 amended to abs 5.0e-9 m/s, rel 0, for WC6 and P5c wc_equals_w_fixed of G1.4c and G1.4d;
+#               surface and floor stay abs 0, D-256); brief orchestra/briefs/P5X-T4b-architect-wc6-tolerance.md.
+#               Basis: P5X-T5's dry run, box-wide per-day maximum of abs(W - ref) over E 1.19763e-9 m/s (record 9,
+#               (k, j, i) = (41, 358, 235), CPU and GPU) = 0.24 of 5.0e-9 and 0.72 of 5.0e-9 / 3. Changes:
+#               P5c.G1.4c wc_equals_w_fixed abs 1.0e-9 -> 5.0e-9 (quantity: abs / 3 stated as 1.67e-9 m/s; reason:
+#               ratios restated and the P5X-T5 maximum added; status); P5c.G1.4c exclusion_still_needed and
+#               residual_detected abs 1.0e-9 -> 5.0e-9 (they use wc_equals_w_fixed's abs; quantity: the thresholds
+#               stated, > 5.0e-9 m/s, and > 0 m/s for residual_detected's surface maximum; reason: "160 times" ->
+#               32 / 33 times, P5X-T5's minima added; status); P5c.G1.4d wc_equals_w_fixed and
+#               exclusion_still_needed abs 1.0e-9 -> 5.0e-9 (comment, status); the P5c block comment; header status
+#               line. All abs in m/s; rel 0.0 unchanged. Not changed: every wc_surface_zero / wc_floor_zero (abs 0,
+#               D-256), cpu_gpu_identity (abs 0), wc_config_default, G2.3d, and every other rel, scale, threshold,
+#               metric, subset, horizon, exact_expected, nan_rule, reference, dataset, test path, report path, gate
+#               or suite; no entry added or removed. gates.yaml unchanged (no note quotes the number).
 #
 # Comparison rule (all entries unless stated otherwise):
 #   a = value under test, b = reference. Both widened to float64 (exact for float32 -> float64).
@@ -4534,7 +4553,10 @@ P5b:
 # recommendations and stand; the settled `options` keys are removed (the options stay in MERGE_SPEC v1.81's OPEN
 # rows) (changed 2026-12-14, P5X-T4, reason D-254; was "Gates: gates.yaml P5c (DRAFT). Entries are written as the
 # recommendations; the options are in each entry's `options` key (ignored by every test)."). New gate ids, so no
-# closed gate changes membership. No existing entry changed; no number changed by the approval.
+# closed gate changes membership. No existing entry changed; no number changed by the approval. Amended 2026-12-14,
+# P5X-T4b, reason D-257 (human, Q5X-13 (a)): the abs of wc_equals_w_fixed and of the two self-checks that use it
+# (exclusion_still_needed, residual_detected) is 5.0e-9 m/s (was 1.0e-9 m/s), rel 0; surface and floor stay abs 0
+# (D-256).
 # Sets used below (MERGE_SPEC v1.81 WC3, WC7; indices crop-local 0-based, derived mesh):
 #   C_wet = the wet columns (nlev = derived mbathy >= 1; 121,243 on Peru)
 #   X-R4E = {(j, 371): j = 111..117}, the "rule-4 east-face columns": the wet columns (j, nx - 2) whose east neighbour
@@ -4614,14 +4636,15 @@ P5c:
       quantity: >-
         MERGE_SPEC v1.81 WC6: abs(W - ref) at every equality point E (columns of C, levels 0 <= k < nlev) of every
         record, m/s, both positive down. Reported per record: max with its (k, j, i), median and p95 over C of the
-        per-column maximum; over the month: the same and the number of points above abs / 3. Preconditions (each a
+        per-column maximum; over the month: the same and the number of points above abs / 3 (= 1.67e-9 m/s; changed
+        2026-12-14, P5X-T4b, reason D-257; was 3.33e-10 m/s, from abs 1.0e-9 m/s). Preconditions (each a
         FAIL, never a skip; MERGE_SPEC v1.81 WC2): 31 golden records; golden time_counter equal to M31's record times;
         golden mbathy_raw equal to the derived mesh's; nlev == mbathy_raw at every wet column outside R; ref finite
         at every point of E.
       reference: -W_fixed, /home/danliba/data/golden/p1/fixw/W_2013-10fc_peru.nc (the human's Fix_W notebook, month golden P5-O1, D-163)
       dataset: peru, M31 records 0-30
       subsets: [all]   # C = C_wet without X-R4E
-      abs: 1.0e-9          # m/s; OPEN-120 (a), D-254
+      abs: 5.0e-9          # m/s; OPEN-120 (a), D-254, amended by D-257 (changed 2026-12-14, P5X-T4b, reason D-257; was 1.0e-9)
       rel: 0.0
       horizon: M31 records 0-30 (31 daily records; no time stepping)
       metric: max over E per record and over the month (gated); median and p95 reported
@@ -4631,24 +4654,34 @@ P5c:
         P5X-PL1b, m/s: outside X-R4E the largest difference of the monthly mean is 1.2e-10 (deep levels 1.3-1.8 km;
         median 1.6e-11), the largest per-day difference at the 10 standard points 3.3e-10, the median over columns of
         the per-day column maximum 8.5e-11..8.9e-11; the source is float32 rounding (the float32 golden and the
-        float32 u, v the fork's float64 continuity W starts from). 1e-9 is 3 times the standard-point daily maximum
-        and about 8 times the monthly maximum, and 30 times below the median miss of uncorrected W (2.9e-8, KELP and
-        stock) and 160 times below the smallest daily X-R4E difference (1.6e-7), so a missing or wrong surface fix
-        fails (residual_detected) while rounding passes. The box-wide per-day maximum outside X-R4E was not measured
-        by P5X-PL1b: the test-engineer's dry run before the freeze reports it; if it exceeds abs / 3 the test is not
-        frozen and the numbers go to the human (no automatic widening). No relative-only tolerance: 8 columns differ
-        by more than 1e-5 of their column RMS (P5X-PL1b).
-      status: contract v1, approved 2026-12-14 (D-254) (P5X-T3b, 2026-12-13; MERGE_SPEC OPEN-120 decided (a), abs 1.0e-9 m/s, rel 0; was DRAFT, pending human; changed 2026-12-14, P5X-T4)
+        float32 u, v the fork's float64 continuity W starts from). The box-wide per-day maximum outside X-R4E,
+        measured by the test-engineer's dry run before the freeze (P5X-T5, 2026-12-14, CPU and GPU bitwise equal), is
+        1.19763e-9 m/s on record 9 at (k, j, i) = (41, 358, 235) (the only record above 1.0e-9, at 2 points; the
+        others 6.86e-10 to 9.93e-10). 5.0e-9 is 4.2 times that maximum (it is 0.24 of abs and 0.72 of abs / 3),
+        about 15 times the standard-point daily maximum and about 42 times the monthly maximum; uncorrected W misses
+        by at least 5.4e-7 per record over E (P5X-T5; 108 times abs; per-column median miss 2.9e-8, KELP and stock,
+        5.8 times abs) and X-R4E by at least 1.64e-7 (P5X-T5; 33 times abs), so a missing or wrong surface fix fails
+        (residual_detected) while rounding passes. The dry-run rule stays: if a dry run exceeds abs / 3 (1.67e-9) the
+        test is not frozen and the numbers go to the human (no automatic widening). (Changed 2026-12-14, P5X-T4b,
+        reason D-257; was "1e-9 is 3 times the standard-point daily maximum and about 8 times the monthly maximum,
+        and 30 times below the median miss of uncorrected W (2.9e-8, KELP and stock) and 160 times below the
+        smallest daily X-R4E difference (1.6e-7), so a missing or wrong surface fix fails (residual_detected) while
+        rounding passes. The box-wide per-day maximum outside X-R4E was not measured by P5X-PL1b: the
+        test-engineer's dry run before the freeze reports it; if it exceeds abs / 3 the test is not frozen and the
+        numbers go to the human (no automatic widening).") No relative-only tolerance: 8 columns differ by more
+        than 1e-5 of their column RMS (P5X-PL1b).
+      status: contract v1, approved 2026-12-14 (D-254) (P5X-T3b, 2026-12-13; MERGE_SPEC OPEN-120 decided (a), abs 1.0e-9 m/s, rel 0; was DRAFT, pending human; changed 2026-12-14, P5X-T4); amended 2026-12-14 (D-257, human, Q5X-13 (a)), abs 5.0e-9 m/s, rel 0 (changed 2026-12-14, P5X-T4b, reason D-257; was abs 1.0e-9 m/s)
     exclusion_still_needed:
       tests: tests/contract/wfield/test_g14c_wc_gate.py
       quantity: >-
         MERGE_SPEC v1.81 WC7, WC8 (1): (1) the set derived from R (the wet columns (j, nx - 2) with (j, nx - 1) in R)
         equals X-R4E = {(111..117, 371)}; (2) for each X-R4E column and each record, max over k < nlev of abs(W - ref)
-        > wc_equals_w_fixed's abs. Reported per column: the minimum and maximum over records of that maximum, m/s.
+        > wc_equals_w_fixed's abs, i.e. > 5.0e-9 m/s (threshold stated 2026-12-14, P5X-T4b, reason D-257; it was
+        > 1.0e-9 m/s). Reported per column: the minimum and maximum over records of that maximum, m/s.
       reference: wc_equals_w_fixed's abs
       dataset: peru, M31 records 0-30
       subsets: [rule4]   # X-R4E
-      abs: 1.0e-9          # m/s, the same number as wc_equals_w_fixed (follows OPEN-120)
+      abs: 5.0e-9          # m/s, the same number as wc_equals_w_fixed (follows OPEN-120, D-257; changed 2026-12-14, P5X-T4b, reason D-257; was 1.0e-9)
       rel: 0.0
       horizon: M31 records 0-30
       metric: min over records of the per-column maximum must exceed abs, every X-R4E column (gated, OPEN-126 (a))
@@ -4656,21 +4689,23 @@ P5c:
       nan_rule: as wc_equals_w_fixed
       reason: >-
         A test of the test and the trigger for removing the temporary exclusion: P5X-PL1b's daily minimum there is
-        1.6e-7 m/s (j = 117), 160 times the tolerance. The inputs are frozen, so a column that agrees means the code,
-        mesh or data changed; the failure message names the column and record and sends it to the human (D-251:
-        "until the new data").
-      status: contract v1, approved 2026-12-14 (D-254) (P5X-T3b, 2026-12-13; MERGE_SPEC OPEN-126 decided (a), gated; was DRAFT, pending human; changed 2026-12-14, P5X-T4)
+        1.6e-7 m/s (j = 117), 32 times the tolerance; P5X-T5's dry run: smallest per-record column maximum 1.64e-7
+        m/s, 33 times (changed 2026-12-14, P5X-T4b, reason D-257; was "160 times the tolerance."). The inputs are
+        frozen, so a column that agrees means the code, mesh or data changed; the failure message names the column
+        and record and sends it to the human (D-251: "until the new data").
+      status: contract v1, approved 2026-12-14 (D-254) (P5X-T3b, 2026-12-13; MERGE_SPEC OPEN-126 decided (a), gated; was DRAFT, pending human; changed 2026-12-14, P5X-T4); abs 5.0e-9 m/s (D-257; changed 2026-12-14, P5X-T4b, reason D-257; was abs 1.0e-9 m/s)
     residual_detected:
       tests: tests/contract/wfield/test_g14c_wc_gate.py
       quantity: >-
         MERGE_SPEC v1.81 WC8 (2): the same comparisons on w_at_seam(CONTINUITY, RESIDUAL) of the same records (field
         level, no particle moves; config {"mesh_path", "w_surface": "residual"} resolved by resolve_run_config): on
-        every record max abs(W_surface) > 0 and max over E of abs(W - ref) > wc_equals_w_fixed's abs. Reported: both
-        maxima per record, m/s.
+        every record max abs(W_surface) > 0 and max over E of abs(W - ref) > wc_equals_w_fixed's abs. Thresholds:
+        max abs(W_surface) > 0 m/s (wc_surface_zero's abs, 0, D-256) and max over E > 5.0e-9 m/s (stated 2026-12-14,
+        P5X-T4b, reason D-257; the second was > 1.0e-9 m/s). Reported: both maxima per record, m/s.
       reference: wc_surface_zero's and wc_equals_w_fixed's bounds
       dataset: peru, M31 records 0-30
       subsets: [all]
-      abs: 1.0e-9          # m/s, the same number as wc_equals_w_fixed (follows OPEN-120)
+      abs: 5.0e-9          # m/s, the same number as wc_equals_w_fixed (follows OPEN-120, D-257; changed 2026-12-14, P5X-T4b, reason D-257; was 1.0e-9)
       rel: 0.0
       horizon: M31 records 0-30
       metric: both bounds exceeded on every record (gated)
@@ -4678,8 +4713,10 @@ P5c:
       nan_rule: as wc_equals_w_fixed
       reason: >-
         Shows that the gate tells Wc from uncorrected W: KELP and stock, whose W this is (v1.5 W11), miss the
-        reference by a median of 2.9e-8 m/s and by up to 1.1e-6 m/s per day (P5X-PL1b).
-      status: contract v1, approved 2026-12-14 (D-254) (P5X-T3b, 2026-12-13; MERGE_SPEC OPEN-120 decided (a), abs 1.0e-9 m/s, rel 0; was DRAFT, pending human; changed 2026-12-14, P5X-T4)
+        reference by a median of 2.9e-8 m/s and by up to 1.1e-6 m/s per day (P5X-PL1b). P5X-T5's dry run: smallest
+        per-record surface maximum 1.0e-4 m/s, smallest per-record maximum over E 5.4e-7 m/s, 108 times abs
+        (sentence added 2026-12-14, P5X-T4b, reason D-257).
+      status: contract v1, approved 2026-12-14 (D-254) (P5X-T3b, 2026-12-13; MERGE_SPEC OPEN-120 decided (a), abs 1.0e-9 m/s, rel 0; was DRAFT, pending human; changed 2026-12-14, P5X-T4); amended 2026-12-14 (D-257, human, Q5X-13 (a)), abs 5.0e-9 m/s, rel 0 (changed 2026-12-14, P5X-T4b, reason D-257; was abs 1.0e-9 m/s)
 
   G1.4d:
     wc_surface_zero:
@@ -4723,7 +4760,7 @@ P5c:
       reference: -W_fixed, /home/danliba/data/golden/p1/fixw/W_2013-10fc_peru.nc
       dataset: peru, M31 records 0-30
       subsets: [all]   # C = C_wet without X-R4E
-      abs: 1.0e-9          # m/s; OPEN-120 (a), D-254
+      abs: 5.0e-9          # m/s; OPEN-120 (a), D-254, amended by D-257 (changed 2026-12-14, P5X-T4b, reason D-257; was 1.0e-9)
       rel: 0.0
       horizon: M31 records 0-30
       metric: max over E per record and over the month (gated); median and p95 reported
@@ -4731,22 +4768,25 @@ P5c:
       nan_rule: as P5c.G1.4c wc_equals_w_fixed
       reason: >-
         As P5c.G1.4c wc_equals_w_fixed; implied by cpu_gpu_identity and G1.4c, run on the device array because D-249
-        asks for the array the device holds.
-      status: contract v1, approved 2026-12-14 (D-254) (P5X-T3b, 2026-12-13; MERGE_SPEC OPEN-120 decided (a), abs 1.0e-9 m/s, rel 0; was DRAFT, pending human; changed 2026-12-14, P5X-T4)
+        asks for the array the device holds. P5X-T5's GPU dry run equals the CPU one bitwise (maximum 1.19763e-9 m/s,
+        0.24 of abs; sentence added 2026-12-14, P5X-T4b, reason D-257).
+      status: contract v1, approved 2026-12-14 (D-254) (P5X-T3b, 2026-12-13; MERGE_SPEC OPEN-120 decided (a), abs 1.0e-9 m/s, rel 0; was DRAFT, pending human; changed 2026-12-14, P5X-T4); amended 2026-12-14 (D-257, human, Q5X-13 (a)), abs 5.0e-9 m/s, rel 0 (changed 2026-12-14, P5X-T4b, reason D-257; was abs 1.0e-9 m/s)
     exclusion_still_needed:
       tests: tests/contract/gpu/test_g14d_wc_gate_gpu.py
-      quantity: As P5c.G1.4c exclusion_still_needed (2) on the downloaded slot.w.
+      quantity: >-
+        As P5c.G1.4c exclusion_still_needed (2) on the downloaded slot.w; threshold > 5.0e-9 m/s for every X-R4E
+        column on every record (stated 2026-12-14, P5X-T4b, reason D-257; it was > 1.0e-9 m/s).
       reference: wc_equals_w_fixed's abs
       dataset: peru, M31 records 0-30
       subsets: [rule4]   # X-R4E
-      abs: 1.0e-9          # m/s, follows OPEN-120
+      abs: 5.0e-9          # m/s, follows OPEN-120, D-257 (changed 2026-12-14, P5X-T4b, reason D-257; was 1.0e-9)
       rel: 0.0
       horizon: M31 records 0-30
       metric: min over records of the per-column maximum must exceed abs, every X-R4E column (gated, OPEN-126 (a))
       exact_expected: n/a
       nan_rule: as wc_equals_w_fixed
       reason: As P5c.G1.4c exclusion_still_needed.
-      status: contract v1, approved 2026-12-14 (D-254) (P5X-T3b, 2026-12-13; MERGE_SPEC OPEN-126 decided (a), gated; was DRAFT, pending human; changed 2026-12-14, P5X-T4)
+      status: contract v1, approved 2026-12-14 (D-254) (P5X-T3b, 2026-12-13; MERGE_SPEC OPEN-126 decided (a), gated; was DRAFT, pending human; changed 2026-12-14, P5X-T4); abs 5.0e-9 m/s (D-257; changed 2026-12-14, P5X-T4b, reason D-257; was abs 1.0e-9 m/s)
     cpu_gpu_identity:
       tests: tests/contract/gpu/test_g14d_wc_gate_gpu.py
       quantity: >-

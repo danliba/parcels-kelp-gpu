@@ -3203,3 +3203,4 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
 - 2026-12-14 P5X-T5 attempt 1 STOPPED before freeze (dry run 1.198e-9 m/s > 1.0e-9); report saved; evidence /home/danliba/bench-runs/p5x-t5-dryrun; unfrozen test files left untracked in the working tree. Q5X-13 parked. P5X-O1 (fixtures) spawned next.
 - 2026-12-14 P5X-O1 oracle-keeper spawned (F-C2, F-W2, F-B2, F-G2 to ~/data/golden/p5x/; one heavy build at a time).
 - 2026-12-14 D-257: Q5X-13 (a). P5X-T4b architect (WC6 abs 5.0e-9 m/s) spawned; then P5X-T5 resumes (G2.3d, ids, suites, freeze). P5X-O1 running.
+- 2026-12-14 P5X-T4b DONE (abs 5.0e-9 m/s; YAML parses); D-258; committed. P5X-T5 resumed (attempt 2). P5X-O1 running (oracle/p5x/ untracked, its work in progress).

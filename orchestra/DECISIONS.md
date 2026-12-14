@@ -3820,3 +3820,11 @@ G1.4d). Basis: P5X-T5 dry run box-wide per-day max 1.19763e-9 m/s (= 0.24 of the
 X-R4E minimum 1.64e-7 and uncorrected-W minimum 5.4e-7 stay far above it. Surface and floor stay abs 0 (D-256).
 Proceed: architect amends WC6 (P5X-T4b); then P5X-T5 resumes: G2.3d, expected_ids, suites, freeze.
 Recorded by: conductor, 2026-12-14. Decided by: human, 2026-12-14.
+
+## D-258 2026-12-14 OPEN-120 amended in the contract (P5X-T4b, architect)
+MERGE_SPEC v1.81 WC6, WC8 (1)/(2), WC12, the tolerance paragraph and OPEN-120's record, plus tolerances.yaml P5c G1.4c
+wc_equals_w_fixed / exclusion_still_needed / residual_detected and G1.4d wc_equals_w_fixed / exclusion_still_needed:
+abs 1.0e-9 -> 5.0e-9 m/s, rel 0. Thresholds stated: > 5.0e-9 m/s (exclusion, residual over E), > 0 m/s (residual
+surface), dry-run bound abs / 3 = 1.67e-9 m/s. Basis P5X-T5 dry run 1.19763e-9 m/s (0.24 of abs). Surface and floor
+abs 0 unchanged (D-256); gates.yaml unchanged; no other rule, number, gate or test changed.
+Recorded by: conductor, 2026-12-14. Decided by: human (D-257).
