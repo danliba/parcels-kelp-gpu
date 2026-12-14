@@ -1,7 +1,7 @@
 # STATUS (source of truth; conductor updates after every step)
 Phase: 5X (Wc gate work before Phase 6, waiting on Q5X-10; D-241, D-249, D-251) · Step: CONTRACT checkpoint · Updated: 2026-12-14 (human travelling; Phase 6 handover block below)
 
-## OPEN Q5X-12 — surface / floor tolerance of Wc (OPEN-121): keep exactly 0, or set abs 1e-16 m/s?
+## ANSWERED D-256 ((a) keep 0; 1e-16 m/s fallback) — Q5X-12: surface / floor tolerance of Wc (OPEN-121): keep exactly 0, or set abs 1e-16 m/s?
 Human, 2026-12-14: "exactly 0 is hard, but machine double precision of e-16 is also ok for surface and bottom of the Wc".
 Facts: fixw sets the surface and the floor to 0 by construction (w - corr with corr[0] = w[0], corr[nlev] = 0); P5X-PL1 and
 PL1b measured 0 non-zero values at k = 0 and k = nlev on all 31 days, CPU and GPU. The approved v1.81 has abs 0 (D-254)
@@ -3189,3 +3189,4 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
 - 2026-12-14 P5X-T4 DONE (report saved; YAML parses); D-255; committed. Next: P5X-T5 test-engineer (P5c tests, dry run, freeze).
 - 2026-12-14 05:22 P5X-T5 test-engineer spawned (P5c tests, WC12 dry run vs 3.33e-10 m/s, freeze).
 - 2026-12-14 human remark on OPEN-121 (1e-16 m/s acceptable for surface / floor); Q5X-12 asked (keep 0 vs set 1e-16 now). P5X-T5 continues with the approved abs 0.
+- 2026-12-14 D-256: Q5X-12 (a). P5X-T5 continues unchanged.

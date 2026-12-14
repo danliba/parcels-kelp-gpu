@@ -3807,3 +3807,9 @@ MERGE_SPEC v1.81, its pointers, gates.yaml P5c and tolerances.yaml P5c marked co
 options keys removed; E-W1 settled to name v1.81 PX1 and the class KX (fixed parts gain `KX`; the parity WARNING
 likewise, accepted by the conductor as following from OPEN-125 (b)); no rule, number, gate or test changed.
 Recorded by: conductor, 2026-12-14. Decided by: human (D-254).
+
+## D-256 2026-12-14 Q5X-12 (a): surface / floor tolerance stays abs 0; 1e-16 m/s is the fallback (human)
+Human, 2026-12-14: keep (a). WC4 / WC5 and tolerances.yaml P5c keep abs 0 m/s (D-254). If any run ever shows a non-zero
+surface or floor value of the fork's Wc, the conductor stops and the architect amends the bound to abs 1e-16 m/s (the
+human's stated acceptable bound, double precision), then re-freeze; no other change without the human.
+Recorded by: conductor, 2026-12-14. Decided by: human, 2026-12-14.
