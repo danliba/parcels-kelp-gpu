@@ -3783,3 +3783,11 @@ MERGE_SPEC v1.81 (WC1-WC12, WD1-WD7, PX1-PX5, TF1-TF46), gates.yaml and toleranc
 DRAFT pointers at the conflicting approved lines. Pending human: OPEN-119..OPEN-126 (report
 orchestra/reports/P5X-T3b-architect.md). Committed as DRAFT; tolerances manifest mismatch expected until refreeze.
 Recorded by: conductor, 2026-12-13.
+
+## D-253 2026-12-14 Q5X-11: setup diagnosis stopped; roadmap item; README case 2 shows 1M / 2M only (human)
+Human, 2026-12-14: stop the setup diagnosis. Put "setup time varies 30-120 s, likely WSL page-cache reclaim" on the
+after-project roadmap. README case 2 table (first view): show only 1M and 2M, where setup is negligible; drop the
+1k-100k rows for all codes with one line: "smaller sizes are dominated by variable setup time on this machine; not
+shown." Show the diff before committing.
+Conductor: roadmap item PL-5 added to STATUS "Planned items". README diff shown to the human; not committed until approved.
+Recorded by: conductor, 2026-12-14. Decided by: human, 2026-12-14.

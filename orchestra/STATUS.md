@@ -1,7 +1,7 @@
 # STATUS (source of truth; conductor updates after every step)
 Phase: 5X (pausing after P5X-P3 step B + README diff; D-241) · Step: BUILD/measure · Updated: 2026-12-13 (Phase 6 handover block below)
 
-## OPEN Q5X-11 — setup diagnosis result (report orchestra/reports/P5X-P4-perf-runner.md)
+## ANSWERED D-253 (stop; roadmap; README 1M / 2M only) — Q5X-11: setup diagnosis result (report orchestra/reports/P5X-P4-perf-runner.md)
 No numba recompiling (0 misses, 0 rewrites in all 7 runs; GPU and CPU do not share that cause). GPU setup 30-78 s spread
 over field_setup (13-38 s), cache loads (3.5-15 s) and other (4-36 s, with import 22 s in d1 / d7); other-process load
 low. Fork CPU 100k stable (916 / 924 s). buff/cache dropped 5.7 GB -> 0.2 GB during one run: possible page-cache
@@ -303,6 +303,7 @@ Finding: KELP cannot read the GLORYS mesh as is, so the mesh adapter is tools/ma
   and without the fixw surface correction (i.e. file+residual, file+fixw, continuity+residual, continuity+fixw).
   Report kind (numbers + figures, no gate). Likely owner: integration-engineer (tools/ script, reusing
   tools/report_g13_w.py and w_at_seam) + data-clerk run; prefer real forcing if it has arrived by then.
+- PL-5 (human, 2026-12-14; after-project roadmap, D-253): setup time varies 30-120 s per run (fork GPU case 2, first execute call + import + field setup), likely WSL page-cache reclaim. Evidence: orchestra/reports/P5X-P3-perf-runner-attempt3.md, P5X-P4-perf-runner.md (no numba recompiling; field_setup, cache loads and "other" vary; buff/cache fell 5.7 -> 0.2 GB in one run). Next step when scheduled: per-file page-cache residency of inputs and numba cache during runs; WSL memory settings.
 - PL-2 (human, 2026-12-04; roadmap AFTER Phase 6; no current change): user plug-in system for kernels, CPU and GPU.
   Users write per-particle functions in numba-compatible Python; the fork compiles the same function for CPU (numba)
   and GPU (numba-cuda) and calls it from three slots: (1) before the step; (2) a step hook that may wrap or replace
@@ -3165,3 +3166,4 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
 - 2026-12-13 23:28 P5X-T3 failed (usage limit; wrote nothing). P5X-T3b architect spawned on the trimmed scope (brief orchestra/briefs/P5X-T3b-architect-wc-gate-fixw-default.md). P5X-P4 diagnosis (~60 min) starts only if it can end before 01:30 (start by ~00:20); else after 03:00 or tomorrow.
 - 2026-12-13 23:58 P5X-T3b DONE (DRAFT v1.81 + P5c; YAML parses; report saved); Q5X-10 contract checkpoint parked. P5X-P4 diagnosis spawned now (must end before 01:30); no commits until it ends.
 - 2026-12-14 00:55 P5X-P4 DONE (report saved): no recompiling; GPU setup variance in field_setup / cache loads / other; CPU stable; possible page-cache eviction. Q5X-11 parked. Q5X-10 (contract approval) still open.
+- 2026-12-14 D-253: setup diagnosis stopped; PL-5 on the after-project roadmap; README case 2 diff (1M / 2M only, fork CPU 3,425 / 3,273 ns, speedup over fork CPU 17.5x / 17.2x) shown to the human, NOT committed.
