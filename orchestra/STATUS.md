@@ -3201,3 +3201,4 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
 - 2026-12-14 human remark on OPEN-121 (1e-16 m/s acceptable for surface / floor); Q5X-12 asked (keep 0 vs set 1e-16 now). P5X-T5 continues with the approved abs 0.
 - 2026-12-14 D-256: Q5X-12 (a). P5X-T5 continues unchanged.
 - 2026-12-14 P5X-T5 attempt 1 STOPPED before freeze (dry run 1.198e-9 m/s > 1.0e-9); report saved; evidence /home/danliba/bench-runs/p5x-t5-dryrun; unfrozen test files left untracked in the working tree. Q5X-13 parked. P5X-O1 (fixtures) spawned next.
+- 2026-12-14 P5X-O1 oracle-keeper spawned (F-C2, F-W2, F-B2, F-G2 to ~/data/golden/p5x/; one heavy build at a time).
