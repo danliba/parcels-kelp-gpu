@@ -3813,3 +3813,10 @@ Human, 2026-12-14: keep (a). WC4 / WC5 and tolerances.yaml P5c keep abs 0 m/s (D
 surface or floor value of the fork's Wc, the conductor stops and the architect amends the bound to abs 1e-16 m/s (the
 human's stated acceptable bound, double precision), then re-freeze; no other change without the human.
 Recorded by: conductor, 2026-12-14. Decided by: human, 2026-12-14.
+
+## D-257 2026-12-14 Q5X-13 (a): Wc gate tolerance abs 5.0e-9 m/s; surface and floor stay exactly 0 (human)
+Human, 2026-12-14: OPEN-120 amended to abs 5.0e-9 m/s, rel 0 (WC6, tolerances.yaml P5c wc_equals_w_fixed for G1.4c and
+G1.4d). Basis: P5X-T5 dry run box-wide per-day max 1.19763e-9 m/s (= 0.24 of the new abs, within the abs / 3 rule);
+X-R4E minimum 1.64e-7 and uncorrected-W minimum 5.4e-7 stay far above it. Surface and floor stay abs 0 (D-256).
+Proceed: architect amends WC6 (P5X-T4b); then P5X-T5 resumes: G2.3d, expected_ids, suites, freeze.
+Recorded by: conductor, 2026-12-14. Decided by: human, 2026-12-14.

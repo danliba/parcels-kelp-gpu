@@ -1,7 +1,7 @@
 # STATUS (source of truth; conductor updates after every step)
 Phase: 5X (Wc gate work before Phase 6, waiting on Q5X-10; D-241, D-249, D-251) · Step: CONTRACT checkpoint · Updated: 2026-12-14 (human travelling; Phase 6 handover block below)
 
-## OPEN Q5X-13 — Wc gate tolerance (OPEN-120): the dry run is 1.198e-9 m/s, above the approved abs 1.0e-9 (report orchestra/reports/P5X-T5-test-engineer-attempt1.md)
+## ANSWERED D-257 ((a) abs 5.0e-9 m/s; surface / floor 0) — Q5X-13: Wc gate tolerance (OPEN-120): the dry run is 1.198e-9 m/s, above the approved abs 1.0e-9 (report orchestra/reports/P5X-T5-test-engineer-attempt1.md)
 Box-wide per-day max |W - (-W_fixed)| outside the 7 east-edge columns: 1.19763e-9 m/s (record 9, 2 points, k = 41, deep);
 every other record 6.9e-10 to 9.9e-10; column median 8.5e-11. CPU = GPU bitwise; surface / floor exactly 0. The earlier
 3.3e-10 basis was the 12 standard points only; this is the whole box. Separation that the gate must keep: X-R4E columns
@@ -3202,3 +3202,4 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
 - 2026-12-14 D-256: Q5X-12 (a). P5X-T5 continues unchanged.
 - 2026-12-14 P5X-T5 attempt 1 STOPPED before freeze (dry run 1.198e-9 m/s > 1.0e-9); report saved; evidence /home/danliba/bench-runs/p5x-t5-dryrun; unfrozen test files left untracked in the working tree. Q5X-13 parked. P5X-O1 (fixtures) spawned next.
 - 2026-12-14 P5X-O1 oracle-keeper spawned (F-C2, F-W2, F-B2, F-G2 to ~/data/golden/p5x/; one heavy build at a time).
+- 2026-12-14 D-257: Q5X-13 (a). P5X-T4b architect (WC6 abs 5.0e-9 m/s) spawned; then P5X-T5 resumes (G2.3d, ids, suites, freeze). P5X-O1 running.
