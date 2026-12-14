@@ -1,6 +1,15 @@
 # STATUS (source of truth; conductor updates after every step)
 Phase: 5X (Wc gate work before Phase 6, waiting on Q5X-10; D-241, D-249, D-251) · Step: CONTRACT checkpoint · Updated: 2026-12-14 (human travelling; Phase 6 handover block below)
 
+## OPEN Q5X-12 — surface / floor tolerance of Wc (OPEN-121): keep exactly 0, or set abs 1e-16 m/s?
+Human, 2026-12-14: "exactly 0 is hard, but machine double precision of e-16 is also ok for surface and bottom of the Wc".
+Facts: fixw sets the surface and the floor to 0 by construction (w - corr with corr[0] = w[0], corr[nlev] = 0); P5X-PL1 and
+PL1b measured 0 non-zero values at k = 0 and k = nlev on all 31 days, CPU and GPU. The approved v1.81 has abs 0 (D-254)
+and P5X-T5 is writing the tests with it now. Options: (a) keep abs 0; adopt abs 1e-16 m/s only if a run ever shows a
+non-zero value (architect amendment then); (b) change now to abs 1e-16 m/s (architect amendment of WC4 / WC5 and
+tolerances.yaml P5c, then re-freeze). Conductor recommends (a): today's values are exactly 0, so 0 is the stronger
+check and costs nothing; (b) is also fine and the human's stated acceptable bound.
+
 ## ANSWERED D-254 (all eight as recommended; go ahead) — Q5X-10: Wc gate + fixw required, DRAFT v1.81
 Report orchestra/reports/P5X-T3b-architect.md; contract MERGE_SPEC v1.81, gates.yaml / tolerances.yaml group P5c. Reply per line (e.g. "all as recommended").
 - OPEN-119 gate placement: (a) new group P5c: G1.4c CPU, G1.4d GPU, G2.3d refusal + scan; must PASS before Phase 6 · (b) one GPU gate · (c) into P5a. Rec: (a)
@@ -3179,3 +3188,4 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
 - 2026-12-14 D-254: Q5X-10 all as recommended. P5X-T4 architect spawned (brief orchestra/briefs/P5X-T4-architect-v181-approval.md, decision D-254).
 - 2026-12-14 P5X-T4 DONE (report saved; YAML parses); D-255; committed. Next: P5X-T5 test-engineer (P5c tests, dry run, freeze).
 - 2026-12-14 05:22 P5X-T5 test-engineer spawned (P5c tests, WC12 dry run vs 3.33e-10 m/s, freeze).
+- 2026-12-14 human remark on OPEN-121 (1e-16 m/s acceptable for surface / floor); Q5X-12 asked (keep 0 vs set 1e-16 now). P5X-T5 continues with the approved abs 0.
