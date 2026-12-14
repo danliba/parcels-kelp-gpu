@@ -1,6 +1,16 @@
 # STATUS (source of truth; conductor updates after every step)
 Phase: 5X (Wc gate work before Phase 6, waiting on Q5X-10; D-241, D-249, D-251) · Step: CONTRACT checkpoint · Updated: 2026-12-14 (human travelling; Phase 6 handover block below)
 
+## OPEN Q5X-13 — Wc gate tolerance (OPEN-120): the dry run is 1.198e-9 m/s, above the approved abs 1.0e-9 (report orchestra/reports/P5X-T5-test-engineer-attempt1.md)
+Box-wide per-day max |W - (-W_fixed)| outside the 7 east-edge columns: 1.19763e-9 m/s (record 9, 2 points, k = 41, deep);
+every other record 6.9e-10 to 9.9e-10; column median 8.5e-11. CPU = GPU bitwise; surface / floor exactly 0. The earlier
+3.3e-10 basis was the 12 standard points only; this is the whole box. Separation that the gate must keep: X-R4E columns
+>= 1.64e-7, uncorrected W >= 5.4e-7. Approved rule: dry run must be <= abs / 3, so abs must be >= 3.6e-9 m/s. Options:
+(a) abs 5.0e-9 m/s (dry run = 0.24 of it; still 33x below the X-R4E minimum); (b) abs 1.0e-8 m/s (= old option d;
+0.12 of it; 16x below); (c) abs 1.0e-9 + rel 1.19e-7 * |ref| (float32 relative; needs a dry run to confirm);
+(d) other. Conductor recommends (a). Architect amends WC6 + tolerances.yaml P5c; then P5X-T5 resumes and freezes.
+Meanwhile P5X-O1 (fixtures; not affected by this tolerance) runs.
+
 ## ANSWERED D-256 ((a) keep 0; 1e-16 m/s fallback) — Q5X-12: surface / floor tolerance of Wc (OPEN-121): keep exactly 0, or set abs 1e-16 m/s?
 Human, 2026-12-14: "exactly 0 is hard, but machine double precision of e-16 is also ok for surface and bottom of the Wc".
 Facts: fixw sets the surface and the floor to 0 by construction (w - corr with corr[0] = w[0], corr[nlev] = 0); P5X-PL1 and
@@ -3190,3 +3200,4 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
 - 2026-12-14 05:22 P5X-T5 test-engineer spawned (P5c tests, WC12 dry run vs 3.33e-10 m/s, freeze).
 - 2026-12-14 human remark on OPEN-121 (1e-16 m/s acceptable for surface / floor); Q5X-12 asked (keep 0 vs set 1e-16 now). P5X-T5 continues with the approved abs 0.
 - 2026-12-14 D-256: Q5X-12 (a). P5X-T5 continues unchanged.
+- 2026-12-14 P5X-T5 attempt 1 STOPPED before freeze (dry run 1.198e-9 m/s > 1.0e-9); report saved; evidence /home/danliba/bench-runs/p5x-t5-dryrun; unfrozen test files left untracked in the working tree. Q5X-13 parked. P5X-O1 (fixtures) spawned next.
