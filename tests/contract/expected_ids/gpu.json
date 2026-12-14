@@ -2,8 +2,11 @@
  "suite": "gpu",
  "tests_conftest_sha256": "8d8c86e66b9b80d7af5a8e291cc999f5d019b4581b7652f13cc50041ea98b6ea",
  "pyproject_sha256": "30ed80f74bde6efa751b094eb91757a540ce09eb6822ae827601d21699fd2faa",
- "count": 271,
+ "count": 274,
  "ids": [
+  "tests/contract/gpu/test_g14d_wc_gate_gpu.py::test_exclusion_still_needed_gpu",
+  "tests/contract/gpu/test_g14d_wc_gate_gpu.py::test_gpu_w_equals_cpu_w_bitwise",
+  "tests/contract/gpu/test_g14d_wc_gate_gpu.py::test_wc_surface_floor_and_equality_gpu",
   "tests/contract/gpu/test_g41_bio_hook.py::test_a_hook_that_moves_z_changes_the_result_so_the_comparison_can_fail",
   "tests/contract/gpu/test_g41_bio_hook.py::test_bh4_noop_hook_leaves_72_steps_of_the_w10_10k_set_bitwise_unchanged",
   "tests/contract/gpu/test_g41_bio_hook.py::test_bh4_noop_hook_leaves_one_step_from_start_h000_bitwise_unchanged",

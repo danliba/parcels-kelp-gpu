@@ -2,7 +2,7 @@
  "suite": "kelpstep",
  "tests_conftest_sha256": "8d8c86e66b9b80d7af5a8e291cc999f5d019b4581b7652f13cc50041ea98b6ea",
  "pyproject_sha256": "30ed80f74bde6efa751b094eb91757a540ce09eb6822ae827601d21699fd2faa",
- "count": 295,
+ "count": 311,
  "ids": [
   "tests/contract/kelpstep/test_g21_bracket.py::test_backward_start_on_a_snapshot_names_idx_a_twice_but_keeps_idx_b",
   "tests/contract/kelpstep/test_g21_bracket.py::test_one_record_cycle_bracket_is_steady",
@@ -298,6 +298,22 @@
   "tests/contract/kelpstep/test_g23c_release_desync_warning.py::test_the_new_function_agrees_with_the_old_on_the_input_table[nan-nan]",
   "tests/contract/kelpstep/test_g23c_release_desync_warning.py::test_the_new_function_is_at_least_ten_times_faster_than_the_old_on_1e6_on_grid_times",
   "tests/contract/kelpstep/test_g23c_release_desync_warning.py::test_the_overflow_comparison_sees_a_planted_difference",
-  "tests/contract/kelpstep/test_g23c_release_desync_warning.py::test_the_table_has_warning_and_non_warning_cases"
+  "tests/contract/kelpstep/test_g23c_release_desync_warning.py::test_the_table_has_warning_and_non_warning_cases",
+  "tests/contract/kelpstep/test_g23d_parity_refusal.py::test_every_file_writing_residual_is_in_an_allowed_class",
+  "tests/contract/kelpstep/test_g23d_parity_refusal.py::test_file_source_with_fixw_stays_selectable_without_warning",
+  "tests/contract/kelpstep/test_g23d_parity_refusal.py::test_file_source_with_residual_without_parity_is_refused",
+  "tests/contract/kelpstep/test_g23d_parity_refusal.py::test_file_without_w_keys_resolves_to_continuity_fixw_and_logs_no_warning",
+  "tests/contract/kelpstep/test_g23d_parity_refusal.py::test_parity_that_is_not_a_toml_boolean_is_refused_naming_parity[\"true\"]",
+  "tests/contract/kelpstep/test_g23d_parity_refusal.py::test_parity_that_is_not_a_toml_boolean_is_refused_naming_parity[\"yes\"]",
+  "tests/contract/kelpstep/test_g23d_parity_refusal.py::test_parity_that_is_not_a_toml_boolean_is_refused_naming_parity[0]",
+  "tests/contract/kelpstep/test_g23d_parity_refusal.py::test_parity_that_is_not_a_toml_boolean_is_refused_naming_parity[1.0]",
+  "tests/contract/kelpstep/test_g23d_parity_refusal.py::test_parity_that_is_not_a_toml_boolean_is_refused_naming_parity[1]",
+  "tests/contract/kelpstep/test_g23d_parity_refusal.py::test_parity_true_with_residual_resolves_and_logs_exactly_one_warning",
+  "tests/contract/kelpstep/test_g23d_parity_refusal.py::test_parity_true_without_residual_is_refused_naming_parity",
+  "tests/contract/kelpstep/test_g23d_parity_refusal.py::test_residual_without_parity_is_refused_with_e_w1",
+  "tests/contract/kelpstep/test_g23d_parity_refusal.py::test_resolver_accepts_and_checks_parity_but_neither_stores_nor_refuses",
+  "tests/contract/kelpstep/test_g23d_parity_refusal.py::test_resume_of_the_residual_checkpoint_keeps_its_saved_pair_with_the_config_unset",
+  "tests/contract/kelpstep/test_g23d_parity_refusal.py::test_scan_detects_planted_residual_writers",
+  "tests/contract/kelpstep/test_g23d_parity_refusal.py::test_the_toml_text_bench_case2_writes_is_refused"
  ]
 }

@@ -3214,3 +3214,4 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
 - 2026-12-14 D-257: Q5X-13 (a). P5X-T4b architect (WC6 abs 5.0e-9 m/s) spawned; then P5X-T5 resumes (G2.3d, ids, suites, freeze). P5X-O1 running.
 - 2026-12-14 P5X-T4b DONE (abs 5.0e-9 m/s; YAML parses); D-258; committed. P5X-T5 resumed (attempt 2). P5X-O1 running (oracle/p5x/ untracked, its work in progress).
 - 2026-12-14 P5X-O1 DONE (4 fixtures, self-checks pass; NOT frozen: freeze refused for the agent; manifest check FAILS on 32 new golden files) -> Q5X-14 (fixture + manifest checkpoint). Generator copies committed. P5X-T5 attempt 2 running.
+- 2026-12-14 P5X-T5 DONE (G1.4c, G1.4d PASS; G2.3d fails as intended until WD2; tests frozen, 183 files). Manifest check fails only on the 32 unfrozen golden files (Q5X-14). Next: P5X-T5c architect confirms the WD7 allowed lists; P5X-I3 (WD2 build, worktree) spawned; T7 after I3; merge waits for Q5X-14.
