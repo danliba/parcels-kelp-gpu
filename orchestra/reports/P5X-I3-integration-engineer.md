@@ -1,6 +1,6 @@
 # P5X-I3 — integration-engineer: WD2 refusal of uncorrected W (v1.81)
 
-Cost: 32,872 tokens, 15 tool uses, 316 s (interim; the agent was still waiting on background work when this was saved).
+Cost: 33,390 tokens, 15 tool uses, 323 s.
 Branch: worktree-agent-af3b014820eba71f8, commit e50b654b. 1 file changed: src/parcels/kelp/run/_run.py (+36 / -4).
 verify_manifests branch: 1 file, 0 outside engineering paths. Not merged yet: one merge with P5X-T7, after the golden
 freeze (Q5X-14).
