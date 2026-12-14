@@ -3167,3 +3167,4 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
 - 2026-12-13 23:58 P5X-T3b DONE (DRAFT v1.81 + P5c; YAML parses; report saved); Q5X-10 contract checkpoint parked. P5X-P4 diagnosis spawned now (must end before 01:30); no commits until it ends.
 - 2026-12-14 00:55 P5X-P4 DONE (report saved): no recompiling; GPU setup variance in field_setup / cache loads / other; CPU stable; possible page-cache eviction. Q5X-11 parked. Q5X-10 (contract approval) still open.
 - 2026-12-14 D-253: setup diagnosis stopped; PL-5 on the after-project roadmap; README case 2 diff (1M / 2M only, fork CPU 3,425 / 3,273 ns, speedup over fork CPU 17.5x / 17.2x) shown to the human, NOT committed.
+- 2026-12-14 README case 2 committed (human approved, with the 'First view on one desktop' line). Push: human.
