@@ -44,6 +44,7 @@ Parts: run config (C1-C6), SoA and slot states (ST1-ST8), derived Parcels state 
 from __future__ import annotations
 
 import enum
+import logging
 import math
 import os
 import tomllib
@@ -113,7 +114,7 @@ class KelpRunConfig:
     lifetime_s: float | None = None
 
 
-_CONFIG_KEYS = ("mesh_path", "w_source", "w_surface", "w_file", "on_exhausted", "lifetime_s")
+_CONFIG_KEYS = ("mesh_path", "w_source", "w_surface", "w_file", "on_exhausted", "lifetime_s", "parity")
 _LIFETIME_MAX = 2.0 ** 52
 
 
@@ -146,7 +147,14 @@ def _enum_value(key: str, value, enum_cls, allowed: tuple[str, ...]):
 
 
 def resolve_run_config(mapping: Mapping[str, object]) -> KelpRunConfig:
-    """Resolve a run-config mapping (MERGE_SPEC v1.25 C2-C5; v1.5 W8). Never reads files."""
+    """Resolve a run-config mapping (MERGE_SPEC v1.25 C2-C5; v1.5 W8; v1.81 WD2). Never reads files.
+
+    Keys: mesh_path, w_source, w_surface, w_file, on_exhausted, lifetime_s and `parity` (v1.81 WD2): a bool (not an int),
+    default false; any other value is a ValueError naming `parity`; `parity = true` with a resolved w_surface other than
+    "residual" is a ValueError (`parity = true needs w_surface = "residual"`). The key is checked and not stored
+    (KelpRunConfig has no field). This function does not refuse w_surface = "residual" (function-level callers, resolver
+    tests and a resume are unaffected); the refusal sits in `load_run_config`. Default pair: (CONTINUITY, FIXW).
+    """
     from parcels.gpu.interfaces import WSource, WSurface
 
     if not isinstance(mapping, Mapping):
@@ -165,6 +173,14 @@ def resolve_run_config(mapping: Mapping[str, object]) -> KelpRunConfig:
 
     w_source = _enum_value("w_source", mapping.get("w_source", WSource.CONTINUITY), WSource, ("continuity", "file"))
     w_surface = _enum_value("w_surface", mapping.get("w_surface", WSurface.FIXW), WSurface, ("residual", "fixw"))
+
+    parity = mapping.get("parity", False)
+    if not isinstance(parity, bool):
+        raise ValueError(f"run config key 'parity': {parity!r} is not allowed; expected a boolean (true or false), "
+                         f"or the key absent (false)")
+    if parity and w_surface is not WSurface.RESIDUAL:
+        raise ValueError('run config key \'parity\': parity = true needs w_surface = "residual" (the flag is only for '
+                         'parity runs on uncorrected W, v1.81 PX1)')
 
     w_file = mapping.get("w_file")
     if w_source is WSource.FILE:
@@ -187,7 +203,14 @@ def resolve_run_config(mapping: Mapping[str, object]) -> KelpRunConfig:
 
 
 def load_run_config(environ: Mapping[str, str] | None = None) -> KelpRunConfig:
-    """Run config of a KELP-path run started from a user script (MERGE_SPEC v1.25 C1, the three cases)."""
+    """Run config of a KELP-path run started from a user script (MERGE_SPEC v1.25 C1, the three cases; v1.81 WD2).
+
+    Case (ii), the TOML file named by PARCELS_KELP_CONFIG, takes the optional boolean key `parity` (default false). A file
+    whose resolved w_surface is "residual" (uncorrected W) is refused with ValueError (message E-W1: names residual,
+    `parity = true`, v1.81 PX1, class KX, D-248) unless the file sets `parity = true`; an accepted parity config logs
+    one WARNING on the `parcels` logger. w_surface = "fixw" is the default; FILE + FIXW stays allowed. Case (i) always
+    resolves to (CONTINUITY, FIXW). A resume does not come here (it reads the checkpoint's saved config).
+    """
     env = os.environ if environ is None else environ
     if RUN_CONFIG_ENV not in env:                                              # case (i): unset
         if MESH_ENV in env:
@@ -215,9 +238,18 @@ def load_run_config(environ: Mapping[str, str] | None = None) -> KelpRunConfig:
     except (UnicodeDecodeError, tomllib.TOMLDecodeError) as exc:
         raise ValueError(f"{RUN_CONFIG_ENV} = {path!r}: the run-config file is not valid TOML (UTF-8): {exc}") from exc
     try:
-        return resolve_run_config(table)
+        cfg = resolve_run_config(table)
     except ValueError as exc:
         raise ValueError(f"{RUN_CONFIG_ENV} = {path!r}: {exc}") from exc
+    if cfg.w_surface.value == "residual":
+        if table.get("parity") is not True:
+            raise ValueError(f"{RUN_CONFIG_ENV} = {path!r}: w_surface = \"residual\" (uncorrected W) is refused for particle "
+                             f"runs; it is allowed only in the per-step parity tests of MERGE_SPEC v1.81 PX1 and the KELP "
+                             f"multi-step records of class KX (v1.81 TF20, TF32), which set parity = true (D-248)")
+        logging.getLogger("parcels.kelp.run").warning(
+            "KELP path: parity run on uncorrected W (w_surface=residual, parity=true): allowed only for the per-step "
+            "parity tests of MERGE_SPEC v1.81 PX1 and the KELP multi-step records of class KX (D-248)")
+    return cfg
 
 
 # ============================================================================================================== SoA
