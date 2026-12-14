@@ -1,5 +1,18 @@
 # STATUS (source of truth; conductor updates after every step)
-Phase: 5X (pausing after P5X-P3 step B + README diff; D-241) · Step: BUILD/measure · Updated: 2026-12-13 (Phase 6 handover block below)
+Phase: 5X (Wc gate work before Phase 6, waiting on Q5X-10; D-241, D-249, D-251) · Step: CONTRACT checkpoint · Updated: 2026-12-14 (human travelling; Phase 6 handover block below)
+
+## OPEN Q5X-10 — CONTRACT CHECKPOINT (human away, approve from Peru): Wc gate + fixw required, DRAFT v1.81
+Report orchestra/reports/P5X-T3b-architect.md; contract MERGE_SPEC v1.81, gates.yaml / tolerances.yaml group P5c. Reply per line (e.g. "all as recommended").
+- OPEN-119 gate placement: (a) new group P5c: G1.4c CPU, G1.4d GPU, G2.3d refusal + scan; must PASS before Phase 6 · (b) one GPU gate · (c) into P5a. Rec: (a)
+- OPEN-120 W vs -W_fixed tolerance: (a) abs 1.0e-9 m/s · (b) 1.0e-9 + rel 1.19e-7 · (c) 5.0e-10 · (d) 1.0e-8. Rec: (a) (dry run must stay <= abs/3, else back to the human)
+- OPEN-121 surface / floor tolerance: (a) exactly 0 · (b) 1e-15 m/s. Rec: (a)
+- OPEN-122 enforcement: (a) refuse residual unless parity = true (one WARNING; resume exempt) · (b) env permission · (c) parity-only config value · (d) warning only · (e) docs only. Rec: (a)
+- OPEN-123 FILE + FIXW in non-parity runs: (a) allowed, not gated · (b) refused · (c) allowed and gated. Rec: (a)
+- OPEN-124 parity test step limit: (a) 1 · (b) 3 · (c) none. Rec: (b) (edge tests need steps 2-3)
+- OPEN-125 multi-step KELP-fixture tests: (a) all stay residual · (b) G2.1 trajectory + G3.2b multistep stay residual in closed gates P2 / P3; all fork-vs-fork tests to fixw with regenerated fixtures F-C2 / F-W2 / F-B2 / F-G2 (each a fixture checkpoint) · (c) retire · (d) wait for a KELP correction. Rec: (b)
+- OPEN-126 exclusion self-check (the 7 east-edge columns must still miss): (a) gated · (b) report only. Rec: (a)
+Conductor recommends all eight as recommended. Nothing is spawned on this until the human answers.
+
 
 ## ANSWERED D-253 (stop; roadmap; README 1M / 2M only) — Q5X-11: setup diagnosis result (report orchestra/reports/P5X-P4-perf-runner.md)
 No numba recompiling (0 misses, 0 rewrites in all 7 runs; GPU and CPU do not share that cause). GPU setup 30-78 s spread
@@ -9,13 +22,6 @@ eviction (WSL memory reclaim?) not established. Options: (a) one more short meas
 of the inputs and the numba cache before / during / after 2-3 GPU runs, plus the WSL memory settings (read only);
 (b) stop here, README keeps the held state, diagnosis to the after-project roadmap; (c) other. Conductor recommends (a)
 (about 30 min, after the 01:30-03:00 window).
-
-## OPEN Q5X-10 — CONTRACT CHECKPOINT: Wc gate + fixw required (DRAFT v1.81; report orchestra/reports/P5X-T3b-architect.md)
-Eight decisions OPEN-119..126 (architect's recommendation in brackets): 119 gate group P5c [a]; 120 W vs -W_fixed abs
-1.0e-9 m/s [a]; 121 surface / floor abs 0 [a]; 122 enforcement: refuse residual unless parity = true [a]; 123 FILE + FIXW
-allowed [a]; 124 parity tests at most 3 steps [b]; 125 multi-step KELP tests: G2.1 trajectory + G3.2b multistep stay on
-residual in closed gates P2 / P3, everything else to fixw with regenerated fixtures F-C2 / F-W2 / F-B2 / F-G2 [b];
-126 exclusion self-check gated [a]. Conductor recommends approving all eight as recommended.
 
 ## ANSWERED D-249 (architect drafts; human approves) — Q5X-9: D-248 (Wc everywhere) vs the contract: almost every run fails (report orchestra/reports/P5X-A2-explore-wc-compliance.md)
 Complies today: only the fork runs with no config (case 1 G4.6, G4.7, G2.3). Fails: fork case 2 / soak / G5.9; every
@@ -91,6 +97,7 @@ Conductor recommends: (1) eps 0.05, (2) yes, (3) yes (cheap; may find a host-sid
 ## RULE (D-234, D-240): no timing benchmarks or gate runs 01:30-03:00 machine time (CET). Night check cancelled (D-240). If TM2 fails again, first check whether the run overlapped that window, then investigate.
 
 ## HANDOVER TO THE PHASE 6 CONDUCTOR (D-241; written 2026-12-13) — read this first
+UPDATE 2026-12-14: step B and the README are done (README 87e5ee98, 1M / 2M only, D-253). Phase 5X now waits only on the Wc work before Phase 6 (D-249, D-251): Q5X-10 contract approval -> post-approval tasks (draft briefs orchestra/briefs/P5X-T4..T7, spawn only after Q5X-10) -> gates incl. P5c PASS -> then Phase 6 may start (with the human's go). Setup-time variance is on the after-project roadmap (PL-5). Benchmarks are a first view on uncorrected W (D-250).
 Status when written: Phase 5X still running its last two items. Phase 5X PAUSES once both are done; the fresh Phase 6
 conductor starts only after that, and only after the human approves the start of Phase 6 (section 10, checkpoint 3).
 - Last two 5X items: (a) P5X-P3 step B = warm re-timing, 1k / 10k / 100k × fork GPU, fork CPU, KELP, WY GPU (comparison)
@@ -3168,3 +3175,4 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
 - 2026-12-14 00:55 P5X-P4 DONE (report saved): no recompiling; GPU setup variance in field_setup / cache loads / other; CPU stable; possible page-cache eviction. Q5X-11 parked. Q5X-10 (contract approval) still open.
 - 2026-12-14 D-253: setup diagnosis stopped; PL-5 on the after-project roadmap; README case 2 diff (1M / 2M only, fork CPU 3,425 / 3,273 ns, speedup over fork CPU 17.5x / 17.2x) shown to the human, NOT committed.
 - 2026-12-14 README case 2 committed (human approved, with the 'First view on one desktop' line). Push: human.
+- 2026-12-14 Q5X-10 rewritten at the top of STATUS as one line per OPEN-119..126; handover updated; draft post-approval briefs written (P5X-T4 architect approval pass, P5X-T5 P5c tests + dry run, P5X-O1 fixtures F-C2/F-W2/F-B2/F-G2, P5X-I3+T7 WD2 build + test switch); nothing spawned until Q5X-10. Machine idle.
