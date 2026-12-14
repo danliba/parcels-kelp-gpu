@@ -1,6 +1,15 @@
 # STATUS (source of truth; conductor updates after every step)
 Phase: 5X (Wc gate work before Phase 6, waiting on Q5X-10; D-241, D-249, D-251) · Step: CONTRACT checkpoint · Updated: 2026-12-14 (human travelling; Phase 6 handover block below)
 
+## OPEN Q5X-14 — FIXTURE + MANIFEST CHECKPOINT: review F-C2 / F-W2 / F-B2 / F-G2 and freeze them (report orchestra/reports/P5X-O1-oracle-keeper.md)
+All four built with continuity + fixw, every self-check passed (F-G2 GPU vs F-C2 CPU: 2.0e-10 m horizontal, 0 code
+mismatches). Not frozen: the permission system refused the agent's `verify_manifests.py freeze golden`; the conductor
+does not run it (your fixture checkpoint). Until frozen, `verify_manifests.py check` FAILS (32 golden files not in
+manifest), which blocks the P5X-I3/T7 merge. Notes for your review: F-C2 slots equal F-C bitwise; F-B2 vs F-B differs
+by 3 particles' final codes (north exit -> alive). Action for you: approve, then run
+`python3 -I orchestra/bin/verify_manifests.py freeze golden` (or allow the conductor to), and delete the stray
+oracle/p5x/p4_common.py. Conductor recommends approving all four.
+
 ## ANSWERED D-257 ((a) abs 5.0e-9 m/s; surface / floor 0) — Q5X-13: Wc gate tolerance (OPEN-120): the dry run is 1.198e-9 m/s, above the approved abs 1.0e-9 (report orchestra/reports/P5X-T5-test-engineer-attempt1.md)
 Box-wide per-day max |W - (-W_fixed)| outside the 7 east-edge columns: 1.19763e-9 m/s (record 9, 2 points, k = 41, deep);
 every other record 6.9e-10 to 9.9e-10; column median 8.5e-11. CPU = GPU bitwise; surface / floor exactly 0. The earlier
@@ -3204,3 +3213,4 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
 - 2026-12-14 P5X-O1 oracle-keeper spawned (F-C2, F-W2, F-B2, F-G2 to ~/data/golden/p5x/; one heavy build at a time).
 - 2026-12-14 D-257: Q5X-13 (a). P5X-T4b architect (WC6 abs 5.0e-9 m/s) spawned; then P5X-T5 resumes (G2.3d, ids, suites, freeze). P5X-O1 running.
 - 2026-12-14 P5X-T4b DONE (abs 5.0e-9 m/s; YAML parses); D-258; committed. P5X-T5 resumed (attempt 2). P5X-O1 running (oracle/p5x/ untracked, its work in progress).
+- 2026-12-14 P5X-O1 DONE (4 fixtures, self-checks pass; NOT frozen: freeze refused for the agent; manifest check FAILS on 32 new golden files) -> Q5X-14 (fixture + manifest checkpoint). Generator copies committed. P5X-T5 attempt 2 running.
