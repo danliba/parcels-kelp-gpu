@@ -1,6 +1,17 @@
 # STATUS (source of truth; conductor updates after every step)
 Phase: 5X (Wc gate work before Phase 6; D-254, D-260) · Step: REFERENCES (P5X-O1b fixture rebuild) + CONTRACT (P5X-T5d CL approval) · Updated: 2026-12-16 (laptop conductor, GTX 1060)
 
+## RECOVERY CHECK (2026-12-16, after laptop overheat restart; boot 07:17 -0500) — STOPPED for the human
+- Human asked to resume from 603aded4 and treat ~/data/golden/p5x as an interrupted build. Facts found: HEAD 75b700e2 (two
+  commits past 603aded4). CL1-CL5 already approved and committed (d533cf89, D-261). The O1b rebuild finished first: files
+  00:41-01:10, report committed 01:12 ("every self-check PASS"); 32 files, none empty, none changed after 01:12.
+- What the crash interrupted: P5X-T7 (test-engineer, main checkout). 52 tests/ files edited 01:13-01:20 and not committed;
+  no T7 report; kelpstep run at 01:20 (dirty tree) failed 11 tests in test_g23d_parity_refusal.py.
+- git fsck clean (one harmless dangling tree). verify_manifests check: 85 problems = 32 golden not frozen + 52 T7 test edits +
+  MERGE_SPEC (all expected). Worktrees: bench-runs/p5x-o1b/wt-gate-P3 and wt-gate-P4 (O1b, clean); /tmp .../wt-i3 prunable.
+- Not done (waiting for the human): move p5x -> p5x_interrupted plus a 4-fixture rebuild (the conductor may not write ~/data;
+  evidence says the build is complete); what to do with the half-done T7 edits.
+
 ## CURRENT (2026-12-16, D-260)
 - Open tasks: P5X-T7 test-engineer (test switch + refreeze). Fixtures built and approved (D-260 rule), not frozen.
 - Then: show fixture self-checks + W surface/floor to the human -> human freezes golden -> P5X-T7 -> P5X-I3 merge (branch origin/worktree-agent-af3b014820eba71f8, e50b654b) -> full suites -> gates P4a, P4, P5a, P5, P5b, P5c (no waiting unless a failure / decision; hardware-only misses listed at the end).
