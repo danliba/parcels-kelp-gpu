@@ -1,7 +1,14 @@
 # STATUS (source of truth; conductor updates after every step)
 Phase: 5X (Wc gate work before Phase 6; D-254, D-260) · Step: REFERENCES (P5X-O1b fixture rebuild) + CONTRACT (P5X-T5d CL approval) · Updated: 2026-12-16 (laptop conductor, GTX 1060)
 
-## RECOVERY CHECK (2026-12-16, after laptop overheat restart; boot 07:17 -0500) — STOPPED for the human
+## CURRENT (2026-12-16, D-262) — Step: TESTS (P5X-T7 attempt 2)
+- Fixtures kept and approved; golden frozen by the human and committed (50c21fdd); ~/data/golden/p5x chattr +i.
+- Open tasks: P5X-T7 attempt 2 (test-engineer, main checkout; spawned). T7 attempt-1 edits in stash "t7-interrupted" (do not use).
+- Blockers: none. verify_manifests check: 1 problem (MERGE_SPEC.md; cleared by the T7 refreeze).
+- Next action: T7 report -> P5X-I3 merge (verify branch + check + suites) -> full suites -> gates P4a, P4, P5a, P5, P5b, P5c.
+- No conductor commits on main while T7 edits the main checkout.
+
+## ANSWERED D-262 (keep the fixtures; golden frozen; restart T7) — RECOVERY CHECK (2026-12-16, after laptop overheat restart; boot 07:17 -0500)
 - Human asked to resume from 603aded4 and treat ~/data/golden/p5x as an interrupted build. Facts found: HEAD 75b700e2 (two
   commits past 603aded4). CL1-CL5 already approved and committed (d533cf89, D-261). The O1b rebuild finished first: files
   00:41-01:10, report committed 01:12 ("every self-check PASS"); 32 files, none empty, none changed after 01:12.
