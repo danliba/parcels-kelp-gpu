@@ -3866,3 +3866,13 @@ the rule text, one-line record kept. Pointers at WD5, WD7, PX4, TF16, TF28, TF39
 sentence and change-log entry added. No number, tolerance, gate, kind, suite, gpu flag, test path or test id changed;
 gates.yaml, tolerances.yaml and interfaces.py unchanged. Reason: D-260 (Q5X-15). P5X-T7 may act on CL1-CL5.
 Recorded by: architect (P5X-T5d), 2026-12-16. Decided by: human (D-260).
+
+## D-262 2026-12-16 Recovery after the laptop restart: keep the P5X-O1b fixtures; golden frozen; restart P5X-T7 (human)
+Human, 2026-12-16, after the conductor's recovery check (STATUS "RECOVERY CHECK"): the O1b rebuild had completed before
+the restart (files 00:41-01:10, report 75b700e2 at 01:12); only P5X-T7 was interrupted. Approved: keep F-C2, F-W2, F-B2,
+F-G2 as built (no move to p5x_interrupted, no rebuild); approved under the D-260 rule (all self-checks pass, W surface /
+floor exactly 0). Human ran the golden freeze (174 files; 32 new p5x lines in tests/golden/MANIFEST.sha256, committed
+by the conductor) and set ~/data/golden/p5x immutable (chattr +i). T7 attempt-1 edits stashed by the human as
+"t7-interrupted" (also holds a stale golden manifest copy; ignore). P5X-T7 restarts from the beginning (attempt 2), then
+the plan continues per D-260: P5X-I3 merge, full suites, gates P4a, P4, P5a, P5, P5b, P5c, same stop rules.
+Recorded by: conductor, 2026-12-16. Decided by: human, 2026-12-16.

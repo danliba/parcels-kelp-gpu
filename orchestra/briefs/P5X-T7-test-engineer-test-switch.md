@@ -28,6 +28,13 @@ Apply v1.81 WD5 and the approved CL1-CL5 (D-261) to the frozen tests, in the mai
 6. **Refreeze** the tests manifest (`python3 -I orchestra/bin/verify_manifests.py freeze tests`) and update
    expected_ids if ids change (check.py freeze-ids). This also clears the current MERGE_SPEC.md mismatch (CL approval).
 
+## Attempt 2 (D-262)
+Attempt 1 was cut off by a laptop restart (edits 01:13-01:20, no report). Its edits were stashed by the human
+(stash "t7-interrupted"): do NOT apply, pop or read that stash; start from the clean tree at HEAD. The golden data is now
+frozen (tests/golden/MANIFEST.sha256 committed) and ~/data/golden/p5x is immutable (chattr +i): read only. Attempt 1's
+kelpstep run failed 11 tests in test_g23d_parity_refusal.py on main without P5X-I3 (the expected WD2 refusal cases);
+state for each failure whether it is that case.
+
 ## Files to read
 orchestra/contracts/MERGE_SPEC.md v1.81 (WC, WD1-WD7, PX1-PX5, TF1-TF46, CL1-CL5); orchestra/reports/P5X-T5c-architect.md;
 orchestra/reports/P5X-T5d-architect.md; orchestra/reports/P5X-T5-test-engineer.md; orchestra/reports/P5X-O1b-oracle-keeper.md
