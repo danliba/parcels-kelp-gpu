@@ -3856,3 +3856,13 @@ Human, 2026-12-16:
   for the human; continue; one list at the end. Mixed or unclear = correctness failure = stop. No threshold changes; no
   reruns to get a pass.
 Recorded by: conductor, 2026-12-16. Decided by: human, 2026-12-16.
+
+## D-261 2026-12-16 v1.81 clarifications CL1-CL5 marked approved (P5X-T5d, architect)
+MERGE_SPEC v1.81 "Clarifications CL1-CL5" marked contract v1, approved 2026-12-16 (D-260): heading, status paragraph,
+column heading, the five decision cells, closing note and end marker; the not-chosen options CL2 (b) (named WD5 / WD7
+exception for test_g33_resume's role-swap case) and CL4 (b) (_g42lib / _streamlib uploads kept residual) removed from
+the rule text, one-line record kept. Pointers at WD5, WD7, PX4, TF16, TF28, TF39: "DRAFT ..., pending human" -> "approved
+2026-12-16 (D-260); the clarified text applies", old text kept as "was"; those rows' approved text not edited. Header
+sentence and change-log entry added. No number, tolerance, gate, kind, suite, gpu flag, test path or test id changed;
+gates.yaml, tolerances.yaml and interfaces.py unchanged. Reason: D-260 (Q5X-15). P5X-T7 may act on CL1-CL5.
+Recorded by: architect (P5X-T5d), 2026-12-16. Decided by: human (D-260).

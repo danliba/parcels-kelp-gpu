@@ -2,10 +2,10 @@
 Phase: 5X (Wc gate work before Phase 6; D-254, D-260) · Step: REFERENCES (P5X-O1b fixture rebuild) + CONTRACT (P5X-T5d CL approval) · Updated: 2026-12-16 (laptop conductor, GTX 1060)
 
 ## CURRENT (2026-12-16, D-260)
-- Open tasks: P5X-T5d architect (mark CL1-CL5 approved); P5X-O1b oracle-keeper (rebuild F-C2, F-W2, F-B2, F-G2; no freeze).
+- Open tasks: P5X-O1b oracle-keeper (attempt 2) (rebuild F-C2, F-W2, F-B2, F-G2; no freeze).
 - Then: show fixture self-checks + W surface/floor to the human -> human freezes golden -> P5X-T7 -> P5X-I3 merge (branch origin/worktree-agent-af3b014820eba71f8, e50b654b) -> full suites -> gates P4a, P4, P5a, P5, P5b, P5c (no waiting unless a failure / decision; hardware-only misses listed at the end).
 - Blockers: golden freeze (human); verify_manifests check FAILS on tests: MERGE_SPEC.md (CL draft after freeze; cleared by T7 refreeze).
-- Next action: wait for P5X-O1b + P5X-T5d (running); commit D-260 files once the human sets the git identity.
+- Next action: wait for P5X-O1b; then show fixtures to the human; P5X-T7 brief (with CL1-CL5 + T5d note).
 
 ## ANSWERED D-260 (CL1, CL3, CL5 adopted; CL2 a; CL4 a) — Q5X-15 — CONTRACT CHECKPOINT: v1.81 clarifications CL1-CL5 (DRAFT; report orchestra/reports/P5X-T5c-architect.md)
 Found while writing G2.3d; wording / scope fixes, no number, tolerance, gate or test id changes. Reply per line.
@@ -3236,3 +3236,4 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
 - 2026-12-16 Laptop conductor (GTX 1060; GPU suite 274/274). D-260: Q5X-15 answered; Q5X-14 rebuild route; 01:30-03:00 rule dropped; stop rules. Next: P5X-T5d + P5X-O1b.
 - 2026-12-16 P5X-O1b (oracle-keeper, fixture rebuild) and P5X-T5d (architect, CL approval) spawned. D-260 / briefs / STATUS NOT committed: git has no author identity on the laptop (asked the human).
 - 2026-12-16 P5X-O1b attempt 1 STOPPED (common-mode rule; nothing built; 24,402 tokens). Re-spawned as attempt 2 citing v1.81 TF9-TF14 (D-254), D-204 precedent, D-260. No oracle env on the laptop (not needed for these fork-built scripts).
+- 2026-12-16 P5X-T5d DONE (65,622 tokens): CL1-CL5 approved in MERGE_SPEC (D-261); committed. Tests manifest mismatch on MERGE_SPEC stays until T7 refreezes. P5X-O1b attempt 2 running.
