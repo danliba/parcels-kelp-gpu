@@ -380,6 +380,12 @@ Finding: KELP cannot read the GLORYS mesh as is, so the mesh adapter is tools/ma
   and without the fixw surface correction (i.e. file+residual, file+fixw, continuity+residual, continuity+fixw).
   Report kind (numbers + figures, no gate). Likely owner: integration-engineer (tools/ script, reusing
   tools/report_g13_w.py and w_at_seam) + data-clerk run; prefer real forcing if it has arrived by then.
+- PL-6 (human, 2026-12-16; after-Phase 6 cleanup, D-264): test_g21_golden_content compares the golden KELP config /
+  PROVENANCE mesh path as text; golden records /home/danliba/... (desktop user), so 2 tests fail on the laptop
+  (/home/danli). Fix (e.g. compare resolved paths) needs a contract / frozen-test change. Known issue until then.
+- PL-7 (human, 2026-12-16; roadmap, D-264): oracle/p5x/p5x_gpu_ref.py l. 121 and oracle/p5x/p5x_ck13_driver_fixw.py
+  l. 12 assert p2lib.PARITY == {continuity, residual}; after P5X-T7 PARITY also has parity: True, so a rerun of those
+  fixture scripts would fail. Fixtures frozen; fix before any rebuild.
 - PL-5 (human, 2026-12-14; after-project roadmap, D-253): setup time varies 30-120 s per run (fork GPU case 2, first execute call + import + field setup), likely WSL page-cache reclaim. Evidence: orchestra/reports/P5X-P3-perf-runner-attempt3.md, P5X-P4-perf-runner.md (no numba recompiling; field_setup, cache loads and "other" vary; buff/cache fell 5.7 -> 0.2 GB in one run). Next step when scheduled: per-file page-cache residency of inputs and numba cache during runs; WSL memory settings.
 - PL-2 (human, 2026-12-04; roadmap AFTER Phase 6; no current change): user plug-in system for kernels, CPU and GPU.
   Users write per-particle functions in numba-compatible Python; the fork compiles the same function for CPU (numba)

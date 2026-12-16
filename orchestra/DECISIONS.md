@@ -3889,3 +3889,20 @@ Amendment (human, 2026-12-16): if T7c1 changes a file the runloop suite uses, th
 current edits, after T7c1 and before the T7c2 GPU suite, instead of asking the human; stop for the human only if that
 rerun fails (failures other than the expected WD2 refusal cases that need P5X-I3).
 Recorded by: conductor, 2026-12-16. Decided by: human, 2026-12-16.
+
+## D-264 2026-12-16 P5X-I3 merge approved with two known laptop path failures; oracle env; scan question; roadmap (human)
+Human, 2026-12-16 (option (a) of the conductor's merge stop):
+- Merge p5x-i3-merge (2f04fcd3: P5X-I3 e50b654b + P5X-T7) into main. Trial-merge task suites: runloop 187/187,
+  kelpstep 314/316.
+- KNOWN LAPTOP PATH ISSUE (not caused by P5X-I3, not a code failure): test_g21_golden_content
+  ::test_config_equals_golden_kelp_script_config and ::test_provenance_names_script_commit_and_input_hashes fail on
+  this laptop because the golden KELP config / PROVENANCE record /home/danliba/data/derived/... and the test compares
+  the path as text with /home/danli/... (same failure at 667b2634). Test left unchanged; the path fix goes to the
+  after-Phase 6 cleanup (roadmap PL-6). Gate reports list these two separately from real failures.
+- Before gate P5: install the oracle environment (pixi install -e oracle, no sudo; human-directed exception to the
+  conductor's no-direct-pixi rule) and run the three test_g53_stock_readable tests to confirm it works.
+- The CL3 scan interpretation (FIXW records01 / m31_slots / cpu_record_m31 checked at their definition, callers not
+  flagged; P5X-T7) goes to the architect in parallel; it does not block the gates.
+- The two oracle/p5x fixture scripts asserting the old p2lib.PARITY: roadmap item PL-7 (fixtures frozen, not rerun now).
+- Then full suites and gates P4a, P4, P5a, P5, P5b, P5c, same stop rules (D-260).
+Recorded by: conductor, 2026-12-16. Decided by: human, 2026-12-16.
