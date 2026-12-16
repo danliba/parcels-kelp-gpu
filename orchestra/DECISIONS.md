@@ -3876,3 +3876,16 @@ by the conductor) and set ~/data/golden/p5x immutable (chattr +i). T7 attempt-1 
 "t7-interrupted" (also holds a stale golden manifest copy; ignore). P5X-T7 restarts from the beginning (attempt 2), then
 the plan continues per D-260: P5X-I3 merge, full suites, gates P4a, P4, P5a, P5, P5b, P5c, same stop rules.
 Recorded by: conductor, 2026-12-16. Decided by: human, 2026-12-16.
+
+## D-263 2026-12-16 P5X-T7 attempt 2 continues in two steps after the first agent's 120-turn stop (human)
+The T7 attempt-2 agent stopped at its 120-turn limit (246,982 tokens, 158 tool uses, 4,695 s) with 50 uncommitted
+tests/contract edits and the runloop suite still running; no report. The conductor cannot continue a spawned agent
+(no SendMessage). Human chose (b): when the runloop suite finishes, a new test-engineer continues attempt 2 (not a new
+attempt): keeps the 50 edits and checks them against the brief, reads the logged runloop result without rerunning it,
+finishes the remaining suites, refreezes, reports, and keeps a progress note in a draft report. The turn limit is fixed
+(.claude/agents/test-engineer.md maxTurns 120; conductor may not edit .claude/), so the work is split: P5X-T7c1 (check
+edits, runloop result, CPU suites) and P5X-T7c2 (GPU suite, refreeze, report). Then the plan continues as D-260 / D-262.
+Amendment (human, 2026-12-16): if T7c1 changes a file the runloop suite uses, the conductor reruns runloop once on the
+current edits, after T7c1 and before the T7c2 GPU suite, instead of asking the human; stop for the human only if that
+rerun fails (failures other than the expected WD2 refusal cases that need P5X-I3).
+Recorded by: conductor, 2026-12-16. Decided by: human, 2026-12-16.

@@ -1,12 +1,12 @@
 # STATUS (source of truth; conductor updates after every step)
 Phase: 5X (Wc gate work before Phase 6; D-254, D-260) · Step: REFERENCES (P5X-O1b fixture rebuild) + CONTRACT (P5X-T5d CL approval) · Updated: 2026-12-16 (laptop conductor, GTX 1060)
 
-## CURRENT (2026-12-16, D-262) — Step: TESTS (P5X-T7 attempt 2)
-- Fixtures kept and approved; golden frozen by the human and committed (50c21fdd); ~/data/golden/p5x chattr +i.
-- Open tasks: P5X-T7 attempt 2 (test-engineer, main checkout; spawned). T7 attempt-1 edits in stash "t7-interrupted" (do not use).
-- Blockers: none. verify_manifests check: 1 problem (MERGE_SPEC.md; cleared by the T7 refreeze).
-- Next action: T7 report -> P5X-I3 merge (verify branch + check + suites) -> full suites -> gates P4a, P4, P5a, P5, P5b, P5c.
-- No conductor commits on main while T7 edits the main checkout.
+## CURRENT (2026-12-16, D-263) — Step: TESTS (P5X-T7 attempt 2, continued in two steps)
+- T7 attempt-2 agent stopped at 120 turns (246,982 tokens, 158 tools, 4,695 s); 50 tests/contract edits uncommitted; runloop suite (pid 3226) running.
+- Open tasks: P5X-T7c1 (check edits, logged runloop result, CPU suites) then P5X-T7c2 (GPU, refreeze, report); briefs written.
+- Blockers: none. verify_manifests check: MERGE_SPEC.md + T7 edits (cleared by the T7c2 refreeze).
+- Next action: runloop finishes -> spawn T7c1 -> (if T7c1 touched runloop files: conductor reruns runloop once; stop only if it fails) -> T7c2 -> commit T7 -> P5X-I3 merge -> full suites -> gates P4a..P5c.
+- No conductor commits on main while the suite runs or T7 edits the main checkout.
 
 ## ANSWERED D-262 (keep the fixtures; golden frozen; restart T7) — RECOVERY CHECK (2026-12-16, after laptop overheat restart; boot 07:17 -0500)
 - Human asked to resume from 603aded4 and treat ~/data/golden/p5x as an interrupted build. Facts found: HEAD 75b700e2 (two
