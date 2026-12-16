@@ -3906,3 +3906,13 @@ Human, 2026-12-16 (option (a) of the conductor's merge stop):
 - The two oracle/p5x fixture scripts asserting the old p2lib.PARITY: roadmap item PL-7 (fixtures frozen, not rerun now).
 - Then full suites and gates P4a, P4, P5a, P5, P5b, P5c, same stop rules (D-260).
 Recorded by: conductor, 2026-12-16. Decided by: human, 2026-12-16.
+
+## D-265 2026-12-16 Q5X-16: CL3 scan interpretation confirmed (A); limit to roadmap (human)
+Human, 2026-12-16: option (A). P5X-T7's reading is confirmed as following the approved CL3 + CL4 (a) + WD7 (report
+orchestra/reports/P5X-T8-architect.md): the FIXW step-input builders _g42lib.records01, _streamlib.cpu_record_m31 and
+_streamlib.m31_slots are checked at their definition (their files are not on the WD7 allowed list); their callers are
+not flagged; the CL3 residual helpers (parity mapping, parity_config, record_velocity, step_inputs) are checked at every
+caller. No contract change, no test change, no refreeze; gates on f323902c unaffected. The scan's limit (a surface held
+in a variable or passed through a helper parameter is not seen; only literal "RESIDUAL" / WSurface.RESIDUAL / residual
+text is caught) is roadmap item PL-8.
+Recorded by: conductor, 2026-12-16. Decided by: human, 2026-12-16.

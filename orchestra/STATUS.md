@@ -6,12 +6,12 @@ Phase: 5X (Wc gate work before Phase 6; D-254, D-260) · Step: REFERENCES (P5X-O
 - KNOWN LAPTOP PATH ISSUE (D-264, PL-6; not a code failure): test_g21_golden_content config + provenance (gate P2).
   Listed separately from real failures in every gate report.
 - Gate runs in the detached worktree ~/bench-runs/p5x-gates at f323902c (main stays free for STATUS / reports).
-- Open tasks: oracle env install (pixi install -e oracle --locked, running); then the 3 test_g53_stock_readable tests;
-  P5X-T8 architect (CL3 scan interpretation, report only; does not block gates); gates in order once the install ends.
+- Oracle env installed (22 s, pixi.lock unchanged); test_g53_stock_readable 4/4 PASS on f323902c. P5X-T8 done (D-265).
+- Open tasks: gate P4a running (worktree p5x-gates); then P4, P5a, P5, P5b, P5c.
 - Stop rules (D-260): correctness failure = stop; hardware-only (timing / throughput) misses recorded and listed at the end.
 - Next action: install done -> gates P4a, P4, P5a, (oracle check), P5, P5b, P5c.
 
-## OPEN Q5X-16 (non-blocking; gates continue) — CL3 scan interpretation (report orchestra/reports/P5X-T8-architect.md)
+## ANSWERED D-265 ((A) confirm; limit -> PL-8) — CL3 scan interpretation (report orchestra/reports/P5X-T8-architect.md)
 Architect: P5X-T7's reading FOLLOWS approved CL3 + CL4 (a) + WD7 (FIXW records01 / m31_slots / cpu_record_m31 checked
 at their definition, callers not flagged; residual helpers checked at every caller). Options: (A) confirm, no change ·
 (B) confirm + CL6 wording at the next contract edit after the gates (refreeze, no test change) · (C) flag at callers
@@ -386,6 +386,10 @@ Finding: KELP cannot read the GLORYS mesh as is, so the mesh adapter is tools/ma
 - PL-7 (human, 2026-12-16; roadmap, D-264): oracle/p5x/p5x_gpu_ref.py l. 121 and oracle/p5x/p5x_ck13_driver_fixw.py
   l. 12 assert p2lib.PARITY == {continuity, residual}; after P5X-T7 PARITY also has parity: True, so a rerun of those
   fixture scripts would fail. Fixtures frozen; fix before any rebuild.
+- PL-8 (human, 2026-12-16; roadmap, D-265): the G2.3d WD7 scan catches the uncorrected-W setting only when written
+  literally ("RESIDUAL", WSurface.RESIDUAL, residual text); a surface held in a variable (s = "RESIDUAL";
+  upload_record(..., s)) or passed through a future surface-taking helper is not seen. Nothing escapes today (P5X-T8
+  grep). Possible fix: CL6-style rule that any surface-taking helper joins LOADER_NAMES, or a data-flow check.
 - PL-5 (human, 2026-12-14; after-project roadmap, D-253): setup time varies 30-120 s per run (fork GPU case 2, first execute call + import + field setup), likely WSL page-cache reclaim. Evidence: orchestra/reports/P5X-P3-perf-runner-attempt3.md, P5X-P4-perf-runner.md (no numba recompiling; field_setup, cache loads and "other" vary; buff/cache fell 5.7 -> 0.2 GB in one run). Next step when scheduled: per-file page-cache residency of inputs and numba cache during runs; WSL memory settings.
 - PL-2 (human, 2026-12-04; roadmap AFTER Phase 6; no current change): user plug-in system for kernels, CPU and GPU.
   Users write per-particle functions in numba-compatible Python; the fork compiles the same function for CPU (numba)
