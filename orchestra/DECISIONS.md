@@ -3834,3 +3834,25 @@ G2.3d in PX4 / WD7 (b); TF28 role-swap file vs WD5 / WD7; WD7 (a) helper files c
 _streamlib uploads are step inputs (ii), TF39 gains launch_shape; WD7 (d) gains the record producers and the P5X-O1
 scripts. Pending human; P5X-T7 waits.
 Recorded by: conductor, 2026-12-14.
+
+## D-260 2026-12-16 Laptop conductor; Q5X-15 answered; Q5X-14 rebuild route; stop rules for P5X-O1b, T7, I3 merge and gates P4a-P5c (human)
+Human, 2026-12-16:
+- Machine: the conductor now runs on the laptop (GTX 1060 sm_61, 6 GB; Ubuntu-24.04 WSL2, user danli, WSL memory 12 GB;
+  /home/danliba links to /home/danli). Desktop conductor stopped 2026-12-14. Checkout GitHub main 8be8d1c0. GPU suite
+  274/274 on this card (~/.orchestra-results/gpu/), no test, tolerance or version changed.
+- The 01:30-03:00 CET no-benchmark / no-gate window (D-234, D-240) was for the desktop's Windows maintenance; dropped on
+  this laptop.
+- Q5X-15: CL1, CL3, CL5 adopted; CL2 (a); CL4 (a). Architect marks them approved (P5X-T5d).
+- Q5X-14: ~/data/golden/p5x was not in the backup. The oracle-keeper rebuilds F-C2, F-W2, F-B2, F-G2 with the committed
+  oracle/p5x/ scripts, one heavy job at a time (P5X-O1b). The conductor shows each fixture's self-checks; if all pass and
+  W at the surface and floor is exactly 0, they are approved. The human runs the golden freeze. oracle/p5x/p4_common.py
+  does not exist on the laptop (nothing to delete).
+- GPU stop rule: F-G2's own self-checks (rng sha256 equal to F-G and F-R; day10 runs 1 and 2 bitwise equal; day10 vs
+  F-C2 within P4.G4.1) failing stops the work. F-G2 vs F-G status codes are report-only (F-G used residual W). Any GPU
+  gate test failing against a fixture made on the RTX 2060 stops the work.
+- After the human's freeze: P5X-T7, the P5X-I3 merge and gates P4a, P4, P5a, P5, P5b, P5c run without waiting, unless
+  something fails or needs the human. Hardware-only misses (every failing test is a timing / throughput check and all
+  correctness tests in the gate pass) do not stop: record value here, threshold, RTX 2060 value; mark the gate waiting
+  for the human; continue; one list at the end. Mixed or unclear = correctness failure = stop. No threshold changes; no
+  reruns to get a pass.
+Recorded by: conductor, 2026-12-16. Decided by: human, 2026-12-16.

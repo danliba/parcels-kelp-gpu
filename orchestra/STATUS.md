@@ -1,7 +1,13 @@
 # STATUS (source of truth; conductor updates after every step)
-Phase: 5X (Wc gate work before Phase 6, waiting on Q5X-10; D-241, D-249, D-251) · Step: CONTRACT checkpoint · Updated: 2026-12-14 (human travelling; Phase 6 handover block below)
+Phase: 5X (Wc gate work before Phase 6; D-254, D-260) · Step: REFERENCES (P5X-O1b fixture rebuild) + CONTRACT (P5X-T5d CL approval) · Updated: 2026-12-16 (laptop conductor, GTX 1060)
 
-## OPEN Q5X-15 — CONTRACT CHECKPOINT: v1.81 clarifications CL1-CL5 (DRAFT; report orchestra/reports/P5X-T5c-architect.md)
+## CURRENT (2026-12-16, D-260)
+- Open tasks: P5X-T5d architect (mark CL1-CL5 approved); P5X-O1b oracle-keeper (rebuild F-C2, F-W2, F-B2, F-G2; no freeze).
+- Then: show fixture self-checks + W surface/floor to the human -> human freezes golden -> P5X-T7 -> P5X-I3 merge (branch origin/worktree-agent-af3b014820eba71f8, e50b654b) -> full suites -> gates P4a, P4, P5a, P5, P5b, P5c (no waiting unless a failure / decision; hardware-only misses listed at the end).
+- Blockers: golden freeze (human); verify_manifests check FAILS on tests: MERGE_SPEC.md (CL draft after freeze; cleared by T7 refreeze).
+- Next action: wait for P5X-O1b + P5X-T5d (running); commit D-260 files once the human sets the git identity.
+
+## ANSWERED D-260 (CL1, CL3, CL5 adopted; CL2 a; CL4 a) — Q5X-15 — CONTRACT CHECKPOINT: v1.81 clarifications CL1-CL5 (DRAFT; report orchestra/reports/P5X-T5c-architect.md)
 Found while writing G2.3d; wording / scope fixes, no number, tolerance, gate or test id changes. Reply per line.
 - CL1 G2.3d itself writes residual TOML (to test the refusal): list it with the field-level exceptions (PX4 / WD7 b). Rec: adopt
 - CL2 TF28 restart test's "other file": (a) FILE + FIXW via the default helper, no exception · (b) name it as the one exception. Rec: (a)
@@ -10,7 +16,7 @@ Found while writing G2.3d; wording / scope fixes, no number, tolerance, gate or 
 - CL5 allow by name the old fixture producer scripts (unchanged, not re-run) and the five P5X-O1 scripts. Rec: adopt
 Conductor recommends all as recommended. P5X-T7 (test switch) waits for this and Q5X-14 (fixtures + golden freeze).
 
-## OPEN Q5X-14 — FIXTURE + MANIFEST CHECKPOINT: review F-C2 / F-W2 / F-B2 / F-G2 and freeze them (report orchestra/reports/P5X-O1-oracle-keeper.md)
+## IN PROGRESS D-260 (rebuild on the laptop as P5X-O1b; approve if all self-checks pass and W surface/floor = 0; human freezes) — Q5X-14 — FIXTURE + MANIFEST CHECKPOINT: review F-C2 / F-W2 / F-B2 / F-G2 and freeze them (report orchestra/reports/P5X-O1-oracle-keeper.md)
 All four built with continuity + fixw, every self-check passed (F-G2 GPU vs F-C2 CPU: 2.0e-10 m horizontal, 0 code
 mismatches). Not frozen: the permission system refused the agent's `verify_manifests.py freeze golden`; the conductor
 does not run it (your fixture checkpoint). Until frozen, `verify_manifests.py check` FAILS (32 golden files not in
@@ -131,7 +137,7 @@ Conductor recommends: (1) eps 0.05, (2) yes, (3) yes (cheap; may find a host-sid
     in the public figure too (consistent with the README); (b) plot it with a marker and the same footnote.
     Conductor recommends (a).
 
-## RULE (D-234, D-240): no timing benchmarks or gate runs 01:30-03:00 machine time (CET). Night check cancelled (D-240). If TM2 fails again, first check whether the run overlapped that window, then investigate.
+## RULE DROPPED on the laptop (D-260) — was (D-234, D-240): no timing benchmarks or gate runs 01:30-03:00 machine time (CET). Night check cancelled (D-240). If TM2 fails again, first check whether the run overlapped that window, then investigate.
 
 ## HANDOVER TO THE PHASE 6 CONDUCTOR (D-241; written 2026-12-13) — read this first
 UPDATE 2026-12-14: step B and the README are done (README 87e5ee98, 1M / 2M only, D-253). Phase 5X now waits only on the Wc work before Phase 6 (D-249, D-251): Q5X-10 contract approval -> post-approval tasks (draft briefs orchestra/briefs/P5X-T4..T7, spawn only after Q5X-10) -> gates incl. P5c PASS -> then Phase 6 may start (with the human's go). Setup-time variance is on the after-project roadmap (PL-5). Benchmarks are a first view on uncorrected W (D-250).
@@ -3227,3 +3233,6 @@ D-196 identity + a soak-scenario timing) and PW3 gates (+ P5b once it exists) at
 - 2026-12-14 07:03 P5X-I3 (integration, worktree: WD2 refusal) and P5X-T5c (architect: confirm WD7 allowed lists / TF28) spawned. Then P5X-T7 (test switch). Merge waits for Q5X-14 (golden freeze).
 - 2026-12-14 P5X-I3 DONE on branch worktree-agent-af3b014820eba71f8 (e50b654b; branch check OK). Kelpstep: G2.3d 11/12 (WD7 scan waits for T7); 35 other residual writers fail until T7, as expected. Waiting for P5X-T5c, then P5X-T7.
 - 2026-12-14 P5X-T5c DONE: DRAFT CL1-CL5 (report saved) -> Q5X-15 parked. P5X-T7 blocked on Q5X-15 and Q5X-14. Machine idle.
+- 2026-12-16 Laptop conductor (GTX 1060; GPU suite 274/274). D-260: Q5X-15 answered; Q5X-14 rebuild route; 01:30-03:00 rule dropped; stop rules. Next: P5X-T5d + P5X-O1b.
+- 2026-12-16 P5X-O1b (oracle-keeper, fixture rebuild) and P5X-T5d (architect, CL approval) spawned. D-260 / briefs / STATUS NOT committed: git has no author identity on the laptop (asked the human).
+- 2026-12-16 P5X-O1b attempt 1 STOPPED (common-mode rule; nothing built; 24,402 tokens). Re-spawned as attempt 2 citing v1.81 TF9-TF14 (D-254), D-204 precedent, D-260. No oracle env on the laptop (not needed for these fork-built scripts).
