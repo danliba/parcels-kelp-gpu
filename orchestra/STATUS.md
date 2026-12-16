@@ -7,9 +7,9 @@ Phase: 5X (Wc gate work before Phase 6; D-254, D-260) · Step: REFERENCES (P5X-O
   Listed separately from real failures in every gate report.
 - Gate runs in the detached worktree ~/bench-runs/p5x-gates at f323902c (main stays free for STATUS / reports).
 - Oracle env installed (22 s, pixi.lock unchanged); test_g53_stock_readable 4/4 PASS on f323902c. P5X-T8 done (D-265).
-- Open tasks: gate P4a running (worktree p5x-gates); then P4, P5a, P5, P5b, P5c.
+- Gate P4a PASS (7/7 P; gates-P4a-f323902c26.json; kelpstep 314/316 = the 2 known path failures, in no P4a gate; runloop 187/187, 4,579 s).
 - Stop rules (D-260): correctness failure = stop; hardware-only (timing / throughput) misses recorded and listed at the end.
-- Next action: install done -> gates P4a, P4, P5a, (oracle check), P5, P5b, P5c.
+- Open tasks: gate P4 running; then P5a, P5, P5b, P5c.
 
 ## ANSWERED D-265 ((A) confirm; limit -> PL-8) — CL3 scan interpretation (report orchestra/reports/P5X-T8-architect.md)
 Architect: P5X-T7's reading FOLLOWS approved CL3 + CL4 (a) + WD7 (FIXW records01 / m31_slots / cpu_record_m31 checked
