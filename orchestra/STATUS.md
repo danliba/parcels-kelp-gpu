@@ -11,6 +11,12 @@ Phase: 5X (Wc gate work before Phase 6; D-254, D-260) · Step: REFERENCES (P5X-O
 - Stop rules (D-260): correctness failure = stop; hardware-only (timing / throughput) misses recorded and listed at the end.
 - Next action: install done -> gates P4a, P4, P5a, (oracle check), P5, P5b, P5c.
 
+## OPEN Q5X-16 (non-blocking; gates continue) — CL3 scan interpretation (report orchestra/reports/P5X-T8-architect.md)
+Architect: P5X-T7's reading FOLLOWS approved CL3 + CL4 (a) + WD7 (FIXW records01 / m31_slots / cpu_record_m31 checked
+at their definition, callers not flagged; residual helpers checked at every caller). Options: (A) confirm, no change ·
+(B) confirm + CL6 wording at the next contract edit after the gates (refreeze, no test change) · (C) flag at callers
+(contradicts CL4 (a); not recommended). Conductor recommends (A); (B) optional.
+
 ## ANSWERED D-262 (keep the fixtures; golden frozen; restart T7) — RECOVERY CHECK (2026-12-16, after laptop overheat restart; boot 07:17 -0500)
 - Human asked to resume from 603aded4 and treat ~/data/golden/p5x as an interrupted build. Facts found: HEAD 75b700e2 (two
   commits past 603aded4). CL1-CL5 already approved and committed (d533cf89, D-261). The O1b rebuild finished first: files
