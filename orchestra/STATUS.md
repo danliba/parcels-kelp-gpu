@@ -1,21 +1,15 @@
 # STATUS (source of truth; conductor updates after every step)
 Phase: 5X (Wc gate work before Phase 6; D-254, D-260) · Step: REFERENCES (P5X-O1b fixture rebuild) + CONTRACT (P5X-T5d CL approval) · Updated: 2026-12-16 (laptop conductor, GTX 1060)
 
-## CURRENT (2026-12-16, D-263) — Step: MERGE (P5X-I3 trial merge, task suites)
-- P5X-T7 DONE and committed 0a91ac2b (report P5X-T7-test-engineer.md; attempt 2 = first agent + T7c1 + T7c2, 397,804 tokens).
-  On main without I3: runloop 187/187, wfield 92/92, kelpstep 284/317, output 70/85, stream --gpu 182/185, gpu 267/274;
-  all failures = WD2 cases needing I3 (50) or laptop environment (5 oracle env, 2 golden_content path). Manifests OK.
-- P5X-I3 trial merge 2f04fcd3 (branch p5x-i3-merge, ~/bench-runs/p5x-i3-merge): runloop 187/187 (4,542 s); kelpstep
-  314/316 (980 s; all 31 WD2 cases now pass). 2 failures = test_g21_golden_content config + provenance (signature
-  82667b01ca95): literal path /home/danliba/... vs /home/danli/...; same failure at 667b2634 (gate-P4) on this laptop;
-  test unchanged since 1c2137e4 (Phase 2); gate P2 (closed). NOT MERGED (rule: all pass) -> STOPPED for the human.
-- Gate map of the environment failures: golden_content -> P2 (closed); g32a_stock_reader -> P3 (closed);
-  g53_stock_readable (oracle env) -> P5 (planned run: will fail until the oracle env is installed).
-- Open for the human: (1) install .pixi/envs/oracle; (2) /home/danliba path in golden kelp_config (test_g21_golden_content
-  x2): architect?; (3) CL3 interpretation (FIXW records01 / m31_slots / cpu_record_m31 checked at definition, callers not
-  flagged): contract question, not decided by the conductor; (4) oracle/p5x scripts assert old PARITY (rerun would fail).
-- Expected gate stops: the 7 environment failures are correctness-class -> gates touching them stop until (1)/(2) settled.
-- Next action: human decides the 2 golden_content failures -> merge p5x-i3-merge into main -> full suites -> gates P4a, P4, P5a, P5, P5b, P5c.
+## CURRENT (2026-12-16, D-264) — Step: GATES (P4a, P4, P5a, P5, P5b, P5c on f323902c)
+- P5X-I3 + P5X-T7 MERGED: f323902c (verify branch OK, check OK; trial-merge suites runloop 187/187, kelpstep 314/316).
+- KNOWN LAPTOP PATH ISSUE (D-264, PL-6; not a code failure): test_g21_golden_content config + provenance (gate P2).
+  Listed separately from real failures in every gate report.
+- Gate runs in the detached worktree ~/bench-runs/p5x-gates at f323902c (main stays free for STATUS / reports).
+- Open tasks: oracle env install (pixi install -e oracle --locked, running); then the 3 test_g53_stock_readable tests;
+  P5X-T8 architect (CL3 scan interpretation, report only; does not block gates); gates in order once the install ends.
+- Stop rules (D-260): correctness failure = stop; hardware-only (timing / throughput) misses recorded and listed at the end.
+- Next action: install done -> gates P4a, P4, P5a, (oracle check), P5, P5b, P5c.
 
 ## ANSWERED D-262 (keep the fixtures; golden frozen; restart T7) — RECOVERY CHECK (2026-12-16, after laptop overheat restart; boot 07:17 -0500)
 - Human asked to resume from 603aded4 and treat ~/data/golden/p5x as an interrupted build. Facts found: HEAD 75b700e2 (two
