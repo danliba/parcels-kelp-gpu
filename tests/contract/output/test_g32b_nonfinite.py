@@ -6,7 +6,7 @@ NaN, lat +inf, z NaN, two finite); each of NaN, +inf, -inf in each of lon, lat, 
 as R31 states: no exception; the non-finite slots end (kelp_status 3, failure_reason 1), lon / lat / z unchanged bit for bit (the
 NaN / inf bit patterns kept), elem -1, diagnostics u, v, w 0.0; every other slot bit for bit the result of the same call with the
 non-finite slots' kelp_status set to NOT_RELEASED.
-(2) Execute level (default Particle, parity config, output file outputdt = dt, 10 main-set particles, 6 steps, kernels
+(2) Execute level (default Particle, default config (continuity + fixw), output file outputdt = dt, 10 main-set particles, 6 steps, kernels
 [AdvectionRK4_3D_KELP, Writer, Observer]): Writer writes NaN into x of id 3 in step k = 2 (v1.30 U2). No exception. Observer (a user
 kernel after the KELP kernel) sees state Success for that id in step k, ErrorInterpolation 51 in step k + 1 and Success in every
 later step; the id's rows from the write after step k + 1 have (kelp_status 3, failure_reason 1), its x bit pattern equals the
@@ -49,9 +49,9 @@ def call(arrays, status_override=None):
     if status_override is not None:
         for slot, v in status_override.items():
             st[slot] = v
-    vel = p2lib.record_velocity(int(s["idx_vel"]))
+    vel = p2lib.record_velocity_fixw(int(s["idx_vel"]))
     nxt = int(s["idx_vel_next"])
-    vel_next = None if nxt < 0 else p2lib.record_velocity(nxt)
+    vel_next = None if nxt < 0 else p2lib.record_velocity_fixw(nxt)
     try:
         out = si.kelp_rk4_step(lon, lat, z, st, fr, el, p2lib.step_mesh(), vel, vel_next, float(s["dt_to_next"]), float(s["dt"]),
                                float(s["time_dir"]))
@@ -140,7 +140,7 @@ def run(tmp, write):
         ctr["o"] += 1
         seen.append(dict(zip(np.asarray(particles.particle_id).tolist(), np.asarray(particles.state).tolist())))
 
-    cfg = O.parity_cfg(tmp)
+    cfg = O.default_cfg(tmp)
     out = tmp / ("w.parquet" if write else "c.parquet")
     try:
         O.execute(pset, [ri.AdvectionRK4_3D_KELP, Writer, Observer], N_STEPS * O.DT, out=out, outputdt=O.DT, config=cfg)

@@ -45,7 +45,11 @@ W10_TIMES = np.arange(11) * 86400.0      # record times, s from record 0
 SEGMENT_S = 14400.0                      # trajectory segment (4 h)
 N_PART = 10000
 SUBSETS = ("main", "edge_surface", "edge_bottom")
-PARITY = {"w_source": "continuity", "w_surface": "residual"}     # v1.25 C5: parity runs set both keys explicitly
+# WD5 (v1.81): the helpers write the W pair explicitly. PARITY is the parity mapping (continuity + residual + `parity = true`; WD2): only the
+# tests of PX5 and the KX tests (TF20, TF32) use it, through parity_config / record_velocity or an explicit override of a default helper.
+# DEFAULT is the pair every other run writes (continuity + fixw, WD1); a later change of the documented default cannot move a gated run.
+PARITY = {"w_source": "continuity", "w_surface": "residual", "parity": True}
+DEFAULT = {"w_source": "continuity", "w_surface": "fixw"}
 
 
 def need(*paths, what="fixture / derived data"):
@@ -168,10 +172,8 @@ def seam_dh():
     return gi.interface_depth(m.zw, m.nlev, m.e3b), gi.column_depth(m.zw, m.nlev, m.e3b)
 
 
-@functools.lru_cache(maxsize=3)
-def record_velocity(record: int):
-    """RecordVelocity of one W10 record built from the Phase 1 functions in the test (tolerances P2.G2.1 per_step note):
-    face_velocities, face_fluxes, w_from_continuity, w_at_seam(CONTINUITY, RESIDUAL)."""
+def _build_record_velocity(record: int, surface: str):
+    """RecordVelocity of one W10 record from the Phase 1 functions, with w_at_seam(CONTINUITY, <surface>); `surface` is the WSurface member name."""
     need(*W10.values(), what="derived W10 forcing")
     import parcels.gpu.step.interfaces as si
     from parcels.gpu import interfaces as gi
@@ -181,8 +183,21 @@ def record_velocity(record: int):
     fu, fv = ki.face_fluxes(u, v, m)
     wc = gi.w_from_continuity(fu, fv, m.area, m.nlev)
     d, H = seam_dh()
-    w = gi.w_at_seam(wc, None, gi.WSource.CONTINUITY, gi.WSurface.RESIDUAL, d, H, m.nlev)
+    w = gi.w_at_seam(wc, None, gi.WSource.CONTINUITY, getattr(gi.WSurface, surface), d, H, m.nlev)
     return si.RecordVelocity(record, u, v, w)
+
+
+@functools.lru_cache(maxsize=3)
+def record_velocity(record: int):
+    """The PARITY step input (WD5, PX2): RecordVelocity of one W10 record built from the Phase 1 functions in the test (tolerances P2.G2.1
+    per_step note): face_velocities, face_fluxes, w_from_continuity, w_at_seam(CONTINUITY, RESIDUAL). Only the tests of PX5 call it."""
+    return _build_record_velocity(record, "RESIDUAL")
+
+
+@functools.lru_cache(maxsize=3)
+def record_velocity_fixw(record: int):
+    """The default step input (WD1, WD5): as record_velocity with w_at_seam(CONTINUITY, FIXW), for the function-level tests outside PX5."""
+    return _build_record_velocity(record, "FIXW")
 
 
 def blend_velocity(a, b, alpha: float):
@@ -233,18 +248,24 @@ def kelp_env(config: str | os.PathLike | None = None, mesh: str | None = None):
 
 
 def write_config(path: Path, mesh_path=PERU_MESH, **keys) -> Path:
-    """A run-config TOML file (v1.25 C1 (ii)): mesh_path (omit with mesh_path=None) and the given string keys."""
+    """A run-config TOML file (v1.25 C1 (ii)): mesh_path (omit with mesh_path=None) and the given keys (strings quoted, bools as TOML booleans)."""
     lines = []
     if mesh_path is not None:
         lines.append(f'mesh_path = "{mesh_path}"')
-    lines += [f'{k} = "{v}"' for k, v in keys.items()]
+    lines += [f"{k} = {str(v).lower()}" if isinstance(v, bool) else f'{k} = "{v}"' for k, v in keys.items()]
     Path(path).write_text("\n".join(lines) + "\n")
     return Path(path)
 
 
 def parity_config(tmp_path: Path) -> Path:
-    """The parity config of every KELP comparison: mesh_path + w_source continuity + w_surface residual (v1.25 C5)."""
+    """The PARITY config (WD5): mesh_path + w_source continuity + w_surface residual + parity = true (WD2). PX5 and KX tests only."""
     return write_config(Path(tmp_path) / "kelp_parity.toml", **PARITY)
+
+
+def default_config(tmp_path: Path, **keys) -> Path:
+    """The default config (WD1, WD5): mesh_path + w_source continuity + w_surface fixw, written explicitly; `keys` override or add keys
+    (e.g. on_exhausted = "cycle")."""
+    return write_config(Path(tmp_path) / "kelp_default.toml", **{**DEFAULT, **keys})
 
 
 def make_fieldset(fillna: bool = True, decode: bool = True):

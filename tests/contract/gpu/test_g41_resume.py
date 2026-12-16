@@ -35,7 +35,7 @@ import parcels.kelp.run.interfaces as ri
 import _gpulib as G
 
 CHILD = Path(__file__).resolve().parent / "scripts" / "gpu_resume_child.py"
-CK_DAY5 = G.cref_path("resume/ck_day5.npz")
+CK_DAY5 = G.cref2_path("resume/ck_day5.npz")                                   # F-C2 (TF9, TF37)
 N_SEG_AFTER = 30                                                      # segments from step 360 (day 5) to day 10
 N_RESUME_SET = 2000
 
@@ -132,7 +132,7 @@ def test_rd2_with_cpu_the_checkpoint_resumes_on_the_cpu_build_and_rd3_a_cpu_chec
     stored = _members(CK_DAY5)
     assert "build" not in _meta(CK_DAY5), "F-C's checkpoint (written before RD3) has no build key"
     out = tmp_path / "cpu_ck.npz"
-    cfg = p2lib.parity_config(tmp_path)
+    cfg = p2lib.default_config(tmp_path)
     with p2lib.kelp_env(config=cfg), G.env_vars(PARCELS_KELP_DEVICE="cpu", PARCELS_KELP_CAPACITY=None):
         pset = kio.resume_from_checkpoint(p2lib.shared_fieldset(), parcels.Particle, str(CK_DAY5))
         assert kio.kelp_run_clock(pset).step_next == int(stored["clock_i8"][0])
@@ -195,7 +195,7 @@ def gpu_to_cpu():
 
 def _after_resume_rows():
     """Reference rows of F-C traj for the segments after the resume (31..60) and the matching child states by particle id."""
-    ref = G.cref("traj/w10_10k.npz")
+    ref = G.cref2("traj/w10_10k.npz")
     per_seg = int(round(G.SEGMENT_S / G.DT))                              # steps per 14400 s segment
     return ref, list(range(int(_members(CK_DAY5)["clock_i8"][0]) // per_seg + 1, G.N_SEG + 1))
 
@@ -271,7 +271,7 @@ def test_rd5_reverse_a_gpu_checkpoint_resumed_on_the_cpu_build_runs_and_is_repor
     assert r["a"]["rc"] == 0, r["a"]["tail"]
     assert r["b"] is not None and r["b"]["rc"] == 0, (r["b"] or {}).get("tail")
     assert r["b"]["info"]["device_env"] is None, "the reverse resume runs on the CPU build"
-    ref = G.cref("traj/w10_10k.npz")
+    ref = G.cref2("traj/w10_10k.npz")
     got = dict(np.load(r["b"]["dir"] / "states.npz", allow_pickle=False))
     assert got["lon"].shape[0] == N_SEG_AFTER
     segs = list(range(G.N_SEG - N_SEG_AFTER + 1, G.N_SEG + 1))

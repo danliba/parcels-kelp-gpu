@@ -1,11 +1,11 @@
 """P3a G2.1a record_builds and w_file_time_axis (tolerances.yaml P3a.G2.1a record_builds, w_file_time_axis; MERGE_SPEC v1.41 AU4,
 AU6; v1.26 F3 (clarification D-054), F5; OPEN-46 (a)). Exact / boolean.
 
-record_builds (AU4): 10 particles of the G2.1 release set, parity config (continuity + residual), default Particle, dt = 1200 s, no
+record_builds (AU4): 10 particles of the G2.1 release set, default config (continuity + fixw, TF22), default Particle, dt = 1200 s, no
 output. Ten `execute` calls of one day each from t = 0: `kelp_record_builds(pset)` == {r: 1 for r in 0..j} after call j and
 {r: 1 for r in 0..10} after the tenth; a 1-day run from t = 0: {0: 1, 1: 1}; a backward 1-day run from t = 864000 s: {9: 1, 10: 1}.
 
-w_file_time_axis (AU6): config w_source "file" + w_surface "residual" with w_file = a scratch copy of the W10 grid_W whose time_counter
+w_file_time_axis (AU6): config w_source "file" + w_surface "fixw" (WD3; TF22) with w_file = a scratch copy of the W10 grid_W whose time_counter
 values are shifted by +86400 s (still 11 records; the copy keeps every variable's dtype, dimensions and attributes, vovecrtz is
 zeros: the refusal comes before any value is read) -> ValueError at K3 naming w_file and the first differing record (record 0),
 before any step and any output (no output file; the SoA positions unchanged); the unedited W10 grid_W -> one step runs.
@@ -31,7 +31,7 @@ def _pset(t=None, n=10):
 
 
 def _run(tmp_path, pset, runtime, dt=DT):
-    cfg = p2lib.parity_config(tmp_path)
+    cfg = p2lib.default_config(tmp_path)
     with p2lib.kelp_env(config=cfg):
         pset.execute([ri.AdvectionRK4_3D_KELP], dt=dt, runtime=runtime, verbose_progress=False)
 
@@ -92,7 +92,7 @@ def _shifted_w_copy(dst):
 
 def _file_config(tmp_path, w_file):
     path = tmp_path / "file.toml"
-    path.write_text(f'mesh_path = "{p2lib.PERU_MESH}"\nw_source = "file"\nw_surface = "residual"\nw_file = "{w_file}"\n')
+    path.write_text(f'mesh_path = "{p2lib.PERU_MESH}"\nw_source = "file"\nw_surface = "fixw"\nw_file = "{w_file}"\n')
     return path
 
 

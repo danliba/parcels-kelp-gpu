@@ -4,7 +4,7 @@ A set's path is fixed by its first `execute`. A set that has run on the KELP pat
 `AdvectionRK4_3D_KELP`, and a set that has run on the stock path, executed with a KELP-path list, raise ValueError at the start of
 `execute`, before any particle, slot, clock, queue or file changes; the message names the set (class name and size), the refused
 kernel list's names, the path the set is on and "MERGE_SPEC v1.63 MX1". Both builds (CPU here: the gpu suite has the device case).
-Cases (W10, 10 particles, 1-2 steps, parity config):
+Cases (W10, 10 particles, 1-2 steps, default config: continuity + fixw):
   (1) KELP 1-step execute, then execute([AdvectionRK4_3D]) with a new ParticleFile: ValueError with the items above; the new
       ParticleFile has no rows; kelp_state, the clock, the queue and Parcels' particle data are bitwise unchanged;
   (2) stock 1-step execute, then execute([AdvectionRK4_3D_KELP]): likewise (Parcels' data and the file unchanged);
@@ -79,7 +79,7 @@ def _message_items(msg, pset_cls, n, names, path_name):
 
 def test_a_set_on_the_kelp_path_refuses_a_stock_kernel_list_before_any_change(tmp_path):
     pset = _new_set()
-    with p2lib.kelp_env(config=p2lib.parity_config(tmp_path)):
+    with p2lib.kelp_env(config=p2lib.default_config(tmp_path)):
         p2lib.execute(pset, [ri.AdvectionRK4_3D_KELP], 1)
         before = _kelp_state(pset)
         msg, out = _refuse(pset, _stock_kernels(), tmp_path, "kelp_then_stock")
@@ -94,7 +94,7 @@ def test_a_set_on_the_stock_path_refuses_a_kelp_kernel_list_before_any_change(tm
     pset = _new_set()
     p2lib.execute(pset, _stock_kernels(), 1)
     before = _parcels_state(pset)
-    with p2lib.kelp_env(config=p2lib.parity_config(tmp_path)):
+    with p2lib.kelp_env(config=p2lib.default_config(tmp_path)):
         msg, out = _refuse(pset, [ri.AdvectionRK4_3D_KELP], tmp_path, "stock_then_kelp")
     after = _parcels_state(pset)
     _message_items(msg, type(pset).__name__, N, ["AdvectionRK4_3D_KELP"], "stock")
@@ -111,7 +111,7 @@ def test_a_set_on_the_kelp_path_accepts_the_kelp_kernel_plus_a_user_kernel(tmp_p
         calls.append(len(particles.particle_id))
 
     pset = _new_set()
-    with p2lib.kelp_env(config=p2lib.parity_config(tmp_path)):
+    with p2lib.kelp_env(config=p2lib.default_config(tmp_path)):
         p2lib.execute(pset, [ri.AdvectionRK4_3D_KELP], 1)
         p2lib.execute(pset, [ri.AdvectionRK4_3D_KELP, UserKernel], 1)
         clock = kio.kelp_run_clock(pset)

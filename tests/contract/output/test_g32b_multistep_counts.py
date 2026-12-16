@@ -1,7 +1,8 @@
 """G3.2b multistep_counts (tolerances.yaml P3.G3.2b multistep_counts; MERGE_SPEC v1.40 SC1, SC3, SC6; fixture F-M, v1.43).
 
 The F-M release set (2000 particles; lon, lat, z float64; t_release = 86400 d s, d = 0..4; particle_id = release-set row order) in
-one ParticleSet (t as timedelta64 from the fieldset origin), default Particle, parity config, execute(AdvectionRK4_3D_KELP,
+one ParticleSet (t as timedelta64 from the fieldset origin), default Particle, parity config (continuity + residual + parity = true; class KX, OPEN-125 (b), v1.81 TF32: a KELP multi-step
+parity record on uncorrected W, labelled), execute(AdvectionRK4_3D_KELP,
 dt = 1200 s, runtime = 10 days, output_file with outputdt = 14400 s), default capacity (SL5): 61 write times 0, 14400, ...,
 864000 s. KELP's 60 records are matched by time value in ~/data/golden/p3/kelp_multistep/codes.npz, T = 0 by SC1 ((4, 0) for every
 particle: before step 0 every particle is NOT_RELEASED).
@@ -35,7 +36,7 @@ def fm_run():
     res = {}
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
-        cfg = O.parity_cfg(tmp)
+        cfg = p2lib.parity_config(Path(tmp))
         pset = O.pset_of(rel["lon"], rel["lat"], rel["z"], t=rel["t_release"])
         out = tmp / "fm.parquet"
         O.execute(pset, [ri.AdvectionRK4_3D_KELP], 10 * O.DAY, out=out, outputdt=14400.0, config=cfg)

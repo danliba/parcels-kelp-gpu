@@ -6,7 +6,7 @@ RULES OF THIS MODULE (tests/contract/conftest.py classify_failure, MERGE_SPEC v1
     repository frame is under src/parcels/. Helpers return data or lists of problems; the test files assert. The exception is p2lib.need (a missing
     fixture file is a failure, never a skip).
   * the interfaces are imported with plain imports (v1.27 binding rules), never importorskip; nothing here imports an implementation module.
-  * fixtures are READ (F-W ~/data/golden/p5/cpu_wrap, F-G ~/data/golden/p5/gpu_ref, F-R ~/data/golden/p4/kelp_rng, F-C ~/data/golden/p4/cpu_ref); tests never
+  * fixtures are READ (F-W2 ~/data/golden/p5x/cpu_wrap_fixw, F-G2 ~/data/golden/p5x/gpu_ref_fixw, F-R ~/data/golden/p4/kelp_rng, F-C2 ~/data/golden/p5x/cpu_ref_fixw); tests never
     regenerate them. No CPU build is run (v1.58 CR7).
   * tolerances come from orchestra/contracts/tolerances.yaml (P5.G5.1.*, P5a.G4.*); no number of the contract is typed here.
 Reused by import (never edited): tests/contract/gpu/_gpulib.py (G) and _g42lib.py (L), tests/contract/p0lib.py, p2lib.py.
@@ -38,8 +38,8 @@ DAY = 86400.0
 DT = G.DT
 SEG = G.SEGMENT_S                                   # 14400 s: the output interval of the F-W runs
 N = p2lib.N_PART
-FW_DIR = GOLDEN_ROOT / "p5" / "cpu_wrap"
-FG_DIR = GOLDEN_ROOT / "p5" / "gpu_ref"
+FW_DIR = GOLDEN_ROOT / "p5x" / "cpu_wrap_fixw"                        # F-W2 (TF12, TF42): continuity + fixw
+FG_DIR = GOLDEN_ROOT / "p5x" / "gpu_ref_fixw"                         # F-G2 (TF14, TF40, TF41): continuity + fixw
 M31 = p0lib.forcing_paths("m31")
 M31_NREC = p0lib.M31_NREC
 
@@ -128,7 +128,7 @@ def fw(case: str) -> dict:
 @cached
 def _fw(case: str) -> dict:
     d = FW_DIR / CASES[case]["dir"]
-    p2lib.need(d / "records_order.json", d / "final_state.npz", d / "traj.parquet", what=f"F-W cpu_wrap/{CASES[case]['dir']}")
+    p2lib.need(d / "records_order.json", d / "final_state.npz", d / "traj.parquet", what=f"F-W2 cpu_wrap_fixw/{CASES[case]['dir']}")
     with np.load(d / "final_state.npz", allow_pickle=False) as z:
         final = {k: z[k] for k in z.files}
     return {"order": json.loads((d / "records_order.json").read_text()), "final": final, "rows": G.read_rows(d / "traj.parquet")}
@@ -136,20 +136,20 @@ def _fw(case: str) -> dict:
 
 @cached
 def fg_provenance() -> dict:
-    p2lib.need(FG_DIR / "PROVENANCE.json", what="F-G gpu_ref/PROVENANCE.json")
+    p2lib.need(FG_DIR / "PROVENANCE.json", what="F-G2 gpu_ref_fixw/PROVENANCE.json")
     return json.loads((FG_DIR / "PROVENANCE.json").read_text())
 
 
 @cached
 def fg_npz(rel: str) -> dict:
-    p2lib.need(FG_DIR / rel, what=f"F-G gpu_ref/{rel}")
+    p2lib.need(FG_DIR / rel, what=f"F-G2 gpu_ref_fixw/{rel}")
     with np.load(FG_DIR / rel, allow_pickle=False) as z:
         return {k: z[k] for k in z.files}
 
 
 @cached
 def fg_rng(name: str) -> np.ndarray:
-    p2lib.need(FG_DIR / "rng" / f"{name}.npy", what=f"F-G gpu_ref/rng/{name}.npy")
+    p2lib.need(FG_DIR / "rng" / f"{name}.npy", what=f"F-G2 gpu_ref_fixw/rng/{name}.npy")
     a = np.load(FG_DIR / "rng" / f"{name}.npy", allow_pickle=False)
     a.setflags(write=False)
     return a
@@ -231,7 +231,7 @@ def loads_problems(loads, ref_order, lookahead, builds=None, missing=0) -> list[
 # ------------------------------------------------------------------------------------------------------------- the GPU runs on M31 (F-W's runs)
 @cached
 def m31_run(case: str, depth: int) -> dict:
-    """The p0 golden 10k release set released at F-W's start time and run on the GPU build exactly as oracle/p5_cpu_wrap.py runs the CPU build (M31, parity config,
+    """The p0 golden 10k release set released at F-W's start time and run on the GPU build exactly as oracle/p5_cpu_wrap.py runs the CPU build (M31, default config: continuity + fixw,
     outputs every 14,400 s to a Parquet file), at ring depth `depth` (3: the plan monkeypatched as RR4, tests/contract/gpu/_g42lib.ring_depth_three). Host data only:
     {"device", "loads", "builds", "missing", "plan_depth", "final" (kelp_state by particle_id), "rows" (Parquet), "steps", "t_end", "run_s"}."""
     import time
@@ -396,8 +396,9 @@ def fw3_bracket(t: float):
 # ------------------------------------------------------------------------------------------------------------- RW2 (2): records 30 and 0 of M31 on the device
 @functools.lru_cache(maxsize=4)
 def cpu_record_m31(record: int):
-    """RecordVelocity of one M31 record from the Phase 1 functions (an input builder, CR7; as tests/contract/p2lib.record_velocity on the W10 files):
-    face_velocities, face_fluxes, w_from_continuity, w_at_seam(CONTINUITY, RESIDUAL), and the float32 u, v the loader takes."""
+    """RecordVelocity of one M31 record from the Phase 1 functions (an input builder, CR7; as tests/contract/p2lib.record_velocity_fixw on the W10 files):
+    face_velocities, face_fluxes, w_from_continuity, w_at_seam(CONTINUITY, FIXW) (CL4 (a), WD1: a step input, so the default pair), and the float32 u, v the
+    loader takes."""
     p2lib.need(*M31.values(), what="derived M31 forcing")
     import parcels.gpu.step.interfaces as si
     from parcels.gpu import interfaces as gi
@@ -407,7 +408,7 @@ def cpu_record_m31(record: int):
     fu, fv = ki.face_fluxes(u, v, m)
     wc = gi.w_from_continuity(fu, fv, m.area, m.nlev)
     d, H = p2lib.seam_dh()
-    w = gi.w_at_seam(wc, None, gi.WSource.CONTINUITY, gi.WSurface.RESIDUAL, d, H, m.nlev)
+    w = gi.w_at_seam(wc, None, gi.WSource.CONTINUITY, gi.WSurface.FIXW, d, H, m.nlev)
     return si.RecordVelocity(record, u, v, w)
 
 
@@ -415,7 +416,7 @@ def cpu_record_m31(record: int):
 @functools.cache
 def m31_slots(*records: int):
     """One ring slot per record of M31 loaded through the GPU `load_record` (the run path's loader, RT5) from the CPU record's narrowed u, v (exact: they are widened
-    float32 values), CONTINUITY / RESIDUAL. Returns the slots in the order of `records`; the staging arrays are kept alive with them."""
+    float32 values), CONTINUITY / FIXW. Returns the slots in the order of `records`; the staging arrays are kept alive with them."""
     import parcels.gpu.cuda.interfaces as ci
     cuda = G.cuda_module()
     gmesh = G.gpu_step_mesh()
@@ -425,7 +426,7 @@ def m31_slots(*records: int):
         rv = cpu_record_m31(r)
         u32, v32 = rv.u.astype(np.float32), rv.v.astype(np.float32)
         s, w_staging = ci.allocate_record_slots(1, u32.shape[0], u32.shape[1], u32.shape[2], file_w=False)
-        ci.load_record(s[0], r, u32, v32, gmesh, G.wsource("CONTINUITY"), G.wsurface("RESIDUAL"), stream, w_file_up=None, w_staging=w_staging)
+        ci.load_record(s[0], r, u32, v32, gmesh, G.wsource("CONTINUITY"), G.wsurface("FIXW"), stream, w_file_up=None, w_staging=w_staging)
         slots.append(s[0])
         keep.append(w_staging)
     stream.synchronize()

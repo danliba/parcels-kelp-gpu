@@ -1,13 +1,13 @@
 """P5a G4.2b gpu_reference_identity (tolerances.yaml P5a.G4.2b gpu_reference_identity; MERGE_SPEC v1.75 GB6 (1), v1.76 PW3, OPEN-95 (a)). Exact: abs 0, rel 0, NaN by bit pattern.
 
-The regression lock of the backend move and of every performance change: the GPU build at the Phase 5 head equals fixture F-G (~/data/golden/p5/gpu_ref/, the same
+The regression lock of the backend move and of every performance change: the GPU build at the Phase 5 head equals fixture F-G2 (~/data/golden/p5x/gpu_ref_fixw/, continuity + fixw, the same
 runs at tag gate-P4 on the GPU, same device, same build options) bit for bit per particle_id:
-  (1) the G4.1 day10 run (W10, the p0 golden 10k set, 60 segments of 14,400 s, parity config, no PARCELS_KELP_CAPACITY; run in this process exactly as
+  (1) the G4.1 day10 run (W10, the p0 golden 10k set, 60 segments of 14,400 s, default config (continuity + fixw), no PARCELS_KELP_CAPACITY; run in this process exactly as
       tests/contract/gpu/test_g41_trajectory.gpu_run): lon, lat, z, kelp_status, failure_reason at every output time, and the final kelp_state;
   (2) the G4.2 restart case (i) (tests/contract/runloop/scripts/ck13_driver.py --case w10k, one process each for U: step 0 -> 720; i1: 0 -> 360 + checkpoint;
-      i2: resumed 360 -> 720; PARCELS_KELP_DEVICE = cuda): the state dumps at step 720 of U and of i2 equal F-G's U_s720.npz and i2_s720.npz member by member;
-  (3) the GPU RNG uniforms (and the hash and normals) of F-R's keys (~/data/golden/p4/kelp_rng/keys.npy) equal F-G's rng/*.npy.
-Reported, not gated (OPEN-95 (a), AC2): n_bit_identical against F-C (the CPU run) per output time, and the Parcels `state` agreement with F-G.
+      i2: resumed 360 -> 720; PARCELS_KELP_DEVICE = cuda): the state dumps at step 720 of U and of i2 equal F-G2's U_s720.npz and i2_s720.npz member by member;
+  (3) the GPU RNG uniforms (and the hash and normals) of F-R's keys (~/data/golden/p4/kelp_rng/keys.npy) equal F-G2's rng/*.npy.
+Reported, not gated (OPEN-95 (a), AC2): n_bit_identical against F-C2 (the CPU run) per output time, and the Parcels `state` agreement with F-G.
 The tests of the test: one value moved by one ulp in a copy of a result is reported naming the id.
 """
 import functools
@@ -65,7 +65,7 @@ def test_the_tolerance_entry_is_exact_and_the_fixture_is_the_gate_p4_build_with_
     assert not S.exact_entry_problems(S.tol("P5a", "G4.2b", "gpu_reference_identity")), S.exact_entry_problems(S.tol("P5a", "G4.2b", "gpu_reference_identity"))
     prov = S.fg_provenance()
     assert prov["code"]["tag"] == "gate-P4" and len(prov["code"]["commit"]) == 40
-    assert prov["self_checks_all_ok"] is True, "F-G's own self-checks (second run == first, within day10 of F-C, restart i2 == U, RNG vs F-R) must have passed"
+    assert prov["self_checks_all_ok"] is True, "F-G's own self-checks (second run == first, within day10 of F-C2, restart i2 == U, RNG vs F-R) must have passed"
 
 
 def test_gb6_1_the_day10_run_equals_f_g_bit_for_bit_at_every_output_time(record_property):
@@ -99,15 +99,15 @@ def test_gb6_1_the_final_kelp_state_equals_f_g_bit_for_bit(record_property):
 
 def test_reported_n_bit_identical_against_f_c_and_the_parcels_state_agreement(record_property):
     run = day10()
-    ref = G.cref("traj/w10_10k.npz")
+    ref = G.cref2("traj/w10_10k.npz")
     m = p2lib.subset_masks()["main"]
     n_state = 0
     for seg in range(1, G.N_SEG + 1):
         k = int(np.nonzero(ref["time"] == float(seg) * G.SEGMENT_S)[0][0])
         gi = G.by_id(run["states"][seg], ref["particle_id"][k])
         t = int(seg * G.SEGMENT_S)
-        record_property(f"t{t}.n_bit_identical_vs_F_C", G.n_bit_identical(gi["lon"], gi["lat"], gi["z"], ref["lon"][k], ref["lat"][k], ref["z"][k]))
-        record_property(f"t{t}.main.n_bit_identical_vs_F_C", G.n_bit_identical(gi["lon"][m], gi["lat"][m], gi["z"][m], ref["lon"][k][m], ref["lat"][k][m],
+        record_property(f"t{t}.n_bit_identical_vs_F_C2", G.n_bit_identical(gi["lon"], gi["lat"], gi["z"], ref["lon"][k], ref["lat"][k], ref["z"][k]))
+        record_property(f"t{t}.main.n_bit_identical_vs_F_C2", G.n_bit_identical(gi["lon"][m], gi["lat"][m], gi["z"][m], ref["lon"][k][m], ref["lat"][k][m],
                                                                                ref["z"][k][m]))
         n_state += int((_fg_at(seg)["state"] != gi["state"]).sum())
     record_property("n_state_differs_vs_F_G", n_state)

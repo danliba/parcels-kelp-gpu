@@ -1,6 +1,6 @@
 """G3.2a output_rows (tolerances.yaml P3.G3.2a output_rows; MERGE_SPEC v1.39 O3, O4, O5, O6, O13, O14 / v1.14 I4). Exact.
 
-Default float32 Particle, KELP path, W10, parity config (continuity + residual), dt = 1200 s, outputdt = dt unless stated.
+Default float32 Particle, KELP path, W10, default config (continuity + fixw), dt = 1200 s, outputdt = dt unless stated.
 
 SEG (O3, O13 in process): 5 particles, one execute call of ONE step per segment (6 segments), each with its own ParticleFile:
 id 0, id 3 main-set; id 1 the first F-E S2 start (fails in step 0); id 2 released at 3 dt; id 4 deleted by a user kernel in step 2
@@ -68,7 +68,7 @@ def seg_run():
     res = {"segments": []}
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
-        cfg = O.parity_cfg(tmp)
+        cfg = O.default_cfg(tmp)
         pset = O.pset_of(lon, lat, z, t=[0, 0, 3 * DT, 0, 0])
         kernels = [ri.AdvectionRK4_3D_KELP, _deleter([0], 2, 4)]
         for i in range(1, 7):
@@ -94,7 +94,7 @@ def long_run():
     out = {}
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
-        cfg = O.parity_cfg(tmp)
+        cfg = O.default_cfg(tmp)
         pset = O.pset_of(lon, lat, z, t=t)
         path = tmp / "long.parquet"
         O.execute(pset, [ri.AdvectionRK4_3D_KELP, _deleter([0], 5, 0)], N_LONG * DT, out=path, outputdt=DT, config=cfg)
@@ -214,7 +214,7 @@ def test_o5_rows_in_ascending_particle_id_in_every_row_group_and_row_groups_in_t
 
 
 def test_o5_ids_out_of_order_keep_parcels_data_order_not_slot_order(tmp_path):
-    cfg = O.parity_cfg(tmp_path)
+    cfg = O.default_cfg(tmp_path)
     lon, lat, z = O.release_xyz(4)
     pset = O.pset_of(lon, lat, z, particle_ids=[7, 2, 5, 0])
     out = tmp_path / "order.parquet"
@@ -236,7 +236,7 @@ def test_i4_o14_the_ids_in_the_file_are_the_ids_ever_released():
 
 # ------------------------------------------------------------------------------------------------- O6
 def _fresh(tmp_path, n=5):
-    cfg = O.parity_cfg(tmp_path)
+    cfg = O.default_cfg(tmp_path)
     lon, lat, z = O.release_xyz(n)
     return O.pset_of(lon, lat, z), cfg
 
@@ -284,7 +284,7 @@ def _eq_groups(a, b):
 
 def _split_case(tmp_path, outputdt, tc_steps, total_steps):
     """-> dict with U (unbroken), U' (in-process split), A, B (checkpoint + resume) file groups."""
-    cfg = O.parity_cfg(tmp_path)
+    cfg = O.default_cfg(tmp_path)
     lon, lat, z = O.release_xyz(10)
     fs = p2lib.shared_fieldset()
     K = [ri.AdvectionRK4_3D_KELP]

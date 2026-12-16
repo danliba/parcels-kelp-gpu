@@ -1,5 +1,5 @@
 """G3.3 restart_keys (tolerances.yaml P3.G3.3 restart_keys; MERGE_SPEC v1.34 CK4, CK5, CK13 case (iv); v1.14 I2, v1.15 G2, v1.16 T4).
-Exact (integers). Synthetic sets of 3-6 particles on W10, default Particle class, continuity + residual.
+Exact (integers). Synthetic sets of 3-6 particles on W10, default Particle class, continuity + fixw.
 
   * two releases of 3 give ids 0-5; checkpoint after 3 steps; resume; add 3: ids 6, 7, 8 (v1.14 I2);
   * the high-water mark survives a restart: ids 0-2, id 2 deleted, checkpoint, resume, add: id 3 (not 2);

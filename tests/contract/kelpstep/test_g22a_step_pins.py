@@ -20,9 +20,9 @@ N = 50
 def _args():
     s = p2lib.start_state(0)
     a = list(p2lib.step_args(s["lon"][:N], s["lat"][:N], s["z"][:N], s["status"][:N], s["failure_reason"][:N], s["elem0"][:N]))
-    vel = p2lib.record_velocity(int(s["idx_vel"]))
+    vel = p2lib.record_velocity_fixw(int(s["idx_vel"]))
     nxt = int(s["idx_vel_next"])
-    vel_next = None if nxt < 0 else p2lib.record_velocity(nxt)
+    vel_next = None if nxt < 0 else p2lib.record_velocity_fixw(nxt)
     return a, vel, vel_next, float(s["dt_to_next"]), float(s["dt"])
 
 

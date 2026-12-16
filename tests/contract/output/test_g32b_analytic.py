@@ -5,7 +5,7 @@ Fixture ~/data/golden/p3/analytic_sphere (rebuilt by the oracle-keeper, P3-T3d).
 the fixture is missing; once it is there the PROVENANCE script sha256 rule of v1.43 is checked (the recorded script_sha256 and the
 sha256 of every producing script equal the file at the test commit; a changed script FAILS, it never skips).
 
-Runs (parity config: continuity + residual; mesh_path = the F-A mesh; the F-A fieldset is built as oracle/golden_parcels.py builds
+Runs (default config: continuity + fixw written explicitly, TF33 (F-A's continuity W is 0.0 at every interface, so no value moves); mesh_path = the F-A mesh; the F-A fieldset is built as oracle/golden_parcels.py builds
 its own: nemo_to_sgrid with glamf / gphif, U / V / W with fillna(0.0), from_sgrid_conventions):
   - the fork, KELP path, 60 execute segments of 14400 s from t = 0 (dt 1200 s) of the 60 particles of release_set.txt with
     [AdvectionRK4_3D_KELP, DeleteOnError] (oracle/golden_parcels.py's recovery kernel, copied below); `kelp_state` after each
@@ -107,7 +107,7 @@ def fork_run():
     res = {"states": []}
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
-        cfg = p2lib.write_config(tmp / "fa.toml", mesh_path=O.FA_DIR / "mesh_mask.nc", **p2lib.PARITY)
+        cfg = p2lib.write_config(tmp / "fa.toml", mesh_path=O.FA_DIR / "mesh_mask.nc", **p2lib.DEFAULT)
         K = [ri.AdvectionRK4_3D_KELP, DeleteOnError]
         pset = O.pset_of(rel[:, 0], rel[:, 1], rel[:, 2], fieldset=fs)
         for seg in range(60):

@@ -2,7 +2,7 @@
 (P5-T4b; narrowed to the fixed layout and to GB8 in P5-T4d, D-176).
 
 RULES (as _streamlib.py): no assert / pytest.fail here; helpers return data or lists of problems. The module imports nothing from bench/ (bench/release_case2.py is a
-P5-I1 deliverable that does not exist yet) and computes no CPU reference (v1.58 CR7): the reference is the frozen fixture F-B, ~/data/golden/p5/cpu_boundary/.
+P5-I1 deliverable that does not exist yet) and computes no CPU reference (v1.58 CR7): the reference is the frozen fixture F-B2, ~/data/golden/p5x/cpu_boundary_fixw/.
 
 F-B'S LAYOUT IS FIXED (v1.78 "F-B layout", D-176 (2)): one flat directory holding exactly release_layout_c_100000.npz (lon, lat, z, release_t float64, id order),
 traj.parquet (61 output times), final_state.npz (particle_id, lon, lat, z, kelp_status, failure_reason, state) and PROVENANCE.json (+ optional PROVENANCE.md); the
@@ -28,7 +28,7 @@ import _streamlib as S
 import p2lib
 from p0lib import GOLDEN_ROOT, REPO
 
-FB_DIR = GOLDEN_ROOT / "p5" / "cpu_boundary"
+FB_DIR = GOLDEN_ROOT / "p5x" / "cpu_boundary_fixw"                    # F-B2 (TF13, TF44): continuity + fixw
 REL_NAME = "release_layout_c_100000.npz"
 ROWS_NAME = "traj.parquet"
 STATE_NAME = "final_state.npz"
@@ -46,7 +46,7 @@ ALIVE, OUTSIDE = 1, 3                             # v1.12 CV5 status codes
 HEX40 = re.compile(r"^[0-9a-f]{40}$")
 HEX64 = re.compile(r"^[0-9a-f]{64}$")
 STATE_KEYS = ("particle_id", "lon", "lat", "z", "kelp_status", "failure_reason", "state")
-RUN_CONFIG = {"dt_s": 1200.0, "output_interval_s": 14400.0, "w_source": "continuity", "w_surface": "residual", "on_exhausted": "stop", "t_start_s": 0.0,
+RUN_CONFIG = {"dt_s": 1200.0, "output_interval_s": 14400.0, "w_source": "continuity", "w_surface": "fixw", "on_exhausted": "stop", "t_start_s": 0.0,
               "runtime_s": 864000.0}
 
 ABSENT = (f"fixture F-B (CPU build at tag gate-P4, 100,000 layout-(c) starts, 10 days on M31) is absent: {FB_DIR} "
@@ -372,7 +372,7 @@ def _entries_of(pset, rows: dict) -> dict:
 # ------------------------------------------------------------------------------------------------------------- the GPU run and the comparison
 @S.cached
 def run_gpu(key: str, lon_bytes: bytes, lat_bytes: bytes, z_bytes: bytes, ref_state_path: str, ref_rows_path: str) -> dict:
-    """The GPU build on M31 (stop mode, records 0-10): the release set at t = 0, 10 days, dt 1200 s, continuity + residual, outputs every 4 h to Parquet. Host data
+    """The GPU build on M31 (stop mode, records 0-10): the release set at t = 0, 10 days, dt 1200 s, continuity + fixw, outputs every 4 h to Parquet. Host data
     only: {"rows" (Parquet columns), "state" (kelp_state by particle_id), "device", "bc9": {"gpu", "fb"} (bc9_counts of the GPU state and of F-B's state), "entries":
     {"gpu", "fb"} (partial_entries of the GPU rows and of F-B's rows), "release_partial" (E.partial_bottom of the release positions)}. EVERY BC9 count is computed here
     with `kelp_element_lookup` (GB8) on the run's own set, before the set is deleted. (The arguments only make the cache key; F-B's state and rows are read here

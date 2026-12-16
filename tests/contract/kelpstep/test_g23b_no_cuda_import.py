@@ -57,7 +57,7 @@ CPU_RUN = """
     import parcels.kelp.run.interfaces as ri
     rel = p2lib.release_set()[:10]
     pset = p2lib.make_pset(p2lib.shared_fieldset(), rel[:, 0], rel[:, 1], rel[:, 2])
-    with tempfile.TemporaryDirectory() as tmp, p2lib.kelp_env(config=p2lib.parity_config(Path(tmp))), p2lib.capture_logs() as lines:
+    with tempfile.TemporaryDirectory() as tmp, p2lib.kelp_env(config=p2lib.default_config(Path(tmp))), p2lib.capture_logs() as lines:
         p2lib.execute(pset, [ri.AdvectionRK4_3D_KELP], 1)
     c6 = [ln for ln in lines if "mesh_path=" in ln and "w_source=" in ln]
     print("RESULT " + json.dumps({"cuda": "numba.cuda" in sys.modules, "c6": c6[-1].rstrip() if c6 else None,

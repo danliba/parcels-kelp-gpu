@@ -1,7 +1,7 @@
 """G4.1 run_path (tolerances.yaml P4.G4.1 run_path; MERGE_SPEC v1.47 DM4, HD1, HD2, HD4, v1.49 DS2, DS3, v1.50 RT2, RT3, RT6, RT8 (RT3 / RT8 as amended by
 OPEN-68 (b), D-118, D-120)).
 
-Every run here is a KELP-path run on the GPU build (PARCELS_KELP_DEVICE = "cuda", parity config) on W10. The first call of each run is
+Every run here is a KELP-path run on the GPU build (PARCELS_KELP_DEVICE = "cuda", default config: continuity + fixw) on W10. The first call of each run is
 `resolve_device()`, so a build without the device module fails at once; each run ends with an accessor call (`kelp_prefetch_stats`), which
 raises on a set that did not run on the GPU path. The CPU build is never run (CR7); the CPU side of RT3 is read from F-C records/order.json.
 
@@ -200,7 +200,7 @@ def sl8_3day():
 
 
 def test_ds2_slot_state_and_particle_id_equal_f_c_after_each_day(record_property):
-    r, ref = sl8_3day(), G.cref("slots/sl8_3day.npz")
+    r, ref = sl8_3day(), G.cref2("slots/sl8_3day.npz")          # F-C2 (TF10: bitwise equal to the F-C file)
     assert r["device"] == "cuda"
     assert len(r["days"]) == 3 and ref["slot_state"].shape == (3, 350)
     for d in range(3):

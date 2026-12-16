@@ -124,7 +124,7 @@ def test_single_record_fieldset_in_cycle_mode_is_accepted(tmp_path):
     """n = 1: no condition; cycle mode (a steady field): dt = 6400 s from t = 0 runs 3 steps."""
     fs = _rl.make_fieldset_variant(keep=[0])
     pset = _set(fs)
-    cfg = p2lib.write_config(tmp_path / "cycle.toml", **p2lib.PARITY, on_exhausted="cycle")
+    cfg = p2lib.write_config(tmp_path / "cycle.toml", **p2lib.DEFAULT, on_exhausted="cycle")
     with p2lib.kelp_env(config=cfg):
         pset.execute([ri.AdvectionRK4_3D_KELP], dt=6400.0, runtime=3 * 6400.0, verbose_progress=False)
     clock = kio.kelp_run_clock(pset)

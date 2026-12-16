@@ -189,7 +189,7 @@ def pset_of(lon, lat, z, t=None, pclass=None, fieldset=None, particle_ids=None):
 
 
 def execute(pset, kernels, runtime, out=None, outputdt=None, dt=DT, config=None, mode="w"):
-    """pset.execute with a KELP-path env (parity config unless `config`), an optional ParticleFile at `out`."""
+    """pset.execute with a KELP-path env (the config named by `config`; the default helper `default_cfg` or, in PX5 / KX tests, p2lib.parity_config), an optional ParticleFile at `out`."""
     import parcels
     pfile = None
     if out is not None:
@@ -199,8 +199,10 @@ def execute(pset, kernels, runtime, out=None, outputdt=None, dt=DT, config=None,
     return pfile
 
 
-def parity_cfg(tmp) -> Path:
-    return p2lib.parity_config(Path(tmp))
+def default_cfg(tmp) -> Path:
+    """The default run config (continuity + fixw, written explicitly; WD1, WD5) of every output test outside PX5 / KX (the PX5 and KX tests call
+    p2lib.parity_config themselves)."""
+    return p2lib.default_config(Path(tmp))
 
 
 def user_kernel(fn, name="UserKernel"):

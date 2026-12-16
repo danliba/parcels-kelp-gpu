@@ -13,9 +13,12 @@ parity_refusal (WD2, WD3): `load_run_config` on TOML files named by PARCELS_KELP
   WD4: the TOML text bench/case2.py writes for the fork (continuity + residual, no parity) is refused (copied into a tmp file, no run).
 residual_users_listed (WD7): a text and AST scan of tests/, bench/ and oracle/ lists every file that writes w_surface "residual" into a run
   config or builds a particle-step input with WSurface.RESIDUAL; a file outside the allowed classes fails the test, named in the message.
-Allowed classes (WD7 (a)-(d)): PX5's tests, the KX tests (OPEN-125 (b)) and the helpers serving them; the field-level and resolver files of PX4;
-the bench drivers of WD4; the oracle scripts of KELP-made fixtures and of fixtures on PX5's list; and this file (it writes residual on purpose,
-to prove the refusal). A new residual user needs a contract change (PX5), not an edit of the lists below.
+Allowed classes (WD7 (a)-(d), clarified by CL1, CL3, CL5; approved D-260): PX5's tests, the KX tests (OPEN-125 (b)) and the parity helpers serving
+them (p2lib.py and gpu/_gpulib.py are scanned function by function: only PARITY, parity_config, record_velocity and step_inputs may write residual);
+the named field-level and resolver files of PX4; the bench drivers of WD4; the oracle scripts of KELP-made fixtures, the record producers of F-C / F-W /
+F-B / F-G and the five P5X-O1 scripts; and this file (CL1: it writes residual on purpose, to prove the refusal; its files go only to
+load_run_config / resolve_run_config and no particle moves). Residual step inputs built through helpers (record_velocity, step_inputs) or by passing
+"RESIDUAL" to upload_record / cpu_record / wsurface / load_record count. A new residual user needs a contract change (PX5), not an edit of the lists below.
 Units: none (counts, enum values, message text).
 """
 import ast
@@ -222,32 +225,46 @@ def test_resume_of_the_residual_checkpoint_keeps_its_saved_pair_with_the_config_
 
 
 # ------------------------------------------------------------------------------------------------- WD7: the static scan
-# Allowed files (paths relative to the repository root; a trailing "/" is a directory prefix).
+# Allowed files (paths relative to the repository root; a trailing "/" is a directory prefix). Settled by v1.81 CL1, CL3, CL5 (approved D-260, D-261).
 ALLOWED = {
-    # (a) PX5's tests (TF table action (i)) and the KX tests (OPEN-125 (b): TF20, TF32)
+    # (a) PX5's tests (TF table action (i)) and the KX tests (OPEN-125 (b): TF20, TF32); each TOML writer among them writes parity = true
     "tests/contract/kelpstep/test_g21_per_step.py", "tests/contract/kelpstep/test_g21_soa.py",
     "tests/contract/kelpstep/test_g22_status.py", "tests/contract/kelpstep/test_g23_run_config.py",
     "tests/contract/kelpstep/test_g23_user_writes.py", "tests/contract/output/test_g32b_edge_counts.py",
     "tests/contract/gpu/test_g41_per_step.py", "tests/contract/gpu/test_g41_parity_api.py", "tests/contract/gpu/test_g41_edge_codes.py",
     "tests/contract/kelpstep/test_g21_trajectory.py", "tests/contract/output/test_g32b_multistep_counts.py",
-    # (a) helpers serving them (the parity helper and the residual step-input builders; a TOML writer among them also writes parity = true)
+    # (a) the two helper files, allowed by name and scanned function by function (CL3): FUNCTION_LEVEL below
     "tests/contract/p2lib.py", "tests/contract/gpu/_gpulib.py",
-    # (b) PX4: field-level and resolver files (no particle moves)
-    "tests/contract/wfield/",
+    # (b) PX4: field-level and resolver files (no particle moves) and the WC8 (2) file, named; test_g23_run_config is in (a)
+    "tests/contract/wfield/test_g14_surface_floor.py", "tests/contract/wfield/test_g14a_dtypes.py", "tests/contract/wfield/test_g14a_seam_fixw.py",
+    "tests/contract/wfield/test_g14c_wc_gate.py",
     "tests/contract/kelpstep/test_g21_forcing.py", "tests/contract/gpu/test_g41_wfield.py", "tests/contract/gpu/test_g41_record_upload.py",
-    "tests/contract/gpu/_g42lib.py", "tests/contract/stream/_streamlib.py",
-    # this file: the refusal test writes residual on purpose
+    # this file: the refusal test writes residual on purpose (CL1: its files go only to load_run_config / resolve_run_config, no particle moves)
     "tests/contract/kelpstep/test_g23d_parity_refusal.py",
     # (c) WD4's bench drivers (results labelled, no re-run)
     "bench/case2.py", "bench/soak.py", "bench/profile_g59.py",
-    # (d) oracle scripts of KELP-made fixtures and of fixtures on PX5's list, and the regenerated-fixture scripts of P5X-O1
-    "oracle/fixture_kelp_edge.py", "oracle/fixture_fixw.py", "oracle/p4_cpu_reference.py", "oracle/p5_cpu_boundary.py",
-    "oracle/p5_cpu_wrap.py", "oracle/p5_gpu_ref.py", "oracle/p5x/",
+    # (d) oracle scripts of KELP-made fixtures, the record producers of F-C / F-W / F-B / F-G (unchanged, not re-run; CL5) and the five P5X-O1 scripts (CL5)
+    "oracle/fixture_kelp_edge.py", "oracle/p4_cpu_reference.py", "oracle/p5_cpu_boundary.py", "oracle/p5_cpu_wrap.py", "oracle/p5_gpu_ref.py",
+    "oracle/p5x/p5x_ck13_driver_fixw.py", "oracle/p5x/p5x_cpu_boundary.py", "oracle/p5x/p5x_cpu_wrap.py", "oracle/p5x/p5x_gpu_ref.py",
+    "oracle/p5x/p5x_p4_cpu_reference.py",
+}
+# CL3: in these two files only the named parity helpers (a function, or the module-level constant it is assigned to) may write residual or build a
+# RESIDUAL step input; a residual write in any other top-level function (e.g. gpu_run_env, default_config) fails, naming the function.
+FUNCTION_LEVEL = {
+    "tests/contract/p2lib.py": {"PARITY", "parity_config", "record_velocity"},
+    "tests/contract/gpu/_gpulib.py": {"step_inputs"},
 }
 SCAN_DIRS = ("tests", "bench", "oracle")
 SCAN_SUFFIXES = (".py", ".toml", ".sh", ".cfg")
 RESIDUAL_TEXT = re.compile(r"""w_surface["']?\s*[:=]\s*["']?residual""")
-INDIRECT_NAMES = {"parity_config", "PARITY"}      # the parity helper and its mapping (p2lib): a caller outside the lists writes residual too
+# Names that are residual wherever they are used (the parity mapping, the parity TOML writer, the residual step-input builders; CL3). Their FIXW twins
+# (p2lib.record_velocity_fixw, DEFAULT, default_config) are other names and are not matched.
+INDIRECT_NAMES = {"parity_config", "PARITY", "record_velocity", "step_inputs"}
+# Record builders and loaders that take the surface as a string: passing "RESIDUAL" to one is a residual write (CL3). A helper that wraps one of them
+# (records01, m31_slots, cpu_record_m31 and their successors) is caught at its definition, where it passes "RESIDUAL"; once it passes "FIXW" (CL4 (a))
+# its callers are not residual users.
+LOADER_NAMES = {"upload_record", "cpu_record", "wsurface", "load_record", "_build_record_velocity"}
+CACHE_METHODS = {"cache_clear", "cache_info"}
 
 
 def _docstring_nodes(tree):
@@ -260,8 +277,51 @@ def _docstring_nodes(tree):
     return skip
 
 
+def _call_name(call):
+    f = call.func
+    return f.id if isinstance(f, ast.Name) else f.attr if isinstance(f, ast.Attribute) else None
+
+
+def _is_residual_str(node):
+    return isinstance(node, ast.Constant) and isinstance(node.value, str) and node.value.upper() == "RESIDUAL"
+
+
+def _residual_hits(tree, skip):
+    """[(line, description)] of every residual write in a parsed file (WD7 text, AST and the CL3 indirect forms)."""
+    hits, parents = [], {}
+    for n in ast.walk(tree):
+        for c in ast.iter_child_nodes(n):
+            parents[id(c)] = n
+    for n in ast.walk(tree):
+        line = getattr(n, "lineno", 0)
+        par = parents.get(id(n))
+        if isinstance(n, ast.Constant) and isinstance(n.value, str) and id(n) not in skip and RESIDUAL_TEXT.search(n.value):
+            hits.append((line, "run-config text with w_surface residual"))
+        elif isinstance(n, ast.Dict):
+            for k, v in zip(n.keys, n.values):
+                if isinstance(k, ast.Constant) and k.value == "w_surface" and isinstance(v, ast.Constant) and v.value == "residual":
+                    hits.append((line, "mapping with w_surface residual"))
+        elif isinstance(n, ast.keyword):
+            if n.arg == "w_surface" and isinstance(n.value, ast.Constant) and n.value.value == "residual":
+                hits.append((getattr(n.value, "lineno", 0), 'keyword w_surface="residual"'))
+        elif isinstance(n, ast.Call) and _call_name(n) in LOADER_NAMES | {"getattr"}:
+            for a in list(n.args) + [k.value for k in n.keywords]:
+                if _is_residual_str(a):
+                    hits.append((getattr(a, "lineno", line), f'"RESIDUAL" passed to {_call_name(n)}'))
+        elif isinstance(n, ast.Attribute) and n.attr == "RESIDUAL":
+            hits.append((line, ".RESIDUAL"))
+        elif isinstance(n, (ast.Name, ast.Attribute)) and (n.id if isinstance(n, ast.Name) else n.attr) in INDIRECT_NAMES | {"RESIDUAL"}:
+            name = n.id if isinstance(n, ast.Name) else n.attr
+            if isinstance(par, ast.Attribute) and par.value is n and par.attr in CACHE_METHODS:
+                continue                                                    # clearing a cache builds nothing
+            hits.append((line, f"uses {name}"))
+        elif isinstance(n, ast.alias) and n.name in INDIRECT_NAMES:
+            hits.append((line, f"imports {n.name}"))
+    return sorted(set(hits))
+
+
 def residual_writes(path: str, text: str) -> list[str]:
-    """Descriptions of the places in one file that write w_surface "residual" into a run config or build a RESIDUAL step input (WD7)."""
+    """Descriptions of the places in one file that write w_surface "residual" into a run config or build a RESIDUAL step input (WD7, CL3)."""
     if not path.endswith(".py"):
         return [f"line {i}: {ln.strip()[:80]}" for i, ln in enumerate(text.splitlines(), 1)
                 if RESIDUAL_TEXT.search(ln) and not ln.lstrip().startswith("#")]
@@ -269,25 +329,33 @@ def residual_writes(path: str, text: str) -> list[str]:
         tree = ast.parse(text)
     except SyntaxError:
         return [f"{path}: not parseable"] if RESIDUAL_TEXT.search(text) else []
-    skip, hits = _docstring_nodes(tree), []
-    for n in ast.walk(tree):
-        line = getattr(n, "lineno", 0)
-        if isinstance(n, ast.Constant) and isinstance(n.value, str) and id(n) not in skip and RESIDUAL_TEXT.search(n.value):
-            hits.append(f"line {line}: run-config text with w_surface residual")
-        elif isinstance(n, ast.Dict):
-            for k, v in zip(n.keys, n.values):
-                if isinstance(k, ast.Constant) and k.value == "w_surface" and isinstance(v, ast.Constant) and v.value == "residual":
-                    hits.append(f"line {line}: mapping with w_surface residual")
-        elif isinstance(n, ast.keyword):
-            if n.arg == "w_surface" and isinstance(n.value, ast.Constant) and n.value.value == "residual":
-                hits.append(f"line {getattr(n.value, 'lineno', 0)}: keyword w_surface=\"residual\"")
-        elif isinstance(n, ast.Attribute) and n.attr == "RESIDUAL":
-            hits.append(f"line {line}: .RESIDUAL")
-        elif isinstance(n, ast.Name) and n.id in INDIRECT_NAMES | {"RESIDUAL"}:
-            hits.append(f"line {line}: uses {n.id}")
-        elif isinstance(n, ast.Attribute) and n.attr in INDIRECT_NAMES:
-            hits.append(f"line {line}: uses {n.attr}")
-    return sorted(set(hits), key=lambda s: int(s.split(":")[0].split()[1]) if s.startswith("line ") else 0)
+    return [f"line {line}: {what}" for line, what in _residual_hits(tree, _docstring_nodes(tree))]
+
+
+def owner_of_hits(text: str) -> list[tuple[int, str, str]]:
+    """[(line, owner, description)] for a parsed file: the owner is the top-level function / class that holds the hit, or the name a module-level
+    assignment binds (CL3: p2lib.py and _gpulib.py are scanned function by function)."""
+    tree = ast.parse(text)
+    spans = []
+    for node in tree.body:
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            spans.append((node.lineno - len(node.decorator_list), node.end_lineno, node.name))
+        else:
+            names = [t.id for t in getattr(node, "targets", []) if isinstance(t, ast.Name)]
+            if isinstance(node, (ast.AnnAssign, ast.AugAssign)) and isinstance(node.target, ast.Name):
+                names.append(node.target.id)
+            spans.append((node.lineno, node.end_lineno, names[0] if names else "<module>"))
+    out = []
+    for line, what in _residual_hits(tree, _docstring_nodes(tree)):
+        owner = next((nm for a, b, nm in spans if a <= line <= b), "<module>")
+        out.append((line, owner, what))
+    return out
+
+
+def function_level_offenders(rel: str, text: str) -> list[str]:
+    """Residual writes of a FUNCTION_LEVEL file outside its named parity helpers, as "line N in <owner>: <what>"."""
+    allowed = FUNCTION_LEVEL[rel]
+    return [f"line {line} in {owner}: {what}" for line, owner, what in owner_of_hits(text) if owner not in allowed]
 
 
 def _allowed(rel: str) -> bool:
@@ -307,9 +375,10 @@ def _scan_tree(root: Path) -> dict[str, list[str]]:
             if rel.startswith("tests/contract/expected_ids/"):
                 continue
             try:
-                hits = residual_writes(rel, p.read_text())
+                text = p.read_text()
             except UnicodeDecodeError:
                 continue
+            hits = residual_writes(rel, text)
             if hits:
                 found[rel] = hits
     return found
@@ -323,12 +392,104 @@ def test_scan_detects_planted_residual_writers():
         "keyword": 'p2lib.write_config(tmp, w_surface="residual")\n',
         "enum": "import parcels.gpu.interfaces as gi\nx = gi.WSurface.RESIDUAL\n",
         "helper": "import p2lib\ncfg = p2lib.parity_config(tmp)\n",
+        "mapping": "import p2lib\ncfg = p2lib.write_config(tmp, **p2lib.PARITY)\n",
+        "import_name": "from p2lib import parity_config\n",
     }
     for name, src in planted.items():
         assert residual_writes(f"{name}.py", src), f"scanner missed the {name} form"
     assert residual_writes("t.toml", 'w_surface = "residual"\n')
-    harmless = '"""A docstring: w_surface = "residual" is refused."""\n# w_surface = "residual"\nx = {"w_surface": "fixw"}\n'
+    harmless = ('"""A docstring: w_surface = "residual" is refused."""\n# w_surface = "residual"\nx = {"w_surface": "fixw"}\n'
+                "import p2lib\nv = p2lib.record_velocity_fixw(0)\ncfg = p2lib.default_config(tmp)\ncfg2 = p2lib.write_config(tmp, **p2lib.DEFAULT)\n")
     assert residual_writes("ok.py", harmless) == []
+
+
+def test_scan_detects_residual_step_inputs_built_through_helpers_and_loaders():
+    """CL3: record_velocity, step_inputs, and the string "RESIDUAL" passed to upload_record / cpu_record / wsurface / load_record are residual writes, as are
+    the residual versions of records01, m31_slots and cpu_record_m31 (caught at their definition); their FIXW forms and cache clearing are not."""
+    planted = {
+        "record_velocity": "import p2lib\nvel = p2lib.record_velocity(0)\n",
+        "step_inputs": "import _gpulib as G\ns, v0, vn, dtn = G.step_inputs(0)\n",
+        "upload_record": 'import _gpulib as G\nslot = G.upload_record(gm, 0, "CONTINUITY", "RESIDUAL")[0]\n',
+        "upload_record_kw": 'import _gpulib as G\nslot = G.upload_record(gm, 0, source="CONTINUITY", surface="RESIDUAL")[0]\n',
+        "cpu_record": 'import _gpulib as G\nu, v, w, _ = G.cpu_record(0, "CONTINUITY", "RESIDUAL")\n',
+        "wsurface": 'import _gpulib as G\nsf = G.wsurface("RESIDUAL")\n',
+        "load_record": 'ci.load_record(slot, 0, u32, v32, gm, G.wsource("CONTINUITY"), G.wsurface("RESIDUAL"), stream)\n',
+        "load_record_lower": 'ci.load_record(slot, 0, u32, v32, gm, src, "residual", stream)\n',
+        "records01": ('def records01():\n    gm = G.gpu_step_mesh()\n'
+                      '    return G.upload_record(gm, 0, "CONTINUITY", "RESIDUAL")[0], G.upload_record(gm, 1, "CONTINUITY", "RESIDUAL")[0]\n'),
+        "m31_slots": 'def m31_slots(*records):\n    ci.load_record(s, r, u, v, gmesh, G.wsource("CONTINUITY"), G.wsurface("RESIDUAL"), stream)\n',
+        "cpu_record_m31": "def cpu_record_m31(record):\n    return gi.w_at_seam(wc, None, gi.WSource.CONTINUITY, gi.WSurface.RESIDUAL, d, H, nlev)\n",
+    }
+    for name, src in planted.items():
+        assert residual_writes(f"{name}.py", src), f"scanner missed the {name} form"
+    clean = {
+        "fixw_loaders": 'G.upload_record(gm, 0, "CONTINUITY", "FIXW")\nG.cpu_record(0, "FILE", "FIXW")\nG.wsurface("FIXW")\n',
+        "fixw_twin": "vel = p2lib.record_velocity_fixw(0)\n",
+        "fixw_callers": "a, b = L.records01()\n(s30, s0), keep = S.m31_slots(30, 0)\nr = S.cpu_record_m31(0)\n",
+        "cache_clear": "p2lib.record_velocity.cache_clear()\nrecord_velocity.cache_info()\n",
+    }
+    for name, src in clean.items():
+        assert residual_writes(f"{name}.py", src) == [], f"scanner flagged the clean form {name}: {residual_writes(name + '.py', src)}"
+
+
+def test_scan_of_the_helper_files_is_function_by_function():
+    """CL3: in p2lib.py / _gpulib.py only the named parity helpers may write residual; the same write in any other function fails, naming it."""
+    p2 = (
+        'PARITY = {"w_source": "continuity", "w_surface": "residual", "parity": True}\n'
+        'DEFAULT = {"w_source": "continuity", "w_surface": "fixw"}\n'
+        "def _build_record_velocity(record, surface):\n    return getattr(gi.WSurface, surface)\n"
+        '@functools.lru_cache(maxsize=3)\ndef record_velocity(record):\n    return _build_record_velocity(record, "RESIDUAL")\n'
+        "def parity_config(tmp_path):\n    return write_config(tmp_path / 'p.toml', **PARITY)\n"
+        "def default_config(tmp_path, **keys):\n    return write_config(tmp_path / 'd.toml', **{**DEFAULT, **keys})\n"
+    )
+    rel = "tests/contract/p2lib.py"
+    assert function_level_offenders(rel, p2) == [], function_level_offenders(rel, p2)
+    assert {o for _, o, _ in owner_of_hits(p2)} == FUNCTION_LEVEL[rel], "the named parity helpers must be seen (a blind scan would pass too)"
+    bad = p2 + 'def gpu_env(tmp):\n    return write_config(tmp / "g.toml", **PARITY)\n'
+    got = function_level_offenders(rel, bad)
+    assert len(got) == 1 and "gpu_env" in got[0], got
+    bad2 = p2 + 'def default_config2(tmp):\n    return write_config(tmp / "g.toml", w_surface="residual")\n'
+    assert any("default_config2" in m for m in function_level_offenders(rel, bad2))
+    bad3 = p2.replace("**{**DEFAULT, **keys}", "**{**PARITY, **keys}")
+    assert any("default_config" in m for m in function_level_offenders(rel, bad3)), "a default helper that writes the parity mapping must fail"
+    gp = ("def gpu_run_env(tmp_path, capacity=None, **cfg_keys):\n    cfg = p2lib.default_config(tmp_path, **cfg_keys)\n"
+          "def step_inputs(hour):\n    vel = p2lib.record_velocity(0)\n    return vel\n")
+    grel = "tests/contract/gpu/_gpulib.py"
+    assert function_level_offenders(grel, gp) == [] and {o for _, o, _ in owner_of_hits(gp)} == FUNCTION_LEVEL[grel]
+    gbad = gp.replace("p2lib.default_config(tmp_path, **cfg_keys)", "p2lib.write_config(tmp_path / 'g.toml', **{**p2lib.PARITY, **cfg_keys})")
+    got = function_level_offenders(grel, gbad)
+    assert len(got) == 1 and "gpu_run_env" in got[0], got
+
+
+def test_the_helper_files_hold_residual_only_in_their_named_parity_helpers():
+    """CL3 on the real files: p2lib.py and gpu/_gpulib.py; the named helpers are present (so the scan is not blind)."""
+    for rel, names in FUNCTION_LEVEL.items():
+        text = (REPO / rel).read_text()
+        got = function_level_offenders(rel, text)
+        assert not got, f"{rel}: residual outside the parity helpers {sorted(names)}: {got}"
+        owners = {o for _, o, _ in owner_of_hits(text)}
+        assert owners == names, f"{rel}: the residual writers found are {sorted(owners)}, expected exactly {sorted(names)}"
+
+
+def test_the_helper_split_writes_the_pair_explicitly(tmp_path):
+    """WD5: the default helper writes continuity + fixw explicitly (no parity key), the parity helper continuity + residual + parity = true, both with
+    mesh_path; the parity mapping and the default mapping are the ones the helpers write; load_run_config accepts both files (needs WD2)."""
+    (tmp_path / "a").mkdir()
+    (tmp_path / "b").mkdir()
+    d = tomllib.loads(p2lib.default_config(tmp_path / "a").read_text())
+    p = tomllib.loads(p2lib.parity_config(tmp_path / "b").read_text())
+    assert d == {"mesh_path": MESH, "w_source": "continuity", "w_surface": "fixw"}, d
+    assert p == {"mesh_path": MESH, "w_source": "continuity", "w_surface": "residual", "parity": True}, p
+    assert p2lib.PARITY == {"w_source": "continuity", "w_surface": "residual", "parity": True}
+    assert p2lib.DEFAULT == {"w_source": "continuity", "w_surface": "fixw"}
+    # and load_run_config accepts both files as written (WD2): the default file silently, the parity file with its one WARNING
+    p2lib.need(p2lib.PERU_MESH, what="derived mesh")
+    with _parcels_log() as recs:
+        assert _pair(_load(tmp_path / "a" / "kelp_default.toml")) == (gi.WSource.CONTINUITY, gi.WSurface.FIXW)
+    assert not [r for r in recs if r.levelno >= logging.WARNING]
+    with _parcels_log() as recs:
+        assert _pair(_load(tmp_path / "b" / "kelp_parity.toml")) == (gi.WSource.CONTINUITY, gi.WSurface.RESIDUAL)
+    assert len([r for r in recs if r.levelno >= logging.WARNING]) == 1
 
 
 def test_every_file_writing_residual_is_in_an_allowed_class():

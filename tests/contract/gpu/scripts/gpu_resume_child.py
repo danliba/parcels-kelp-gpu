@@ -80,7 +80,7 @@ def main():
         info["device"] = di0.resolve_device()
     fs = p2lib.make_fieldset()
     with tempfile.TemporaryDirectory() as tmp:
-        cfg = p2lib.parity_config(Path(tmp))
+        cfg = p2lib.default_config(Path(tmp))
         with p2lib.kelp_env(config=cfg):
             if a.mode == "gpu_ckpt":
                 rel = p2lib.release_set()

@@ -4,7 +4,7 @@
 release_into_soa with slots 3, 7 and 9 left FREE gives ids n, n+1, n+2 in array order in slots 3, 7, 9, values copied bit
 for bit, a float32 input refused, an over-capacity release raises naming the counts; (3) activate_pending: release at
 3 * dt ACTIVE and ALIVE from step 3, a release at 3.5 * dt raises; (4) the arrays are the same objects (id and data pointer)
-before and after 72 steps of a run; (5) a ParticleSet built from the G2.1 release set with the default (float32) Particle
+before and after 72 steps of a run (continuity + fixw, TF18; array identity only); (5) a ParticleSet built from the G2.1 release set with the default (float32) Particle
 class and executed for one step on the KELP path: kelp_state particle_id == arange(10000) and lon, lat, z equal the per-step
 fixture's t = 0 outputs within P2.G2.1 per_step abs (the SoA started from the float64 release values).
 Exact for (1)-(4); (5) abs 1e-6 m.
@@ -113,7 +113,7 @@ def test_activate_pending_refuses_a_release_off_the_step_boundary():
 def test_arrays_are_the_same_objects_after_72_steps(tmp_path, record_property):
     """(4) the SoA arrays keep their identity and data pointer over 72 steps of a KELP-path run (1000 particles)."""
     rel = p2lib.release_set()[:1000]
-    cfg = p2lib.parity_config(tmp_path)
+    cfg = p2lib.default_config(tmp_path)                                      # (4): array identity only, fixw (TF18)
     pset = p2lib.make_pset(p2lib.shared_fieldset(), rel[:, 0], rel[:, 1], rel[:, 2])
     with p2lib.kelp_env(config=cfg):
         p2lib.execute(pset, [ri.AdvectionRK4_3D_KELP], 1)
@@ -127,7 +127,7 @@ def test_arrays_are_the_same_objects_after_72_steps(tmp_path, record_property):
 
 
 def test_release_set_starts_from_float64_values_not_float32(tmp_path, record_property):
-    """(5) default (float32) Particle class, one step on the KELP path: kelp_state particle_id == arange(10000) and
+    """(5) (PX5, parity helper: continuity + residual + parity = true) default (float32) Particle class, one step on the KELP path: kelp_state particle_id == arange(10000) and
     lon, lat, z equal the per-step fixture t = 0 outputs within 1e-6 m (a float32 start misses by up to 0.85 m)."""
     rel = p2lib.release_set()
     s = p2lib.start_state(0)

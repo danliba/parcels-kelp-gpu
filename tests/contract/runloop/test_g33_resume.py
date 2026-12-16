@@ -60,19 +60,22 @@ def test_resumed_set_carries_the_saved_state_and_is_on_the_kelp_path_at_once(tmp
 
 def test_saved_config_is_used_the_variables_are_not_read_and_the_log_lines(tmp_path):
     pset, path = checkpoint(tmp_path)
-    other = p2lib.write_config(tmp_path / "other.toml", w_source="continuity", w_surface="fixw")
+    # CL2 (a), D-260: the other file (never read on resume, CK7) differs from the saved config in the W pair without residual: FILE + FIXW with
+    # any w_file, written by the default helper with explicit overrides (no parity helper); if it were read, the pair would be (FILE, FIXW)
+    (tmp_path / "other").mkdir()
+    other = p2lib.default_config(tmp_path / "other", w_source="file", w_file=str(tmp_path / "any_grid_W.nc"))
     saved_cfg = ri.kelp_run_config(pset)
     with p2lib.kelp_env(config=other), _rl.capacity_env(5), p2lib.capture_logs() as lines:
         r = kio.resume_from_checkpoint(p2lib.shared_fieldset(), _rl.CK_CLASS, path)
         _rl.run_steps(r, _rl.ck_kernels(), 2)
-    assert ri.kelp_run_config(r) == saved_cfg and saved_cfg.w_surface.value == "residual", \
+    assert ri.kelp_run_config(r) == saved_cfg and saved_cfg.w_surface.value == "fixw" and saved_cfg.w_source.value == "continuity", \
         "the saved pair must win over PARCELS_KELP_CONFIG (CK7)"
     clock = kio.kelp_run_clock(r)
     assert clock.step_next == 362 and clock.capacity == 30, "capacity comes from the file; PARCELS_KELP_CAPACITY is not read"
     resumed = [ln for ln in lines if ln.startswith("KELP path: resumed from checkpoint")]
     assert resumed == [f"KELP path: resumed from checkpoint {path} at step 360 device=cpu"], resumed
     c6 = [ln for ln in lines if ln.startswith("KELP path: mesh_path=")]
-    assert len(c6) == 1 and "w_surface=residual" in c6[0] and "w_source=continuity" in c6[0] and "fixw" not in c6[0], c6
+    assert len(c6) == 1 and "w_surface=fixw" in c6[0] and "w_source=continuity" in c6[0] and "w_source=file" not in c6[0], c6
     assert f"mesh_path={saved_cfg.mesh_path}" in c6[0]
 
 

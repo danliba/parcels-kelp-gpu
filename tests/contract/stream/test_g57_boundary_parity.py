@@ -1,7 +1,7 @@
 """P5 G5.7 layout (c) parity (tolerances.yaml P5.G5.7 reference_content, boundary_parity; MERGE_SPEC v1.68 BC4, BC9, BC11, v1.75 GB8, v1.78 "F-B layout", D-163, D-176).
 
-100,000 layout-(c) starts (coast and open-boundary bands, BC4, seed 20131001), all released at t = 0, 10 days on M31 records 0-10 (stop mode), continuity + residual,
-outputs every 4 h: the GPU build against fixture F-B (~/data/golden/p5/cpu_boundary/, the fork's CPU build at tag gate-P4 on the same starts). Gated: the codes
+100,000 layout-(c) starts (coast and open-boundary bands, BC4, seed 20131001), all released at t = 0, 10 days on M31 records 0-10 (stop mode), continuity + fixw,
+outputs every 4 h: the GPU build against fixture F-B2 (~/data/golden/p5x/cpu_boundary_fixw/, the fork's CPU build at tag gate-P4 on the same starts, continuity + fixw; TF44). Gated: the codes
 (kelp_status, failure_reason) identical per particle_id at every output time (61 times, no margin exemption); the h and v separations of particles ALIVE on both at
 t = 864,000 s within P4.G4.1 day10's thresholds (copied into tolerances.yaml P5.G5.7 boundary_parity). Reported: BC9's counts of both builds, every one computed
 with `kelp_element_lookup` (GB8) inside the cached GPU run (_boundarylib.run_gpu), on the run's own set, before the set is deleted. The test computes no CPU

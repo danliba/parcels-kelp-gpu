@@ -176,7 +176,7 @@ def test_ck9_provenance_fields(tmp_path):
     cfg = meta["config"]
     for k in ("mesh_path", "w_source", "w_surface", "w_file", "on_exhausted"):
         assert k in cfg, k
-    assert (cfg["w_source"], cfg["w_surface"], cfg["w_file"], cfg["on_exhausted"]) == ("continuity", "residual", None, "stop")
+    assert (cfg["w_source"], cfg["w_surface"], cfg["w_file"], cfg["on_exhausted"]) == ("continuity", "fixw", None, "stop")
     for k in ("mesh_source", "mesh_sha256", "mesh_size", "fieldset_sources", "pclass_variables", "members"):
         assert k in meta, k
 

@@ -2,7 +2,7 @@
 
 The 108 F-E edge cases (~/data/golden/p2/kelp_edge/cases.npz: start lon, lat, z, t = 0 or 2400 s for the two S10 cases) go through
 `ParticleSet.execute([AdvectionRK4_3D_KELP, recorder], dt = 1200 s, runtime = 3600 s, output_file outputdt = 1200 s)` on the GPU build
-(PARCELS_KELP_DEVICE = "cuda", parity config), as P3.G3.2b edge_counts_execute does on the CPU build; reference F-C edge/fe_execute.npz (the fork CPU
+(PARCELS_KELP_DEVICE = "cuda", parity config: continuity + residual + parity = true, PX5, TF36), as P3.G3.2b edge_counts_execute does on the CPU build; reference F-C edge/fe_execute.npz (the fork CPU
 build at tag gate-P3, CR1). Gated, exact: (1) per case (= particle_id) and time T in {0, 1200, 2400, 3600} s the (kelp_status, failure_reason) pair of the
 output file (SC1: (4, 0) at T = 0 and before the release) equals F-C; (2) the pair counts per T equal F-C's, so (3, 2) == 2 at the end and the user kernel saw
 state 60 exactly 2 times (and state 51 as often as F-C's recorder), each in the failing step only; (3) the final codes and Parcels state equal F-C's.
@@ -45,7 +45,7 @@ def gpu_fe_run():
     def Recorder(particles, fieldset):                                   # noqa: N802 (Parcels kernel naming)
         seen.append((len(seen), np.asarray(particles.particle_id).copy(), np.asarray(particles.state).copy()))
 
-    with tempfile.TemporaryDirectory() as tmp, G.gpu_run_env(tmp):
+    with tempfile.TemporaryDirectory() as tmp, G.gpu_run_env(tmp, **p2lib.PARITY):
         device = G.device_name_of_run()
         out = Path(tmp) / "fe.parquet"
         pfile = parcels.ParticleFile(str(out), outputdt=G.DT, mode="w")
@@ -62,7 +62,7 @@ def gpu_fe_steps():
     ec = p2lib.edge_cases()
     pset, _ = _pset(ec)
     steps = []
-    with tempfile.TemporaryDirectory() as tmp, G.gpu_run_env(tmp):
+    with tempfile.TemporaryDirectory() as tmp, G.gpu_run_env(tmp, **p2lib.PARITY):
         device = G.device_name_of_run()
         for _ in range(3):
             pset.execute([ri.AdvectionRK4_3D_KELP], dt=G.DT, runtime=G.DT, verbose_progress=False)

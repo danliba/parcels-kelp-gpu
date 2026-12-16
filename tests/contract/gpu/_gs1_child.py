@@ -1,6 +1,6 @@
 """GS1 child of the gpu suite (MERGE_SPEC v1.60 GS1, GS2; v1.51 AS3 / AS4; v1.55 TM2; used by the G4.4 / G4.5 tests of P4-T4d through the conftest's `gs1_result`).
 
-The scenario, run once per session in this fresh process: Peru W10, continuity + residual, dt 1200 s, 1 simulated day (72 steps), 2 000 000 particles
+The scenario, run once per session in this fresh process: Peru W10, continuity + fixw, dt 1200 s, 1 simulated day (72 steps), 2 000 000 particles
 released at t = 0 at the 30 benchmark release points round robin at 300 m (bench case 1's rule, seed 20131001: bench/release.py `draw_points`), a user
 lifetime kernel deleting ONLY the particles with an even particle_id at age >= 43200 s (D-143, OPEN-81; SL7 idiom: the 1,000,000 even ids become RETIRED slots in step 36,
 the 1,000,000 odd ids stay, so all 72 steps run and the per-step sync of HD2 (iv) occurs), a ParticleFile every 4 h in the work

@@ -2,7 +2,7 @@
  "suite": "kelpstep",
  "tests_conftest_sha256": "8d8c86e66b9b80d7af5a8e291cc999f5d019b4581b7652f13cc50041ea98b6ea",
  "pyproject_sha256": "30ed80f74bde6efa751b094eb91757a540ce09eb6822ae827601d21699fd2faa",
- "count": 311,
+ "count": 316,
  "ids": [
   "tests/contract/kelpstep/test_g21_bracket.py::test_backward_start_on_a_snapshot_names_idx_a_twice_but_keeps_idx_b",
   "tests/contract/kelpstep/test_g21_bracket.py::test_one_record_cycle_bracket_is_steady",
@@ -199,6 +199,7 @@
   "tests/contract/kelpstep/test_g23_run_config.py::test_resolver_refusals_name_the_key[trailing-space]",
   "tests/contract/kelpstep/test_g23_run_config.py::test_resolver_refusals_name_the_key[unknown-key]",
   "tests/contract/kelpstep/test_g23_run_config.py::test_resolver_refusals_name_the_key[w_file-for-continuity]",
+  "tests/contract/kelpstep/test_g23_run_config.py::test_unknown_key_message_lists_parity",
   "tests/contract/kelpstep/test_g23_run_config.py::test_unset_case_a_infers_the_mesh_from_the_fieldset",
   "tests/contract/kelpstep/test_g23_run_config.py::test_unset_case_b_mesh_from_the_environment_when_the_source_is_removed",
   "tests/contract/kelpstep/test_g23_run_config.py::test_unset_case_b_prime_a_source_that_is_not_the_mesh_is_rejected_with_a_reason",
@@ -314,6 +315,10 @@
   "tests/contract/kelpstep/test_g23d_parity_refusal.py::test_resolver_accepts_and_checks_parity_but_neither_stores_nor_refuses",
   "tests/contract/kelpstep/test_g23d_parity_refusal.py::test_resume_of_the_residual_checkpoint_keeps_its_saved_pair_with_the_config_unset",
   "tests/contract/kelpstep/test_g23d_parity_refusal.py::test_scan_detects_planted_residual_writers",
+  "tests/contract/kelpstep/test_g23d_parity_refusal.py::test_scan_detects_residual_step_inputs_built_through_helpers_and_loaders",
+  "tests/contract/kelpstep/test_g23d_parity_refusal.py::test_scan_of_the_helper_files_is_function_by_function",
+  "tests/contract/kelpstep/test_g23d_parity_refusal.py::test_the_helper_files_hold_residual_only_in_their_named_parity_helpers",
+  "tests/contract/kelpstep/test_g23d_parity_refusal.py::test_the_helper_split_writes_the_pair_explicitly",
   "tests/contract/kelpstep/test_g23d_parity_refusal.py::test_the_toml_text_bench_case2_writes_is_refused"
  ]
 }

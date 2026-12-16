@@ -9,7 +9,7 @@ float32 user Variable "age" with attrs, [AdvectionRK4_3D_KELP, Age, DeleteOnErro
 the fork's stock path. Script B is executed byte for byte up to the end of its run (its own stock self-check after the run asserts
 the stock schema, which the KELP path extends by the two extras), with a scratch stand-in for oracle/p3_common.py so nothing
 under ~/data/golden is written (tests/contract/output/_out.py run_fo_script). Small in-process KELP-path runs (10 main-set
-particles, parity config, 2 steps) serve the metadata values with a config file (mesh_source "file"), the two-run identity and
+particles, default config, 2 steps) serve the metadata values with a config file (mesh_source "file"), the two-run identity and
 the refusals. Row VALUES are not compared with stock (O11: another W, another step).
 
 Text tests of this file (the one-token diff of the F-O copy) need no fork code and PASS on the stubs, like G2.3's
@@ -64,8 +64,8 @@ def run_d(tmp_path_factory):                       # F-O stock script, fork's st
 
 
 def _small(tmp_path, name="small.parquet", kernels=None, pclass=None):
-    """10 main-set particles, parity config (mesh_source "file"), 2 steps, outputdt = dt. -> (pset, path, config path)."""
-    cfg = O.parity_cfg(tmp_path)
+    """10 main-set particles, default config (mesh_source "file"), 2 steps, outputdt = dt. -> (pset, path, config path)."""
+    cfg = O.default_cfg(tmp_path)
     lon, lat, z = O.release_xyz(10)
     pset = O.pset_of(lon, lat, z, pclass=pclass)
     out = tmp_path / name
@@ -233,7 +233,7 @@ def test_o7_values_with_a_config_file_equal_kelp_run_config_and_kelp_output_meta
     m = O.schema_meta(schema)
     assert "kelp_status" in schema.names and "kelp_w_source" in m, "not a KELP-path file"
     rc = ri.kelp_run_config(pset)
-    assert m["kelp_w_source"] == rc.w_source.value == "continuity" and m["kelp_w_surface"] == rc.w_surface.value == "residual"
+    assert m["kelp_w_source"] == rc.w_source.value == "continuity" and m["kelp_w_surface"] == rc.w_surface.value == "fixw"
     assert m["kelp_mesh_source"] == "file" and m["kelp_mesh_path"] == rc.mesh_path
     assert m["kelp_w_file"] == "" and m["kelp_on_exhausted"] == rc.on_exhausted
     assert m["parcels_kernels"] == "AdvectionRK4_3D_KELP"
@@ -376,7 +376,7 @@ def test_o11_c_fork_stock_path_equals_the_stock_reference_except_parcels_version
 # ------------------------------------------------------------------------------------------------- O12
 @pytest.mark.parametrize("name", ["kelp_status", "failure_reason"])
 def test_o12_a_pclass_variable_named_like_an_extra_column_is_refused_without_output(name, tmp_path):
-    cfg = O.parity_cfg(tmp_path)
+    cfg = O.default_cfg(tmp_path)
     pclass = parcels.Particle.add_variable(parcels.Variable(name, dtype=np.int8, initial=0))
     lon, lat, z = O.release_xyz(5)
     pset = O.pset_of(lon, lat, z, pclass=pclass)
@@ -388,7 +388,7 @@ def test_o12_a_pclass_variable_named_like_an_extra_column_is_refused_without_out
 
 
 def test_o12_outputdt_not_a_whole_multiple_of_dt_is_refused_without_output(tmp_path):
-    cfg = O.parity_cfg(tmp_path)
+    cfg = O.default_cfg(tmp_path)
     lon, lat, z = O.release_xyz(5)
     pset = O.pset_of(lon, lat, z)
     out = tmp_path / "o12b.parquet"
@@ -400,7 +400,7 @@ def test_o12_outputdt_not_a_whole_multiple_of_dt_is_refused_without_output(tmp_p
 
 def test_o12_the_refusal_comes_before_the_first_step(tmp_path):
     """No step ran: a following valid execute starts at t = 0 and the file's first row group is t = 0."""
-    cfg = O.parity_cfg(tmp_path)
+    cfg = O.default_cfg(tmp_path)
     lon, lat, z = O.release_xyz(5)
     pset = O.pset_of(lon, lat, z)
     with pytest.raises(ValueError):

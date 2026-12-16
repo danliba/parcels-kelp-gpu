@@ -145,8 +145,8 @@ def load_npz(path) -> dict:
 @functools.cache
 def records01():
     gm = G.gpu_step_mesh()
-    a = G.upload_record(gm, 0, "CONTINUITY", "RESIDUAL")[0]
-    b = G.upload_record(gm, 1, "CONTINUITY", "RESIDUAL")[0]
+    a = G.upload_record(gm, 0, "CONTINUITY", "FIXW")[0]
+    b = G.upload_record(gm, 1, "CONTINUITY", "FIXW")[0]
     return a, b
 
 

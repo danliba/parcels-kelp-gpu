@@ -1,5 +1,5 @@
 """G3.1 user_codes (tolerances.yaml P3.G3.1 user_codes; MERGE_SPEC v1.33 SL12, v1.12 S12, OPEN-39 (a)). Exact (call counts, clock,
-raised errors); 12 main-set particles (ids 0..11), 10-step runs on W10, continuity + residual, default-less `AGE` Particle class
+raised errors); 12 main-set particles (ids 0..11), 10-step runs on W10, continuity + fixw, default-less `AGE` Particle class
 (a user float64 age).
 
   Repeat 20       the user kernel that set it runs again for those particles only, until none is Repeat; then the next user

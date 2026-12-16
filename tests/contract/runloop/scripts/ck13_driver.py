@@ -65,7 +65,7 @@ def main():
     outputdt = 14400.0 if w10k else 21600.0
     added = None
     with tempfile.TemporaryDirectory() as tmp:
-        cfg = p2lib.parity_config(Path(tmp))
+        cfg = p2lib.default_config(Path(tmp))
         env_cap = None if w10k else SL8_CAPACITY
         with p2lib.kelp_env(config=cfg), _rl.capacity_env(env_cap):
             if a.ckpt_in:

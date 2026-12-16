@@ -2,9 +2,9 @@
 
 The W10 10k golden release set (~/data/golden/p0/kelp/w10_10k: 9000 main at 300 m, 500 edge_surface, 500 edge_bottom) goes through the Parcels
 front end on the GPU build: ParticleSet(fieldset, x, y, z) and `ParticleSet.execute(AdvectionRK4_3D_KELP, dt = 1200 s)` in 60 segments of 14400 s with
-PARCELS_KELP_DEVICE = "cuda" and the parity run config (continuity + residual); after each segment the float64 state is read with `kelp_state`
-(the GPU path downloads at the execute return, HD2 (vi)) and matched BY TIME VALUE and per particle_id with the frozen CPU run F-C traj/w10_10k.npz
-(the fork CPU build at tag gate-P3; no CPU run in this suite, CR7). Rows 1..60 of F-C are compared (row 0 is the release state before the first
+PARCELS_KELP_DEVICE = "cuda" and the default run config (continuity + fixw, TF37; F-C2); after each segment the float64 state is read with `kelp_state`
+(the GPU path downloads at the execute return, HD2 (vi)) and matched BY TIME VALUE and per particle_id with the frozen CPU run F-C2 traj/w10_10k.npz (p5x/cpu_ref_fixw)
+(the fork CPU build at tag gate-P3; no CPU run in this suite, CR7). Rows 1..60 of F-C2 are compared (row 0 is the release state before the first
 execute, which `kelp_state` cannot read on a set that has not run).
 Gated: main set at t = 864000 s (day 10): median / p95 / max of h and v within the tolerance's thresholds (v1.20 item 1: p95 <= 1 m is the plan's
 "about 1 m after 10 days"); kelp_status / failure_reason identical at EVERY matched time for the main set and both edge sets (R-009, no exemption);
@@ -43,7 +43,7 @@ def gpu_run():
 
 
 def _ref():
-    return G.cref("traj/w10_10k.npz")
+    return G.cref2("traj/w10_10k.npz")                                      # F-C2 (TF9, TF37)
 
 
 def _at(seg):

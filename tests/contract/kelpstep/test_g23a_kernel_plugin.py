@@ -1,7 +1,7 @@
 """P3a G2.3a kernel_plugin (tolerances.yaml P3a.G2.3a kernel_plugin; MERGE_SPEC v1.41 AU2, v1.24 K1, K2, K9, v1.18 PK3). Boolean.
 
 K1: `parcels.kernels.AdvectionRK4_3D_KELP is parcels.kelp.run.interfaces.AdvectionRK4_3D_KELP`, a `types.FunctionType`; a direct call
-raises RuntimeError naming ParticleSet.execute. K2 (W10, 10 main-set particles, parity config, one step): [KELP] and [KELP, user] run;
+raises RuntimeError naming ParticleSet.execute. K2 (W10, 10 main-set particles, default config (continuity + fixw), one step): [KELP] and [KELP, user] run;
 [user, KELP], [KELP, KELP], [KELP, AdvectionRK4_3D], [KELP, DiffusionUniformKh] raise ValueError; the message names both kernels
 where a stock advection / diffusion kernel clashes with the KELP kernel (K2: "ValueError naming both") and the KELP kernel where it
 is misplaced or repeated ([user, KELP], [KELP, KELP]; K2 asks for a ValueError only). K9: a monkeypatched `fieldset.UVW.__getitem__` and `fieldset.UV.__getitem__`
@@ -33,7 +33,7 @@ def _pset(fieldset=None, n=10):
 
 def _execute(tmp_path, kernels, fieldset=None):
     pset = _pset(fieldset)
-    with p2lib.kelp_env(config=p2lib.parity_config(tmp_path)):
+    with p2lib.kelp_env(config=p2lib.default_config(tmp_path)):
         pset.execute(kernels, dt=DT, runtime=DT, verbose_progress=False)
     return pset
 

@@ -166,7 +166,7 @@ def test_fk4_2_first_stage_diagnostics_at_alpha_037_equal_the_cpu_blend_bit_for_
     host = _host_from_fixture(f)
     out = L.step_once(host, scalars=sc, diagnostics=True)
     st = _start()
-    rec_a, rec_b = p2lib.record_velocity(0), p2lib.record_velocity(1)
+    rec_a, rec_b = p2lib.record_velocity_fixw(0), p2lib.record_velocity_fixw(1)
     vel = _blend_record(rec_a, rec_b, alpha)
     lon, lat, z, status, reason, elem = p2lib.step_args(st["lon"], st["lat"], st["z"], st["status"], st["failure_reason"], st["elem0"])
     ref = ci.kelp_rk4_step(lon, lat, z, status, reason, elem, G.gpu_step_mesh(), vel, rec_b, dtn, dt, 1.0)

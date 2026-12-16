@@ -117,12 +117,12 @@ def host_work(out: Path, res: dict):
 
 
 def legacy_lifetime(out: Path, res: dict, ckpt_in: str):
-    """P5-T4l (P5b.G4.2d legacy_checkpoint): resume the legacy checkpoint `ckpt_in` on the GPU build, as ck13_driver.py does (parity config, default Particle class), without
+    """P5-T4l (P5b.G4.2d legacy_checkpoint): resume the legacy checkpoint `ckpt_in` on the GPU build, as ck13_driver.py does (default config: continuity + fixw, default Particle class), without
     stepping, and report the checkpoint's meta config keys and the resumed set's kelp_run_config(pset).lifetime_s (read with getattr: a build without the field reports MISSING)."""
     fs = p2lib.make_fieldset()
     res["meta_config"] = {k: v for k, v in kio.read_checkpoint(ckpt_in).meta["config"].items()}
     with tempfile.TemporaryDirectory() as tmp:
-        cfg = p2lib.parity_config(Path(tmp))
+        cfg = p2lib.default_config(Path(tmp))
         with p2lib.kelp_env(config=cfg):
             res["device"] = di.resolve_device()
             pset = kio.resume_from_checkpoint(fs, parcels.Particle, ckpt_in)

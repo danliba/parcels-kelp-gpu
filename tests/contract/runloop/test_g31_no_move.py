@@ -1,6 +1,6 @@
 """G3.1 slot_stability (tolerances.yaml P3.G3.1 slot_stability; MERGE_SPEC v1.33 SL8 (1)-(4), SL9). Exact (abs 0, rel 0).
 
-The SL8 scenario on W10 (continuity + residual): 100 particles per day at days 0..5 (ids 0..599, one set), one `add` of 50
+The SL8 scenario on W10 (continuity + fixw): 100 particles per day at days 0..5 (ids 0..599, one set), one `add` of 50
 particles released at day 4 between execute calls at day 3 (ids 600..649), capacity 350 (PARCELS_KELP_CAPACITY), lifetime 2 days
 (user `age` Variable and a Delete kernel), dt 1200 s. Two observation grains:
   * stepwise: one execute call per step (432), the SoA read through kelp_state between the calls (exact step boundaries);

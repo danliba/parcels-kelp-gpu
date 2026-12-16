@@ -10,7 +10,7 @@ RULES OF THIS MODULE (tests/contract/conftest.py classify_failure, MERGE_SPEC v1
 Scenario facts (MERGE_SPEC v1.33 SL8; dt = 1200 s, one day = 72 steps = the lookahead L, SL2):
   * "SL8 scenario": 600 particles, 100 per day released at days 0..5 (ids 0..599 in one set), one `add` of 50 particles
     (ids 600..649, release time day 4) between execute calls at day 3, lifetime 2 days (a user `age` Variable and a
-    Delete kernel, SL7), capacity 350 via PARCELS_KELP_CAPACITY, W10 forcing, continuity + residual (v1.25 C5).
+    Delete kernel, SL7), capacity 350 via PARCELS_KELP_CAPACITY, W10 forcing, continuity + fixw (WD1, WD5).
   * release times are np.timedelta64 seconds (stock Parcels v4 `ParticleSet(t=...)`); positions are float64 rows of the
     G2.1 release set's "main" subset.
 """
@@ -121,9 +121,9 @@ def capacity_env(n):
 
 @contextlib.contextmanager
 def run_env(tmp_path, capacity=None):
-    """Parity run config (mesh_path + continuity + residual, TOML named by PARCELS_KELP_CONFIG; v1.25 C5) and the capacity
+    """Default run config (mesh_path + continuity + fixw written explicitly, TOML named by PARCELS_KELP_CONFIG; WD1, WD5) and the capacity
     variable for the block."""
-    cfg = p2lib.parity_config(Path(tmp_path))
+    cfg = p2lib.default_config(Path(tmp_path))
     with p2lib.kelp_env(config=cfg), capacity_env(capacity):
         yield cfg
 

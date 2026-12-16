@@ -3,7 +3,8 @@ v1.24 K5, K7).
 
 The run goes through the Parcels front end: ParticleSet(fieldset, x, y, z from the release set, default Particle class) and
 ParticleSet.execute(AdvectionRK4_3D_KELP, dt = 1200 s) in 60 segments of 14400 s, run config {mesh_path, w_source =
-continuity, w_surface = residual} (TOML file named by PARCELS_KELP_CONFIG); after each segment the float64 state is read
+continuity, w_surface = residual, parity = true} (TOML file named by PARCELS_KELP_CONFIG, written by the parity helper; class KX,
+OPEN-125 (b), v1.81 TF20: a KELP multi-step parity record on uncorrected W, labelled); after each segment the float64 state is read
 with kelp_state and matched BY TIME VALUE with the KELP golden ~/data/golden/p0/kelp/w10_10k (KELP has no t = 0 record;
 the fork's t = 0 is covered by test_g21_soa (5), the first step of the run is covered by per_step).
 

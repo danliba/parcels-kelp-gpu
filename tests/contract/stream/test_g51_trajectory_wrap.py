@@ -1,8 +1,8 @@
 """G5.1 trajectory_wrap and depth_identity (tolerances.yaml P5.G5.1 trajectory_wrap, depth_identity; MERGE_SPEC v1.70 RW3, RW4, v1.78 F-W (1), v1.58 CR2-CR6).
 
 The p0 golden release set (10k: 9000 main at 300 m, 500 edge_surface, 500 edge_bottom) released at t = 2,419,200 s (day 28) and run on the GPU build in cycle mode on M31 to
-t = 2,937,600 s (day 34, 432 steps), outputs every 14,400 s (Parquet), continuity + residual, as fixture F-W (1) was produced by the CPU build at tag gate-P4
-(~/data/golden/p5/cpu_wrap/cycle_day28_to_34: traj.parquet and final_state.npz; READ, never regenerated). Per particle_id, by time VALUE (CR2):
+t = 2,937,600 s (day 34, 432 steps), outputs every 14,400 s (Parquet), continuity + fixw (default helper), as fixture F-W2 (1) was produced by the CPU build at tag gate-P4
+(F-W2, ~/data/golden/p5x/cpu_wrap_fixw/cycle_day28_to_34: traj.parquet and final_state.npz; READ, never regenerated). Per particle_id, by time VALUE (CR2):
   * codes (kelp_status, failure_reason) exact at every output time for every id of every set (CR4, no exemption; from the Parquet rows) and in the final float64 state;
   * main set, final float64 state at t = 2,937,600 s: median / p95 / max of the horizontal and the vertical separation within the thresholds of
     tolerances.yaml P5.G5.1.trajectory_wrap (copied from P4.G4.1 day10; the copy is checked against P4.G4.1 day10); every output time reported (from the stored float32

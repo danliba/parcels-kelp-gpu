@@ -94,10 +94,10 @@ def toml_number(v) -> str:
 
 
 def write_cfg(path, lifetime=None, raw=None, **extra) -> Path:
-    """The parity run config (mesh_path, w_source continuity, w_surface residual; v1.25 C5) as a TOML file at `path`, plus `lifetime_s = <lifetime>` when
+    """The default run config (mesh_path, w_source continuity, w_surface fixw, written explicitly; WD1, WD5) as a TOML file at `path`, plus `lifetime_s = <lifetime>` when
     lifetime is not None (a Python number or str is written as its TOML form; `raw` is a ready TOML right-hand side, e.g. '"29d"'), plus `extra` string keys."""
     lines = [f'mesh_path = "{p2lib.PERU_MESH}"']
-    for k, v in {**p2lib.PARITY, **extra}.items():
+    for k, v in {**p2lib.DEFAULT, **extra}.items():
         lines.append(f'{k} = "{v}"')
     if raw is not None:
         lines.append(f"lifetime_s = {raw}")
@@ -220,7 +220,7 @@ def build_added(fs, sc, mode: str):
 
 @contextlib.contextmanager
 def run_env_of(workdir, sc, mode: str, with_key: bool = True):
-    """PARCELS_KELP_CONFIG (the parity file; lifetime_s = T only for the built-in run and with_key) and PARCELS_KELP_CAPACITY = the scenario's capacity."""
+    """PARCELS_KELP_CONFIG (the default file, continuity + fixw; lifetime_s = T only for the built-in run and with_key) and PARCELS_KELP_CAPACITY = the scenario's capacity."""
     cfg = write_cfg(Path(workdir) / f"cfg_{mode}.toml", lifetime=sc["T"] if (mode == "builtin" and with_key) else None)
     with p2lib.kelp_env(config=cfg), _rl.capacity_env(sc["capacity"]):
         yield cfg

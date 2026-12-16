@@ -459,8 +459,9 @@ def test_step_result_is_bitwise_independent_of_the_numba_thread_count(tmp_path, 
     """TC1-TC4: start_h000, two child processes one after the other (1 thread, then Numba's default)."""
     import gc
     import p2lib
-    for fn in (p2lib.step_mesh, p2lib.get_mesh, p2lib.record_velocity):     # memory: the suite's parent process holds ~6 GB (MP1);
-        fn.cache_clear()                                                     # the children (1.3 GB each) must fit beside it
+    for fn in (p2lib.step_mesh, p2lib.get_mesh, p2lib.record_velocity_fixw):     # memory: the suite's parent process holds ~6 GB (MP1);
+        fn.cache_clear()                                                          # the children (1.3 GB each) must fit beside it
+    p2lib.record_velocity.cache_clear()                                           # (the parity records the PX5 tests cached in this process)
     gc.collect()
     a = _run_child(tmp_path, "A", 1)
     b = _run_child(tmp_path, "B", None)

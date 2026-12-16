@@ -77,6 +77,13 @@ def test_resolver_refusals_name_the_key(mapping, key):
     assert key in str(ei.value), f"message must name {key!r}: {ei.value}"
 
 
+def test_unknown_key_message_lists_parity():
+    """WD6: the unknown-key message of resolve_run_config names the offending key and lists `parity` among the allowed keys."""
+    with pytest.raises(ValueError) as ei:
+        ri.resolve_run_config({"mesh_path": MESH, "w_surfce": "fixw"})
+    assert "w_surfce" in str(ei.value) and "parity" in str(ei.value), f"message must name 'w_surfce' and list 'parity': {ei.value}"
+
+
 # ---------------------------------------------------------------------------------------------- load_run_config
 def test_load_unset_with_mesh_variable_gives_the_defaults():
     cfg = ri.load_run_config(environ={MESH_ENV: "/some/where/mesh.nc"})
@@ -141,7 +148,7 @@ def test_load_toml_round_trip_and_file_mesh_wins_over_the_mesh_variable(tmp_path
     assert fields(cfg) == ("continuity", "fixw", None, "stop")
     full = tmp_path / "full.toml"
     full.write_text('mesh_path = "/file/mesh.nc"\nw_source = "file"\nw_surface = "residual"\nw_file = "/file/W.nc"\n'
-                    'on_exhausted = "cycle"\n')
+                    'on_exhausted = "cycle"\nparity = true\n')           # FILE + RESIDUAL needs parity = true at load_run_config (WD2, WD3)
     cfg = ri.load_run_config(environ={CFG_ENV: str(full)})
     assert fields(cfg) == ("file", "residual", "/file/W.nc", "cycle") and cfg.mesh_path == "/file/mesh.nc"
     parity = p2lib.parity_config(tmp_path)

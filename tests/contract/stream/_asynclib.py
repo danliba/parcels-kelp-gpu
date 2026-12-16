@@ -289,7 +289,7 @@ def run_c6(device: str, value) -> dict:
     rel = p2lib.release_set()[:100]
     pset = p2lib.make_pset(p2lib.shared_fieldset(), rel[:, 0], rel[:, 1], rel[:, 2])
     out: dict = {"raised": False}
-    cfg = p2lib.write_config(tmp / "c6.toml", **p2lib.PARITY)
+    cfg = p2lib.write_config(tmp / "c6.toml", **p2lib.DEFAULT)
     envs = {env_name(): value}
     try:
         if device == "cuda":

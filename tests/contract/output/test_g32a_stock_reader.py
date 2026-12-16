@@ -22,7 +22,7 @@ def fork_file(tmp_path_factory):
     d = tmp_path_factory.mktemp("g32a_reader")
     p2lib.need(O.SHORT_RELEASE, p2lib.PERU_MESH, *p2lib.W10.values(), what="release set / derived data")
     rel = np.loadtxt(O.SHORT_RELEASE, comments="#")[:100]
-    cfg = O.parity_cfg(d)
+    cfg = O.default_cfg(d)
     pset = O.pset_of(rel[:, 0], rel[:, 1], rel[:, 2])
     out = d / "kelp.parquet"
     O.execute(pset, [ri.AdvectionRK4_3D_KELP], O.DAY, out=out, outputdt=14400.0, config=cfg)

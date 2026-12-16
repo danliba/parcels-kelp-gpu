@@ -1,6 +1,6 @@
 """G4.2 rerun_bit_identical (tolerances.yaml P4.G4.2 rerun_bit_identical; MERGE_SPEC v1.59 RR1, v1.14 I1, I5, v1.49 DS5). Exact: abs 0, rel 0.
 
-RR1  run A (this process): the W10 10k set, 72 steps (1 day) of 1200 s, continuity + residual, PARCELS_KELP_DEVICE = cuda. Run B: the same particles
+RR1  run A (this process): the W10 10k set, 72 steps (1 day) of 1200 s, continuity + fixw, PARCELS_KELP_DEVICE = cuda. Run B: the same particles
      created in the order of numpy.random.default_rng(20131001).permutation(10000) (so slots, launch-list order and block membership differ), in a
      NEW process (the parent's context is closed first, CX5). B's id k is the particle that A holds as id perm[k] (ids are assigned at creation, I1);
      compared per particle: every downloaded device column and the Parcels-visible lon, lat, z, state; float64 by bit pattern, integers by value.

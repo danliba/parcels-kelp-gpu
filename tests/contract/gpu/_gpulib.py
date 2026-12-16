@@ -31,6 +31,9 @@ from p0lib import GOLDEN_ROOT, REPO
 
 P4_ROOT = GOLDEN_ROOT / "p4"
 CPU_REF = P4_ROOT / "cpu_ref"
+P5X_ROOT = GOLDEN_ROOT / "p5x"                       # the fixw fixtures of P5X-O1b (frozen, D-262)
+CPU_REF2 = P5X_ROOT / "cpu_ref_fixw"                 # F-C2: traj, resume, slots (TF9, TF10)
+GPU_REF2 = P5X_ROOT / "gpu_ref_fixw"                 # F-G2 (TF14)
 DEVICE_ENV = "PARCELS_KELP_DEVICE"
 CAPACITY_ENV = "PARCELS_KELP_CAPACITY"
 DT = p2lib.DT
@@ -71,6 +74,16 @@ def cref_path(rel: str) -> Path:
 def cref(rel: str) -> dict:
     """An F-C .npz as a dict of arrays (cached; read-only fixture)."""
     return p2lib._npz(cref_path(rel), f"F-C cpu_ref/{rel}")
+
+
+def cref2_path(rel: str) -> Path:
+    return CPU_REF2 / rel
+
+
+@functools.cache
+def cref2(rel: str) -> dict:
+    """An F-C2 (continuity + fixw, ~/data/golden/p5x/cpu_ref_fixw) .npz as a dict of arrays (cached; read-only fixture)."""
+    return p2lib._npz(cref2_path(rel), f"F-C2 cpu_ref_fixw/{rel}")
 
 
 @functools.cache
@@ -202,10 +215,11 @@ def env_vars(**kv):
 
 @contextlib.contextmanager
 def gpu_run_env(tmp_path, capacity=None, **cfg_keys):
-    """The GPU run environment of every G4.1 run (orchestra gates.yaml P4 header): parity run config (mesh + continuity +
-    residual, v1.25 C5; extra string keys such as on_exhausted = "cycle") in a TOML file named by PARCELS_KELP_CONFIG,
-    PARCELS_KELP_DEVICE = "cuda", PARCELS_KELP_CAPACITY = capacity (None: unset, the GPU default plan)."""
-    cfg = p2lib.write_config(Path(tmp_path) / "gpu_parity.toml", **{**p2lib.PARITY, **cfg_keys})
+    """The GPU run environment of every G4.1 run (orchestra gates.yaml P4 header): the DEFAULT run config (mesh + continuity + fixw, written
+    explicitly, WD1 / WD5; extra keys such as on_exhausted = "cycle" override or add) in a TOML file named by PARCELS_KELP_CONFIG,
+    PARCELS_KELP_DEVICE = "cuda", PARCELS_KELP_CAPACITY = capacity (None: unset, the GPU default plan). A PX5 test that needs the parity pair
+    passes the one parity mapping, `gpu_run_env(tmp, **p2lib.PARITY)` (WD5: no second helper)."""
+    cfg = p2lib.default_config(Path(tmp_path), **cfg_keys)
     with p2lib.kelp_env(config=cfg), env_vars(**{DEVICE_ENV: "cuda", CAPACITY_ENV: capacity}):
         yield cfg
 
@@ -412,7 +426,8 @@ def make_host_soa(capacity: int, lon, lat, z, status, reason, slot_state, partic
 
 
 def step_inputs(hour: int):
-    """(state dict of F-P start_h<hour>, vel, vel_next, dt_to_next) with the CPU RecordVelocity of its idx_vel / idx_vel_next."""
+    """The PARITY step inputs (WD5, PX2): (state dict of F-P start_h<hour>, vel, vel_next, dt_to_next) with the CPU RecordVelocity (RESIDUAL)
+    of its idx_vel / idx_vel_next. Only the tests of PX5 call it."""
     s = p2lib.start_state(hour)
     vel = p2lib.record_velocity(int(s["idx_vel"]))
     nxt = int(s["idx_vel_next"])

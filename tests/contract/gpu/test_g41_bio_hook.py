@@ -52,8 +52,8 @@ def _host_state(lon, lat, z):
 @functools.cache
 def _records():
     gm = G.gpu_step_mesh()
-    a = G.upload_record(gm, 0, "CONTINUITY", "RESIDUAL")[0]
-    b = G.upload_record(gm, 1, "CONTINUITY", "RESIDUAL")[0]
+    a = G.upload_record(gm, 0, "CONTINUITY", "FIXW")[0]
+    b = G.upload_record(gm, 1, "CONTINUITY", "FIXW")[0]
     return a, b
 
 

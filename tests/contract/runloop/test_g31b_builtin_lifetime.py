@@ -399,8 +399,8 @@ def test_cpu_restart_the_resumed_reference_run_equals_the_resumed_built_in_run(b
 
 
 # ---------------------------------------------------------------------------------------------- legacy_checkpoint (P5-T4l, D-209 (P3))
-FC_CKPT = p0lib.GOLDEN_ROOT / "p4" / "cpu_ref" / "resume" / "ck_day5.npz"
-FC_TRAJ = p0lib.GOLDEN_ROOT / "p4" / "cpu_ref" / "traj" / "w10_10k.npz"
+FC_CKPT = p0lib.GOLDEN_ROOT / "p5x" / "cpu_ref_fixw" / "resume" / "ck_day5.npz"          # F-C2 (TF9, TF29)
+FC_TRAJ = p0lib.GOLDEN_ROOT / "p5x" / "cpu_ref_fixw" / "traj" / "w10_10k.npz"          # F-C2 (TF9, TF29)
 N_SEG_AFTER = 30
 
 
@@ -410,18 +410,18 @@ def _bits(a):
 
 
 def test_legacy_checkpoint_f_c_ck_day5_resumes_on_the_cpu_build_equal_to_f_c_and_lifetime_s_is_none(monkeypatch, record_property):
-    """P5b.G3.1b legacy_checkpoint: F-C's ck_day5.npz (written at tag gate-P3, before the built-in lifetime) resumed on the CPU build, run to day 10 in segments of
-    14400 s, equals F-C traj at the 30 four-hour times after day 5, bitwise per particle_id (lon, lat, z, kelp_status, failure_reason; as P5a.G2.1c); then the resumed
+    """P5b.G3.1b legacy_checkpoint: F-C2's ck_day5.npz (written at tag gate-P3, continuity + fixw, before the built-in lifetime) resumed on the CPU build, run to day 10 in segments of
+    14400 s, equals F-C2 traj at the 30 four-hour times after day 5, bitwise per particle_id (lon, lat, z, kelp_status, failure_reason; as P5a.G2.1c); then the resumed
     set's lifetime_s is None. The bitwise part is asserted first, the lifetime_s field last."""
     import tempfile
-    p2lib.need(FC_CKPT, FC_TRAJ, what="F-C resume/ck_day5.npz and traj/w10_10k.npz")
+    p2lib.need(FC_CKPT, FC_TRAJ, what="F-C2 resume/ck_day5.npz and traj/w10_10k.npz")
     monkeypatch.delenv("PARCELS_KELP_DEVICE", raising=False)                          # the CPU build
     monkeypatch.delenv("PARCELS_KELP_CAPACITY", raising=False)                        # not read at a resume (CK11)
     assert "lifetime_s" not in kio.read_checkpoint(FC_CKPT).meta["config"], "precondition: the old file's meta config has no lifetime_s"
     with np.load(FC_TRAJ, allow_pickle=False) as z:
         ref = {k: z[k] for k in z.files}
     with tempfile.TemporaryDirectory() as tmp:
-        cfg = p2lib.parity_config(Path(tmp))
+        cfg = p2lib.default_config(Path(tmp))
         with p2lib.kelp_env(config=cfg):
             pset = kio.resume_from_checkpoint(p2lib.shared_fieldset(), parcels.Particle, str(FC_CKPT))
             step_next = kio.kelp_run_clock(pset).step_next
@@ -440,7 +440,7 @@ def test_legacy_checkpoint_f_c_ck_day5_resumes_on_the_cpu_build_equal_to_f_c_and
     bad, nbit = [], {}
     for seg in rows:
         t = float(ref["time"][seg])
-        assert t == (seg) * p2lib.SEGMENT_S, f"F-C row {seg} is at t = {t}"
+        assert t == (seg) * p2lib.SEGMENT_S, f"F-C2 row {seg} is at t = {t}"
         assert np.array_equal(got[seg]["particle_id"], ref["particle_id"][seg]), f"t = {t}: particle ids differ"
         for c in ("lon", "lat", "z", "kelp_status", "failure_reason"):
             same = _bits(got[seg][c]) == _bits(ref[c][seg])
@@ -448,6 +448,6 @@ def test_legacy_checkpoint_f_c_ck_day5_resumes_on_the_cpu_build_equal_to_f_c_and
             if not same.all():
                 bad.append((c, int(t), int((~same).sum())))
     record_property("n_matched_times", len(rows))
-    assert not bad, f"{len(bad)} (column, time) pairs differ from F-C after the resume (column, time, n_differing): {bad[:6]}"
+    assert not bad, f"{len(bad)} (column, time) pairs differ from F-C2 after the resume (column, time, n_differing): {bad[:6]}"
     # last: the lifetime field (BL1 / BL7: an old checkpoint resumes with lifetime_s None)
     assert lifetime is None, f"the resumed set's lifetime_s: {'the field does not exist' if lifetime is MISSING else repr(lifetime)} (expected None, BL7 / CK7)"

@@ -4,7 +4,7 @@
 monkeypatched as RR4, tests/contract/gpu/_g42lib.ring_depth_three):
   (i)  cycle mode, day 28 -> 34 (t = 2,419,200 -> 2,937,600 s, 432 steps, crossing the wrap bracket (30, 0));
   (ii) stop mode, backward, day 12 -> 8 (dt = -1200 s, 288 steps).
-Reference: fixture F-W's recorded CPU record-build order, READ from ~/data/golden/p5/cpu_wrap/<run>/records_order.json (never a list written here), optionally
+Reference: fixture F-W's recorded CPU record-build order, READ from ~/data/golden/p5x/cpu_wrap_fixw/<run>/records_order.json (F-W2; the file is W-independent, sha256 equal to F-W's) (never a list written here), optionally
 followed by exactly RT3's one next record (the lookahead, the record after the last bracket's; never part of F-W's order). missing == 0; Counter(loads) ==
 kelp_record_builds (RT8); no record is loaded twice (no record is needed again within these runs, so a second load is a ring defect, RT2); the plan of each run has
 the depth asked for. RW4: the backward run's final state at depth 3 equals depth 4 bit for bit (RT7; the cycle run's depth identity is in test_g51_trajectory_wrap).

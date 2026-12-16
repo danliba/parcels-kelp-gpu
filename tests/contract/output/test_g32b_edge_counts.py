@@ -1,7 +1,7 @@
 """G3.2b edge_counts_execute (tolerances.yaml P3.G3.2b edge_counts_execute; MERGE_SPEC v1.40 SC1, SC2, SC6, v1.41 AU3).
 
 One ParticleSet holding every F-E case of ~/data/golden/p2/kelp_edge/cases.npz (108 cases; float64 start lon, lat, z; t = 0, or
-t = 2400 s for the two S10 cases, release_step 2), default Particle, parity config (continuity + residual),
+t = 2400 s for the two S10 cases, release_step 2), default Particle, parity config (continuity + residual + parity = true; PX5, TF31),
 execute([AdvectionRK4_3D_KELP, recorder], dt = 1200 s, runtime = 3600 s, output_file with outputdt = 1200 s); `recorder` is a user
 kernel after the KELP kernel that records (step, particle_id, particles.state). particle_id = row order of the set.
 Gated: (1) per case and T in {0, 1200, 2400, 3600} s the pair at T (SC1, from the file); at T = 0 it is (4, 0) for every particle
@@ -43,7 +43,7 @@ def fe_run(reverse: bool = False):
     res = {"order": order, "t_release": t_rel, "seen": seen}
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
-        cfg = O.parity_cfg(tmp)
+        cfg = p2lib.parity_config(Path(tmp))
         pset = O.pset_of(ec["lon"][order, 0], ec["lat"][order, 0], ec["z"][order, 0], t=t_rel)
         out = tmp / "fe.parquet"
         O.execute(pset, [ri.AdvectionRK4_3D_KELP, Recorder], 3 * DT, out=out, outputdt=DT, config=cfg)
