@@ -3974,3 +3974,18 @@ Human, 2026-12-16, at the start of Phase 6 (plan approved in the conductor sessi
   refusal: stop and report, as before. First use: the conductor's D-267 / STATUS update (shell text named the bench
   README in a task line; nothing was written by the refused command).
 Recorded by: conductor, 2026-12-16. Decided by: human, 2026-12-16.
+
+## D-268 2026-12-16 Ichthyop installed now (black box, GPL-3.0 accepted); Exp A/B parked until task 6; CP1 stop (human)
+Human, 2026-12-16, answers in advance of CP1:
+(1) Install Ichthyop now via pixi (Java + the official release), no sudo, while the architect drafts. GPL is fine: run
+    as a black box only, no code copied; record licence and version. Disk space fine. No Ichthyop simulation yet.
+(2) Exp A/B stays parked until BUILD task 6 (October 2013 prototype); tasks 1-5 do not depend on it.
+(3) No checkpoint-2 work before the human has answered CP1.
+Done by the conductor: Ichthyop v3.4.2 (latest stable, 2026-02-04; 3.5.0 is beta) release jar
+ichthyop-3.4.2-jar-with-dependencies.jar downloaded to ~/opt/ichthyop/v3.4.2/ (outside the repository), sha256
+74d591267e6327ac5674603205208b0940ef909e2b059da8f9ac566306246375 = GitHub's asset digest; LICENSE (GPL-3.0, from tag
+v3.4.2) and PROVENANCE.md saved next to it. Needs Java >= 11 (pom.xml maven.compiler.release 11).
+NOT done (blocked): the Java part. It needs a new pixi feature / environment "ichthyop" (openjdk) in pixi.toml; `pixi add`
+is on the session deny list, and editing pixi.toml by hand would do the denied action another way. The human runs the
+pixi step (command given in the CP1 message); the conductor then checks `java -version` in that environment only.
+Recorded by: conductor, 2026-12-16. Decided by: human, 2026-12-16.
