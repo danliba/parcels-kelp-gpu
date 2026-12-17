@@ -55,7 +55,7 @@ f323902c; oracle env on the laptop (D-264).
 
 ## Costs (this session)
 P5X-T7 attempt 2: 397,804 tokens (first agent 261,120; T7c1 95,585; T7c2 41,099). P5X-T8 architect 87,353. Earlier 5X
-task costs: in each task report's Cost line. Auditor: usage not returned to the conductor.
+task costs: in each task report's Cost line. Auditor P5X-AUDIT: 358,153 tokens, 93 tool uses, 749 s.
 
 ## Roadmap items added
 PL-6 (home path in golden; to widen per M1), PL-7 (oracle/p5x scripts assert old PARITY), PL-8 (scan literal-only).
