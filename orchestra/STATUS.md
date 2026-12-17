@@ -9,9 +9,17 @@ Phase: 6 (larval biology) · Step: 2 -> 3 (final OK given, D-273; targeted corre
 - P6-T1d architect stopped at 120 turns, no report (159,854 tokens, 209 tool uses, 1,189 s). Contract part done
   (v1.96, KD1-KD5, VG1a, 2 new tests + tolerances, M6 docstrings) but the bio stubs unchanged -> continued as
   P6-T1d2 (same correction, not a new draft; brief P6-T1d2-architect-finish.md). Edits uncommitted until checked.
-- RUNNING: P6-T1d2 architect || P6-T2a2 test-engineer (restart of
-  P6-T2a: G6.2 / G6.3 / G6.4 drafts only, rows P6-T1d does not touch; brief P6-T2a2-test-engineer-bio-drafts.md).
-  G6.6 waits for P6-T1d (output T1', config Q1 / Q2).
+- P6-T1d2 DONE (report P6-T1d-architect.md; D-274). Conductor checks OK: import parcels; bio stub 31 names without
+  numba.cuda; cuda.bio stub 16 names without numba; diff scope (6 files, P6 parts + change logs). ruff not in env.
+  Contract + stubs + run/interfaces.py UNCOMMITTED until the runloop suite passes (bnscygoww, --task P6-T1d).
+- P6-T2a2 DONE: 49 bio drafts (G6.2-G6.4), all stub failures (report P6-T2a-test-engineer.md). Process note: it used
+  plain python3 / sed -i on its own files (rule repeated in later briefs). Gaps G-1 fold etc. -> CP2 (D-274).
+- RUNNING (parallel): runloop suite (P6-T1d); P6-O3 oracle-keeper F-T rebuild -> ~/data/staging/p6/temperature_r2/
+  (CPU); P6-T2b test-engineer (G6.6, G6.1 config, T1' fix in test_g62_death); P6-T2c test-engineer (biogpu G6.5 non-T,
+  G6.10, G6.7 skip-drafts).
+- After them: P6-T2d (G6.1 temperature + no-land, G6.2 no-land run, G6.5 temperature, on the rebuilt F-T); P6-O4 F-OFF
+  rebuild (VG5a starting set, GPU, at the committed final-OK commit); small architect follow-up (IF4: io column
+  "float", device comments; ORCHESTRA draft G6.1 line "KELP's rule on F-T" no longer exact) -> CP2.
 - NEXT: conductor checks (diff scope, imports, runloop if run/interfaces.py changed) -> P6-O3 oracle-keeper (F-T rebuild,
   F-OFF rebuild with the new start set, in the 09df13ab worktree) || P6-T2a / T2b test drafts -> CP2 (golden approval +
   freeze; needs the human's ORCHESTRA insert + allow-list line + YAML parse first, still pending).

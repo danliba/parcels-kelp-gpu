@@ -4154,3 +4154,22 @@ water-only rule so it binds any stencil and flags at CP2 whether the human's "ne
 OPEN-P6-7 (parked, not decided by the conductor). The ORCHESTRA insert, allow-list line and YAML parse (F3) remain the
 human's, before the freeze.
 Recorded by: conductor, 2026-12-17. Decided by: human, 2026-12-17.
+
+## D-274 2026-12-17 D-273 applied as targeted corrections, MERGE_SPEC v1.96 (P6-T1d / P6-T1d2, architect)
+D-273 is applied as targeted corrections, not r3 (MERGE_SPEC v1.96):
+- OPEN-P6-21 T1' and OPEN-P6-22 (a) are written in.
+- Water-only temperature (TS2 / TS4) is in, with the KELP differences KD1-KD5.
+- The F-T rebuild (VG1a) and the F-OFF starting set (VG5a) are specified.
+- Stubs: bio_temperature is float32 only; BiologyConstants.temperature_way and sample_temperature_output are removed.
+No tolerance number, gate, kind, suite or gpu flag changed.
+Parked for CP2:
+- OPEN-P6-7: does the human's "neighbours" wording mean a spatial interpolation?
+- F-OFF beaching: no biology-off configuration produces BEACHED (S11), so VG5a covers "beaching cases" with
+  coastal-arrival starts that stay ALIVE in the dry ring. The human checks this reading.
+Test-draft findings for CP2 (P6-T2a2):
+- RW6's fold is not the identity in float64 for an in-range z, which RW3 / DV4 / DV6 assume.
+- The curved-profile well-mixed result is borderline at the approved 0.07; the approved number is not changed.
+- sun_table gets no T-cell coordinates.
+- RW4 does not say whether land and negative values count as n_outside_valid.
+Recorded by: conductor (text proposed by the architect, P6-T1d2), 2026-12-17. Decided by: human (D-273); the parked
+items are the human's at CP2.
