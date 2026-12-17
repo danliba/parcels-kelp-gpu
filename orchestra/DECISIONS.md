@@ -4173,3 +4173,15 @@ Test-draft findings for CP2 (P6-T2a2):
 - RW4 does not say whether land and negative values count as n_outside_valid.
 Recorded by: conductor (text proposed by the architect, P6-T1d2), 2026-12-17. Decided by: human (D-273); the parked
 items are the human's at CP2.
+
+## D-275 2026-12-17 KD5 / VG1a precision from the F-T rebuild evidence (P6-T1f, architect; under D-273 M4, not r3)
+KD5 / VG1a now say that KELP reads the raw value at (k, j, i) at rule-4 cells, finite or NaN. The 7 rule-4 columns are
+finite only in their upper levels, which gives NaN at 104 of 238 KD5 points. The contract value stays the NaN constant.
+VG1a records:
+- the sub-groups cb_thick_deep and cb_dry_adjacent;
+- the coastal KD2 shortfall: the mesh has no coastal thickened bottom cell;
+- four fixture choices and the release-table format.
+No number, gate or fork computation changed.
+Conductor: VG1a's cb_edge "bitwise on the segment" requirement stands, and the third F-T build meets it. The coastal
+KD2 shortfall and the two added sub-groups are shown to the human at CP2.
+Recorded by: conductor (text proposed by the architect), 2026-12-17. Decided by: human (D-273 M4); precision only.

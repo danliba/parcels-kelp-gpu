@@ -21,6 +21,9 @@ Phase: 6 (larval biology) · Step: 2 -> 3 (final OK given, D-273; targeted corre
   kelp_differences_recorded FAILS on VG1a's wording (KELP NaN at 104/238 KD5 points: rule-4 columns raw-NaN at depth;
   contract value unaffected). Coastal KD2 impossible on this mesh (no coastal thickened cell); two extra sub-groups.
   -> P6-T1f architect: KD5 / VG1a precision (texts only); then P6-O3b = the third build.
+- P6-T1f DONE (D-275; texts only; report P6-T1f-architect.md). RUNNING: P6-O3b = F-T third build (check 6 new wording;
+  cb_edge exactly on the segment as F-E S9). Follow-up for the next architect pass: TS2 / TS4 'raw values finite' phrase,
+  IF4 io column 'float', device comments, v1.96 rows table.
 - P6-T1e DONE (ORCHESTRA draft synced with D-273; report P6-T1e-architect.md). Insert command ready again.
 - Guard log: 2026-12-17 conductor dry run of the insert script on a scratchpad copy named ORCHESTRA.md refused (rule
   /ORCHESTRA\.md$; only the scratchpad would be written). Not redone under another name (that would be a workaround);
