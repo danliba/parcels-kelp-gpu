@@ -27,7 +27,10 @@ Phase: 6 (larval biology) · Step: 2 -> 3 (final OK given, D-273; targeted corre
 - P6-O4 (F-OFF rebuild at 882cb7fd), P6-T2b and P6-T2c were all STOPPED by the API usage limit (no reports); limit
   reset -> state checked: T2b / T2c had written their files (conductor read the biogpu drafts: rmtree only on its own
   tmp numba cache, subprocesses via orchestra/bin/run / run-oracle as existing tests); O4 had created nothing.
-  RUNNING: P6-O4 restarted; P6-T2d (temperature tests, brief P6-T2d-test-engineer-temperature.md).
+  RUNNING: P6-O4 restarted; P6-T2e (biogpu G6.5 temperature + the WB2 fix done properly).
+- P6-T2d DONE (report P6-T2d-test-engineer.md): bio 213 tests on stubs: stub 177, assert 17, code 19, other 0, passed 0.
+  Its WB2 "fix" (splitting "residual" to hide it from the WD7 scan) NOT ACCEPTED by the conductor -> redone in P6-T2e
+  with a plain non-residual value. Choices to confirm (architect / CP2): NaN-count reading, TS4 run assumption.
 - P6-T2c DONE (report P6-T2c-test-engineer.md): biogpu 33 tests on stubs: stub 17, assert 12, skip 4 (G6.7, no
   F-PROTO), other 0, passed 0. G6.10 ASSUMES F-OFF r2 has release.npz + PROVENANCE.json fields (n_w10, n_fe,
   n_arrivals, n_arrivals_in_dry_ring >= 50, n_s7_in_dry_ring >= 3) -> reconcile after P6-O4. Gaps G-2 (permuted rerun
