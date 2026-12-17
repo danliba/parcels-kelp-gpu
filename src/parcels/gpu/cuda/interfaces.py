@@ -32,6 +32,12 @@ Change log
 - 2026-11-29 P4-T4g architect, D-125 (a) (clarification (D-054), ratified D-126 (2)): the ``KernelInfo.py_func``
   docstring takes MERGE_SPEC v1.48 FK11's clarified reading (the Python function or the production dispatcher).
   Docstring only; no signature, field, default, ``_CONTRACT_NAMES`` entry or binding-block statement changed.
+- 2026-12-16 P6-T1b architect, reason D-270 (Phase 6 contract DRAFT r2, CP1 answered, pending the human's final OK;
+  MERGE_SPEC v1.82 PI7, PI9, v1.83 BS6, BS14, v1.95): a "pending amendment" paragraph in the ``device_step``
+  docstring: ``bio_hook`` may also be a ``parcels.gpu.cuda.bio.interfaces.BiologyLaunch`` (the biology argument
+  block). Not in force until applied with its implementation (D-205 practice). The Phase 6 GPU names live in the new
+  package ``parcels.gpu.cuda.bio`` (``DeviceSoA`` and ``DeviceRecordSlot`` keep their fields, BS3, KZ7). Docstring
+  only; no signature, field, default, ``_CONTRACT_NAMES`` entry or binding-block statement changed.
 
 Import rule (v1.47 DM6, v1.53 CX1, CX2): this file imports neither ``numba`` nor ``numba.cuda`` nor another package's
 implementation module (cross-references only under ``typing.TYPE_CHECKING``). ``parcels.gpu.cuda._step`` may import
@@ -453,7 +459,14 @@ def device_step(dsoa: DeviceSoA, mesh: StepMesh, slot_a: DeviceRecordSlot, slot_
     ``derive_parcels_state``, only for slots evaluated in this step and ALIVE after it, as
     ``(z_new, status_new, reason_new) = bio_hook(slot, particle_id, step_i, lon, lat, z, kelp_status,
     failure_reason)``. A no-op hook returning (z, kelp_status, failure_reason) leaves every result bitwise unchanged
-    (P4.G4.1 bio_hook_noop). Biology random numbers use component_id 16..31 (v1.62 BH5)."""
+    (P4.G4.1 bio_hook_noop). Biology random numbers use component_id 16..31 (v1.62 BH5).
+    Pending amendment (Phase 6, MERGE_SPEC v1.83 BS6, v1.82 PI7, PI9, v1.95; written 2026-12-16, P6-T1b, reason D-270;
+    DRAFT r2, pending the human's final OK; NOT in force until applied with its implementation, D-205): ``bio_hook``
+    may also be a ``parcels.gpu.cuda.bio.interfaces.BiologyLaunch``; then the hooked biology variant is launched
+    (kinematic step, B iff evaluated and ALIVE after, the death-record block of BS6 (3), then
+    ``derive_parcels_state``), its argument list being the block's arrays and scalars (BS6), with step_i =
+    launch.scalars.step_i (PI9); it is listed by ``device_kernels()`` and scanned (MB1, MB2). ``bio_hook=None`` stays
+    the production kernel, launched by every run without biology (BS14). The signature is unchanged."""
     raise NotImplementedError
 
 

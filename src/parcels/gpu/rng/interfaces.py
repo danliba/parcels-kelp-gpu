@@ -23,6 +23,10 @@ Change log
   marks -> "contract v1, approved 2026-11-29 (D-104)"; rng_cpu named as the tolerances.yaml entry it now is (was
   "proposal rng_cpu"), the suite named (was "suite: part B"). Docstrings and comments only; no signature, constant,
   ``_CONTRACT_NAMES`` entry or binding-block statement changed.
+- 2026-12-16 P6-T1b architect, reason D-270 (Phase 6 contract DRAFT r2, CP1 answered, pending the human's final OK;
+  MERGE_SPEC v1.83 BS13, v1.89 RW5, OPEN-P6-11 (a)): unbound constant ``COMP_BIO_RANDOM_WALK`` = 16 (the vertical
+  random walk's component inside BH5's 16..31) and a note on RW5's sub-step round. No signature, existing constant,
+  ``_CONTRACT_NAMES`` entry or binding-block statement changed.
 
 Import rule (v1.47 DM6, v1.53 CX1): neither this file nor ``parcels.gpu.rng._cpu`` imports ``numba.cuda`` or
 ``parcels.gpu.cuda``; Numba ``@njit`` (CPU) with fastmath off and without ``parallel`` is allowed.
@@ -53,6 +57,10 @@ COMP_VERTICAL: int = 1
 #: 2026-11-29, P4-T1b). Values 2..15 stay reserved for later physics. Not bound.
 COMP_BIO_FIRST: int = 16
 COMP_BIO_LAST: int = 31
+#: component_id of the biology vertical random walk (MERGE_SPEC v1.83 BS13, v1.89 RW5; added 2026-12-16, P6-T1b, reason
+#: D-270, DRAFT r2 pending the human's final OK). Per sub-step j the walk applies one further SplitMix round to the
+#: chain's h: h_j = sm(h ^ uint64(j)) (RW5, OPEN-P6-11 (a)); 17..31 stay reserved. Not bound.
+COMP_BIO_RANDOM_WALK: int = 16
 
 #: SplitMix64 constants (Vigna; MERGE_SPEC v1.15 G1), as uint64 (v1.52 RG3: every constant uint64 before use). Not bound.
 SPLITMIX64_GAMMA = np.uint64(0x9E3779B97F4A7C15)

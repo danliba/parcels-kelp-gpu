@@ -4052,3 +4052,77 @@ Human, 2026-12-16, on orchestra/reports/P6-T1-architect.md and MERGE_SPEC v1.82-
 Next: architect r2 (applies these answers; interface stubs; last draft per item), then the human's final OK on r2,
 then step 3 (CP2 work).
 Recorded by: conductor, 2026-12-16. Decided by: human, 2026-12-16.
+
+## D-271 2026-12-16 Phase 6 contract DRAFT r2 (P6-T1b / P6-T1b2, architect) — PROPOSED, pending the human's final OK
+Status: PROPOSED. r2 applies the CP1 answers of D-270 to DRAFT r1 (D-269); it is the last draft of every item
+(D-267). Nothing here is approved until the human's final OK; OPEN-P6-21 and OPEN-P6-22 are new questions for the
+human, OPEN-P6-17 stays parked until BUILD task 6.
+Written: MERGE_SPEC.md part "Contract v1 (Phase 6 rows) — DRAFT r2 (P6-T1b), CP1 answered (D-270)" (v1.82-v1.94
+rewritten with dated "r2" tags naming the change and reason; v1.95 new: interfaces IF1-IF6); gates.yaml group P6
+and suites bio / biogpu (DRAFT r2, new gate G6.10) plus a change-log line; tolerances.yaml group P6 (DRAFT r2, new
+entry G6.10 biology_off_identity) plus a change-log line; orchestra/drafts/ORCHESTRA-phase6-section.md (r2, with the
+three exact ORCHESTRA edits); interface stubs src/parcels/gpu/bio/interfaces.py and
+src/parcels/gpu/cuda/bio/interfaces.py (new packages) and unbound constants / docstring notes in
+src/parcels/gpu/{cuda,device,rng}/interfaces.py and src/parcels/kelp/io/interfaces.py (no bound name, signature,
+field, enum member or `_CONTRACT_NAMES` entry changed, D-205). Not written by r2: src/parcels/kelp/run/interfaces.py
+(P6-T1c). No approved row, number, tolerance, gate, suite, test, golden file, ORCHESTRA.md changed. Reason: D-270.
+Briefs: orchestra/briefs/P6-T1b-architect-phase6-contract-r2.md, orchestra/briefs/P6-T1b2-architect-r2-finish.md.
+Changes per D-270 item (MERGE_SPEC row ids):
+- F1 (per-step replay; whole runs statistical): PI3, MB5, VG7, VG8; test map G6.7 / G6.8; tolerances P6.G6.7
+  prototype_replay (the CPU-vs-GPU rule), P6.G6.8 prototype_report (whole CPU and GPU runs compared statistically:
+  values and KS / Hellinger distances, position differences for information, no threshold); `BioCapture` (v1.95 IF3).
+- F2 (derived death time requires a fixed dt): BS4, BS12 (resume with another dt refused); `check_fixed_dt` (IF2);
+  IF5 (3) (check at every execute and resume of a biology set).
+- F3: no row (the human parses the YAML).
+- F4 (tolerances approved, set before data): v1.93 tolerance table and tolerances.yaml P6 sun_times (abs 120 s),
+  growth_closed_form (rel 1.0e-12), rw_well_mixed (rel 0.07) and rw_well_mixed_detects_naive marked "approved D-270
+  F4; set before data: never changed to make a result pass"; KZ5 / OPEN-P6-12: a failed well-mixed test on the
+  strong-curvature profile goes to the human as a contract change, never a tolerance change.
+- F5 (DEAD 5 and cause 3 on the condition that biology off changes nothing): BS5, PI8, BS14 (new rule: without
+  `[biology]` every status code, position, output, checkpoint and plan as the build before Phase 6, beaching
+  included; KELP parity and every existing gate untouched), VG5 (renamed "neutral-settings identity"), VG5a (new),
+  VG10 (fixture F-OFF; G6.10 in every task's merge set), new gate G6.10 (P, biogpu, gpu true,
+  tests/contract/biogpu/test_g610_biology_off.py) with tolerance P6.G6.10 biology_off_identity (abs 0, rel 0,
+  bitwise per particle_id, status values ⊂ {1, 3, 4}); IF1 (GPU biology package imported only by a biology run),
+  IF4, IF5 (every shared-path change a branch on "biology on").
+- OPEN-P6-1..16, 18 (a) and 19 (b): v1.94 answered rows (chosen option as rule, others recorded); rows that said
+  "pending" now say "decided": PI6 (-4), PI10 (-11), MB4 (-10), BS10 (-6), RW6 (-13, approved by the human), v1.93
+  header and test map (-16: group P6, G6.1-G6.10), IR5 (-19 (b): Ichthyop golden at CP3), and every gates.yaml note
+  and tolerances.yaml status of group P6.
+- OPEN-P6-17 (parked until BUILD task 6): VG7, VG8, test map G6.8 inputs, P6.G6.7 / G6.8 horizons "length set with
+  Exp A/B before BUILD task 6" (was "at CP1").
+- OPEN-P6-20 (output: stage, age, length, cause of death; temperature if cheap): BO1, BO2, BO7 (bio_cause added),
+  BO8 (new: bio_temperature), BS8 (4), BS10 (costs stated), BS11 (bio_temperature NaN at release), MB3 (T1'
+  exception possible), VG6, test map G6.6 output; tolerances output_schema, output_values, bytes_per_slot. Temperature
+  is cheap by the brief's test (fits the 150 B cap, keeps CPU = GPU bitwise), so it is included; its way is new
+  OPEN-P6-21.
+- Brief P6-T1b item 9 (stubs): v1.95 IF1-IF6; PI7 (`BiologyLaunch` passed as `device_step`'s `bio_hook`), PI9
+  (`BioStepScalars.step_i`).
+- Precision fix (not a D-270 item): MB3 NaN sentence (CPU vs GPU compare NaN == NaN, every non-NaN value by bits;
+  copies stay bitwise); tolerances cpu_gpu_bitwise and prototype_replay nan_rule follow it.
+- Plain inconsistency fixed by P6-T1b2: v1.93 test map G6.8 inputs cell "Exp A/B (CP1)" -> "Exp A/B (defined by
+  the human before BUILD task 6, D-268 (2))" (P6-T1b had recorded the intended text only in the note below the map).
+New questions for the human (MERGE_SPEC v1.94, not decided by the architect):
+- OPEN-P6-21: how bio_temperature is produced: T1 stored float64 by the hook (8 B, 143 B per slot, B2's bound 150
+  for biology runs), T2 an output sampling pass (8 B, 143 B, one extra kernel per output time), T1' stored float32
+  (4 B, 139 B ≤ 140, one FK9 exception `cvt.rn.f32.f64`, rounding ~1e-6 °C). All keep CPU = GPU bitwise.
+- OPEN-P6-22: whether B2's 68 B output-staging line counts biology's host staging (112 / 128 / 120 B per slot):
+  (a) not gated, stated in the test output and the G6.8 report; (b) amend B2 / AO3 (179 B > 150: needs a D-085 cap
+  decision too).
+ORCHESTRA (D-270 "ORCHESTRA"): the draft section has no "DRAFT" between its markers, includes G6.10, the F1 rule,
+the F5 condition, F4 "set before data" and names OPEN-P6-21 / -22; after its END marker the three exact edits
+(EDIT 1 section 6 scope line, EDIT 2 plan inconsistency 4, EDIT 3 the `ichthyop` environment sentence after the
+run-oracle paragraph of section 9), each NEW text on one line, for the conductor's insert script.
+Recorded by: architect (P6-T1b, P6-T1b2), 2026-12-16. Decided by: pending the human's final OK.
+
+## D-272 2026-12-16 Overnight run: finish r2, then CP2 preparation without freezing (human)
+Human, 2026-12-16 (late): continue overnight without waiting: finish the architect's second draft, then start the
+checkpoint-2 preparation (synthetic Kz files, well-mixed and analytic references, test drafts). Do not freeze anything
+and do not start the build; the freeze waits for CP2 and the human's ORCHESTRA insert in the morning. Leave the insert
+command and the allow-list line ready. Same stop rules as before.
+Conductor's reading (no new decision): CP2 preparation works against DRAFT r2 (final OK pending); fixtures go to a
+staging folder outside ~/data/golden (~/data/staging/p6/), so the golden manifest is not touched and nothing is frozen;
+draft tests go to tests/contract/bio/ and tests/contract/biogpu/ without a freeze (tests manifest then lists them as
+new, as expected before CP2). If the human's final OK changes r2 (OPEN-P6-21 / -22), the affected drafts are redone.
+P6-T1b's 120-turn stop was continued as P6-T1b2 (same draft r2, not r3; D-263 precedent).
+Recorded by: conductor, 2026-12-16. Decided by: human, 2026-12-16.

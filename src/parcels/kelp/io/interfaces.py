@@ -27,6 +27,13 @@ Change log
   ``OUTPUT_METADATA_KEYS`` gains "kelp_device" at the END (10 -> 11 keys; was: the tuple ended with
   "kelp_t_run_start_s"), and the ``kelp_output_metadata`` docstring lists it. No signature, other constant or
   ``_CONTRACT_NAMES`` change (O7 (2) requires none: ``kelp_output_metadata`` already returns every key).
+- 2026-12-16 P6-T1b architect, reason D-270 (Phase 6 contract DRAFT r2, CP1 answered, pending the human's final OK;
+  MERGE_SPEC v1.83 BS5, BS12, BS14, v1.91 BO1, BO2, BO4, BO8, OPEN-P6-20): unbound constants for runs WITH
+  ``[biology]`` only: ``OUTPUT_BIOLOGY_COLUMNS``, ``OUTPUT_BIOLOGY_ATTRS``, ``OUTPUT_STATUS_ATTRS_BIOLOGY``,
+  ``OUTPUT_BIOLOGY_METADATA_KEY``, ``CHECKPOINT_BIOLOGY_PREFIX``. Every existing constant (``OUTPUT_STATUS_ATTRS``,
+  ``OUTPUT_METADATA_KEYS``, ...) is unchanged and stays what a run without biology writes (BS14, D-270 F5). The
+  biology values of a write come from ``parcels.gpu.bio.interfaces.kelp_output_biology``. No signature, existing
+  constant, ``_CONTRACT_NAMES`` entry or binding-block statement changed.
 
 Never imports the ``kelp`` package (MERGE_SPEC v1.18 PK3). Names from other interfaces files are imported for type
 checking only (the stubs import no implementation module). Units: every time in s since the clock origin (MERGE_SPEC
@@ -251,6 +258,51 @@ OUTPUT_METADATA_KEYS: tuple[str, ...] = (
     "parcels_fork_commit", "kelp_output_version", "kelp_mesh_path", "kelp_mesh_source", "kelp_w_source",
     "kelp_w_surface", "kelp_w_file", "kelp_on_exhausted", "kelp_dt_s", "kelp_t_run_start_s", "kelp_device",
 )
+
+# ------------------------------------------------------------------------------------------- biology output (Phase 6)
+# Added 2026-12-16 (P6-T1b architect, reason D-270; MERGE_SPEC v1.91 BO1-BO8, v1.83 BS5, BS12, BS14; DRAFT r2, pending
+# the human's final OK). Used ONLY by a run whose run config has a ``[biology]`` table; a run without biology writes
+# exactly the constants above (BS14, D-270 F5). Not bound.
+
+#: The biology output columns, appended after ``failure_reason`` in this order, with their Arrow types (BO1). The
+#: type of ``bio_temperature`` is "double" under OPEN-P6-21 ways T1 / T2 and "float" under T1' (the human's choice).
+OUTPUT_BIOLOGY_COLUMNS: Mapping[str, str] = {
+    "bio_stage": "int8",
+    "bio_cause": "int8",
+    "bio_age_s": "double",
+    "bio_length_mm": "double",
+    "bio_death_t": "double",
+    "bio_temperature": "double",
+}
+
+#: Field metadata of the biology columns (BO2), as strings; ``bio_death_t`` additionally carries t's ``units`` and
+#: ``calendar`` (written from the file's t field), ``bio_temperature``'s long_name follows the chosen way (BO2).
+OUTPUT_BIOLOGY_ATTRS: Mapping[str, Mapping[str, str]] = {
+    "bio_stage": {"long_name": "larval stage", "flag_values": "0 1 2 3",
+                  "flag_meanings": "dead egg yolk_sac_larva feeding_larva"},
+    "bio_cause": {"long_name": "cause of death", "flag_values": "0 1 2 3",
+                  "flag_meanings": "none lethal_temperature beached left_domain"},
+    "bio_age_s": {"long_name": "age since release", "units": "s"},
+    "bio_length_mm": {"long_name": "larval length", "units": "mm"},
+    "bio_death_t": {"long_name": "time of death"},
+    "bio_temperature": {"units": "degC"},
+}
+
+#: ``kelp_status`` field metadata of a run WITH biology (BS5, O9 (2) extended on approval); without biology
+#: ``OUTPUT_STATUS_ATTRS`` ("1 2 3 4") is written unchanged (BS14).
+OUTPUT_STATUS_ATTRS_BIOLOGY: Mapping[str, str] = {
+    "long_name": "KELP particle status",
+    "flag_values": "1 2 3 4 5",
+    "flag_meanings": "alive beached outside not_released dead",
+}
+
+#: Schema-metadata key appended after the keys of ``OUTPUT_METADATA_KEYS`` on a run with biology (BO4): the canonical
+#: JSON of the resolved ``[biology]`` table (``parcels.gpu.bio.interfaces.biology_settings_json``).
+OUTPUT_BIOLOGY_METADATA_KEY: str = "kelp_biology"
+
+#: Prefix of the checkpoint members of the biology columns (BS12: ``bio__<column>``), written only for a set with
+#: biology; a checkpoint without biology has exactly today's members (BS14).
+CHECKPOINT_BIOLOGY_PREFIX: str = "bio__"
 
 
 def kelp_output_codes(pset, particle_ids: I64) -> tuple[I8, I8]:

@@ -341,6 +341,21 @@
 #               until they are written and frozen (intended). No existing gate, kind, suite, suite flag, heavy flag,
 #               test prefix, test id, gpu flag, report path, case, contenders entry or note text changed; no gate
 #               removed. Decision record: DECISIONS D-269 (PROPOSED, pending human).
+#   2026-12-16  contract v1 Phase 6 rows, DRAFT r2, P6-T1b / P6-T1b2 architect, reason D-270 (the human's CP1 answers:
+#               F1 per-step replay, whole runs statistical; F2 fixed dt; F4 three tolerances approved, set before data;
+#               F5 DEAD 5 and cause 3 on the condition that biology off changes nothing; OPEN-P6-1..16, 18, 19 decided;
+#               17 parked; OPEN-P6-20 output columns); briefs orchestra/briefs/P6-T1b-architect-phase6-contract-r2.md,
+#               orchestra/briefs/P6-T1b2-architect-r2-finish.md. Draft group P6 only: header comment and every P6
+#               note "DRAFT r1, pending human" -> "DRAFT r2, CP1 answered (D-270), pending the human's final OK"
+#               (each note keeps its r1 text as "was" where it changed); notes of G6.2 (F2 fixed dt, F5 codes, F4
+#               rel 1e-12), G6.3 (F4 120 s, clock mode), G6.4 (F4 0.07), G6.5
+#               (neutral-settings identity, bytes per OPEN-P6-21), G6.6 (bio_cause, bio_temperature BO8), G6.7 (F1
+#               decided), G6.8 (whole CPU and GPU runs compared statistically, F1), G6.9 (OPEN-P6-14, -15, -19
+#               decided) amended; NEW gate G6.10 (kind P, suite biogpu, gpu true, test
+#               tests/contract/biogpu/test_g610_biology_off.py; MERGE_SPEC v1.83 BS14, v1.93 VG5a, D-270 F5); draft
+#               suites bio / biogpu notes r1 -> r2 (biogpu lists G6.10). No gate, kind, suite, suite flag, heavy flag,
+#               test prefix, test id, gpu flag, report path, case, contenders entry or note of any group other than P6
+#               changed; no gate removed. Decision record: DECISIONS D-271 (PROPOSED, pending the human's final OK).
 #
 # Memory policy and check.py evidence task (added 2026-11-22, P3-T1a, approved 2026-11-22 (D-073); MERGE_SPEC v1.37; the
 # test-engineer implements it in tests/check.py and tests/contract/conftest.py as the first Phase 3 task):
@@ -469,21 +484,25 @@ suites:
       and M31 records, runs the W10 10k set, the 100k layout-(c) set over 10 days and the SK7 child (about 220,000
       particles over 32 days) and its resume child, never concurrently with its own context (GS2, CX5), and the stock
       reader in run-oracle subprocesses. No test starts check.py (MP3). Contract v1, approved 2026-12-01 (D-162).
-  # Phase 6 suites: DRAFT r1, pending human (CP1) (added 2026-12-16, P6-T1 architect, reason D-267 with
-  # orchestra/PHASE6-DECISIONS.md; MERGE_SPEC v1.37 MP1, v1.93). Listed now because MP1 requires every contract suite
+  # Phase 6 suites: DRAFT r2, CP1 answered (D-270), pending the human's final OK (added 2026-12-16, P6-T1 architect,
+  # reason D-267 with orchestra/PHASE6-DECISIONS.md; MERGE_SPEC v1.37 MP1, v1.93; r2 2026-12-16, P6-T1b2, reason
+  # D-270; was "DRAFT r1, pending human (CP1)"). Listed now because MP1 requires every contract suite
   # here; no directory exists yet, so check.py's MP1 warning cannot fire. Removed with group P6 if the human rejects it.
   bio:
     heavy: true
     note: >-
-      DRAFT r1 (P6-T1, 2026-12-16). Phase 6 biology on the CPU build (P6 G6.1-G6.4, G6.6; MERGE_SPEC v1.93 test
+      DRAFT r2 (P6-T1 r1, P6-T1b2 r2, 2026-12-16, reason D-270; was "DRAFT r1 (P6-T1, 2026-12-16)"). Phase 6 biology
+      on the CPU build (P6 G6.1-G6.4, G6.6; MERGE_SPEC v1.93 test
       map): loads the Peru mesh (F-T sampling, well-mixed test on mesh columns, short W10 runs with output), so
       heavy before any measurement (MP1); the first record's peak_rss_mb sets the note (MP4). No test starts
       check.py (MP3).
   biogpu:
     heavy: true
     note: >-
-      DRAFT r1 (P6-T1, 2026-12-16). Phase 6 biology on the GPU build (P6 G6.5, G6.7): CPU twin vs GPU bitwise per
-      process, the hooked biology kernel's scan, the October 2013 prototype replay and restart. Creates CUDA contexts,
+      DRAFT r2 (P6-T1 r1, P6-T1b2 r2, 2026-12-16, reason D-270 F5; was "DRAFT r1 (P6-T1, 2026-12-16)" and "(P6 G6.5,
+      G6.7)"). Phase 6 biology on the GPU build (P6 G6.5, G6.7, G6.10): CPU twin vs GPU bitwise per process, the
+      hooked biology kernel's scan, the October 2013 prototype replay and restart, and the biology-off identity of
+      both builds against F-OFF (G6.10, which also starts CPU-build runs). Creates CUDA contexts,
       so every gate on it has gpu: true; check.py holds the machine lock (exclusive) and then the gpu lock (MP2,
       CX4); its conftest FAILs at collection unless ORCHESTRA_GPU_LOCK=held (CX4, as the gpu and stream suites').
       Child processes never run concurrently with the suite's own context (GS2, CX5). No test starts check.py (MP3).
@@ -1728,14 +1747,19 @@ P5c:
       resolver files, the bench drivers (results labelled "a first view on uncorrected W, not official", D-250,
       D-251; no re-run) and KELP fixture scripts. FAILs on today's code until the WD2 merge (intended).
 
-# P6: DRAFT r1, PENDING HUMAN (CP1) (added 2026-12-16, P6-T1 architect, reason D-267 with
-# orchestra/PHASE6-DECISIONS.md; MERGE_SPEC v1.82-v1.94, test map in v1.93; group name and ids per OPEN-P6-16 (a),
-# pending). The Phase 6 gate (larval biology, ORCHESTRA section 7 draft orchestra/drafts/ORCHESTRA-phase6-section.md).
-# Proposed rule: the Phase 6 gate passes iff `check.py gates P6` PASSes its P gates and the conductor and the human
-# accept the R gates G6.8 and G6.9; `check.py gates P5c` must still PASS at the phase head (OPEN-119 (a)).
-# Tolerances: tolerances.yaml P6 (DRAFT r1). The tests do not exist yet; until they are written and frozen at CP2,
-# `gates P6` FAILs as "missing" (intended). Every test that advances larvae runs on continuity + fixw (MERGE_SPEC v1.90
-# WB1, WB2; no parity test in Phase 6). Nothing below is part of any phase gate rule until the human approves.
+# P6: DRAFT r2, CP1 answered (D-270), PENDING THE HUMAN'S FINAL OK (added 2026-12-16, P6-T1 architect, reason D-267
+# with orchestra/PHASE6-DECISIONS.md; r2 2026-12-16, P6-T1b / P6-T1b2 architect, reason D-270; was "DRAFT r1, PENDING
+# HUMAN (CP1)" and "group name and ids per OPEN-P6-16 (a), pending"). MERGE_SPEC v1.82-v1.95, test map in v1.93;
+# group name and ids decided (OPEN-P6-16 (a), D-270): one group P6, G6.1-G6.10 (G6.10 added in r2 for the D-270 F5
+# condition, MERGE_SPEC v1.83 BS14). The Phase 6 gate (larval biology, ORCHESTRA section 7 draft
+# orchestra/drafts/ORCHESTRA-phase6-section.md).
+# Proposed rule: the Phase 6 gate passes iff `check.py gates P6` PASSes its P gates (G6.1-G6.7, G6.10) and the
+# conductor and the human accept the R gates G6.8 and G6.9; `check.py gates P5c` must still PASS at the phase head
+# (OPEN-119 (a)), and every existing P2-P5c gate PASSes unchanged at every Phase 6 merge (BS14 (6), D-270 F5).
+# Tolerances: tolerances.yaml P6 (DRAFT r2). The tests do not exist yet; until they are written and frozen at CP2,
+# `gates P6` FAILs as "missing" (intended). Every test that advances larvae with biology runs on continuity + fixw
+# (MERGE_SPEC v1.90 WB1, WB2; no parity test in Phase 6); G6.10 runs without `[biology]` on the configuration of F-OFF.
+# Nothing below is part of any phase gate rule until the human gives the final OK.
 P6:
 
   G6.1:
@@ -1746,7 +1770,9 @@ P6:
       - tests/contract/bio/test_g61_temperature.py
       - tests/contract/bio/test_g61_temperature_config.py
     note: >-
-      DRAFT r1, pending human (P6-T1, 2026-12-16; MERGE_SPEC v1.85 TS1-TS6; OPEN-P6-7, -8, -9). Temperature sampling
+      DRAFT r2, CP1 answered (D-270), pending the human's final OK (P6-T1 r1, P6-T1b2 r2, 2026-12-16; MERGE_SPEC
+      v1.85 TS1-TS6; OPEN-P6-7 (a), -8 (a), -9 (a) decided, D-270; was "DRAFT r1, pending human (P6-T1, 2026-12-16;
+      ...; OPEN-P6-7, -8, -9)"). Temperature sampling
       on the CPU build: the spatial rule against the KELP oracle fixture F-T (T-cell value of the end element at the
       larva's level), the time blend at the step end (FK4's form), land / NaN cases, the temperature_file and
       temperature_variable settings and their refusals (variable name a setting, D-267 (d)).
@@ -1760,10 +1786,14 @@ P6:
       - tests/contract/bio/test_g62_lethal.py
       - tests/contract/bio/test_g62_death.py
     note: >-
-      DRAFT r1, pending human (P6-T1, 2026-12-16; MERGE_SPEC v1.83 BS1-BS13, v1.86 GR1-GR6, v1.87 LT1-LT6;
-      OPEN-P6-5, -6). Stage, age, length and the linear growth law (recursion bitwise, closed form within rel 1e-12),
-      stage transitions by length, the lethal-temperature counter (reset, D = 0, D = k steps, class tables), death
-      records (cause, frozen slot and position, time from the age) and the KELP codes of a death.
+      DRAFT r2, CP1 answered (D-270), pending the human's final OK (P6-T1 r1, P6-T1b2 r2, 2026-12-16; MERGE_SPEC
+      v1.83 BS1-BS13, v1.86 GR1-GR6, v1.87 LT1-LT6; OPEN-P6-5 (a), -6 (a) decided, D-270 F2, F4, F5; was "DRAFT r1,
+      pending human (P6-T1, 2026-12-16; ...; OPEN-P6-5, -6)" and "the KELP codes of a death."). Stage, age, length
+      and the linear growth law (recursion bitwise, closed form within rel 1e-12, approved D-270 F4, set before
+      data), stage transitions by length, the lethal-temperature counter (reset, D = 0, D = k steps, class tables),
+      death records (cause, frozen slot and position, time derived from the age, which requires a fixed dt: a
+      biology run or resume with another dt is refused, D-270 F2) and the KELP codes of a death (DEAD 5 with cause
+      1 lethal / 2 beached; left the domain OUTSIDE with cause 3; reachable only with biology on, D-270 F5).
 
   G6.3:
     kind: P
@@ -1773,10 +1803,12 @@ P6:
       - tests/contract/bio/test_g63_sun.py
       - tests/contract/bio/test_g63_migration.py
     note: >-
-      DRAFT r1, pending human (P6-T1, 2026-12-16; MERGE_SPEC v1.88 SN1-SN5, DV1-DV7; OPEN-P6-2, -3, -4). Host sun
-      times from latitude, longitude and the UTC date against an independent reference (F-SUN, abs 120 s), the
-      per-cell table, day / night; diel migration bounds, no overshoot, the floor rule, v_max = 0 and the instant
-      move.
+      DRAFT r2, CP1 answered (D-270), pending the human's final OK (P6-T1 r1, P6-T1b2 r2, 2026-12-16; MERGE_SPEC
+      v1.88 SN1-SN5, DV1-DV7; OPEN-P6-2 (a), -3 (a), -4 (a) decided, D-270; was "DRAFT r1, pending human (P6-T1,
+      2026-12-16; ...; OPEN-P6-2, -3, -4)"). Host sun times from latitude, longitude and the UTC date against an
+      independent reference (F-SUN, abs 120 s, approved D-270 F4, set before data), the per-cell table, day / night
+      (astronomical default; clock mode only to reproduce Ichthyop); diel migration bounds, no overshoot, the floor
+      rule, v_max = 0 and the instant move.
 
   G6.4:
     kind: P
@@ -1787,11 +1819,13 @@ P6:
       - tests/contract/bio/test_g64_kz_file.py
       - tests/contract/bio/test_g64_well_mixed.py
     note: >-
-      DRAFT r1, pending human (P6-T1, 2026-12-16; MERGE_SPEC v1.89 RW1-RW8, KZ1-KZ9; OPEN-P6-10..-13). Vertical
-      random walk (Visser 1997): constant Kz with an exactly zero correction, the Kz file option on synthetic files
-      (F-KZ: constant, linear, strong curvature; fill values and negative values, D-267 (c)), cleaning, z and time
-      interpolation, sub-step counts, RNG keys, the boundary fold, and Visser's well-mixed test on Peru mesh columns
-      with its test of the test (the naive scheme must fail).
+      DRAFT r2, CP1 answered (D-270), pending the human's final OK (P6-T1 r1, P6-T1b2 r2, 2026-12-16; MERGE_SPEC
+      v1.89 RW1-RW8, KZ1-KZ9; OPEN-P6-10 (a)..-13 (a) decided, -13 approved by the human, D-270; was "DRAFT r1,
+      pending human (P6-T1, 2026-12-16; ...; OPEN-P6-10..-13)"). Vertical random walk (Visser 1997): constant Kz
+      with an exactly zero correction, the Kz file option on synthetic files (F-KZ: constant, linear, strong
+      curvature; fill values and negative values, D-267 (c)), cleaning, z and time interpolation, sub-step counts,
+      RNG keys, the boundary fold, and Visser's well-mixed test on Peru mesh columns (rel 0.07, approved D-270 F4,
+      set before data) with its test of the test (the naive scheme must fail).
 
   G6.5:
     kind: P
@@ -1804,11 +1838,16 @@ P6:
       - tests/contract/biogpu/test_g65_random_walk_bitwise.py
       - tests/contract/biogpu/test_g65_kernel.py
     note: >-
-      DRAFT r1, pending human (P6-T1, 2026-12-16; MERGE_SPEC v1.82 MB1-MB7, v1.83 BS6, BS10). CPU twin vs GPU per
-      process on identical inputs, bitwise (abs 0; no transcendental in biology, sun times host-computed, uniform
-      draws); the hooked biology kernel listed and scanned (FK9, FK11); the byte table with biology (20 B, total <=
-      140 <= 150); biology with neutral settings leaves the kinematics bitwise equal to the production kernel. Each
-      BUILD task adds its process's file (ORCHESTRA Phase 6 section: a CPU vs GPU bitwise test in every task suite).
+      DRAFT r2, CP1 answered (D-270), pending the human's final OK (P6-T1 r1, P6-T1b2 r2, 2026-12-16; MERGE_SPEC
+      v1.82 MB1-MB7, v1.83 BS6, BS10, v1.91 BO8; OPEN-P6-6 (a), -10 (a) decided, D-270; OPEN-P6-21 open; was
+      "DRAFT r1, pending human (P6-T1, 2026-12-16; ...)", "(20 B, total <= 140 <= 150)" and "biology with neutral
+      settings" without the r2 name). CPU twin vs GPU per process on identical inputs, bitwise (abs 0, NaN == NaN;
+      no transcendental in biology, sun times host-computed, uniform draws); the hooked biology kernel listed and
+      scanned (FK9, FK11); the byte table with biology (20 B plus bio_temperature by the way the human chooses in
+      OPEN-P6-21; total <= 140, or <= 150 under its ways T1 / T2, and <= 150); the neutral-settings identity
+      (biology on, every process neutral, leaves the kinematics bitwise equal to the production kernel; biology
+      off is G6.10). Each BUILD task adds its process's file (ORCHESTRA Phase 6 section: a CPU vs GPU bitwise test
+      in every task suite).
 
   G6.6:
     kind: P
@@ -1820,11 +1859,14 @@ P6:
       - tests/contract/bio/test_g66_output.py
       - tests/contract/bio/test_g66_recruitment.py
     note: >-
-      DRAFT r1, pending human (P6-T1, 2026-12-16; MERGE_SPEC v1.84 BC1-BC3, v1.90 WB1-WB3, v1.91 BO1-BO7, RC1-RC6;
-      OPEN-P6-18, -20). The [biology] table (keys, units, validity forms, refusals), Wc everywhere (a biology run
-      resolves to continuity + fixw; [biology] with parity = true refused; WD7's scan over the Phase 6 suites), the
-      biology output columns (names, dtypes, attributes, values, stock reader), and the post-run recruitment script
-      on synthetic fork-format and Ichthyop-format tables with known answers.
+      DRAFT r2, CP1 answered (D-270), pending the human's final OK (P6-T1 r1, P6-T1b2 r2, 2026-12-16; MERGE_SPEC
+      v1.84 BC1-BC3, v1.90 WB1-WB3, v1.91 BO1-BO8, RC1-RC6; OPEN-P6-18 (a) decided, OPEN-P6-20 answered by the
+      human, D-270; OPEN-P6-21 open; was "DRAFT r1, pending human (P6-T1, 2026-12-16; ...; BO1-BO7, ...; OPEN-P6-18,
+      -20)"). The [biology] table (keys, units, validity forms, refusals), Wc everywhere (a biology run resolves to
+      continuity + fixw; [biology] with parity = true refused; WD7's scan over the Phase 6 suites), the biology
+      output columns (stage, age, length, cause of death and death time, temperature at the particle bio_temperature
+      (BO8); names, dtypes, attributes, values, stock reader), and the post-run recruitment script on synthetic
+      fork-format and Ichthyop-format tables with known answers.
 
   G6.7:
     kind: P
@@ -1834,29 +1876,58 @@ P6:
       - tests/contract/biogpu/test_g67_prototype_replay.py
       - tests/contract/biogpu/test_g67_restart.py
     note: >-
-      DRAFT r1, pending human (P6-T1, 2026-12-16; MERGE_SPEC v1.93 VG7; OPEN-P6-1, OPEN-P6-17). The October 2013
-      prototype on Wc (M31, fixw), CPU vs GPU at each step as a replay: the CPU twin on the GPU's captured
-      pre-biology state gives the GPU's biology outputs bitwise at every step (mismatch count 0); checkpoint / resume
-      and a slot-permuted GPU rerun bitwise per id. Release set F-PROTO follows the human's Exp A/B (parked until BUILD
-      task 6, D-268 (2)).
+      DRAFT r2, CP1 answered (D-270), pending the human's final OK (P6-T1 r1, P6-T1b2 r2, 2026-12-16; MERGE_SPEC
+      v1.93 VG7; OPEN-P6-1 (a) decided, D-270 F1; OPEN-P6-17 parked; was "DRAFT r1, pending human (P6-T1,
+      2026-12-16; ...; OPEN-P6-1, OPEN-P6-17)"). The October 2013 prototype on Wc (M31, fixw), CPU vs GPU at each
+      step as a replay (the CPU-vs-GPU rule, D-270 F1): the CPU twin on the GPU's captured pre-biology state gives
+      the GPU's biology outputs bitwise at every step (mismatch count 0); checkpoint / resume and a slot-permuted
+      GPU rerun bitwise per id. Whole CPU and GPU runs are compared statistically in G6.8, never bit for bit.
+      Release set F-PROTO follows the human's Exp A/B (parked until BUILD task 6, D-268 (2)).
 
   G6.8:
     kind: R
     gpu: true
     report: orchestra/reports/P6-G6.8-exp-ab-prototype.md
     note: >-
-      DRAFT r1, pending human (P6-T1, 2026-12-16; MERGE_SPEC v1.93 VG8; OPEN-P6-17). The Exp A/B prototype report:
-      survival by cause, stage and length distributions, depth distributions by day / night and stage, dispersal,
-      whether Exp A vs B depends on behaviour (passive vs migrating, PD3), and full CPU vs GPU position differences
-      against P4.G4.1. gpu true records that the runs behind the report use the GPU (check.py ignores it for R gates).
+      DRAFT r2, CP1 answered (D-270), pending the human's final OK (P6-T1 r1, P6-T1b2 r2, 2026-12-16; MERGE_SPEC
+      v1.93 VG8; D-270 F1; OPEN-P6-17 parked; was "DRAFT r1, pending human (P6-T1, 2026-12-16; ...; OPEN-P6-17)" and
+      "and full CPU vs GPU position differences against P4.G4.1"). The Exp A/B prototype report: survival by cause,
+      stage and length distributions, depth distributions by day / night and stage, dispersal, whether Exp A vs B
+      depends on behaviour (passive vs migrating, PD3), and whole CPU and GPU runs compared statistically (D-270
+      F1): both builds' values and a distance per quantity (Kolmogorov-Smirnov, Hellinger), plus per-particle_id
+      position differences at day 10 against P4.G4.1 day10 and the count of larvae whose stage or cause differs,
+      for information; no threshold, no bitwise claim. gpu true records that the runs behind the report use the GPU
+      (check.py ignores it for R gates).
 
   G6.9:
     kind: R
     gpu: true
     report: orchestra/reports/P6-G6.9-ichthyop-comparison.md
     note: >-
-      DRAFT r1, pending human (P6-T1, 2026-12-16; MERGE_SPEC v1.92 IR1-IR6, v1.93 VG9; OPEN-P6-14, -15, -19).
-      Ichthyop reference runs (installed via pixi with Java and the official release, no sudo; licence checked;
-      black box; on Wc) and the statistical comparison on October 2013: dispersal, survival, depth distributions,
-      connectivity, recruitment by the same script; values and distances reported, no thresholds in Phase 6.
-      Plan inconsistency 4 of ORCHESTRA section 6 closes with this report.
+      DRAFT r2, CP1 answered (D-270), pending the human's final OK (P6-T1 r1, P6-T1b2 r2, 2026-12-16; MERGE_SPEC
+      v1.92 IR1-IR6, v1.93 VG9; OPEN-P6-14 (a), -15 (a), -19 (b) decided, D-270; was "DRAFT r1, pending human
+      (P6-T1, 2026-12-16; ...; OPEN-P6-14, -15, -19)"). Ichthyop reference runs (installed via pixi with Java and
+      the official release, no sudo, D-268; licence checked; black box; on Wc, W_fixed read from Ichthyop's W file
+      as shown by a probe) and the statistical comparison on October 2013: dispersal, survival, depth
+      distributions, connectivity, recruitment by the same script; values and distances reported, no thresholds in
+      Phase 6. The Ichthyop outputs are approved as golden at CP3 with this report (OPEN-P6-19 (b)). Plan
+      inconsistency 4 of ORCHESTRA section 6 closes with this report.
+
+  G6.10:
+    kind: P
+    suite: biogpu
+    gpu: true
+    tests:
+      - tests/contract/biogpu/test_g610_biology_off.py
+    note: >-
+      DRAFT r2, CP1 answered (D-270), pending the human's final OK (gate added 2026-12-16, P6-T1b / P6-T1b2
+      architect, reason D-270 F5; MERGE_SPEC v1.83 BS14, v1.93 VG5a; tolerances.yaml P6 G6.10
+      biology_off_identity, abs 0). Biology off changes nothing (the condition of D-270 F5 on DEAD 5 and cause 3):
+      the Phase 6 build without a `[biology]` table, on the CPU and the GPU build, vs the fixture F-OFF made by the
+      build before Phase 6 (same scripts, W10 10k set plus F-E coastal / edge starts, 72 steps, output every 4 h,
+      checkpoint at step 36 and resume): kelp_status, failure_reason, Parcels state, lon, lat, z, elem and every SoA
+      column, every output value, the output schema and metadata (except parcels_fork_commit), row order and
+      checkpoint members bitwise per particle_id; status values only ALIVE 1, OUTSIDE 3, NOT_RELEASED 4 (beaching
+      unchanged: BEACHED 2 and DEAD 5 never set); plan bytes and launched kernel names as today. In the merge set of
+      every Phase 6 BUILD task from task 1 on; together with the unchanged P2-P5c gates it shows that KELP parity
+      and the existing gates are untouched.

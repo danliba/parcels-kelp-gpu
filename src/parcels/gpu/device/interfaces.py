@@ -44,6 +44,12 @@ Change log
   (so 12 names) and bound by DM6 like the others; unbound constants ``READER_JOIN_TIMEOUT_S`` (120.0 s) and
   ``READER_EXIT_STATUS`` (70). Committed together with its implementation (D-205). No CUDA import (CX1); no other
   signature, field, default or binding-block statement changed.
+- 2026-12-16 P6-T1b architect, reason D-270 (Phase 6 contract DRAFT r2, CP1 answered, pending the human's final OK;
+  MERGE_SPEC v1.83 BS10, v1.89 KZ7, v1.95): unbound constant ``BIOLOGY_SLOT_BYTES`` (the six biology fields, 20 B per
+  slot) and a "pending amendment" paragraph in the ``plan_device_memory`` docstring (a keyword for biology and the
+  tracer "kz"). The amendment itself (signature, fields) is applied with its implementation (D-205 practice: the
+  implementation module exists, so a changed bound signature would fail the v1.8 binding at import). No signature,
+  field, default, existing constant, ``_CONTRACT_NAMES`` entry or binding-block statement changed.
 
 Import rule (v1.47 DM6, v1.53 CX1): neither this file nor ``parcels.gpu.device._device`` imports ``numba.cuda`` or
 ``parcels.gpu.cuda`` at module level; ``_device`` imports them lazily, inside functions that run only on the GPU path.
@@ -76,6 +82,12 @@ RING_DEPTH_MIN: int = 3
 READER_JOIN_TIMEOUT_S: float = 120.0
 #: Exit status of a process that ends with a stuck reader thread (MERGE_SPEC v1.80 RL6; D-213). Not bound.
 READER_EXIT_STATUS: int = 70
+#: Bytes per slot of the biology columns, field -> B (MERGE_SPEC v1.83 BS10, OPEN-P6-6 (a); added 2026-12-16, P6-T1b,
+#: reason D-270, DRAFT r2 pending the human's final OK): 20 B, inside BH7's 24 B biology reservation. The temperature
+#: column of BO8 is not listed: +8 B (OPEN-P6-21 T1 / T2) or +4 B (T1'), by the human's choice. Not bound.
+BIOLOGY_SLOT_BYTES: Mapping[str, int] = {
+    "bio_stage": 1, "bio_cause": 1, "bio_age_steps": 4, "bio_stage_steps": 4, "bio_length": 8, "bio_out_steps": 2,
+}
 
 
 def resolve_device(environ: Mapping[str, str] | None = None) -> str:
@@ -163,7 +175,12 @@ def plan_device_memory(capacity_request: int | None, record_shape: tuple[int, in
     from {"temp", "salt"} (ValueError otherwise); each adds 4*K*ny*nx B to record_bytes (Peru with ("temp",):
     record 146,633,760, ring 586,535,040 at depth 4); the run path passes () in Phase 4. ``reserved_per_slot`` is
     {"output_staging": 68, "biology": 24}; ValueError naming the fields if sum(bytes_per_slot) +
-    sum(reserved_per_slot) exceeds 140 (B2) or 150 (input 7) (Phase 4: 47 + 92 = 139)."""
+    sum(reserved_per_slot) exceeds 140 (B2) or 150 (input 7) (Phase 4: 47 + 92 = 139).
+    Pending amendment (Phase 6, MERGE_SPEC v1.83 BS10, BS14, v1.89 KZ7, v1.95; written 2026-12-16, P6-T1b, reason
+    D-270; DRAFT r2, pending the human's final OK; NOT in force until applied with its implementation, D-205): a
+    keyword ``biology: bool = False`` appended at the END; with True, bytes_per_slot also lists BIOLOGY_SLOT_BYTES (and
+    ``bio_temperature`` per OPEN-P6-21) and reserved_per_slot["biology"] becomes 0; ``tracers`` may also hold "kz"
+    (+ 4*K*ny*nx + 4*ny*nx B per ring slot, KZ7). With the default (no biology) every result equals today's (BS14)."""
     raise NotImplementedError
 
 

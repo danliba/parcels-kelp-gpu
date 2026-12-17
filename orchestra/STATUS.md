@@ -1,8 +1,16 @@
 # STATUS (source of truth; conductor updates after every step)
-Phase: 6 (larval biology) · Step: 2 CONTRACT, CP1 answered (D-270) -> r2 (P6-T1b running) · Updated: 2026-12-16 (laptop conductor, GTX 1060)
+Phase: 6 (larval biology) · Step: 2 CONTRACT r2 done (final OK pending) + CP2 PREPARATION overnight (D-272, no freeze) · Updated: 2026-12-16 23:59 (laptop conductor, GTX 1060)
 
-## CURRENT (D-270)
-- P6-T1b architect r2: apply D-270 + interface stubs except src/parcels/kelp/run/interfaces.py (running).
+## CURRENT (D-272 overnight)
+- r2 DONE (P6-T1b stopped at 120 turns, finished by P6-T1b2; report orchestra/reports/P6-T1b-architect.md; D-271
+  PROPOSED). Open for the human at the final OK: OPEN-P6-21 (bio_temperature T1 / T2 / T1'), OPEN-P6-22 (staging bytes).
+- Insert script extended with the 3 edits; dry-run on a scratch copy OK (section 98 lines + EDIT 1/2/3; rerun refused).
+- Morning, for the human: YAML parse (F3); final OK on r2 + OPEN-P6-21/-22; ORCHESTRA insert command; allow-list line
+  "Bash(pixi run -e ichthyop java:*)" in .claude/settings.json; one infra refreeze for both.
+- Waiting: runloop suite on P6-M1 (started 22:51). Then P6-T1c (run/interfaces.py stubs + alignment).
+- CP2 prep plan: oracle-keeper P6-O1 (staging ~/data/staging/p6/, no golden write) -> test-engineer P6-T2 (draft tests,
+  stub failures, no freeze).
+- (older) P6-T1b architect r2: apply D-270 + interface stubs except src/parcels/kelp/run/interfaces.py.
 - P6-T1c architect (after the runloop suite passes and P6-M1 is committed): run/interfaces.py stubs ([biology] config
   etc.) + the mesh_path docstring alignment.
 - Conductor: extend orchestra/drafts/insert_phase6_section.py with the three ORCHESTRA edits (texts from P6-T1b);
