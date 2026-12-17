@@ -17,6 +17,10 @@ Phase: 6 (larval biology) · Step: 2 -> 3 (final OK given, D-273; targeted corre
 - RUNNING (parallel): runloop suite (P6-T1d); P6-O3 oracle-keeper F-T rebuild -> ~/data/staging/p6/temperature_r2/
   (CPU); P6-T2b test-engineer (G6.6, G6.1 config, T1' fix in test_g62_death); P6-T2c test-engineer (biogpu G6.5 non-T,
   G6.10, G6.7 skip-drafts).
+- P6-T1e DONE (ORCHESTRA draft synced with D-273; report P6-T1e-architect.md). Insert command ready again.
+- Guard log: 2026-12-17 conductor dry run of the insert script on a scratchpad copy named ORCHESTRA.md refused (rule
+  /ORCHESTRA\.md$; only the scratchpad would be written). Not redone under another name (that would be a workaround);
+  replaced by read-only checks (markers, no "draft", EDIT blocks unchanged, ORCHESTRA.md unchanged since 7ebe0e67).
 - After them: P6-T2d (G6.1 temperature + no-land, G6.2 no-land run, G6.5 temperature, on the rebuilt F-T); P6-O4 F-OFF
   rebuild (VG5a starting set, GPU, at the committed final-OK commit); small architect follow-up (IF4: io column
   "float", device comments; ORCHESTRA draft G6.1 line "KELP's rule on F-T" no longer exact) -> CP2.

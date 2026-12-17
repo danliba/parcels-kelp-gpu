@@ -14,6 +14,7 @@ three exact edits below (D-270 "ORCHESTRA"); r1's items 3 and 4 of that list (no
 text is in commit 85afd74f.
 Contract rows: MERGE_SPEC.md part "Contract v1 (Phase 6 rows) — DRAFT r2 (P6-T1b), CP1 answered (D-270)"
 (v1.82-v1.95); gates and tolerances: group P6 in orchestra/contracts/gates.yaml and tolerances.yaml (DRAFT r2).
+2026-12-17, P6-T1e (architect), reason D-273 / D-274 (final OK given; MERGE_SPEC v1.96): section text synced minimally (v1.96, decision input, OPEN-P6-21 / -22 answers, F-T, G6.1 water-only row, CP1 final OK); "pending the human's final OK" in the title above is superseded.
 
 The text between the two markers below is self-contained and is what the insertion command copies, unchanged, to
 the line before "### Benchmark (at G0.3, G4.6 and at the end)" in ORCHESTRA.md. Everything outside the markers
@@ -22,25 +23,26 @@ as a block.
 
 <!-- BEGIN PHASE 6 SECTION -->
 ### Phase 6 — Larval biology
-Agents: architect (Phase 6 contract rows v1.82-v1.95, gates and tolerances group P6, interface stubs in
-`parcels.gpu.bio` and `parcels.gpu.cuda.bio`), oracle-keeper (fixtures F-T temperature sampling from KELP, F-SUN
+Agents: architect (Phase 6 contract rows v1.82-v1.96, gates and tolerances group P6, interface stubs in
+`parcels.gpu.bio` and `parcels.gpu.cuda.bio`), oracle-keeper (fixtures F-T temperature sampling with KELP's values and
+the contract's water-only values (VG1a), F-SUN
 sunrise / sunset reference, F-KZ synthetic Kz files with fill and negative values, F-OFF the outputs of the build
 before Phase 6 for the biology-off gate, F-PROTO prototype release set, F-ICH Ichthyop reference outputs),
 test-engineer (suites `bio` on the CPU and `biogpu` on the GPU), integration-engineer (settings, readers, ring
 members, host tables, output columns, checkpoint, the recruitment script `tools/recruitment.py`, the Ichthyop
 configurations and runs), numerics-engineer (biology device functions, their CPU twin, the hooked kernel variant),
 data-clerk (October 2013 forcing on Wc; the real NEMO Kz file only when the human downloads it), gate-auditor.
-Decision input: `orchestra/PHASE6-DECISIONS.md` with D-267, D-268 and the CP1 answers D-270 (binding; the contract
+Decision input: `orchestra/PHASE6-DECISIONS.md` with D-267, D-268, the CP1 answers D-270 and the final OK D-273 (binding; the contract
 holds equation forms only, every biology number is a run setting, D-267). General rule (D-267): when a formula would
 break bitwise CPU = GPU, it is computed on the host and the result is passed to both paths, rather than simplifying
 the science.
 
 **How the loop applies in Phase 6.**
-- Step 2 is the Phase 6 contract (MERGE_SPEC v1.82-v1.95). The human answered the OPEN-P6 items at CP1 (D-270); at
+- Step 2 is the Phase 6 contract (MERGE_SPEC v1.82-v1.96). The human answered the OPEN-P6 items at CP1 (D-270); at
   most two versions per contract item, then the item returns to the human as a decision; questions are parked, never
-  chosen by an agent (D-267). Exp A/B (OPEN-P6-17) is the human's and is parked until BUILD task 6. How the
-  temperature column is produced (OPEN-P6-21) and how the host staging of the biology columns counts in the byte
-  budget (OPEN-P6-22) are the human's choices; the contract records the answers. No checkpoint-2 work (fixtures,
+  chosen by an agent (D-267). Exp A/B (OPEN-P6-17) is the human's and is parked until BUILD task 6. With the final
+  OK (D-273) the human answered OPEN-P6-21 and OPEN-P6-22: the temperature column is stored as float32 (T1'), and the
+  host staging bytes of the biology columns are recorded separately, not counted against the 150 B device cap. No checkpoint-2 work (fixtures,
   tests) started before the human had answered CP1 (D-268 (3)).
 - Step 3 (golden and tests) runs once for the phase and is frozen at CP2. Tests that need Exp A/B read the release
   set from F-PROTO, so they can be frozen before Exp A/B is defined; F-PROTO is built at BUILD task 6 (D-268 (2)).
@@ -78,7 +80,7 @@ the science.
 
 | Gate | Kind | Check |
 |---|---|---|
-| G6.1 | P | Temperature sampling (CPU): KELP's rule on F-T, time blend at the step end, land and NaN cases, the temperature file and variable-name settings |
+| G6.1 | P | Temperature sampling (CPU), water cells only (TS2 / TS4, D-273): on F-T equal to KELP where KELP reads a water cell, the contract's value at the recorded KELP differences KD1-KD5; time blend at the step end; no water cell is a counted failure state, never a land value; larvae next to the coast and the bottom never get a land value; the temperature file and variable-name settings |
 | G6.2 | P | Stage, age, length and linear growth (food off; closed form within rel 1e-12); lethal temperature after D consecutive hours (D = 0 instant); death records (cause, frozen position, time derived from the age with a fixed dt) and their KELP codes (DEAD 5; left the domain OUTSIDE with cause 3) |
 | G6.3 | P | Sunrise / sunset from latitude, longitude and the UTC date against an independent reference (abs 120 s); diel migration without overshoot, the floor rule, v_max = 0 and the instant move |
 | G6.4 | P | Vertical random walk (Visser, with the dKz/dz term): constant Kz with an exactly zero correction; Kz file cleaning (fill = land, negatives → 0), interpolation, sub-steps, RNG keys, the boundary rule (perfect reflection); Visser's well-mixed test with synthetic Kz files (rel 0.07), including a test that the naive scheme fails |
@@ -111,8 +113,9 @@ the science.
   `~/data/golden/p6/ichthyop/` with PROVENANCE (oracle-keeper), approved by the human at CP3 with the G6.9 report
   (OPEN-P6-19 (b), D-270).
 
-**Checkpoints.** CP1: the Phase 6 contract (MERGE_SPEC v1.82-v1.95, gates and tolerances group P6, this section, the
-OPEN-P6 answers; answered 2026-12-16, D-270), then the human's final OK on the second version; with it the
+**Checkpoints.** CP1: the Phase 6 contract (MERGE_SPEC v1.82-v1.96, gates and tolerances group P6, this section, the
+OPEN-P6 answers; answered 2026-12-16, D-270), then the human's final OK on the second version (2026-12-17, D-273);
+with it the
 conductor's one command inserts this section before "### Benchmark", makes the three related edits of sections 6
 and 9, refreezes `infra` and commits. CP2: golden fixtures (F-T, F-SUN, F-KZ, F-OFF) and the frozen `bio` and
 `biogpu` tests; F-PROTO and F-ICH are approved when they are built (task 6, task 7). CP3: the Phase 6 gate, with the
