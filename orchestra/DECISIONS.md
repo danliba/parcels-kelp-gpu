@@ -3916,3 +3916,24 @@ caller. No contract change, no test change, no refreeze; gates on f323902c unaff
 in a variable or passed through a helper parameter is not seen; only literal "RESIDUAL" / WSurface.RESIDUAL / residual
 text is caught) is roadmap item PL-8.
 Recorded by: conductor, 2026-12-16. Decided by: human, 2026-12-16.
+
+## D-266 2026-12-16 Phase 5X gate accepted PASS-WITH-ISSUES; tag gate-P5X; audit dispositions; guard rule (human)
+Human, 2026-12-16, at the Phase 5X gate checkpoint (orchestra/reports/PHASE-P5X.md, P5X-AUDIT.md):
+- Phase 5X accepted: PASS-WITH-ISSUES. Gates P4a, P4, P5a, P5, P5b, P5c on f323902c: 31/31 P PASS, 7 R accepted as carried
+  over; no hardware-only misses. Local tag gate-P5X at f323902c (annotated; not pushed).
+- M1 approved: before any gate run on the RTX 2060 desktop, add a /home/danli link there (as /home/danliba -> /home/danli
+  on the laptop), because F-G2 restart_i/i1_ckpt.npz records /home/danli/data/derived/... (P5b G4.2d resume). PL-6 now
+  tracks all home paths in golden data (F-G2 checkpoint and the golden KELP config / PROVENANCE).
+- m2 (F-G2 built on the GTX 1060; G4.2b bitwise on the RTX 2060 compares across cards): decided by the human when back at
+  the desktop.
+- m1 (interfaces.py WD6 docstrings lack `parity`; architect) and m3 (WD4 "first view on uncorrected W" label missing from
+  bench/README.md and the G5.6 / G5.8 / G5.9 perf reports): small tasks alongside the Phase 6 start; must not delay it.
+- m6: every brief states: "A guard refusal means stop and report it to the conductor; never work around it (no other
+  tool, script, heredoc, wrapper or agent)." Guard coverage checked by the conductor: the hook already matches
+  Edit|Write|MultiEdit|NotebookEdit|Bash for all 9 agents and the project; Write targets are checked. The gap is
+  indirect execution: a script written to an unprotected place (scratchpad) and run via Bash is not inspected (guard
+  reads the command text, incl. heredocs, not the script file). Closing it is an infra change (orchestra/bin/guard.py,
+  human-owned): e.g. inspect .py files passed to an interpreter, or refuse agent scripts outside the repo. For the human.
+- m4, m5, m7 and the notes: recorded in PHASE-P5X.md; no further action.
+- Then stop; the human starts Phase 6 in a fresh conductor session.
+Recorded by: conductor, 2026-12-16. Decided by: human, 2026-12-16.

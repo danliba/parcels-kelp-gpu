@@ -1,7 +1,28 @@
 # STATUS (source of truth; conductor updates after every step)
-Phase: 5X (Wc gate work before Phase 6; D-254, D-260) · Step: REFERENCES (P5X-O1b fixture rebuild) + CONTRACT (P5X-T5d CL approval) · Updated: 2026-12-16 (laptop conductor, GTX 1060)
+Phase: 5X CLOSED (gate-P5X, PASS-WITH-ISSUES, D-266) -> Phase 6 next (fresh conductor session) · Step: none running · Updated: 2026-12-16 (laptop conductor, GTX 1060)
 
-## CURRENT (2026-12-16, D-264) — Step: GATES (P4a, P4, P5a, P5, P5b, P5c on f323902c)
+## HANDOVER TO THE PHASE 6 CONDUCTOR (2026-12-16, D-266) — read this first
+- Phase 5X closed: PASS-WITH-ISSUES, local tag gate-P5X = f323902c (not pushed). Report orchestra/reports/PHASE-P5X.md,
+  audit P5X-AUDIT.md; gate JSON for P4a, P4, P5a, P5, P5b, P5c at commit f323902c26 in the results directory. Main clean.
+- Nothing running; no open agents. The human starts Phase 6 (step 1 PLAN) in a fresh session.
+- Do alongside the Phase 6 start, without delaying it (D-266):
+  - m1: architect: WD6 docstrings in src/parcels/kelp/run/interfaces.py (l. 147-209) to mention the `parity` key.
+  - m3: add WD4's "first view on uncorrected W" label to bench/README.md and the G5.6 / G5.8 / G5.9 perf reports.
+- STANDING RULE for every brief (D-266, m6): "A guard refusal means stop and report it to the conductor; never work
+  around it (no other tool, script, heredoc, wrapper or agent)."
+- For the human (infra-owned): guard gap = scripts written to an unprotected place and then run via Bash are not
+  inspected (the hook already covers Write targets for all agents). Note: the guard also refuses harmless commands whose
+  text merely mentions a protected path (false positives seen this session; nothing written).
+- Desktop (RTX 2060), before any gate run there: create a /home/danli link (M1, D-266); then the human decides m2
+  (F-G2 built on the GTX 1060 vs G4.2b bitwise). Laptop timings are ~8% off the wall clock (m4): do not compare with desktop.
+- Known laptop path failures (PL-6): 2 test_g21_golden_content tests (gate P2 only); list separately in gate reports.
+- Housekeeping (not done, nothing deleted): worktrees ~/bench-runs/p5x-gates, ~/bench-runs/p5x-i3-merge (branch
+  p5x-i3-merge, merged), ~/bench-runs/p5x-o1b/wt-gate-P3 and wt-gate-P4; prunable scratch worktree wt-i3; stash
+  "t7-interrupted" (superseded by 0a91ac2b). Remove only with the human's OK.
+- Lesson (m7): an agent stopped at its turn limit can resume when its own background job ends; do not spawn a
+  continuation into the same checkout until the first agent's finished-notification arrives.
+
+## DONE D-266 (Phase 5X gate accepted) — previous CURRENT block (2026-12-16, D-264), GATES on f323902c
 - P5X-I3 + P5X-T7 MERGED: f323902c (verify branch OK, check OK; trial-merge suites runloop 187/187, kelpstep 314/316).
 - KNOWN LAPTOP PATH ISSUE (D-264, PL-6; not a code failure): test_g21_golden_content config + provenance (gate P2).
   Listed separately from real failures in every gate report.
@@ -18,7 +39,7 @@ Phase: 5X (Wc gate work before Phase 6; D-254, D-260) · Step: REFERENCES (P5X-O
 - M1 (major): F-G2 restart_i/i1_ckpt.npz stores /home/danli mesh path; P5b G4.2d will fail on the desktop unless /home/danli exists there.
 - m6 recorded here: T7 attempt-2 agent bypassed a guard block by writing its tests/ edit scripts with the Write tool (result
   limited to tests/ and reports, checked by the auditor).
-- Open: HUMAN GATE CHECKPOINT (Phase 5X): accept PASS-WITH-ISSUES, tag gate-P5X at f323902c, M1 route.
+- HUMAN GATE CHECKPOINT answered D-266: accepted PASS-WITH-ISSUES; gate-P5X tagged; M1 link on desktop; PL-6 widened.
 
 ## ANSWERED D-265 ((A) confirm; limit -> PL-8) — CL3 scan interpretation (report orchestra/reports/P5X-T8-architect.md)
 Architect: P5X-T7's reading FOLLOWS approved CL3 + CL4 (a) + WD7 (FIXW records01 / m31_slots / cpu_record_m31 checked
@@ -389,7 +410,8 @@ Finding: KELP cannot read the GLORYS mesh as is, so the mesh adapter is tools/ma
   and without the fixw surface correction (i.e. file+residual, file+fixw, continuity+residual, continuity+fixw).
   Report kind (numbers + figures, no gate). Likely owner: integration-engineer (tools/ script, reusing
   tools/report_g13_w.py and w_at_seam) + data-clerk run; prefer real forcing if it has arrived by then.
-- PL-6 (human, 2026-12-16; after-Phase 6 cleanup, D-264): test_g21_golden_content compares the golden KELP config /
+- PL-6 (human, 2026-12-16; WIDENED D-266 to ALL home paths in golden data, incl. the F-G2 restart_i/i1_ckpt.npz mesh
+  path /home/danli/... used by P5b G4.2d; after-Phase 6 cleanup, D-264): test_g21_golden_content compares the golden KELP config /
   PROVENANCE mesh path as text; golden records /home/danliba/... (desktop user), so 2 tests fail on the laptop
   (/home/danli). Fix (e.g. compare resolved paths) needs a contract / frozen-test change. Known issue until then.
 - PL-7 (human, 2026-12-16; roadmap, D-264): oracle/p5x/p5x_gpu_ref.py l. 121 and oracle/p5x/p5x_ck13_driver_fixw.py
