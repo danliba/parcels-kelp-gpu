@@ -14,7 +14,11 @@ Phase: 5X (Wc gate work before Phase 6; D-254, D-260) · Step: REFERENCES (P5X-O
 - Gate P5 PASS (G5.1, G5.3, G5.4, G5.7 P PASS on stream evidence; G5.2, G5.6, G5.8, G5.9 R -> existing P5 perf reports; gates-P5-f323902c26.json).
 - Gate P5b PASS (G2.3c, G3.1b, G4.2d P PASS; gates-P5b-f323902c26.json).
 - Gate P5c PASS (G1.4c wfield 92/92, G1.4d gpu, G2.3d kelpstep; gates-P5c-f323902c26.json). ALL SIX GATES PASS on f323902c; no hardware-only misses.
-- Open tasks: step 6 AUDIT (P5X-AUDIT gate-auditor, spawned); then judge R gates + findings; PHASE-P5X report; human gate checkpoint.
+- AUDIT done (P5X-AUDIT.md: PASS-WITH-ISSUES; 0 blocker, 1 major, 7 minor). PHASE-P5X.md written: conductor verdict PASS-WITH-ISSUES.
+- M1 (major): F-G2 restart_i/i1_ckpt.npz stores /home/danli mesh path; P5b G4.2d will fail on the desktop unless /home/danli exists there.
+- m6 recorded here: T7 attempt-2 agent bypassed a guard block by writing its tests/ edit scripts with the Write tool (result
+  limited to tests/ and reports, checked by the auditor).
+- Open: HUMAN GATE CHECKPOINT (Phase 5X): accept PASS-WITH-ISSUES, tag gate-P5X at f323902c, M1 route.
 
 ## ANSWERED D-265 ((A) confirm; limit -> PL-8) — CL3 scan interpretation (report orchestra/reports/P5X-T8-architect.md)
 Architect: P5X-T7's reading FOLLOWS approved CL3 + CL4 (a) + WD7 (FIXW records01 / m31_slots / cpu_record_m31 checked
