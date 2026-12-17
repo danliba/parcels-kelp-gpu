@@ -27,7 +27,12 @@ Phase: 6 (larval biology) · Step: 2 -> 3 (final OK given, D-273; targeted corre
 - P6-O4 (F-OFF rebuild at 882cb7fd), P6-T2b and P6-T2c were all STOPPED by the API usage limit (no reports); limit
   reset -> state checked: T2b / T2c had written their files (conductor read the biogpu drafts: rmtree only on its own
   tmp numba cache, subprocesses via orchestra/bin/run / run-oracle as existing tests); O4 had created nothing.
-  RUNNING: P6-T2c continued, P6-O4 restarted (same briefs).
+  RUNNING: P6-O4 restarted; P6-T2d (temperature tests, brief P6-T2d-test-engineer-temperature.md).
+- P6-T2c DONE (report P6-T2c-test-engineer.md): biogpu 33 tests on stubs: stub 17, assert 12, skip 4 (G6.7, no
+  F-PROTO), other 0, passed 0. G6.10 ASSUMES F-OFF r2 has release.npz + PROVENANCE.json fields (n_w10, n_fe,
+  n_arrivals, n_arrivals_in_dry_ring >= 50, n_s7_in_dry_ring >= 3) -> reconcile after P6-O4. Gaps G-2 (permuted rerun
+  vs particle_id-keyed draws), G-3 (no BioCapture switch) -> CP2 / architect.
+- NEXT after T2d / O4: P6-T2e (biogpu test_g65_temperature_bitwise.py + G6.10 reconcile with F-OFF r2), then CP2 package.
 - P6-T2b DONE (report P6-T2b-test-engineer.md): bio 183 tests on stubs: stub 149, assert 18, code 16, other 0, passed 0.
   Conductor reviewed the 34 non-stub failures (unbuilt behaviour); test_wb2 WD7 scan failing = to check in P6-T2d.
   Guard log: conductor's read-only python read of the bio results file refused (names the results path) -> redone with
