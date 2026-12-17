@@ -6,7 +6,10 @@ Phase: 6 (larval biology) · Step: 2 -> 3 (final OK given, D-273; targeted corre
   requirement (P6-A1 (b)) + coast/bottom no-land test + F-T rebuild; read exception (Read / grep / sed -n) in _phase6.md;
   M6 Q1 yes / Q2 config check next to E-W1 / Q3 as proposed; M7 wording fix + F-OFF start set with coastal, beaching,
   edge-of-domain cases. "Continue to checkpoint 2."
-- RUNNING: P6-T1d architect (brief P6-T1d-architect-cp1-final-corrections.md) || P6-T2a2 test-engineer (restart of
+- P6-T1d architect stopped at 120 turns, no report (159,854 tokens, 209 tool uses, 1,189 s). Contract part done
+  (v1.96, KD1-KD5, VG1a, 2 new tests + tolerances, M6 docstrings) but the bio stubs unchanged -> continued as
+  P6-T1d2 (same correction, not a new draft; brief P6-T1d2-architect-finish.md). Edits uncommitted until checked.
+- RUNNING: P6-T1d2 architect || P6-T2a2 test-engineer (restart of
   P6-T2a: G6.2 / G6.3 / G6.4 drafts only, rows P6-T1d does not touch; brief P6-T2a2-test-engineer-bio-drafts.md).
   G6.6 waits for P6-T1d (output T1', config Q1 / Q2).
 - NEXT: conductor checks (diff scope, imports, runloop if run/interfaces.py changed) -> P6-O3 oracle-keeper (F-T rebuild,
