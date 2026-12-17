@@ -232,6 +232,11 @@ pyarrow-stubs = "*"
 [feature.typing.tasks]
 typing = { cmd = "mypy", description = "Run static type checking with mypy." }
 
+[feature.ichthyop]
+platforms = ["linux-64"]
+
+[feature.ichthyop.dependencies]
+openjdk = "17.*"
 
 [environments]
 default = { features = [
@@ -245,6 +250,7 @@ default = { features = [
   "devtools",
 ] } # ORCHESTRA: gpu + orchestra added; own solve (gpu is linux-64 only)
 oracle = { features = ["oracle"], no-default-feature = false } # ORCHESTRA: stock Parcels, KELP, OceanTracker
+ichthyop = { features = ["ichthyop"], no-default-feature = true } # ORCHESTRA: Java for Ichthyop (black box)
 test = { features = [
   "test",
 ], solve-group = "main" } # resolves to the latest Python
