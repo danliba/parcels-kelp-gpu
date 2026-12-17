@@ -17,7 +17,12 @@ Phase: 6 (larval biology) · Step: 2 CONTRACT r2 done (final OK pending) + CP2 P
 - Guard log (D-267 exception): 2026-12-17 conductor `cp` of src/parcels/kelp/run/interfaces.py to the scratchpad (for an
   AST check) refused because the command named the protected file as cp source; only the scratchpad would be written;
   not redone (the runloop suite is the check).
-- P6-T2a test-engineer: DRAFT bio tests G6.2/G6.3/G6.4/G6.6, stub failures, no freeze. Then P6-T2b biogpu (G6.5, G6.7,
+- P6-A1 DONE (report P6-A1-architect.md): F-T data correct; TS2 r2 mislabels its rule as KELP's (KELP clips to K−1 and
+  reads land levels at full-cell floors / thickened bottom cells). The 68 points: 39 full-cell floor, 22 WET inside
+  thickened cells, 7 below the found element's floor (fixture flaw). Also TS2 silent on dry elements (index −1).
+  QUESTION FOR CP2: TS2 option (a) follow KELP / (b) dry branch + clip nlev_e−1, recorded KELP difference (architect
+  recommends) / (c) hybrid. F-T rebuild + G6.1 tests wait for the answer.
+- P6-T2a test-engineer (running): DRAFT bio tests G6.2/G6.3/G6.4/G6.6, stub failures, no freeze. Then P6-T2b biogpu (G6.5, G6.7,
   G6.10). G6.1 held for F-T.
 - CP2 prep RUNNING: P6-O1 (F-SUN, F-KZ) and P6-O2 (F-T, F-OFF in detached worktree ~/bench-runs/p6-o2/wt at 09df13ab;
   GPU) -> staging ~/data/staging/p6/, no golden write, no freeze (briefs 7e101159). Then test-engineer P6-T2 (draft
