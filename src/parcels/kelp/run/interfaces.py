@@ -152,6 +152,13 @@ def resolve_run_config(mapping: Mapping[str, object]) -> KelpRunConfig:
     (required iff w_source resolves to FILE; refused otherwise), "on_exhausted" (optional, "stop" | "cycle").
     "lifetime_s" (optional; absent or None -> None, the built-in lifetime off; a finite int / float, not bool,
     > 0 and <= 2**52 -> float(value); anything else -> ValueError naming lifetime_s and the value; v1.25 C2).
+    "parity" (optional; MERGE_SPEC v1.81 WD2, C2; added 2026-12-16, P6-M1, reason D-266 m1 (WD6 docstring text)):
+    a bool (a TOML boolean; not an int), absent -> false; any other value -> ValueError naming parity; parity = true
+    with a resolved w_surface other than RESIDUAL -> ValueError naming parity ('parity = true needs w_surface =
+    "residual"'), so the flag is never set by habit. The key is checked and NOT stored (KelpRunConfig has no field).
+    This function does not refuse w_surface RESIDUAL itself, so function-level callers, the resolver tests and a
+    resume (v1.81 WD2, CK7: the saved config goes through this function, no environment variable is read) are
+    unaffected; the refusal E-W1 and the WARNING sit in ``load_run_config`` (case 2).
     A missing W key gets the production default PER KEY (w_source -> CONTINUITY, w_surface -> FIXW). Raises
     ValueError naming the key: missing mesh_path; a value outside the key's enum; w_file missing for FILE or given
     for CONTINUITY; an unknown key. Never reads files (existence is checked when the run starts).
@@ -163,11 +170,16 @@ def resolve_run_config(mapping: Mapping[str, object]) -> KelpRunConfig:
         w_file        None                        (only FILE needs it; FILE is never a default)
         on_exhausted  "stop"                      (KELP golden, v1.16 T2)
         lifetime_s    None                        (built-in lifetime off; v1.79 BL1, BL8; P5-T1x, D-209)
-        mesh_path     no default                  (required in a mapping; unset-variable case: (a) the
+        parity        false                       (absent -> false; checked, not stored; v1.81 WD2; added
+                                                  2026-12-16, P6-M1, reason D-266 m1)
+        mesh_path     no default                 (required in a mapping; unset-variable case: (a) the
                                                   fieldset's recorded source if the K3 node check passes, else
                                                   (b) MESH_ENV, else (c) ValueError; ``load_run_config``;
                                                   amended 2026-11-22, P2-T1d, reason D-053, was "OPEN-29")
-    Parity runs never rely on these: they pass "continuity" and "residual" explicitly (v1.25 C5).
+    Parity runs never rely on these: they pass "continuity" and "residual" explicitly, and a parity TOML file also
+    sets parity = true (v1.25 C5; v1.81 WD2, WD5). Every non-parity particle run uses continuity + fixw (v1.81 WD1)
+    (changed 2026-12-16, P6-M1, reason D-266 m1; was 'Parity runs never rely on these: they pass "continuity" and
+    "residual" explicitly (v1.25 C5).').
     In case (a) MERGE_SPEC v1.24 K3 calls this function with {"mesh_path": <inferred path>} only."""
     raise NotImplementedError
 
@@ -181,7 +193,9 @@ def load_run_config(environ: Mapping[str, str] | None = None) -> KelpRunConfig:
        the documented defaults apply to every W key, to on_exhausted and to lifetime_s (w_source CONTINUITY,
        w_surface FIXW, w_file None, on_exhausted "stop", lifetime_s None = the built-in lifetime off; the list
        is in ``resolve_run_config`` and MERGE_SPEC v1.25 C3; lifetime_s added 2026-12-11, P5-T1x, D-209), so an
-       unmodified Parcels script with the KELP kernel needs no config file. ``mesh_path`` (OPEN-29, resolved by the
+       unmodified Parcels script with the KELP kernel needs no config file. This case always resolves to
+       (CONTINUITY, FIXW), so E-W1 has nothing to refuse and no WARNING is logged (v1.81 WD2; sentence added
+       2026-12-16, P6-M1, reason D-266 m1). ``mesh_path`` (OPEN-29, resolved by the
        human, D-053; rewritten 2026-11-22, P2-T1d, was "OPEN-29, pending human") comes from, in this order:
        (a) the fieldset: the file xarray records as ``encoding["source"]`` of the fieldset's node lon / lat (the
            user's glamf / gphif), accepted only if MERGE_SPEC v1.24 K3 (2)'s bitwise node check passes on it. This
@@ -199,6 +213,20 @@ def load_run_config(environ: Mapping[str, str] | None = None) -> KelpRunConfig:
        ("does not exist"); it exists but cannot be read, e.g. a directory or no permission ("cannot be read", with
        the OSError text); it is not valid TOML or not UTF-8 ("not valid TOML", with the parser message). A set
        variable never falls back to the defaults. The file's mesh_path rules; MESH_ENV is not read.
+       Parity (MERGE_SPEC v1.81 WD1-WD3; paragraph added 2026-12-16, P6-M1, reason D-266 m1 (WD6 docstring text)):
+       the file may set the optional key ``parity``, a TOML boolean, default false (absent -> false; checked by
+       ``resolve_run_config``, not stored). A file whose resolved w_surface is RESIDUAL (uncorrected W; w_source
+       CONTINUITY or FILE, WD3) is REFUSED unless the same file sets ``parity = true``: ValueError E-W1, whose
+       message is ``PARCELS_KELP_CONFIG = '<path>': w_surface = "residual" (uncorrected W) is refused for particle
+       runs; it is allowed only in the per-step parity tests of MERGE_SPEC v1.81 PX1 and the KELP multi-step
+       records of class KX (v1.81 TF20, TF32), which set parity = true (D-248)`` (fixed parts: residual,
+       parity = true, v1.81 PX1, KX, D-248). When it returns a RESIDUAL config (parity = true) it logs exactly one
+       WARNING on the ``parcels`` logger (emitted on its child ``parcels.kelp.run``): ``KELP path: parity run on
+       uncorrected W (w_surface=residual, parity=true): allowed only for the per-step parity tests of MERGE_SPEC
+       v1.81 PX1 and the KELP multi-step records of class KX (D-248)``. A FIXW file logs no WARNING, with or
+       without the key; ``parity = true`` with FIXW is the ValueError of ``resolve_run_config``. Every non-parity
+       particle run uses continuity + fixw (WD1). A resume does not come here (CK7: it passes the checkpoint's
+       saved config through ``resolve_run_config``), so a parity checkpoint resumes as written.
     3. RUN_CONFIG_ENV set to the empty string: ValueError naming RUN_CONFIG_ENV ("set but empty"), not the
        defaults (a job line ``PARCELS_KELP_CONFIG=$CFG`` with CFG unset must not silently run the production
        defaults instead of the intended file). Approved by the human (D-053; mark added 2026-11-22, P2-T1d).
