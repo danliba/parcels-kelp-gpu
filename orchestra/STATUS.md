@@ -1,5 +1,30 @@
 # STATUS (source of truth; conductor updates after every step)
-Phase: 6 (larval biology) · Step: 2 -> 3 (final OK given, D-273; targeted corrections P6-T1d; then CP2 prep) · Updated: 2026-12-17 (laptop conductor, GTX 1060)
+Phase: 6 (larval biology) · Step: 3 GOLDEN + TESTS -> CP2 WAITING FOR THE HUMAN · Updated: 2026-12-17 (laptop conductor, GTX 1060)
+
+## OPEN — CHECKPOINT 2 (golden approval + contract questions; freeze after the answers). No BUILD started.
+State: approved contract committed 882cb7fd (v1.96 + D-275). Draft tests committed b4780e69 (NOT frozen): bio 213,
+biogpu 55; on the stubs: 0 pass, class "other" 0 in both. Staging fixtures: F-SUN, F-KZ (P6-O1), F-T r2 (P6-O3b, 8/8
+PASS) ready; F-OFF r2 NOT built (Q1). No background jobs.
+Questions (reply per line):
+ Q1 F-OFF starting set (P6-O4): 0 of 3,164 coastal candidates reach the dry ring on this build (no normal flow at
+    walls). (a) coastal-adjacent starts, drop ">= 50 arrivals" / (b) >= 50 starts inside dry-ring elements (S7-style) /
+    (c) change transport (not recommended). Conductor recommends (a)+(b).
+ Q2 OPEN-P6-7 "neighbours" (D-274): keep (a) single water cell, or change to spatial interpolation? Rec.: keep (a).
+ Q3 G-1 RW6 fold is not the identity in float64 for in-range z (RW3 / DV4 / DV6 assume it is): fold only when out of
+    range (identity in range) / literal fold everywhere. Rec.: fold only when out of range.
+ Q4 Well-mixed curved profile is borderline at the approved rel 0.07 (reference ~0.07 at n~160-180): accept as is
+    (tests use c_curv 0.025) — number unchanged. Rec.: accept, recorded as a risk.
+ Q5 Contract gaps for one architect precision pass (texts, no numbers): G-2 permuted rerun vs particle_id-keyed draws;
+    G-3 BioCapture switch; SN2 sun_table T-cell coordinates; RW4 n_outside_valid; SN1 "12 dates" vs first-of-month;
+    F-KZ fill 1.0e20 + variable names; T2d readings (NaN-count rows, TS4 dry larva stays ALIVE); TS2 / TS4 "raw values
+    finite" phrase; IF4 io column "float". Rec.: approve one pass (architect, P6-T1g), then the test-engineer aligns.
+ Q6 F-T coastal KD2 shortfall (no coastal thickened cell on this mesh) and the two added sub-groups: accept. Rec.: accept.
+ Q7 Golden approval: move F-SUN, F-KZ, F-T r2 (and F-OFF r2 once built) from ~/data/staging/p6/ to ~/data/golden/p6/
+    (oracle-keeper), then freeze tests + golden. Rec.: approve.
+Before the freeze, the human runs: the ORCHESTRA insert command (draft synced, P6-T1e), the allow-list line, the YAML
+parse (F3).
+Conductor slip (logged): 2026-12-17 `git reset -q HEAD -- <pycache dirs>` used to unstage cache folders while staging
+the draft tests; against "never reset"; no effect (paths git-ignored, nothing staged).
 
 ## CURRENT (D-273, toward CP2)
 - Human answered M1-M7 (D-273): r2 approved; T1' float32; host staging recorded separately; TS2 water-only hard
