@@ -1,5 +1,5 @@
-"""P6-O3 fixture F-T, rebuilt (STAGING, not golden, not frozen): MERGE_SPEC v1.96 VG1a, TS2 / TS4 / KD1-KD5 (D-273 M4, water-only
-temperature). KELP's own T sampling (kelp.numerics.nemo_cgrid.sample_field_nemo_cgrid, stock KELP PR #6, e72e3b76, oracle env,
+"""P6-O3 / P6-O3b fixture F-T, rebuilt (STAGING, not golden, not frozen): MERGE_SPEC v1.96 + P6-T1f VG1a, TS2 / TS4 / KD1-KD5 (D-273 M4,
+water-only temperature). KELP's own T sampling (kelp.numerics.nemo_cgrid.sample_field_nemo_cgrid, stock KELP PR #6, e72e3b76, oracle env,
 the fork is never imported) at a designed point set on W10 T records 0 and 10 (votemper). Run:
 
   orchestra/bin/run-oracle python /home/danli/parcels-gpu/oracle/p6/p6_fixture_temperature_r2.py --out-dir ~/data/staging/p6/temperature_r2
@@ -8,6 +8,7 @@ Derived from oracle/p6/p6_fixture_temperature.py (P6-O2, unchanged); differences
 element KELP finds, t_kelp and t_contract, the group coastal_bottom with its release table, the eight VG1a self-checks.
 t_contract is an independent expression (never the fork): float64(rec[min(k_kelp, nlev_e - 1), j_e, i_e]) at nlev_e >= 1, else the NaN
 constant 0x7FF8000000000000 (no read). The T array is the xarray-decoded record (land = NaN), the read_tsw-style array.
+Build 3 (P6-O3b) changes vs build 2: (1) self-check 6 follows the P6-T1f wording; (2) cb_edge points exactly on the shared edge (S9 rule).
 """
 import argparse
 import hashlib
@@ -244,12 +245,27 @@ def main():
     add("coastal_bottom", lo, la, H_e[e].copy(), sub="cb_H")
     n = CB["cb_iface"]; e = pick(coastal_e, n); u, v = uni(n); lo, la = pos(e, u, v)
     add("coastal_bottom", lo, la, zw[nlev_e[e] - 1].copy(), sub="cb_iface")
-    # cb_edge: element sides of a coastal (wet) element whose edge is shared with a dry element
-    es_wet = np.nonzero((wet_e[:, None] & (e_dry[inv] > 0)).ravel())[0]
+    # cb_edge (build 3, P6-O3b): points EXACTLY on the shared edge, as oracle/fixture_kelp_edge.py S9 (l. 360-385): one coordinate is
+    # bitwise the node value (the edge is a meridian or a parallel), the other is the midpoint (a + b) / 2 of the two node values.
+    # Element sides of a wet element whose edge is shared with a dry element; only sides whose two nodes share a coordinate bitwise.
+    ar = np.arange(ne)[:, None]
+    elo_a, elo_b = clon[ar, SIDE[:, 0][None, :]], clon[ar, SIDE[:, 1][None, :]]
+    ela_a, ela_b = clat[ar, SIDE[:, 0][None, :]], clat[ar, SIDE[:, 1][None, :]]
+    vert_s = elo_a == elo_b                                                      # meridian: lon bitwise constant
+    horz_s = (ela_a == ela_b) & ~vert_s                                          # parallel: lat bitwise constant
+    shared_dry_s = wet_e[:, None] & (e_dry[inv] > 0)
+    cand_s = shared_dry_s & (vert_s | horz_s)
+    cb_edge_info = dict(n_wet_dry_sides=int(shared_dry_s.sum()), n_axis_aligned=int(cand_s.sum()), n_meridian=int((shared_dry_s & vert_s).sum()),
+                        n_parallel=int((shared_dry_s & horz_s).sum()), n_rejected_not_axis_aligned=int((shared_dry_s & ~cand_s).sum()))
+    es_wet = np.nonzero(cand_s.ravel())[0]
     n = CB["cb_edge"]; q = es_wet[rng.integers(0, len(es_wet), n)]
     e, side = q // 4, q % 4
-    fr = rng.uniform(0.05, 0.95, n)
-    u, v = side_uv(side, fr); lo, la = pos(e, u, v)
+    _unused_fr = rng.uniform(0.05, 0.95, n)      # draw kept so later groups use the same random stream as build 2; the point is the midpoint
+    a_lo, b_lo, a_la, b_la = elo_a[e, side], elo_b[e, side], ela_a[e, side], ela_b[e, side]
+    vs = vert_s[e, side]
+    lo = np.where(vs, a_lo, (a_lo + b_lo) / 2.0)
+    la = np.where(vs, (a_la + b_la) / 2.0, a_la)
+    cb_edge_seg = dict(e=e, side=side, a_lo=a_lo, b_lo=b_lo, a_la=a_la, b_la=b_la, vs=vs)
     shal = np.minimum(nd_minH[side_a[e, side]], nd_minH[side_b[e, side]])        # shallowest floor of the wet elements around the edge's nodes
     kind = np.arange(n) % 4
     z = np.select([kind == 0, kind == 1, kind == 2], [np.zeros(n), H_e[e] / 2, shal], H_e[e])
@@ -365,48 +381,66 @@ def main():
     kn = np.isnan(t_kelp); cnn = np.isnan(t_contract)
     k13 = bool((kn[:, m13].all()) and np.isfinite(t_contract[:, m13]).all())
     k5 = cn == "KD5"
-    kd5_ok = bool((np.isfinite(t_kelp[:, k5]).all()) and cnn[:, k5].all())
+    # VG1a check (6), P6-T1f wording: KD5 KELP == the raw value at (k_KELP, j_e, i_e) bitwise (finite or NaN), contract the NaN constant
+    kd5_ok = bool((bits(t_kelp[:, k5]) == bits(kel_ref[:, k5])).all() and (bits(t_contract[:, k5]) == NANBITS).all())
     kd4_ok = bool((kn[:, cn == "KD4"]).all() and cnn[:, cn == "KD4"].all())
     o_ok = bool(kn[:, cn == "O"].all() and cnn[:, cn == "O"].all())
     only = all(nd_cls[c_] == 0 for c_ in ("W", "KD4", "O"))
     dm = gn == "dry"
     dry_exc = dm & (cn == "KD5")
-    dry_ok = bool(np.isnan(t_kelp[:, dm & ~dry_exc]).all() and np.isfinite(t_kelp[:, dry_exc]).all())
+    # dry group: KELP NaN, except finite where the raw value is finite in R (at those points KELP == the raw value bitwise)
+    dry_ok = bool(np.isnan(t_kelp[:, dm & ~dry_exc]).all() and (bits(t_kelp[:, dry_exc]) == bits(kel_ref[:, dry_exc])).all())
     chk["kelp_differences_recorded"] = dict(
-        expected="t_contract != t_kelp (by bits) only at KD1-KD3 (KELP NaN, contract finite) and KD5 (KELP finite raw, contract NaN); KD4 and O both NaN; dry group: KELP NaN except rule-4 cells",
+        expected="t_contract != t_kelp (by bits) only at KD1-KD3 (KELP NaN, contract finite) and KD5 (KELP == raw value at (k_KELP, j_e, i_e), finite or NaN; contract the NaN constant); KD4 and O both NaN; dry group: KELP NaN except finite where the raw value is finite in R",
         measured=dict(n_differ_values_per_class=nd_cls, counts_per_class={c_: int((cn == c_).sum()) for c_ in CLASSES},
-                      kd123_kelp_nan_contract_finite=k13, kd5_kelp_finite_contract_nan=kd5_ok, kd4_both_nan=kd4_ok, o_both_nan=o_ok,
-                      dry_group_kelp_nan_except_R=dry_ok, n_dry_in_KD5=int(dry_exc.sum())),
+                      kd123_kelp_nan_contract_finite=k13, kd5_kelp_equals_raw_contract_nan_constant=kd5_ok, kd4_both_nan=kd4_ok, o_both_nan=o_ok,
+                      dry_group_kelp_nan_except_raw_finite_in_R=dry_ok, n_dry_in_KD5=int(dry_exc.sum()),
+                      kd5_kelp_finite_rec0=int(np.isfinite(t_kelp[0, k5]).sum()), kd5_kelp_nan_rec0=int(np.isnan(t_kelp[0, k5]).sum())),
         PASS=bool(only and k13 and kd5_ok and kd4_ok and o_ok and dry_ok))
-    kd5f = np.isfinite(t_kelp[:, k5]); raw_ref = kel_ref[:, k5]
-    chk_info = dict(
-        kd5_points=int(k5.sum()), kd5_kelp_finite_rec0=int(kd5f[0].sum()), kd5_kelp_nan_rec0=int((~kd5f[0]).sum()),
-        kd5_kelp_nan_k_range=[int(k_kelp[k5 & np.isnan(t_kelp[0])].min()), int(k_kelp[k5 & np.isnan(t_kelp[0])].max())] if (k5 & np.isnan(t_kelp[0])).any() else None,
-        kd5_kelp_equals_raw_value_bitwise=bool((bits(t_kelp[:, k5]) == bits(raw_ref)).all()),
-        kd5_contract_all_nan_constant=bool((bits(t_contract[:, k5]) == NANBITS).all()),
-        dry_group_kd5_points=int(dry_exc.sum()), dry_group_other_kelp_all_nan=bool(np.isnan(t_kelp[:, dm & ~dry_exc]).all()),
-        note="R columns hold finite raw T only in the upper levels of the raw (pre-mask) column; below, the raw file is NaN, so KELP gives NaN at KD5 points with large k. Literal VG1a text 'KELP finite raw' is false for those; the contract value is the NaN constant either way.")
-    chk["kelp_differences_recorded"]["measured"]["info_refined"] = chk_info
     de = np.isin(gn, ["on_edge", "node"])
     okd = (z[de] <= P["lim_floor"][de]) & (z[de] < P["lim_zw"][de])
     okd2 = (z[de] <= He[de]) & (nl[de] >= 1) & (k_kelp[de] < nl[de])
+    # cb_edge exactly on its segment by the S9 construction: constant coordinate bitwise equal at both nodes and at the point,
+    # the other coordinate bitwise (a + b) / 2 and inside [min, max] of the two node values; node values re-read from the mesh nodes
+    cs = cb_edge_seg
+    cbe = sn == "cb_edge"
+    assert int(cbe.sum()) == len(cs["e"])
+    plo, pla = lon[cbe], lat[cbe]
+    vs_ = cs["vs"]
+    ia, ib = side_a[cs["e"], cs["side"]], side_b[cs["e"], cs["side"]]
+    node_ok = (np.asarray(mesh.nodes_lon[ia], np.float64) == cs["a_lo"]) & (np.asarray(mesh.nodes_lon[ib], np.float64) == cs["b_lo"]) & \
+        (np.asarray(mesh.nodes_lat[ia], np.float64) == cs["a_la"]) & (np.asarray(mesh.nodes_lat[ib], np.float64) == cs["b_la"])
+    const_ok = np.where(vs_, (cs["a_lo"] == cs["b_lo"]) & (plo == cs["a_lo"]), (cs["a_la"] == cs["b_la"]) & (pla == cs["a_la"]))
+    mid_ok = np.where(vs_, pla == (cs["a_la"] + cs["b_la"]) / 2.0, plo == (cs["a_lo"] + cs["b_lo"]) / 2.0)
+    in_seg = np.where(vs_, (pla >= np.minimum(cs["a_la"], cs["b_la"])) & (pla <= np.maximum(cs["a_la"], cs["b_la"])),
+                      (plo >= np.minimum(cs["a_lo"], cs["b_lo"])) & (plo <= np.maximum(cs["a_lo"], cs["b_lo"])))
+    shared_ok = (e_dry[inv[cs["e"], cs["side"]]] > 0) & wet_e[cs["e"]]
+    on_seg = node_ok & const_ok & mid_ok & in_seg & shared_ok
     chk["edge_node_depth_rule"] = dict(
-        expected="every designed on_edge / node point: z <= shallowest floor and z < min zw[nlev] of the elements sharing the edge / node (all wet); the found element then has k_kelp < nlev_e",
+        expected="every designed on_edge / node point: z <= shallowest floor and z < min zw[nlev] of the elements sharing the edge / node (all wet); the found element then has k_kelp < nlev_e; every cb_edge point lies exactly on its shared (wet / dry) edge segment by the S9 construction (constant coordinate bitwise the node value, other = (a + b) / 2, inside the segment)",
         measured=dict(n_points=int(de.sum()), n_rule_violated=int((~okd).sum()), n_found_not_W=int((~okd2).sum()),
-                      n_candidates_rejected_touching_dry=dict(on_edge=n_edge_rejected, node=n_node_rejected)), PASS=bool(okd.all() and okd2.all()))
+                      n_candidates_rejected_touching_dry=dict(on_edge=n_edge_rejected, node=n_node_rejected),
+                      cb_edge=dict(n_points=int(cbe.sum()), n_not_on_segment=int((~on_seg).sum()), n_node_coords_mismatch=int((~node_ok).sum()),
+                                   n_constant_coord_not_bitwise=int((~const_ok).sum()), n_other_coord_not_midpoint=int((~mid_ok).sum()),
+                                   n_outside_segment=int((~in_seg).sum()), n_edge_not_wet_dry_shared=int((~shared_ok).sum()), **cb_edge_info)),
+        PASS=bool(okd.all() and okd2.all() and on_seg.all()))
     rr = bool((bits(t_kelp) == bits(t_kelp2)).all())
     chk["rerun_bitwise"] = dict(expected="second KELP call bit-identical", measured=dict(n_differ=int((bits(t_kelp) != bits(t_kelp2)).sum())), PASS=rr)
 
     # class minimums in coastal_bottom
     cbm = gn == "coastal_bottom"
-    cbm_true = cbm & (sn != "cb_thick_deep")
-    cbc = {c_: int((cbm_true & (cn == c_)).sum()) for c_ in CLASSES}
+    cbm_true = cbm & (sn != "cb_thick_deep") & (sn != "cb_dry_adjacent")        # without both extra sub-groups
+    cbm_nothick = cbm & (sn != "cb_thick_deep")
+    cbc_core = {c_: int((cbm_true & (cn == c_)).sum()) for c_ in CLASSES}
+    cbc = {c_: int((cbm_nothick & (cn == c_)).sum()) for c_ in CLASSES}         # VG1a minimums reading: KD2 over cb_thick_deep, KD4 with cb_dry_adjacent
     cbc_all = {c_: int((cbm & (cn == c_)).sum()) for c_ in CLASSES}
+    cb_thick_deep_kd2 = int(((sn == "cb_thick_deep") & (cn == "KD2")).sum())
     mins = dict(KD1=100, KD2=100, KD4=100, KD5=1, W=500)
-    shortfalls = {c_: dict(required=v_, got=cbc[c_]) for c_, v_ in mins.items() if cbc[c_] < v_}
+    cbc_vg = dict(cbc); cbc_vg["KD2"] = cb_thick_deep_kd2                       # KD2 counted over cb_thick_deep (P6-T1f)
+    shortfalls = {c_: dict(required=v_, got=cbc_vg[c_]) for c_, v_ in mins.items() if cbc_vg[c_] < v_}
     if cbm.sum() < 2000:
         shortfalls["coastal_bottom_total"] = dict(required=2000, got=int(cbm.sum()))
-    shortfalls["cb_thick_sub_group"] = dict(required=200, got=int((sn == "cb_thick").sum()), note="no coastal element has a thickened bottom cell in this mesh")
+    shortfalls["coastal_KD2_in_coastal_elements_without_cb_thick_deep"] = dict(required=100, got=cbc_core["KD2"], note="no coastal element has a thickened bottom cell in this mesh (P6-T1f fixture fact)")
 
     gstat = {}
     for gi_, gname in enumerate(GROUPS):
@@ -427,8 +461,8 @@ def main():
     np.savez(relpath, lon=lon[rel], lat=lat[rel], z=z[rel], release_time=np.zeros(len(rel)), cls=cn[rel], subgroup=sn[rel],
              record=np.zeros(len(rel), np.int64), t_kelp=t_kelp[:, rel], t_contract=t_contract[:, rel], records=np.array(RECORDS, np.int64))
     failed = [k for k, v in chk.items() if not v["PASS"]]
-    prov = dict(task="P6-O3 F-T rebuild (staging, NOT golden, NOT frozen)", status=("ALL 8 SELF-CHECKS PASS" if not failed else "SELF-CHECK FAILED: %s (fixture files written for diagnosis only, not usable)" % failed),
-                contract="MERGE_SPEC Phase 6 v1.96: TS2 / TS4 / KD1-KD5 (v1.85), VG1a (v1.93 text, as read in v1.96); tolerances P6.G6.1 temperature_rule (i)/(ii), temperature_no_land_value, P6.G6.2 no_land_value_run",
+    prov = dict(task="P6-O3b F-T third build (staging, NOT golden, NOT frozen)", status=("ALL 8 SELF-CHECKS PASS" if not failed else "SELF-CHECK FAILED: %s (fixture files written for diagnosis only, not usable)" % failed),
+                contract="MERGE_SPEC Phase 6 v1.96 + P6-T1f (D-275, uncommitted in the main checkout): TS2 / TS4 / KD1-KD5, VG1a incl. check (6) and 'Fixture facts from the build'; tolerances P6.G6.1 temperature_rule (i)/(ii), temperature_no_land_value, P6.G6.2 no_land_value_run",
                 created_utc=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
                 code="KELP (CliDyn/kelp PR #6) commit e72e3b76f5463d13eb1ee9081c89236b6356ac91, kelp-tracker %s, oracle env, unmodified; function kelp.numerics.nemo_cgrid.sample_field_nemo_cgrid" % kelp.__version__,
                 command="orchestra/bin/run-oracle python /home/danli/parcels-gpu/oracle/p6/p6_fixture_temperature_r2.py --out-dir " + out_dir,
@@ -438,27 +472,48 @@ def main():
                         dict(path=C.MESH, sha256=sha(C.MESH)), dict(path=C.GOLD_CFG, sha256=sha(C.GOLD_CFG))],
                 seed=SEED, n_points=int(Np), n_wet_designed=int((grp < len(N)).sum()), groups=gstat,
                 class_counts={c_: int((cn == c_).sum()) for c_ in CLASSES}, counts_per_subgroup_class=counts,
-                coastal_bottom_class_counts_excl_cb_thick_deep=cbc, coastal_bottom_class_counts_all=cbc_all, coastal_bottom_minimums=mins, shortfalls=shortfalls, coastal_pools=cb_pool,
+                coastal_bottom_class_counts_without_both_extra_subgroups=cbc_core,
+                coastal_bottom_class_counts_with_cb_dry_adjacent_without_cb_thick_deep=cbc,
+                coastal_bottom_class_counts_all=cbc_all, coastal_bottom_minimums=mins,
+                coastal_bottom_class_counts_VG1a_reading=cbc_vg, shortfalls=shortfalls, coastal_pools=cb_pool,
                 rule4_cells=[[int(j), int(i)] for j, i in np.argwhere(Rcell)], self_checks=chk,
                 files=[dict(path=path, bytes=os.path.getsize(path), sha256=sha(path)), dict(path=relpath, bytes=os.path.getsize(relpath), sha256=sha(relpath))],
-                release_table="coastal_bottom_release.npz: arrays lon, lat, z (float64, m positive down), release_time (all 0.0 s), cls (class name), subgroup, record (0: nominal record index into `records`), t_kelp / t_contract (2, n) for records 0 and 10; points of the group coastal_bottom in fixture order. VG1a gives no format beyond (lon, lat, z) and release time 0.",
+                release_table="coastal_bottom_release.npz: arrays lon, lat, z (float64, m positive down), release_time (all 0.0 s), cls (class name), subgroup, record (0: nominal record index into `records`), t_kelp / t_contract (2, n) for records 0 and 10; points of the group coastal_bottom in fixture order (includes the extra sub-groups cb_thick_deep and cb_dry_adjacent, identified by `subgroup`).",
+                differences_from_builds_1_2=[
+                    "build 3: self-check 6 kelp_differences_recorded follows the P6-T1f VG1a wording (KD5: KELP == raw value at (k_KELP, j_e, i_e) bitwise, finite or NaN, contract NaN constant; dry group: KELP NaN except at R points where KELP == raw)",
+                    "build 3: cb_edge points exactly on the shared wet / dry edge as oracle/fixture_kelp_edge.py S9 (constant coordinate bitwise a node value, other = (a + b) / 2); only axis-aligned sides; check inside edge_node_depth_rule; random draw for the old fraction is kept so later groups use the same stream"],
                 differences_from_P6_O2=[
                     "contract v1.96 (TS2 / TS4 water-only, KD1-KD5, VG1a) replaces draft r2 / VG1",
                     "on_edge / node designed points: only edges / nodes whose sharing elements are all wet; z < min(shallowest floor, min zw[nlev]) of them (the P6-O2 7 KD3 points cannot recur)",
                     "per point: class by the element KELP finds, below_H flag, zw[nlev_e], t_kelp, t_contract (independent expression), subgroup",
-                    "new group coastal_bottom (7 sub-groups) and its release table",
+                    "new group coastal_bottom (sub-groups incl. the extras cb_thick_deep, cb_dry_adjacent) and its release table",
                     "four stale self-checks replaced by the eight VG1a self-checks; open_points[0] replaced by the KD counts",
                     "output folder temperature_r2 (temperature/ untouched)"],
                 choices_where_vg1a_is_silent=[
                     "rule-4 cells R = nlev == 0, element cell (j >= 1, i >= 1), finite surface votemper in both records 0 and 10",
                     "cb_edge / cb_node third depth 'shallowest floor of the two elements' = min H over the WET elements around the edge's nodes / the node (a dry element has no floor)",
-                    "cb_edge fraction uniform in (0.05, 0.95) along the side via the bilinear pos() rule of fixture_kelp_edge.py (not exactly bitwise on the segment: found element may be either side's)",
+                    "cb_edge: midpoint of axis-aligned shared sides (S9 rule); depth rule unchanged",
                     "KD1 vs KD2 by exact equality H_e == zw[nlev_e] (measured: no nonzero |H - zw| < 1e-9 in the mesh)",
                     "cb_rule4 half interior points, half edge points of the 7 R elements, z uniform in [0, 100)"],
                 env=dict(python=sys.version, platform=platform.platform(), numpy=np.__version__, kelp=kelp.__version__),
                 wall_s=round(time.time() - t_start, 1), peak_rss_mb=round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024.0, 1))
     with open(f"{out_dir}/PROVENANCE.json", "w") as f:
         json.dump(prov, f, indent=1, default=str)
+    md = [f"# F-T r2, build 3 (P6-O3b) provenance (STAGING, not golden, not frozen)", "",
+          f"- Status: {prov['status']}", f"- Created (UTC): {prov['created_utc']}", f"- Command: `{prov['command']}`",
+          f"- Code: {prov['code']}", f"- Contract: {prov['contract']}", f"- Seed: {SEED}; records {list(RECORDS)} of `{t_file}` (variable {VAR})",
+          f"- Points: {Np}; class counts {prov['class_counts']}", f"- Run: {prov['wall_s']} s wall, {prov['peak_rss_mb']} MB peak RSS, CPU only", "",
+          "## Inputs (sha256)"] + [f"- {i['path']}: {i['sha256']}" for i in prov["inputs"]] + ["", "## Scripts (sha256)"] + \
+         [f"- {s['path']}: {s['sha256']}" for s in prov["scripts"]] + ["", "## Output files"] + \
+         [f"- {f_['path']}: {f_['bytes']} B, {f_['sha256']}" for f_ in prov["files"]] + \
+         [f"- PROVENANCE.json (sha256 not self-listed; see conductor report)", "", "## coastal_bottom class counts",
+          f"- without cb_thick_deep and cb_dry_adjacent: {cbc_core}", f"- with cb_dry_adjacent, without cb_thick_deep: {cbc}",
+          f"- all: {cbc_all}", f"- VG1a minimums reading (KD2 over cb_thick_deep={cb_thick_deep_kd2}): {cbc_vg}", f"- shortfalls: {shortfalls}", "",
+          "## Self-checks"] + [f"- {k}: {'PASS' if v['PASS'] else 'FAIL'}" for k, v in chk.items()] + ["", "## Differences from builds 1-2"] + \
+         [f"- {d}" for d in prov["differences_from_builds_1_2"]] + ["", "## Differences from P6-O2"] + [f"- {d}" for d in prov["differences_from_P6_O2"]] + \
+         ["", "## Release table", prov["release_table"], "", "## Choices where VG1a is silent"] + [f"- {d}" for d in prov["choices_where_vg1a_is_silent"]]
+    with open(f"{out_dir}/PROVENANCE.md", "w") as f:
+        f.write("\n".join(md) + "\n")
     print(json.dumps({k: v["PASS"] for k, v in chk.items()}), "wall", prov["wall_s"], "rss", prov["peak_rss_mb"])
     print("classes", prov["class_counts"], "cb", cbc, "shortfalls", shortfalls)
     if failed:

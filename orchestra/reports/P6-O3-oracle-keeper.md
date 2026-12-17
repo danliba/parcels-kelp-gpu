@@ -48,3 +48,35 @@ Run: 8.1 s wall, 880 MB peak RSS, CPU only, seed 20131001.
 ## Guard exceptions
 None.
 Cost: 81,913 tokens, 19 tool uses, 336.9 s (agent usage).
+
+# P6-O3b F-T third (last) build — oracle-keeper (sonnet)
+Brief: briefs/P6-O3b-oracle-keeper-ft-third-build.md
+
+## Result
+PASS: all 8 VG1a self-checks pass. Staging only; no guard refusals; every command went through orchestra/bin/run-oracle.
+1. **Check 6 follows the P6-T1f wording.** KD5: KELP == the raw value bitwise at all 238 points (134 finite, 104 NaN).
+   Dry group: R points equal the raw value. Differing values per class: KD1 852, KD2 642, KD3 118, KD5 268; W, KD4 and O 0.
+2. **cb_edge points lie exactly on the shared edge (S9 construction).** One coordinate is bitwise a node value, the other
+   the midpoint. 775 wet/dry sides were candidates (467 meridian, 308 parallel). The on-segment test inside
+   edge_node_depth_rule gives 0 violations on 600 points. The unused fraction draw is kept so the random stream stays
+   the same as in build 2.
+
+## Files (~/data/staging/p6/temperature_r2/; the conductor re-hashed them and they match)
+- temperature_f_t.npz: 1,750,434 B, 266d803bb67e0ab9…
+- coastal_bottom_release.npz: 417,196 B, 37ae70a413f19964…
+- PROVENANCE.json: 15,196 B, b9e1cc6e1826021e…
+- PROVENANCE.md: 5,282 B, fc95c69f27b44cb8…
+KELP commit e72e3b76; seed 20131001; records 0 and 10. Run: 8.5 s wall, 881 MB peak RSS, CPU only. Builds 1-2 were
+overwritten in place (same folder); the old P6-O2 temperature/ folder is untouched.
+
+## Counts
+- All 13,000 points: W 11671, KD1 426, KD2 321, KD3 59, KD4 265, KD5 238, O 20.
+- coastal_bottom without the extra sub-groups: W 1692, KD1 387, KD2 0, KD3 58, KD4 7, KD5 236.
+- coastal_bottom with them: KD2 300 (cb_thick_deep), KD4 206 (cb_dry_adjacent).
+- Minimums under VG1a: all met. Coastal KD2 shortfall: 0 of 100, stated in PROVENANCE.
+- All 1,500 on_edge and node points are W.
+- KD3: 59 points, in cb_node 35, cb_rule4 23, below_floor 1.
+
+## Other
+The Edit tool was not available, so the script was rewritten in full with Write.
+Cost: P6-O3 81,913 tokens, 19 tool uses, 336.9 s; P6-O3b 70,286 tokens, 15 tool uses, 172.8 s (agent usage).
