@@ -1,7 +1,15 @@
 # STATUS (source of truth; conductor updates after every step)
-Phase: 6 (larval biology) · Step: 2 CONTRACT, r1 delivered -> WAITING AT CP1 (human) · Updated: 2026-12-16 (laptop conductor, GTX 1060)
+Phase: 6 (larval biology) · Step: 2 CONTRACT, CP1 answered (D-270) -> r2 (P6-T1b running) · Updated: 2026-12-16 (laptop conductor, GTX 1060)
 
-## OPEN CP1 — Phase 6 contract checkpoint (DRAFT r1; report orchestra/reports/P6-T1-architect.md; D-269 PROPOSED)
+## CURRENT (D-270)
+- P6-T1b architect r2: apply D-270 + interface stubs except src/parcels/kelp/run/interfaces.py (running).
+- P6-T1c architect (after the runloop suite passes and P6-M1 is committed): run/interfaces.py stubs ([biology] config
+  etc.) + the mesh_path docstring alignment.
+- Conductor: extend orchestra/drafts/insert_phase6_section.py with the three ORCHESTRA edits (texts from P6-T1b);
+  allow-list line for `pixi run -e ichthyop` given to the human.
+- Then: human's final OK on r2 (+ YAML parse by the human, F3) -> step 3 (CP2 work).
+
+## ANSWERED D-270 — CP1 — Phase 6 contract checkpoint (DRAFT r1; report orchestra/reports/P6-T1-architect.md; D-269 PROPOSED)
 Evidence: MERGE_SPEC "Contract v1 (Phase 6 rows) — DRAFT r1" v1.82-v1.94 (OPEN table v1.94); gates.yaml + tolerances.yaml
 group P6; orchestra/drafts/ORCHESTRA-phase6-section.md. Conductor checks: additions only (0 deleted lines in contracts);
 manifest check fails only on the 3 tests-manifest contract files (expected); coverage table matches PHASE6-DECISIONS +

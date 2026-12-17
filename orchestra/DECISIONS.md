@@ -4030,3 +4030,25 @@ extra round); -12 Kz interpolation (piecewise linear); -13 boundary rule, for ap
 group P6); -17 Exp A/B (the human's, parked until BUILD task 6); -18 settings location ([biology] table in the run
 config); -19 Ichthyop golden approval (at CP3); -20 extra output columns (none).
 Recorded by: architect (P6-T1), 2026-12-16. Decided by: pending human (CP1).
+Status: ANSWERED at CP1 by D-270 (2026-12-16); r2 applies the answers.
+
+## D-270 2026-12-16 CP1 answers on the Phase 6 contract DRAFT r1 (human)
+Human, 2026-12-16, on orchestra/reports/P6-T1-architect.md and MERGE_SPEC v1.82-v1.94:
+- F1: per-step replay accepted (OPEN-P6-1 (a)); whole CPU vs GPU runs are compared statistically.
+- F2: derived death time accepted (t_death = t_release + bio_age_steps·dt); the contract must state that this
+  requires a fixed dt.
+- F3: the human runs the YAML parse of gates.yaml / tolerances.yaml himself.
+- F4: tolerances approved: sun_times abs 120 s; growth closed form rel 1e-12; well-mixed rel 0.07, with the negative
+  test that a non-Visser (naive) scheme fails. Set before data: never changed later to make a result pass.
+- F5: DEAD 5 and cause 3 approved ON ONE CONDITION: with biology off, every status code and output stays exactly as now
+  (KELP parity and existing gates untouched), including beaching.
+- OPEN-P6-1..16, 18, 19: all as recommended (a), except 19 as recommended (b) (Ichthyop golden approved at CP3).
+- OPEN-P6-17 (Exp A/B): parked until BUILD task 6.
+- OPEN-P6-20: the output must include stage, age, length and cause of death (needed by the recruitment script and the
+  Ichthyop comparison); add temperature at the particle if it is cheap.
+- ORCHESTRA: the insert script also makes the three suggested edits (section 6 scope line, plan inconsistency 4,
+  section 9 ichthyop sentence), so it stays one command for the human. Conductor gives the exact Bash allow-list
+  line for `pixi run -e ichthyop`.
+Next: architect r2 (applies these answers; interface stubs; last draft per item), then the human's final OK on r2,
+then step 3 (CP2 work).
+Recorded by: conductor, 2026-12-16. Decided by: human, 2026-12-16.
