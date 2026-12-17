@@ -36,4 +36,4 @@ untouched. The first run was stopped by the API usage limit before it created an
    script was rewritten with Write.
 3. Locks: the machine lock for the CPU runs (waits of 17-54 s, runs of 50-90 s); the gpu lock was not needed. No guard
    refusals.
-Cost: first run usage not returned (stopped by the API usage limit); restart: see STATUS.
+Cost: first run usage not returned (stopped by the API usage limit); restart 76,745 tokens, 32 tool uses, 640.3 s (agent usage).
