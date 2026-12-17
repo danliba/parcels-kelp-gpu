@@ -504,6 +504,25 @@
 #               of an r1 entry changed except the two Exp A/B horizon texts (no number); no entry of any group other
 #               than P6 changed; no entry removed. Decision record: DECISIONS D-271 (PROPOSED, pending the human's
 #               final OK).
+#   2026-12-17  contract v1 Phase 6 rows APPROVED (D-273, the human's final OK on DRAFT r2) and the targeted
+#               corrections of P6-T1d (architect), reason D-273 M1-M4, M6, M7 ("D-273, targeted corrections, not r3";
+#               MERGE_SPEC v1.96); brief orchestra/briefs/P6-T1d-architect-cp1-final-corrections.md. Group P6 only:
+#               header comment and every P6 status -> "contract v1, approved 2026-12-17 (D-273)" (old text kept as
+#               "was"); OPEN-P6-21 decided T1' and OPEN-P6-22 (a) named where they applied. Texts changed (no abs, rel
+#               or horizon number): temperature_rule (quantity, reference, metric, nan_rule, reason: water cells only,
+#               part (i) vs KELP at class-W points, part (ii) vs the independent expression at the recorded KELP
+#               differences KD1-KD5; F-T rebuilt per MERGE_SPEC v1.93 VG1a), temperature_land (dry-ring and rule-4
+#               larvae, NaN bits, no read, the count), cpu_gpu_bitwise (temperature inputs), bio_kernel_scan (FK9's one
+#               exception cvt.rn.f32.f64), bytes_per_slot (T1' 24 B, 139 B, host staging stated not checked),
+#               biology_config (stock-path cases, D-273 M6 Q1), biology_wc (refusal at load_run_config next to E-W1,
+#               M6 Q2), output_schema (bio_temperature float), output_values (vs the stored float32; NaN bits),
+#               prototype_report (host staging bytes and bio_nan_t_steps stated), biology_off_identity (F-OFF
+#               starting set with coastal arrivals, occupied slots, kernel names and counts, F-OFF rebuild). NEW
+#               entries G6.1 temperature_no_land_value and G6.2 no_land_value_run (abs 0, rel 0; D-273 M4, the human's
+#               coast / bottom test). No entry of any group other than P6 changed; no entry removed. Decision record:
+#               DECISIONS D-273 (human); the entry for this pass is proposed in the P6-T1d report.
+#   2026-12-17  precision, P6-T1f (architect), reason P6-O3 evidence (D-273 M4): temperature_land quantity text
+#               only (rule-4 raw T finite in the upper levels only). No number, gate or other entry changed.
 #
 # Comparison rule (all entries unless stated otherwise):
 #   a = value under test, b = reference. Both widened to float64 (exact for float32 -> float64).
@@ -4886,13 +4905,18 @@ P5c:
       status: contract v1, approved 2026-12-14 (D-254) (P5X-T3b, 2026-12-13; MERGE_SPEC OPEN-122 (a), OPEN-124 (b), OPEN-125 (b) decided; was DRAFT, pending human; changed 2026-12-14, P5X-T4)
 
 # ---------------------------------------------------------------------------------------------------------------
-# P6: DRAFT r2, CP1 answered (D-270), PENDING THE HUMAN'S FINAL OK (added 2026-12-16, P6-T1 architect, reason D-267
+# P6: contract v1, APPROVED 2026-12-17 (D-273) (changed 2026-12-17, P6-T1d architect, reason D-273 M1; was "DRAFT r2,
+# CP1 answered (D-270), PENDING THE HUMAN'S FINAL OK"; targeted corrections of P6-T1d, MERGE_SPEC v1.96: D-273,
+# targeted corrections, not r3; no abs, rel or horizon number changed) (added 2026-12-16, P6-T1 architect, reason D-267
 # with orchestra/PHASE6-DECISIONS.md; r2 2026-12-16, P6-T1b / P6-T1b2 architect, reason D-270; was "DRAFT r1, PENDING
 # HUMAN (CP1)", "Gates: gates.yaml P6 (DRAFT r1)" and "Entries are written for the recommended option of each OPEN-P6
-# item they depend on"). MERGE_SPEC v1.82-v1.95, tolerance table in v1.93. Gates: gates.yaml P6 (DRAFT r2), G6.1-G6.10.
-# Every OPEN-P6 item an entry depends on is decided (D-270; named in the entry), except OPEN-P6-17 (Exp A/B, parked
-# until BUILD task 6) and the r2 items OPEN-P6-21 (source of bio_temperature) and OPEN-P6-22 (host staging line),
-# which are the human's and are named where they apply. Approved numbers (D-270 F4, set before data: never changed
+# item they depend on"). MERGE_SPEC v1.82-v1.96, tolerance table in v1.93. Gates: gates.yaml P6 (approved 2026-12-17),
+# G6.1-G6.10. Every OPEN-P6 item an entry depends on is decided (D-270, D-273; named in the entry), except OPEN-P6-17
+# (Exp A/B, parked until BUILD task 6); OPEN-P6-21 is decided T1' (bio_temperature float32, D-273 M2) and OPEN-P6-22
+# (a) (host staging recorded separately, D-273 M3) (changed 2026-12-17, P6-T1d; was "and the r2 items OPEN-P6-21
+# (source of bio_temperature) and OPEN-P6-22 (host staging line), which are the human's and are named where they
+# apply"). Temperature is sampled from water cells only (D-273 M4; MERGE_SPEC v1.85 TS2, TS4, KD1-KD5); the entries
+# temperature_no_land_value (G6.1) and no_land_value_run (G6.2) were added for it (2026-12-17, P6-T1d). Approved numbers (D-270 F4, set before data: never changed
 # to make a result pass): sun_times abs 120 s, growth_closed_form rel 1.0e-12, rw_well_mixed rel 0.07 with
 # rw_well_mixed_detects_naive. The options are in MERGE_SPEC v1.94. Every biology number of a test (growth
 # coefficients, limits, depths, v_max, Kz) is a test input chosen by the test-engineer, not a contract value. Units:
@@ -4908,22 +4932,38 @@ P6:
     temperature_rule:
       tests: tests/contract/bio/test_g61_temperature.py
       quantity: >-
-        MERGE_SPEC v1.85 TS2 (OPEN-P6-7 (a)): T at 10^4 F-T positions (element edges and nodes, level interfaces z =
-        zw[k] exactly, partial bottom cells, z = H) for W10 records 0 and 10, from the CPU twin with the end element
-        recomputed by find_elements (TS6), vs KELP's sample_field_nemo_cgrid in the oracle env (fixture F-T).
-      reference: F-T (oracle-keeper, KELP unmodified)
+        MERGE_SPEC v1.85 TS2 (OPEN-P6-7 (a); water cells only, D-273 M4): T at 10^4 F-T positions (element edges and
+        nodes, level interfaces z = zw[k] exactly, partial bottom cells, z = H) for W10 records 0 and 10, from the CPU
+        twin with the end element recomputed by find_elements (TS6). Part (i), class-W points (KELP reads a water
+        cell, MERGE_SPEC v1.93 VG1a): vs KELP's sample_field_nemo_cgrid in the oracle env (F-T t_kelp). Part (ii),
+        the recorded KELP differences KD1-KD5 and the outside points O: vs F-T t_contract, the independent expression
+        of TS2 / TS4 (the T cell (k_e, e) with k_e clipped to nlev_e - 1, or the failure-state constant
+        0x7FF8000000000000). Counts per class reported. (Changed 2026-12-17, P6-T1d, reason D-273 M4; was "... from
+        the CPU twin with the end element recomputed by find_elements (TS6), vs KELP's sample_field_nemo_cgrid in the
+        oracle env (fixture F-T)".)
+      reference: >-
+        F-T rebuilt per MERGE_SPEC v1.93 VG1a (oracle-keeper, KELP unmodified): t_kelp for part (i), t_contract for
+        part (ii) (changed 2026-12-17, P6-T1d, reason D-273 M4; was "F-T (oracle-keeper, KELP unmodified)")
       dataset: peru, W10 records 0, 10
       subsets: [all, coast, partial_bottom]
       abs: 0
       rel: 0
       horizon: static (two records, no step)
-      metric: max (bitwise per value)
+      metric: >-
+        max (bitwise per value), part (i) and part (ii) separately; counts per class (W, KD1-KD5, O) reported
+        (changed 2026-12-17, P6-T1d, reason D-273 M4; was "max (bitwise per value)")
       exact_expected: true
-      nan_rule: F-T holds only wet positions; a NaN at a wet position fails
+      nan_rule: >-
+        a NaN at a point whose element has a water cell (nlev_e >= 1) fails; at a point without a water cell (nlev_e =
+        0 or no element) the value must be the failure-state NaN with bits 0x7FF8000000000000, compared as uint64
+        (changed 2026-12-17, P6-T1d, reason D-273 M4; was "F-T holds only wet positions; a NaN at a wet position
+        fails")
       reason: >-
-        Same rule as KELP (a load of a float32 value and its exact widening), so any difference is an index or level
-        error, not rounding.
-      status: DRAFT r2, CP1 answered (D-270), pending the human's final OK (P6-T1 r1, P6-T1b2 r2, 2026-12-16; OPEN-P6-7 (a) decided, D-270; was DRAFT r1, pending human (P6-T1, 2026-12-16; OPEN-P6-7 (a)))
+        Part (i): the same cell and arithmetic as KELP's sampling (a load of a float32 value and its exact widening),
+        so any difference is an index or level error, not rounding. Part (ii): the recorded KELP differences (D-273
+        M4, water cells only) are a load and an exact widening of another water cell, or a NaN constant, so they are
+        exact as well (reason changed 2026-12-17, P6-T1d, reason D-273 M4; numbers unchanged).
+      status: contract v1, approved 2026-12-17 (D-273; changed 2026-12-17, P6-T1d, was "DRAFT r2, CP1 answered (D-270), pending the human's final OK") (P6-T1 r1, P6-T1b2 r2, 2026-12-16; OPEN-P6-7 (a) decided, D-270; was DRAFT r1, pending human (P6-T1, 2026-12-16; OPEN-P6-7 (a)))
     temperature_time:
       tests: tests/contract/bio/test_g61_temperature.py
       quantity: >-
@@ -4939,23 +4979,29 @@ P6:
       exact_expected: true
       nan_rule: as temperature_rule
       reason: FK4's expression and order, no transcendental; the snap cases select a record exactly.
-      status: DRAFT r2, CP1 answered (D-270), pending the human's final OK (P6-T1 r1, P6-T1b2 r2, 2026-12-16; was DRAFT r1, pending human (P6-T1, 2026-12-16))
+      status: contract v1, approved 2026-12-17 (D-273; changed 2026-12-17, P6-T1d, was "DRAFT r2, CP1 answered (D-270), pending the human's final OK") (P6-T1 r1, P6-T1b2 r2, 2026-12-16; was DRAFT r1, pending human (P6-T1, 2026-12-16))
     temperature_land:
       tests: tests/contract/bio/test_g61_temperature.py
       quantity: >-
-        MERGE_SPEC v1.85 TS4 (OPEN-P6-8 (a)): a larva in a dry-ring element with beaching off over 3 steps: length
-        and bio_out_steps unchanged, the NaN-T step count equals 3.
+        MERGE_SPEC v1.85 TS4 (OPEN-P6-8 (a); the failure state, D-273 M4): a larva in a dry-ring element (nlev_e =
+        0) and a larva in a rule-4 element (last crop column, nlev_e = 0, the raw file finite there in the column's
+        upper levels only; precision 2026-12-17, P6-T1f, reason P6-O3 evidence (D-273 M4), was "the raw file finite
+        there"), each with
+        beaching off, over 3 steps: length and bio_out_steps unchanged, z unchanged by biology, bio_temperature bits
+        0x7FC00000 at every step, no read of the T records for them, bio_nan_t_steps (BiologyCounts.n_nan_t_steps and
+        the INFO record) equals 3 per larva. (Changed 2026-12-17, P6-T1d, reason D-273 M4; was "a larva in a dry-ring
+        element with beaching off over 3 steps: length and bio_out_steps unchanged, the NaN-T step count equals 3.")
       reference: rule
       dataset: peru, W10
       subsets: [coast]
       abs: 0
       rel: 0
       horizon: 3 steps of 1200 s
-      metric: exact
+      metric: exact (lengths, counters, counts, z, bio_temperature bits 0x7FC00000)
       exact_expected: true
-      nan_rule: the NaN T is the case under test
+      nan_rule: the failure-state NaN is the case under test (bits compared as uint32 / uint64)
       reason: rule cases, not rounding.
-      status: DRAFT r2, CP1 answered (D-270), pending the human's final OK (P6-T1 r1, P6-T1b2 r2, 2026-12-16; OPEN-P6-8 (a) decided, D-270; was DRAFT r1, pending human (P6-T1, 2026-12-16; OPEN-P6-8 (a)))
+      status: contract v1, approved 2026-12-17 (D-273; changed 2026-12-17, P6-T1d, was "DRAFT r2, CP1 answered (D-270), pending the human's final OK") (P6-T1 r1, P6-T1b2 r2, 2026-12-16; OPEN-P6-8 (a) decided, D-270; was DRAFT r1, pending human (P6-T1, 2026-12-16; OPEN-P6-8 (a)))
     temperature_config:
       tests: tests/contract/bio/test_g61_temperature_config.py
       quantity: >-
@@ -4973,7 +5019,35 @@ P6:
       exact_expected: true
       nan_rule: n/a
       reason: refusal rules (D-267 (d)).
-      status: DRAFT r2, CP1 answered (D-270), pending the human's final OK (P6-T1 r1, P6-T1b2 r2, 2026-12-16; was DRAFT r1, pending human (P6-T1, 2026-12-16))
+      status: contract v1, approved 2026-12-17 (D-273; changed 2026-12-17, P6-T1d, was "DRAFT r2, CP1 answered (D-270), pending the human's final OK") (P6-T1 r1, P6-T1b2 r2, 2026-12-16; was DRAFT r1, pending human (P6-T1, 2026-12-16))
+    temperature_no_land_value:
+      tests: tests/contract/bio/test_g61_no_land_value.py
+      quantity: >-
+        Test test_no_land_value_coast_bottom. MERGE_SPEC v1.85 TS2, TS4 (D-273 M4, the human's test: "larvae next to the coast and at / near the bottom,
+        and check that no land value ever appears, at any weight"): T from the CPU twin at every point of the F-T
+        coastal_bottom group (MERGE_SPEC v1.93 VG1a) for W10 records 0 and 10 and alpha_end in {0, 0.37, 1}, once on
+        the records as read and once each with every land cell of both records (every (k, cell) with k >= nlev of
+        the cell's column, and every cell of the dry ring and of the rule-4 cells R) set to NaN, +inf, the file's
+        _FillValue and 999.0 in turn. A land value is any value a land cell holds in the T records.
+      reference: >-
+        the same twin on the unpoisoned records (bitwise), and the rule: T finite at every point with nlev_e >= 1,
+        bits 0x7FF8000000000000 at every point without a water cell
+      dataset: peru, W10 records 0, 10, F-T coastal_bottom group (and in-memory poisoned copies of the two records)
+      subsets: [coast, partial_bottom]
+      abs: 0
+      rel: 0
+      horizon: static (two records, three alpha_end values, four poisons)
+      metric: count of land-value appearances (any bitwise difference from the unpoisoned result, any non-finite T where nlev_e >= 1, any other bits where nlev_e = 0), must be 0
+      exact_expected: true
+      nan_rule: >-
+        NaN is allowed only as the failure state (nlev_e = 0 or no element) with bits 0x7FF8000000000000; any other
+        NaN is a land-value appearance
+      reason: >-
+        The water-only rule is a rule, not a rounding: a land value at any weight changes the result (0 * NaN and
+        0 * inf are NaN; a non-zero weight on 999.0 or on the fill moves T far outside the water values), so one
+        appearance is a defect. The four poisons cover NaN, inf, the file's own marker and a finite land value. Added
+        2026-12-17, P6-T1d, reason D-273 M4 (hard requirement); abs 0, rel 0 as every other rule entry of G6.1.
+      status: contract v1, approved 2026-12-17 (D-273 M4; entry added 2026-12-17, P6-T1d architect, MERGE_SPEC v1.93 tolerance table row P6.G6.1 temperature_no_land_value)
 
   G6.2:
     growth_recursion:
@@ -4991,7 +5065,7 @@ P6:
       exact_expected: true
       nan_rule: n/a (finite T)
       reason: the same operations in the same order (MERGE_SPEC v1.82 MB3).
-      status: DRAFT r2, CP1 answered (D-270), pending the human's final OK (P6-T1 r1, P6-T1b2 r2, 2026-12-16; was DRAFT r1, pending human (P6-T1, 2026-12-16))
+      status: contract v1, approved 2026-12-17 (D-273; changed 2026-12-17, P6-T1d, was "DRAFT r2, CP1 answered (D-270), pending the human's final OK") (P6-T1 r1, P6-T1b2 r2, 2026-12-16; was DRAFT r1, pending human (P6-T1, 2026-12-16))
     growth_closed_form:
       tests: tests/contract/bio/test_g62_growth.py
       quantity: >-
@@ -5011,7 +5085,7 @@ P6:
         2^-53 of L_n): bound about (n + 2)*2^-53 = 2.4e-13 relative at n = 2160; 1.0e-12 is about 4 times that, and a
         wrong law or time unit (dt in s instead of days) misses by orders of magnitude. Approved 2026-12-16 (D-270
         F4); set before data (D-270): never changed to make a result pass.
-      status: DRAFT r2, CP1 answered (D-270), rel 1.0e-12 approved by the human (D-270 F4, set before data), pending the human's final OK of the part (P6-T1 r1, P6-T1b2 r2, 2026-12-16; was DRAFT r1, pending human (P6-T1, 2026-12-16))
+      status: contract v1, approved 2026-12-17 (D-273; changed 2026-12-17, P6-T1d, was "DRAFT r2, CP1 answered (D-270), ..., pending the human's final OK of the part"), rel 1.0e-12 approved by the human (D-270 F4, set before data) (P6-T1 r1, P6-T1b2 r2, 2026-12-16; was DRAFT r1, pending human (P6-T1, 2026-12-16))
     stage_transitions:
       tests: tests/contract/bio/test_g62_growth.py
       quantity: >-
@@ -5028,7 +5102,7 @@ P6:
       exact_expected: true
       nan_rule: n/a
       reason: integer outcomes of float64 compares on a bitwise-equal recursion.
-      status: DRAFT r2, CP1 answered (D-270), pending the human's final OK (P6-T1 r1, P6-T1b2 r2, 2026-12-16; was DRAFT r1, pending human (P6-T1, 2026-12-16))
+      status: contract v1, approved 2026-12-17 (D-273; changed 2026-12-17, P6-T1d, was "DRAFT r2, CP1 answered (D-270), pending the human's final OK") (P6-T1 r1, P6-T1b2 r2, 2026-12-16; was DRAFT r1, pending human (P6-T1, 2026-12-16))
     lethal_counter:
       tests: tests/contract/bio/test_g62_lethal.py
       quantity: >-
@@ -5046,7 +5120,7 @@ P6:
       exact_expected: true
       nan_rule: n/a
       reason: integer counters and float64 compares; no rounding involved.
-      status: DRAFT r2, CP1 answered (D-270), pending the human's final OK (P6-T1 r1, P6-T1b2 r2, 2026-12-16; was DRAFT r1, pending human (P6-T1, 2026-12-16))
+      status: contract v1, approved 2026-12-17 (D-273; changed 2026-12-17, P6-T1d, was "DRAFT r2, CP1 answered (D-270), pending the human's final OK") (P6-T1 r1, P6-T1b2 r2, 2026-12-16; was DRAFT r1, pending human (P6-T1, 2026-12-16))
     death_record:
       tests: tests/contract/bio/test_g62_death.py
       quantity: >-
@@ -5065,7 +5139,35 @@ P6:
       exact_expected: true
       nan_rule: n/a
       reason: frozen state by construction (BS2, FK2); any change is a defect.
-      status: DRAFT r2, CP1 answered (D-270), pending the human's final OK (P6-T1 r1, P6-T1b2 r2, 2026-12-16; OPEN-P6-5 (a) decided on the D-270 F5 condition, D-270 F2 fixed dt; was DRAFT r1, pending human (P6-T1, 2026-12-16; OPEN-P6-5 (a)))
+      status: contract v1, approved 2026-12-17 (D-273; changed 2026-12-17, P6-T1d, was "DRAFT r2, CP1 answered (D-270), pending the human's final OK") (P6-T1 r1, P6-T1b2 r2, 2026-12-16; OPEN-P6-5 (a) decided on the D-270 F5 condition, D-270 F2 fixed dt; was DRAFT r1, pending human (P6-T1, 2026-12-16; OPEN-P6-5 (a)))
+    no_land_value_run:
+      tests: tests/contract/bio/test_g62_no_land_value_run.py
+      quantity: >-
+        Test test_no_land_value_run_coast_bottom. MERGE_SPEC v1.85 TS2, TS4, v1.93 VG1a (D-273 M4, the human's
+        coast / bottom test at run level): the F-T coastal_bottom release table run with [biology] (neutral growth
+        and lethal settings, beaching false, no random walk, no migration) on the CPU build, once with the W10 grid_T
+        crop as temperature_file and once with a scratch copy that holds 999.0 at every land cell (every (k, cell)
+        with k >= nlev, the dry ring and the rule-4 cells R); every biology column including bio_temperature, z,
+        kelp_status and failure_reason compared at every step boundary.
+      reference: the run on the unmodified W10 grid_T crop
+      dataset: peru, W10, F-T coastal_bottom release table, scratch copy of the grid_T crop
+      subsets: [coast, partial_bottom]
+      abs: 0
+      rel: 0
+      horizon: 72 steps of 1200 s
+      metric: >-
+        mismatch count between the two runs, must be 0; plus count of bio_temperature values >= 900 degC or equal to
+        the file's _FillValue, must be 0; NaN bio_temperature only at the steps in the failure state, their number
+        equal to bio_nan_t_steps
+      exact_expected: true
+      nan_rule: >-
+        NaN bio_temperature only as the failure-state constant (bits 0x7FC00000); compared as uint32 between the two
+        runs
+      reason: >-
+        Under TS2 / TS4 the land cells' values are not inputs of the biology, so the two runs must be bit-identical;
+        any difference shows that a land value entered. It sits in G6.2 because it needs B2's run path. Added
+        2026-12-17, P6-T1d, reason D-273 M4 (hard requirement); abs 0, rel 0 as every other rule entry of G6.2.
+      status: contract v1, approved 2026-12-17 (D-273 M4; entry added 2026-12-17, P6-T1d architect, MERGE_SPEC v1.93 tolerance table row P6.G6.2 no_land_value_run)
 
   G6.3:
     sun_times:
@@ -5089,7 +5191,7 @@ P6:
         is twice that and below 1/10 of a 20-min step, so is_day can differ for at most one step around an event. A
         sign or longitude-convention error (UTC-5 applied, degrees west taken positive) misses by hours. Approved
         2026-12-16 (D-270 F4); set before data (D-270): never changed to make a result pass.
-      status: DRAFT r2, CP1 answered (D-270), abs 120 s approved by the human (D-270 F4, set before data), pending the human's final OK of the part (P6-T1 r1, P6-T1b2 r2, 2026-12-16; OPEN-P6-2 (a), OPEN-P6-3 (a) decided, D-270; was DRAFT r1, pending human (P6-T1, 2026-12-16; OPEN-P6-2 (a), OPEN-P6-3 (a)))
+      status: contract v1, approved 2026-12-17 (D-273; changed 2026-12-17, P6-T1d, was "DRAFT r2, CP1 answered (D-270), ..., pending the human's final OK of the part"), abs 120 s approved by the human (D-270 F4, set before data) (P6-T1 r1, P6-T1b2 r2, 2026-12-16; OPEN-P6-2 (a), OPEN-P6-3 (a) decided, D-270; was DRAFT r1, pending human (P6-T1, 2026-12-16; OPEN-P6-2 (a), OPEN-P6-3 (a)))
     migration_bounds:
       tests: tests/contract/bio/test_g63_migration.py
       quantity: >-
@@ -5107,7 +5209,7 @@ P6:
       exact_expected: true
       nan_rule: n/a
       reason: DV4 is exact by construction (monotone rounding, z_t representable).
-      status: DRAFT r2, CP1 answered (D-270), pending the human's final OK (P6-T1 r1, P6-T1b2 r2, 2026-12-16; was DRAFT r1, pending human (P6-T1, 2026-12-16))
+      status: contract v1, approved 2026-12-17 (D-273; changed 2026-12-17, P6-T1d, was "DRAFT r2, CP1 answered (D-270), pending the human's final OK") (P6-T1 r1, P6-T1b2 r2, 2026-12-16; was DRAFT r1, pending human (P6-T1, 2026-12-16))
 
   G6.4:
     rw_constant_zero_correction:
@@ -5125,7 +5227,7 @@ P6:
       exact_expected: true
       nan_rule: n/a
       reason: the slope of a constant column is exactly 0 (KZ5), so the Visser correction is exactly zero (PD6).
-      status: DRAFT r2, CP1 answered (D-270), pending the human's final OK (P6-T1 r1, P6-T1b2 r2, 2026-12-16; was DRAFT r1, pending human (P6-T1, 2026-12-16))
+      status: contract v1, approved 2026-12-17 (D-273; changed 2026-12-17, P6-T1d, was "DRAFT r2, CP1 answered (D-270), pending the human's final OK") (P6-T1 r1, P6-T1b2 r2, 2026-12-16; was DRAFT r1, pending human (P6-T1, 2026-12-16))
     rw_reflection:
       tests: tests/contract/bio/test_g64_random_walk.py
       quantity: >-
@@ -5142,7 +5244,7 @@ P6:
       exact_expected: true
       nan_rule: n/a
       reason: fabs and fmod are exact, then one subtraction with a single rounding, the same on every build.
-      status: DRAFT r2, CP1 answered (D-270), pending the human's final OK (P6-T1 r1, P6-T1b2 r2, 2026-12-16; OPEN-P6-13 (a) decided and approved by the human, D-270; was DRAFT r1, pending human (P6-T1, 2026-12-16; OPEN-P6-13 (a)))
+      status: contract v1, approved 2026-12-17 (D-273; changed 2026-12-17, P6-T1d, was "DRAFT r2, CP1 answered (D-270), pending the human's final OK") (P6-T1 r1, P6-T1b2 r2, 2026-12-16; OPEN-P6-13 (a) decided and approved by the human, D-270; was DRAFT r1, pending human (P6-T1, 2026-12-16; OPEN-P6-13 (a)))
     rw_rng_keys:
       tests: tests/contract/bio/test_g64_random_walk.py
       quantity: >-
@@ -5158,7 +5260,7 @@ P6:
       exact_expected: true
       nan_rule: n/a
       reason: integer chain (G1, RG3) and exact uniforms (G3); 2u - 1 is exact.
-      status: DRAFT r2, CP1 answered (D-270), pending the human's final OK (P6-T1 r1, P6-T1b2 r2, 2026-12-16; OPEN-P6-10 (a), OPEN-P6-11 (a) decided, D-270; was DRAFT r1, pending human (P6-T1, 2026-12-16; OPEN-P6-10 (a), OPEN-P6-11 (a)))
+      status: contract v1, approved 2026-12-17 (D-273; changed 2026-12-17, P6-T1d, was "DRAFT r2, CP1 answered (D-270), pending the human's final OK") (P6-T1 r1, P6-T1b2 r2, 2026-12-16; OPEN-P6-10 (a), OPEN-P6-11 (a) decided, D-270; was DRAFT r1, pending human (P6-T1, 2026-12-16; OPEN-P6-10 (a), OPEN-P6-11 (a)))
     rw_substeps:
       tests: tests/contract/bio/test_g64_random_walk.py
       quantity: >-
@@ -5174,7 +5276,7 @@ P6:
       exact_expected: true
       nan_rule: n/a
       reason: the same host function computes both builds' counts (MB4); the test checks the formula.
-      status: DRAFT r2, CP1 answered (D-270), pending the human's final OK (P6-T1 r1, P6-T1b2 r2, 2026-12-16; OPEN-P6-11 (a) decided, D-270; was DRAFT r1, pending human (P6-T1, 2026-12-16; OPEN-P6-11 (a)))
+      status: contract v1, approved 2026-12-17 (D-273; changed 2026-12-17, P6-T1d, was "DRAFT r2, CP1 answered (D-270), pending the human's final OK") (P6-T1 r1, P6-T1b2 r2, 2026-12-16; OPEN-P6-11 (a) decided, D-270; was DRAFT r1, pending human (P6-T1, 2026-12-16; OPEN-P6-11 (a)))
     kz_cleaning:
       tests: tests/contract/bio/test_g64_kz_file.py
       quantity: >-
@@ -5191,7 +5293,7 @@ P6:
       exact_expected: true
       nan_rule: NaN in the file is a case under test (-> 0.0)
       reason: value replacement only (D-267 (c)).
-      status: DRAFT r2, CP1 answered (D-270), pending the human's final OK (P6-T1 r1, P6-T1b2 r2, 2026-12-16; was DRAFT r1, pending human (P6-T1, 2026-12-16))
+      status: contract v1, approved 2026-12-17 (D-273; changed 2026-12-17, P6-T1d, was "DRAFT r2, CP1 answered (D-270), pending the human's final OK") (P6-T1 r1, P6-T1b2 r2, 2026-12-16; was DRAFT r1, pending human (P6-T1, 2026-12-16))
     kz_interpolation:
       tests: tests/contract/bio/test_g64_kz_file.py
       quantity: >-
@@ -5208,7 +5310,7 @@ P6:
       exact_expected: true
       nan_rule: n/a
       reason: the same expression order (MB3).
-      status: DRAFT r2, CP1 answered (D-270), pending the human's final OK (P6-T1 r1, P6-T1b2 r2, 2026-12-16; OPEN-P6-12 (a) decided, D-270; was DRAFT r1, pending human (P6-T1, 2026-12-16; OPEN-P6-12 (a)))
+      status: contract v1, approved 2026-12-17 (D-273; changed 2026-12-17, P6-T1d, was "DRAFT r2, CP1 answered (D-270), pending the human's final OK") (P6-T1 r1, P6-T1b2 r2, 2026-12-16; OPEN-P6-12 (a) decided, D-270; was DRAFT r1, pending human (P6-T1, 2026-12-16; OPEN-P6-12 (a)))
     rw_well_mixed:
       tests: tests/contract/bio/test_g64_well_mixed.py
       quantity: >-
@@ -5234,7 +5336,7 @@ P6:
         2026-12-16 (D-270 F4), with the naive-scheme negative test (rw_well_mixed_detects_naive); set before data
         (D-270): never changed to make a result pass. If the strong-curvature profile fails, the contract change
         (e.g. OPEN-P6-12 (b)) goes to the human; this tolerance is not changed (MERGE_SPEC v1.89 KZ5).
-      status: DRAFT r2, CP1 answered (D-270), rel 0.07 approved by the human (D-270 F4, with the naive-scheme negative test, set before data), pending the human's final OK of the part (P6-T1 r1, P6-T1b2 r2, 2026-12-16; OPEN-P6-10 (a)..OPEN-P6-13 (a) decided, D-270; was DRAFT r1, pending human (P6-T1, 2026-12-16; OPEN-P6-10 (a)..OPEN-P6-13 (a)))
+      status: contract v1, approved 2026-12-17 (D-273; changed 2026-12-17, P6-T1d, was "DRAFT r2, CP1 answered (D-270), ..., pending the human's final OK of the part"), rel 0.07 approved by the human (D-270 F4, with the naive-scheme negative test, set before data) (P6-T1 r1, P6-T1b2 r2, 2026-12-16; OPEN-P6-10 (a)..OPEN-P6-13 (a) decided, D-270; was DRAFT r1, pending human (P6-T1, 2026-12-16; OPEN-P6-10 (a)..OPEN-P6-13 (a)))
     rw_well_mixed_detects_naive:
       tests: tests/contract/bio/test_g64_well_mixed.py
       quantity: >-
@@ -5255,7 +5357,7 @@ P6:
         least 3 times 0.07; the oracle-keeper reports it when building F-KZ. Approved 2026-12-16 with rw_well_mixed
         (D-270 F4: "with the non-Visser negative test"); set before data (D-270): never changed to make a result
         pass.
-      status: DRAFT r2, CP1 answered (D-270), rel 0.07 and this negative test approved by the human (D-270 F4, set before data), pending the human's final OK of the part (P6-T1 r1, P6-T1b2 r2, 2026-12-16; was DRAFT r1, pending human (P6-T1, 2026-12-16))
+      status: contract v1, approved 2026-12-17 (D-273; changed 2026-12-17, P6-T1d, was "DRAFT r2, CP1 answered (D-270), ..., pending the human's final OK of the part"), rel 0.07 and this negative test approved by the human (D-270 F4, set before data) (P6-T1 r1, P6-T1b2 r2, 2026-12-16; was DRAFT r1, pending human (P6-T1, 2026-12-16))
 
   G6.5:
     cpu_gpu_bitwise:
@@ -5266,7 +5368,10 @@ P6:
         MERGE_SPEC v1.82 MB5: per process (temperature sampling, growth / stage / lethal / beaching / death record,
         sun table and migration, random walk with constant Kz and with F-KZ files), the GPU device function and the
         CPU twin on identical inputs (positions, end elements, biology columns, records, host tables, scalars):
-        every output column and z. Count of mismatching (larva, step, column).
+        every output column and z. Count of mismatching (larva, step, column). The temperature inputs include F-T's
+        coastal_bottom group and the poisoned records of temperature_no_land_value, so the GPU's water-only rule and
+        failure state (bits 0x7FF8000000000000 / 0x7FC00000) are compared too (sentence added 2026-12-17, P6-T1d,
+        reason D-273 M4).
       reference: the CPU twin (an input builder on the same inputs, as v1.58 CR7)
       dataset: synthetic and peru (W10, F-T, F-KZ)
       subsets: [all]
@@ -5282,13 +5387,16 @@ P6:
       reason: >-
         MB1-MB4: no transcendental (sun times host-computed, uniform draws), no contraction, IEEE division and sqrt,
         the same order; a difference is a defect, not rounding (PDG2).
-      status: DRAFT r2, CP1 answered (D-270), pending the human's final OK (P6-T1 r1, P6-T1b2 r2, 2026-12-16; OPEN-P6-10 (a) decided, D-270; was DRAFT r1, pending human (P6-T1, 2026-12-16; OPEN-P6-10 (a)))
+      status: contract v1, approved 2026-12-17 (D-273; changed 2026-12-17, P6-T1d, was "DRAFT r2, CP1 answered (D-270), pending the human's final OK") (P6-T1 r1, P6-T1b2 r2, 2026-12-16; OPEN-P6-10 (a) decided, D-270; was DRAFT r1, pending human (P6-T1, 2026-12-16; OPEN-P6-10 (a)))
     bio_kernel_scan:
       tests: tests/contract/biogpu/test_g65_kernel.py
       quantity: >-
         MERGE_SPEC v1.82 MB1, MB2, MB4: the hooked biology kernel is listed by device_kernels(); FK9 / FK11 findings on
         its scan twin, its production IR and its sources (libdevice calls within FK11 (2)'s set; no math.<f>, no
-        fastmath, no float atomics).
+        fastmath, no float atomics). FK9's one allowed exception (MERGE_SPEC v1.82 MB3, OPEN-P6-21 T1'): the
+        float64 -> float32 conversion of bio_temperature, only as cvt.rn.f32.f64 (no .ftz, no .sat, no other
+        rounding modifier, no other f32 arithmetic); any other f32 operation or another cvt form is a finding
+        (sentence added 2026-12-17, P6-T1d, reason D-273 M2).
       reference: 0 findings
       dataset: the build
       subsets: [all]
@@ -5299,18 +5407,23 @@ P6:
       exact_expected: true
       nan_rule: n/a
       reason: the math mode is a set of rules; one finding is a defect (as P4.G4.3 ptx_scan).
-      status: DRAFT r2, CP1 answered (D-270), pending the human's final OK (P6-T1 r1, P6-T1b2 r2, 2026-12-16; was DRAFT r1, pending human (P6-T1, 2026-12-16))
+      status: contract v1, approved 2026-12-17 (D-273; changed 2026-12-17, P6-T1d, was "DRAFT r2, CP1 answered (D-270), pending the human's final OK") (P6-T1 r1, P6-T1b2 r2, 2026-12-16; was DRAFT r1, pending human (P6-T1, 2026-12-16))
     bytes_per_slot:
       tests: tests/contract/biogpu/test_g65_kernel.py
       quantity: >-
-        MERGE_SPEC v1.83 BS10 (OPEN-P6-6 (a)): the plan with biology lists bio_stage 1, bio_cause 1, bio_age_steps 4,
-        bio_stage_steps 4, bio_length 8, bio_out_steps 2 (20 B) plus bio_temperature by the way the human chooses in
-        OPEN-P6-21 (T1 / T2 8 B, T1' 4 B), the biology reservation 0, and the sum with the reservations <= 140 (<= 150
-        under T1 / T2, B2 amendment of that way) and <= 150 (D-085); the plan without biology equals today's (47 B
-        allocated, reservations output_staging 68 and biology 24, 139 B; BS14); the ledger equals the plan. The
-        host output staging of the biology columns (OPEN-P6-22) is reported in the test output, checked only if
-        OPEN-P6-22 (b) is chosen. (r2 2026-12-16, P6-T1b2, reason D-270 OPEN-P6-20; was "(20 B) and the sum with the
-        reservations <= 140 and <= 150; the plan without biology equals today's".)
+        MERGE_SPEC v1.83 BS10 (OPEN-P6-6 (a), OPEN-P6-21 T1', OPEN-P6-22 (a)): the plan with biology lists bio_stage
+        1, bio_cause 1, bio_age_steps 4, bio_stage_steps 4, bio_length 8, bio_out_steps 2 and bio_temperature 4
+        (float32, T1') = 24 B, the biology reservation 0, and the sum 47 + 24 + 68 = 139 B <= 140 and <= 150
+        (D-085; B2 unchanged); the plan without biology equals today's (47 B allocated, reservations output_staging
+        68 and biology 24, 139 B; BS14); the ledger equals the plan. The host output staging of the biology columns
+        (30 B per row, 120 B per slot double-buffered) is stated in the test output and not checked against 140 or
+        150 (OPEN-P6-22 (a): host staging bytes do not count against the device cap, recorded separately). (Changed
+        2026-12-17, P6-T1d, reason D-273 M2, M3; was "... bio_out_steps 2 (20 B) plus bio_temperature by the way the
+        human chooses in OPEN-P6-21 (T1 / T2 8 B, T1' 4 B), the biology reservation 0, and the sum with the
+        reservations <= 140 (<= 150 under T1 / T2, B2 amendment of that way) and <= 150 (D-085); ... The host output
+        staging of the biology columns (OPEN-P6-22) is reported in the test output, checked only if OPEN-P6-22 (b)
+        is chosen."; r2 2026-12-16, P6-T1b2, reason D-270 OPEN-P6-20; was "(20 B) and the sum with the reservations
+        <= 140 and <= 150; the plan without biology equals today's".)
       reference: BS10 table
       dataset: peru, capacity 2.5 M (dry plan) and the G6.5 runs
       subsets: [all]
@@ -5321,7 +5434,7 @@ P6:
       exact_expected: true
       nan_rule: n/a
       reason: a contracted byte budget (D-085, D-103, D-267 (b)), not a measurement.
-      status: DRAFT r2, CP1 answered (D-270), pending the human's final OK and OPEN-P6-21 / OPEN-P6-22 (P6-T1 r1, P6-T1b2 r2, 2026-12-16; OPEN-P6-6 (a) decided, D-270; was DRAFT r1, pending human (P6-T1, 2026-12-16; OPEN-P6-6 (a)))
+      status: contract v1, approved 2026-12-17 (D-273; OPEN-P6-21 decided T1' and OPEN-P6-22 (a), D-273 M2, M3; changed 2026-12-17, P6-T1d, was "DRAFT r2, CP1 answered (D-270), pending the human's final OK and OPEN-P6-21 / OPEN-P6-22") (P6-T1 r1, P6-T1b2 r2, 2026-12-16; OPEN-P6-6 (a) decided, D-270; was DRAFT r1, pending human (P6-T1, 2026-12-16; OPEN-P6-6 (a)))
     bio_neutral_identity:
       tests: tests/contract/biogpu/test_g65_kernel.py
       quantity: >-
@@ -5342,7 +5455,7 @@ P6:
         the hooked variant's kinematic part is the production step (BS6); neutral biology changes nothing. This is
         the neutral-settings identity (biology on); biology off (no [biology] table) is G6.10 biology_off_identity
         (r2 2026-12-16, P6-T1b2, reason D-270 F5, MERGE_SPEC v1.93 VG5 rename).
-      status: DRAFT r2, CP1 answered (D-270), pending the human's final OK (P6-T1 r1, P6-T1b2 r2, 2026-12-16; was DRAFT r1, pending human (P6-T1, 2026-12-16))
+      status: contract v1, approved 2026-12-17 (D-273; changed 2026-12-17, P6-T1d, was "DRAFT r2, CP1 answered (D-270), pending the human's final OK") (P6-T1 r1, P6-T1b2 r2, 2026-12-16; was DRAFT r1, pending human (P6-T1, 2026-12-16))
 
   G6.6:
     biology_config:
@@ -5350,7 +5463,11 @@ P6:
       quantity: >-
         MERGE_SPEC v1.84 BC1-BC3 (OPEN-P6-18 (a)): every key's validity form (a refusal case per form naming the key
         and the value), unknown and wrong-mode keys refused, defaults of the enum keys, absent table = biology off
-        (C6 INFO line unchanged), the stock path refusing a [biology] table, day / hour -> step conversions.
+        (C6 INFO line unchanged), the stock path refusing a [biology] table, day / hour -> step conversions. Stock
+        path (BC2, D-273 M6 Q1): PARCELS_KELP_CONFIG naming a readable UTF-8 TOML file with a top-level biology key ->
+        ValueError naming PARCELS_KELP_CONFIG, the path, biology and "MERGE_SPEC v1.84 BC2"; unset, empty, not a
+        regular file, not UTF-8, not TOML or no biology key -> no error, no log, the stock run unchanged; the file is
+        only read (sentence added 2026-12-17, P6-T1d, reason D-273 M6 Q1).
       reference: rule
       dataset: tmp TOML files
       subsets: [all]
@@ -5361,13 +5478,14 @@ P6:
       exact_expected: true
       nan_rule: n/a
       reason: refusal rules.
-      status: DRAFT r2, CP1 answered (D-270), pending the human's final OK (P6-T1 r1, P6-T1b2 r2, 2026-12-16; OPEN-P6-18 (a) decided, D-270; was DRAFT r1, pending human (P6-T1, 2026-12-16; OPEN-P6-18 (a)))
+      status: contract v1, approved 2026-12-17 (D-273; changed 2026-12-17, P6-T1d, was "DRAFT r2, CP1 answered (D-270), pending the human's final OK") (P6-T1 r1, P6-T1b2 r2, 2026-12-16; OPEN-P6-18 (a) decided, D-270; was DRAFT r1, pending human (P6-T1, 2026-12-16; OPEN-P6-18 (a)))
     biology_wc:
       tests: tests/contract/bio/test_g66_wc.py
       quantity: >-
         MERGE_SPEC v1.90 WB1, WB2: a biology run resolves to (CONTINUITY, FIXW); [biology] with parity = true ->
-        ValueError naming biology and parity; WD7's scan over tests/contract/bio and tests/contract/biogpu finds no
-        residual user.
+        ValueError naming biology and parity, raised by load_run_config at the configuration check next to E-W1 (not
+        by resolve_run_config; D-273 M6 Q2, sentence part added 2026-12-17, P6-T1d); WD7's scan over
+        tests/contract/bio and tests/contract/biogpu finds no residual user.
       reference: rule
       dataset: tmp TOML files; the tree
       subsets: [all]
@@ -5378,14 +5496,15 @@ P6:
       exact_expected: true
       nan_rule: n/a
       reason: D-248 / D-249 (Wc everywhere, PDO 5).
-      status: DRAFT r2, CP1 answered (D-270), pending the human's final OK (P6-T1 r1, P6-T1b2 r2, 2026-12-16; was DRAFT r1, pending human (P6-T1, 2026-12-16))
+      status: contract v1, approved 2026-12-17 (D-273; changed 2026-12-17, P6-T1d, was "DRAFT r2, CP1 answered (D-270), pending the human's final OK") (P6-T1 r1, P6-T1b2 r2, 2026-12-16; was DRAFT r1, pending human (P6-T1, 2026-12-16))
     output_schema:
       tests: tests/contract/bio/test_g66_output.py
       quantity: >-
         MERGE_SPEC v1.91 BO1, BO2, BO4-BO6, BO8: field names, order and Arrow types, field metadata strings, the
         kelp_biology schema key, the bio_ Variable refusal, the stock reader (O10 subprocess); the columns needed by
         the recruitment script and the Ichthyop comparison (stage, age, length, cause of death, death time; BO7) and
-        bio_temperature (BO8) present. (r2 2026-12-16, P6-T1b2, reason D-270 OPEN-P6-20; was "BO1, BO2, BO4-BO6:
+        bio_temperature (BO8) present, Arrow type float (float32, OPEN-P6-21 T1'; sentence part added 2026-12-17,
+        P6-T1d, reason D-273 M2). (r2 2026-12-16, P6-T1b2, reason D-270 OPEN-P6-20; was "BO1, BO2, BO4-BO6:
         ... (O10 subprocess).")
       reference: BO1 / BO2 text
       dataset: peru, W10, one short run with output
@@ -5397,14 +5516,15 @@ P6:
       exact_expected: true
       nan_rule: n/a
       reason: schema rules.
-      status: DRAFT r2, CP1 answered (D-270), pending the human's final OK and OPEN-P6-21 (P6-T1 r1, P6-T1b2 r2, 2026-12-16; OPEN-P6-20 answered by the human, D-270; was DRAFT r1, pending human (P6-T1, 2026-12-16; OPEN-P6-20 (a)))
+      status: contract v1, approved 2026-12-17 (D-273; OPEN-P6-21 decided T1', D-273 M2; changed 2026-12-17, P6-T1d, was "DRAFT r2, CP1 answered (D-270), pending the human's final OK and OPEN-P6-21") (P6-T1 r1, P6-T1b2 r2, 2026-12-16; OPEN-P6-20 answered by the human, D-270; was DRAFT r1, pending human (P6-T1, 2026-12-16; OPEN-P6-20 (a)))
     output_values:
       tests: tests/contract/bio/test_g66_output.py
       quantity: >-
         MERGE_SPEC v1.91 BO3: every row's biology values vs the SoA at that write (accessor), bio_death_t vs
         t_release + bio_age_steps*dt (dt signed, fixed: D-270 F2; NaN while alive), dead larvae written at every
-        write with frozen values; bio_temperature vs its source under the way chosen in OPEN-P6-21 (T1: the stored T;
-        T2: sample_temperature at the written position and time; T1': the stored float32 value). (r2 2026-12-16,
+        write with frozen values; bio_temperature vs the stored float32 value of the SoA (OPEN-P6-21 T1'; changed
+        2026-12-17, P6-T1d, reason D-273 M2; was "vs its source under the way chosen in OPEN-P6-21 (T1: the stored T;
+        T2: sample_temperature at the written position and time; T1': the stored float32 value)"). (r2 2026-12-16,
         P6-T1b2, reason D-270 F2, OPEN-P6-20.)
       reference: the SoA at each write
       dataset: peru, W10, one short run
@@ -5415,10 +5535,11 @@ P6:
       metric: bitwise
       exact_expected: true
       nan_rule: >-
-        NaN death_t of living larvae and NaN bio_temperature (queued / PENDING, dry element) compared as NaN (NaN ==
-        NaN, MERGE_SPEC v1.82 MB3)
+        NaN death_t of living larvae and NaN bio_temperature (queued / PENDING, or a step in the failure state of
+        TS4: no water cell) compared as NaN (NaN == NaN, MERGE_SPEC v1.82 MB3); a NaN bio_temperature written by B
+        has bits 0x7FC00000 (changed 2026-12-17, P6-T1d, reason D-273 M2, M4; was "(queued / PENDING, dry element)")
       reason: copies and one exact product.
-      status: DRAFT r2, CP1 answered (D-270), pending the human's final OK and OPEN-P6-21 (P6-T1 r1, P6-T1b2 r2, 2026-12-16; was DRAFT r1, pending human (P6-T1, 2026-12-16))
+      status: contract v1, approved 2026-12-17 (D-273; OPEN-P6-21 decided T1', D-273 M2; changed 2026-12-17, P6-T1d, was "DRAFT r2, CP1 answered (D-270), pending the human's final OK and OPEN-P6-21") (P6-T1 r1, P6-T1b2 r2, 2026-12-16; was DRAFT r1, pending human (P6-T1, 2026-12-16))
     recruitment_synthetic:
       tests: tests/contract/bio/test_g66_recruitment.py
       quantity: >-
@@ -5435,7 +5556,7 @@ P6:
       exact_expected: true
       nan_rule: n/a
       reason: counting on designed inputs.
-      status: DRAFT r2, CP1 answered (D-270), pending the human's final OK (P6-T1 r1, P6-T1b2 r2, 2026-12-16; was DRAFT r1, pending human (P6-T1, 2026-12-16))
+      status: contract v1, approved 2026-12-17 (D-273; changed 2026-12-17, P6-T1d, was "DRAFT r2, CP1 answered (D-270), pending the human's final OK") (P6-T1 r1, P6-T1b2 r2, 2026-12-16; was DRAFT r1, pending human (P6-T1, 2026-12-16))
 
   G6.7:
     prototype_replay:
@@ -5461,7 +5582,7 @@ P6:
       reason: >-
         MB5 on the GPU's own inputs (biology is bitwise by construction), so one mismatch is a defect. This is the
         CPU-vs-GPU rule of the prototype (OPEN-P6-1 (a), D-270 F1); whole runs are compared statistically in G6.8.
-      status: DRAFT r2, CP1 answered (D-270), pending the human's final OK (P6-T1 r1, P6-T1b2 r2, 2026-12-16; OPEN-P6-1 (a) decided, D-270 F1; OPEN-P6-17 parked until BUILD task 6; was DRAFT r1, pending human (P6-T1, 2026-12-16; OPEN-P6-1 (a), OPEN-P6-17))
+      status: contract v1, approved 2026-12-17 (D-273; changed 2026-12-17, P6-T1d, was "DRAFT r2, CP1 answered (D-270), pending the human's final OK") (P6-T1 r1, P6-T1b2 r2, 2026-12-16; OPEN-P6-1 (a) decided, D-270 F1; OPEN-P6-17 parked until BUILD task 6; was DRAFT r1, pending human (P6-T1, 2026-12-16; OPEN-P6-1 (a), OPEN-P6-17))
     prototype_restart:
       tests: tests/contract/biogpu/test_g67_restart.py
       quantity: >-
@@ -5477,7 +5598,7 @@ P6:
       exact_expected: true
       nan_rule: compared as bit patterns
       reason: counter-based draws and integer ages (G3.3's rule extended to biology).
-      status: DRAFT r2, CP1 answered (D-270), pending the human's final OK (P6-T1 r1, P6-T1b2 r2, 2026-12-16; was DRAFT r1, pending human (P6-T1, 2026-12-16))
+      status: contract v1, approved 2026-12-17 (D-273; changed 2026-12-17, P6-T1d, was "DRAFT r2, CP1 answered (D-270), pending the human's final OK") (P6-T1 r1, P6-T1b2 r2, 2026-12-16; was DRAFT r1, pending human (P6-T1, 2026-12-16))
     prototype_rerun_permuted:
       tests: tests/contract/biogpu/test_g67_restart.py
       quantity: >-
@@ -5493,7 +5614,7 @@ P6:
       exact_expected: true
       nan_rule: compared as bit patterns
       reason: G4.2's rule (slot and launch order cannot matter; draws keyed by particle_id).
-      status: DRAFT r2, CP1 answered (D-270), pending the human's final OK (P6-T1 r1, P6-T1b2 r2, 2026-12-16; was DRAFT r1, pending human (P6-T1, 2026-12-16))
+      status: contract v1, approved 2026-12-17 (D-273; changed 2026-12-17, P6-T1d, was "DRAFT r2, CP1 answered (D-270), pending the human's final OK") (P6-T1 r1, P6-T1b2 r2, 2026-12-16; was DRAFT r1, pending human (P6-T1, 2026-12-16))
 
   G6.8:
     prototype_report:
@@ -5507,7 +5628,10 @@ P6:
         distributions, Hellinger distance for histograms, as G6.9), plus, for information, position differences per
         particle_id at day 10 (median, p95, max in m) against P4.G4.1 day10's thresholds and the count of larvae
         whose stage or cause differs between the builds. (r2 2026-12-16, P6-T1b2, reason D-270 F1; was "full CPU vs
-        GPU runs: position differences per particle_id at day 10 ... between the builds.")
+        GPU runs: position differences per particle_id at day 10 ... between the builds.") Also stated, not judged
+        against a number: device bytes per slot of the biology runs and, recorded separately, the host staging bytes
+        per slot (OPEN-P6-22 (a), D-273 M3), and the failure-state count bio_nan_t_steps per run (TS4, D-273 M4)
+        (sentence added 2026-12-17, P6-T1d).
       abs: null
       rel: null
       horizon: >-
@@ -5516,7 +5640,7 @@ P6:
       metric: report (judged by the conductor and the human); no threshold, no bitwise claim for whole runs (MB5)
       exact_expected: n/a
       reason: the first science view of the biology; Exp A/B is the human's (D-267 (e)).
-      status: DRAFT r2, CP1 answered (D-270), pending the human's final OK (P6-T1 r1, P6-T1b2 r2, 2026-12-16; D-270 F1; OPEN-P6-17 parked until BUILD task 6; was DRAFT r1, pending human (P6-T1, 2026-12-16; OPEN-P6-17))
+      status: contract v1, approved 2026-12-17 (D-273; changed 2026-12-17, P6-T1d, was "DRAFT r2, CP1 answered (D-270), pending the human's final OK") (P6-T1 r1, P6-T1b2 r2, 2026-12-16; D-270 F1; OPEN-P6-17 parked until BUILD task 6; was DRAFT r1, pending human (P6-T1, 2026-12-16; OPEN-P6-17))
 
   G6.9:
     ichthyop_report:
@@ -5536,31 +5660,44 @@ P6:
       reason: >-
         The first statistical comparison with Ichthyop (PDG3); thresholds without a first result would be invented
         (OPEN-P6-15). Closes ORCHESTRA section 6 plan inconsistency 4.
-      status: DRAFT r2, CP1 answered (D-270), pending the human's final OK (P6-T1 r1, P6-T1b2 r2, 2026-12-16; OPEN-P6-14 (a), OPEN-P6-15 (a), OPEN-P6-19 (b) decided, D-270; was DRAFT r1, pending human (P6-T1, 2026-12-16; OPEN-P6-14, OPEN-P6-15, OPEN-P6-19))
+      status: contract v1, approved 2026-12-17 (D-273; changed 2026-12-17, P6-T1d, was "DRAFT r2, CP1 answered (D-270), pending the human's final OK") (P6-T1 r1, P6-T1b2 r2, 2026-12-16; OPEN-P6-14 (a), OPEN-P6-15 (a), OPEN-P6-19 (b) decided, D-270; was DRAFT r1, pending human (P6-T1, 2026-12-16; OPEN-P6-14, OPEN-P6-15, OPEN-P6-19))
 
   G6.10:
     biology_off_identity:
       tests: tests/contract/biogpu/test_g610_biology_off.py
       quantity: >-
         MERGE_SPEC v1.83 BS14, v1.93 VG5a (D-270 F5 condition): the Phase 6 build run without a [biology] table, on
-        the CPU build and on the GPU build, with the same scripts that made F-OFF (W10 10k set plus F-E coastal /
-        edge starts, 72 steps of 1200 s, output every 4 h, checkpoint at step 36 and resume in a new process), vs
-        F-OFF: per particle_id lon, lat, z, elem, kelp_status, failure_reason, Parcels state and every SoA column;
-        every output value; the output schema (field names, types, field metadata, schema metadata except
-        parcels_fork_commit), row order; checkpoint member names and values; the device plan (bytes per slot 47,
-        reservations output_staging 68 and biology 24, 139 B; tracers empty) and the launched kernel names (the
-        production step kernel only); the C6 INFO line. Count of mismatches; set of kelp_status values seen.
+        the CPU build and on the GPU build, with the same scripts that made F-OFF (the F-OFF starting set of
+        MERGE_SPEC v1.93 VG5a (c): W10 10k set, ids 0-9999; the 108 F-E starts, ids 10000-10107 (coastal ring and
+        inland-of-ring starts, wall starts, edge-of-domain exits); coastal arrivals that enter the dry ring, ids from
+        10108; default configuration, no setting changed; 72 steps of 1200 s, output every 4 h, checkpoint at step
+        36 and resume in a new process), vs F-OFF: per particle_id lon, lat, z, elem, kelp_status, failure_reason,
+        Parcels state and every SoA column; every output value; the output schema (field names, types, field
+        metadata, schema metadata except parcels_fork_commit), row order; checkpoint member names and values; the
+        device plan (bytes per slot 47, reservations output_staging 68 and biology 24, 139 B; tracers empty) and the
+        launched kernel names and launch counts, equal to F-OFF's (today: _kelp_step_kernel, the production step
+        kernel, x 72, and the helper kernels _w_record_kernel and _soa_scatter_kernel at F-OFF's counts; no biology
+        kernel and no hooked variant); the C6 INFO line. Count of mismatches; set of kelp_status values seen over
+        every occupied slot (FREE slots, status 0 by design, are the only slots excluded; the number of slots checked
+        equals the number of particles released). (Changed 2026-12-17, P6-T1d, reason D-273 M7; was "(W10 10k set
+        plus F-E coastal / edge starts, 72 steps ...)" and "the launched kernel names (the production step kernel
+        only)".)
       reference: >-
         F-OFF (oracle-keeper: the same scripts run on main at the commit of the human's final OK, before the first
-        Phase 6 BUILD merge, CPU and GPU builds; frozen at CP2)
-      dataset: peru, W10, F-E positions
+        Phase 6 BUILD merge, CPU and GPU builds; frozen at CP2); rebuilt per MERGE_SPEC v1.93 VG5a (e) with the
+        coastal arrivals, superseding the staging build at 09df13ab (sentence added 2026-12-17, P6-T1d, reason D-273
+        M7)
+      dataset: peru, W10, F-E positions, VG5a (c) coastal arrivals
       subsets: [all, coast, edges]
       abs: 0
       rel: 0
       horizon: 72 steps of 1200 s (3 days), outputs every 4 h, checkpoint at step 36 and resume to step 72
       metric: >-
-        bitwise per particle_id (float64 as uint64, integers by value), exact schema, members, plan and names;
-        mismatch count 0; kelp_status values a subset of {1, 3, 4} (BEACHED 2 and DEAD 5 never set)
+        bitwise per particle_id (float64 as uint64, integers by value), exact schema, members, plan, kernel names
+        and launch counts; mismatch count 0; kelp_status values over every occupied slot a subset of {1, 3, 4}
+        (BEACHED 2 and DEAD 5 never set; a coastal arrival stays ALIVE 1 in the dry ring) (changed 2026-12-17,
+        P6-T1d, reason D-273 M7; was "exact schema, members, plan and names; mismatch count 0; kelp_status values a
+        subset of {1, 3, 4} (BEACHED 2 and DEAD 5 never set)")
       exact_expected: true
       nan_rule: >-
         same build vs same build: values compared by their bits, NaN payloads included (copies stay bitwise, MB3); a
@@ -5571,4 +5708,4 @@ P6:
         Phase 6 (every Phase 6 change is a branch on "biology on" or an unreachable addition, BS14), so no rounding
         can enter and any difference is a defect. CPU vs CPU and GPU vs GPU each against its own F-OFF build output,
         never CPU vs GPU (that is P4.G4.1's).
-      status: DRAFT r2, CP1 answered (D-270), pending the human's final OK (entry added 2026-12-16, P6-T1b / P6-T1b2 architect, reason D-270 F5; MERGE_SPEC v1.93 tolerance table row P6.G6.10)
+      status: contract v1, approved 2026-12-17 (D-273; changed 2026-12-17, P6-T1d, was "DRAFT r2, CP1 answered (D-270), pending the human's final OK") (entry added 2026-12-16, P6-T1b / P6-T1b2 architect, reason D-270 F5; MERGE_SPEC v1.93 tolerance table row P6.G6.10)

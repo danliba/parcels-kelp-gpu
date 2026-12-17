@@ -1,5 +1,7 @@
 """KELP-path larval biology, CPU build and host functions (contract v1 Phase 6 rows) -- STUBS.
-DRAFT r2 (P6-T1b), CP1 answered (D-270), pending the human's final OK (MERGE_SPEC v1.82-v1.95).
+Contract v1 Phase 6 rows, approved 2026-12-17 (D-273), with the targeted corrections of v1.96 (MERGE_SPEC v1.82-v1.96).
+(Changed 2026-12-17, P6-T1d2, reason D-273 M1; was "DRAFT r2 (P6-T1b), CP1 answered (D-270), pending the human's final
+OK (MERGE_SPEC v1.82-v1.95).")
 
 Owner: numerics-engineer (B, its CPU twin, sampling, growth, lethal, migration, random walk) and integration-engineer
 (settings, readers, Kz cleaning, sun table, record objects, accessors); BUILD adds the implementation module
@@ -19,6 +21,13 @@ Change log
   added to one of their ``_CONTRACT_NAMES`` would fail the v1.8 binding at ``import parcels`` until BUILD; and the CPU
   biology must import without CUDA, v1.53 CX1). The GPU names live in ``parcels.gpu.cuda.bio.interfaces``. Names
   whose shape depends on the human's open choice OPEN-P6-21 (the temperature column) say so in their docstrings.
+- 2026-12-17 (P6-T1d2 architect, finishing P6-T1d; MERGE_SPEC v1.96). Reason: D-273, targeted corrections, not r3.
+  M1: status marks approved. M2 (OPEN-P6-21 decided T1'): ``bio_temperature`` is float32 only (``BiologySoA``,
+  ``allocate_biology_soa``: np.float32 or None, float64 now refused), ``BiologyConstants.temperature_way`` removed (one
+  way, nothing to choose), "way T2 output pass" text removed. M4 (water-only temperature, a hard requirement):
+  ``sample_temperature``, ``bio_apply`` and ``BiologyCounts`` docstrings state TS2 / TS4 as corrected (water cells
+  only, clip to the deepest water level, the "no water cell" failure state with its NaN constant, no read, counted
+  and reported). No signature other than the removed field changed; no stub body other than NotImplementedError.
 
 Import rule (v1.53 CX1): neither this file nor ``parcels.gpu.bio._bio`` imports ``numba.cuda`` or ``parcels.gpu.cuda``;
 Numba ``@njit`` (CPU) with fastmath off and without ``parallel`` is allowed (MB1). Names of other interfaces files are
@@ -33,7 +42,12 @@ Conventions (MERGE_SPEC v1.82-v1.91):
 - Math mode (MB1-MB4): fastmath off, no FMA (one IEEE float64 rounding per operation, in the rows' stated order), IEEE
   division and sqrt, float64 from the first use (float32 T and Kz widened exactly), NO transcendental function in B or
   its CPU twin; everything needing one is a host function here (sun times, Kz cleaning, sub-step counts, day / hour
-  -> step conversions), whose results go to both builds unchanged (D-267 GR).
+  -> step conversions), whose results go to both builds unchanged (D-267 GR). The one narrowing (MB3's one FK9
+  exception, D-273 M2): bio_temperature = float32(T), IEEE round to nearest even (``cvt.rn.f32.f64`` / ``np.float32``).
+- Temperature (TS2, TS4, D-273 M4, a hard requirement): only water cells (k < nlev) enter; a land value (a NaN / fill /
+  land marker read from the file, or any value of a land cell of the derived mask, rule-4 cells included) never enters
+  any expression at any weight; no water cell -> the failure state (float64 NaN constant 0x7FF8000000000000, float32
+  0x7FC00000 in bio_temperature), no read, counted and reported.
 - CPU twin vs GPU: bit-identical on identical inputs (MB5); NaN compared as NaN == NaN (MB3).
 """
 from __future__ import annotations
@@ -77,8 +91,10 @@ CAUSE_LEFT_DOMAIN: int = 3
 #: RNG component of the vertical random walk (MERGE_SPEC v1.83 BS13, v1.89 RW5; inside v1.62 BH5's 16..31).
 COMP_BIO_RANDOM_WALK: int = 16
 
-#: The six biology columns and their dtypes, in BS3 / BS10 order: 20 B per slot (BS10). The optional seventh column
-#: ``bio_temperature`` (float64 under ways T1 / T2, float32 under T1' of OPEN-P6-21) is not listed here.
+#: The six biology columns and their dtypes, in BS3 / BS10 order: 20 B per slot (BS10). The seventh column
+#: ``bio_temperature`` (float32, 4 B; 24 B per slot in all, BS10; OPEN-P6-21 T1', D-273 M2) is not listed here.
+#: (Changed 2026-12-17, P6-T1d2, reason D-273 M2; was "The optional seventh column ``bio_temperature`` (float64 under
+#: ways T1 / T2, float32 under T1' of OPEN-P6-21) is not listed here.")
 BIOLOGY_COLUMNS: Mapping[str, str] = {
     "bio_stage": "int8",
     "bio_cause": "int8",
@@ -202,7 +218,8 @@ class BiologyConstants:
     kz_mode : int                0 constant (RW3), 1 file (KZ2).
     kz_constant : float          Kc, m^2/s (0.0 in file mode).
     seed : int                   the RNG seed (BS13), 0 <= seed < 2^64.
-    temperature_way : str        "T1", "T2" or "T1'" (OPEN-P6-21, the human's choice; BO8).
+    (Field ``temperature_way`` removed 2026-12-17, P6-T1d2, reason D-273 M2: OPEN-P6-21 is decided T1', one way only;
+    was "temperature_way : str  "T1", "T2" or "T1'" (OPEN-P6-21, the human's choice; BO8).")
     """
 
     dt_s: float
@@ -228,7 +245,6 @@ class BiologyConstants:
     kz_mode: int
     kz_constant: float
     seed: int
-    temperature_way: str
 
 
 def biology_constants(settings: BiologySettings, dt: float) -> BiologyConstants:
@@ -252,8 +268,11 @@ class BiologySoA:
     bio_stage_steps : (C,) int32  completed steps in the current stage (GR5).
     bio_length : (C,) float64     mm.
     bio_out_steps : (C,) uint16   consecutive steps with T outside the lethal range (LT2).
-    bio_temperature : (C,) float64 (ways T1, T2) or float32 (way T1'), degC, NaN until sampled; the way is the human's
-                      choice OPEN-P6-21 (BO8). None only in a set built for a test without the column.
+    bio_temperature : (C,) float32, degC (BO8, OPEN-P6-21 T1', D-273 M2): float32(T) of the T B sampled, round to
+                      nearest even; the NaN constant 0x7FC00000 until sampled and after a TS4 failure-state step. Output
+                      only. None only in a set built for a test without the column.
+    (Changed 2026-12-17, P6-T1d2, reason D-273 M2; was "bio_temperature : (C,) float64 (ways T1, T2) or float32 (way
+    T1'), degC, NaN until sampled; the way is the human's choice OPEN-P6-21 (BO8)." and the type F64 | F32 | None.)
     """
 
     bio_stage: I8
@@ -262,7 +281,7 @@ class BiologySoA:
     bio_stage_steps: I32
     bio_length: F64
     bio_out_steps: U16
-    bio_temperature: F64 | F32 | None = None
+    bio_temperature: F32 | None = None
 
     @property
     def capacity(self) -> int:
@@ -270,16 +289,17 @@ class BiologySoA:
 
 
 def allocate_biology_soa(capacity: int, temperature_dtype: object | None) -> BiologySoA:
-    """A BiologySoA of ``capacity`` FREE slots (MERGE_SPEC v1.83 BS3): every column 0 (``bio_temperature`` NaN).
-    ``temperature_dtype``: np.float64 (OPEN-P6-21 T1 / T2), np.float32 (T1') or None (no temperature column).
-    ValueError if capacity < 1 or temperature_dtype is another dtype."""
+    """A BiologySoA of ``capacity`` FREE slots (MERGE_SPEC v1.83 BS3): every column 0 (``bio_temperature`` the float32
+    NaN 0x7FC00000). ``temperature_dtype``: np.float32 (BO8, OPEN-P6-21 T1') or None (no temperature column).
+    ValueError if capacity < 1 or temperature_dtype is any other dtype, np.float64 included. (Changed 2026-12-17,
+    P6-T1d2, reason D-273 M2; was "np.float64 (OPEN-P6-21 T1 / T2), np.float32 (T1') or None".)"""
     raise NotImplementedError
 
 
 def release_biology(bsoa: BiologySoA, slots: I64, settings: BiologySettings) -> None:
     """The biology release values (MERGE_SPEC v1.83 BS11), written by the run path for the slots that
     ``release_into_soa`` filled in the same release write: bio_stage 1 (egg), bio_length = ``length_init_mm``,
-    bio_temperature NaN, every other column 0. ``slots`` (n,) int64. ValueError naming the slots outside [0, capacity).
+    bio_temperature NaN (the float32 constant 0x7FC00000, BS11, D-273 M2), every other column 0. ``slots`` (n,) int64. ValueError naming the slots outside [0, capacity).
     Activation (NOT_RELEASED -> ALIVE) changes no biology column."""
     raise NotImplementedError
 
@@ -316,12 +336,20 @@ def build_record_tracer(path: str | PathLike, variable: str, record: int, mesh: 
 
 def sample_temperature(mesh: StepMesh, tracer_a: RecordTracer, tracer_b: RecordTracer, scalars: BioStepScalars,
                        lon: F64, lat: F64, z: F64, elem_end: I64 | None = None) -> F64:
-    """CPU twin of the temperature sampling (MERGE_SPEC v1.85 TS2-TS4, TS6): per particle, the T-cell value of the end
-    element at the particle's level (TS2, FK7's integer forms), blended in time by ``scalars`` (TS3: mode_end A, B or
-    BLEND with rn(rn(beta_end * x_A) + rn(alpha_end * x_B))), NaN in a dry element (TS4); degC float64. ``tracer_a``,
-    ``tracer_b`` hold scalars.idx_a / idx_b (the same object when equal); ValueError otherwise. ``elem_end`` None:
-    the end element is recomputed with the CPU ``find_elements`` (TS6); given (the G6.7 replay, MB5 "identical
-    inputs"): used as is. Also the CPU side of OPEN-P6-21 way T2's output pass (BO8). Inputs never modified."""
+    """CPU twin of the temperature sampling (MERGE_SPEC v1.85 TS2-TS4, TS6; D-273 M4, water cells only, a hard
+    requirement): per particle, with e the end element and nlev_e >= 1, the value of the water cell (k_e, j_e, i_e),
+    k_e = clip(searchsorted(zw, z, side="right") - 1, 0, nlev_e - 1) (FK7's integer forms; at and below the deepest
+    water level, z >= zw[nlev_e] up to and beyond z = H_e, the deepest water level's value), widened exactly, blended
+    in time by ``scalars`` (TS3: mode_end A, B or BLEND with rn(rn(beta_end * x_A) + rn(alpha_end * x_B)), the same
+    cell in both records); degC float64. A land value (a NaN / fill / land marker read from the file, or any value of
+    a land cell k >= nlev of the derived mask, rule-4 cells included) never enters, at any weight. No water cell
+    (nlev_e = 0, or no end element): TS4's failure state, the NaN constant 0x7FF8000000000000, no level index formed
+    and no ``temp`` element read. ``tracer_a``, ``tracer_b`` hold scalars.idx_a / idx_b (the same object when equal);
+    ValueError otherwise. ``elem_end`` None: the end element is recomputed with the CPU ``find_elements`` (TS6); given
+    (the G6.7 replay, MB5 "identical inputs"): used as is; -1 = no element. Inputs never modified. Differs from
+    KELP's ``sample_field_nemo_cgrid`` at the points of KD1-KD5. (Changed 2026-12-17, P6-T1d2, reason D-273 M2, M4;
+    was "... the T-cell value of the end element at the particle's level (TS2, FK7's integer forms), blended ...,
+    NaN in a dry element (TS4); ... Also the CPU side of OPEN-P6-21 way T2's output pass (BO8). ...")"""
     raise NotImplementedError
 
 
@@ -476,9 +504,11 @@ def bio_apply(mesh: StepMesh, bsoa: BiologySoA, slots: I64, particle_id: I64, lo
     """CPU twin of the biology function B (MERGE_SPEC v1.83 BS2, BS7, BS8, BS9; v1.85-v1.89), for the particles at
     ``slots`` that were ALIVE before and after the kinematic step (BS7). Arrays of length n, aligned with ``slots``:
     particle_id (RNG key, never the slot, I5), lon, lat, z (post-kinematic), kelp_status, failure_reason. Per particle,
-    in BS8's order: early exit (BS2); age counters; beaching (BS9); T (TS2-TS4; under OPEN-P6-21 T1 / T1' stored in
-    bio_temperature); lethal (LT1-LT5); growth and stage (GR1-GR5); diel migration, stage 3 (DV1-DV6, day / night by
-    ``sun`` (astronomical) or scalars.day_flag (clock)); random walk, stages 1-3 (RW1-RW7; Kz from ``kz_a`` / ``kz_b``
+    in BS8's order: early exit (BS2); age counters; beaching (BS9); T (TS2-TS4: water cells only; no water cell -> the
+    failure state, counted in BiologyCounts.n_nan_t_steps, no growth, no lethal check), stored as float32(T) in
+    bio_temperature (BS8 (4), BO8; changed 2026-12-17, P6-T1d2, reason D-273 M2, M4; was "T (TS2-TS4; under
+    OPEN-P6-21 T1 / T1' stored in bio_temperature)"); lethal (LT1-LT5); growth and stage (GR1-GR5); diel migration,
+    stage 3 (DV1-DV6, day / night by ``sun`` (astronomical) or scalars.day_flag (clock)); random walk, stages 1-3 (RW1-RW7; Kz from ``kz_a`` / ``kz_b``
     (file mode) or constants.kz_constant with ``kz_nsub_const`` (constant mode)). Writes the biology columns of
     ``bsoa`` at ``slots`` in place; returns new (z, kelp_status, failure_reason) arrays (inputs not modified).
     ``elem_end`` as in ``sample_temperature`` (None: recomputed, TS6; given: the G6.7 replay). Fastmath off, the rows'
@@ -501,7 +531,11 @@ class BiologyCounts:
     """Run counters of a biology set (MERGE_SPEC v1.85 TS4, v1.89 RW4, KZ3), summed since the set's first KELP-path
     execute (a resumed set: since the resume).
 
-    n_nan_t_steps : int          larva-steps with T NaN (dry element, beaching off; TS4).
+    n_nan_t_steps : int          larva-steps in TS4's failure state "no water cell" (end element with nlev_e = 0:
+                                 dry-ring and rule-4 elements, beaching off); also reported in the INFO record
+                                 ``KELP biology: bio_nan_t_steps=<n>`` at the end of every execute and in the G6.8
+                                 report (TS4, VG8). (Changed 2026-12-17, P6-T1d2, reason D-273 M4; was "larva-steps
+                                 with T NaN (dry element, beaching off; TS4).")
     n_kz_capped_columns : int    sum over loaded Kz records of KzRecord.n_capped (RW4).
     n_kz_land : int              sum of KzCleaningCounts.n_land.
     n_kz_negative : int          sum of KzCleaningCounts.n_negative.
@@ -544,11 +578,11 @@ def kelp_biology_counts(pset) -> BiologyCounts:
 
 # ============================================================================================= implementation binding
 # MERGE_SPEC v1.8 "Implementation modules and binding" (rule), v1.27, v1.95 (this file). Added 2026-12-16 (P6-T1b,
-# D-270; DRAFT r2, pending the human's final OK). Part of the contract (architect); keep it at the END of this file,
-# after every stub. Engineers do not edit it: they write src/parcels/gpu/bio/_bio.py, which defines every name of
-# _CONTRACT_NAMES itself (it must not import this module). While _bio.py does not exist the stubs stay and the tests
-# calling them FAIL with NotImplementedError (never skip). Constants (STAGE_*, CAUSE_*, COMP_BIO_RANDOM_WALK,
-# BIOLOGY_*, FIXED_DT_ROW, RW_C_R) and type aliases are not bound.
+# D-270; approved 2026-12-17, D-273, was "DRAFT r2, pending the human's final OK"). Part of the contract (architect);
+# keep it at the END of this file, after every stub. Engineers do not edit it: they write
+# src/parcels/gpu/bio/_bio.py, which defines every name of _CONTRACT_NAMES itself (it must not import this module).
+# While _bio.py does not exist the stubs stay and the tests calling them FAIL with NotImplementedError (never skip).
+# Constants (STAGE_*, CAUSE_*, COMP_BIO_RANDOM_WALK, BIOLOGY_*, FIXED_DT_ROW, RW_C_R) and type aliases are not bound.
 _CONTRACT_NAMES = (
     "BiologySettings", "resolve_biology_table", "biology_settings_json", "check_fixed_dt", "BiologyConstants",
     "biology_constants", "BiologySoA", "allocate_biology_soa", "release_biology", "bio_death_time", "RecordTracer",

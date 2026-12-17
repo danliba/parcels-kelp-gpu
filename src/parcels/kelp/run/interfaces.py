@@ -65,6 +65,14 @@ Change log
   alignment fix: the ``mesh_path`` row of ``resolve_run_config``'s documented-defaults table regains the space P6-M1
   removed (reason: brief P6-T1c; layout only, no text changed). No signature, field, default, enum member,
   annotation, ``_CONTRACT_NAMES`` entry, binding or stub body changed.
+- 2026-12-17 P6-T1d, reason D-273 (the human's final OK on the Phase 6 part, M1; answers M6 Q1-Q3; MERGE_SPEC v1.96).
+  Docstrings only. Every "DRAFT r2, pending the human's final OK" in a pending-amendment paragraph of this file now
+  reads "approved 2026-12-17 (D-273)": the amendments are contract v1 and are still applied with their
+  implementation (D-205 practice); the paragraphs keep their text as the record. Changed: ``load_run_config`` (the
+  stock-path bullet states BC2's read-only check, M6 Q1; the WB1 bullet confirmed at the configuration check next to
+  E-W1, M6 Q2), ``resolve_run_config`` (WB1 is not raised here, M6 Q2), ``read_tsw`` (the annotation stays the
+  Literal until BUILD task B1, M6 Q3). No signature, field, default, enum member, annotation, ``_CONTRACT_NAMES``
+  entry, binding or stub body changed.
 
 Never imports the ``kelp`` package (MERGE_SPEC v1.18 PK3). Names from the other interfaces files are imported for
 type checking only (the stubs import no implementation module).
@@ -221,14 +229,16 @@ def resolve_run_config(mapping: Mapping[str, object]) -> KelpRunConfig:
     In case (a) MERGE_SPEC v1.24 K3 calls this function with {"mesh_path": <inferred path>} only.
 
     Pending amendment (added 2026-12-17, P6-T1c, reason MERGE_SPEC v1.95 IF5 (3), v1.84 BC2, BC3, OPEN-P6-18 (a)
-    (D-270); DRAFT r2, pending the human's final OK; applied with the implementation, D-205 practice): the key
+    (D-270); approved 2026-12-17 (D-273), was "DRAFT r2, pending the human's final OK"; applied with the
+    implementation, D-205 practice): the key
     "biology" (``parcels.gpu.bio.interfaces.BIOLOGY_TABLE``; the TOML table ``[biology]``, a mapping) becomes known.
     Absent -> ``KelpRunConfig.biology`` None (biology off; every documented default above unchanged, and a mapping
     without the key resolves exactly as today, BS14). Present -> ``resolve_biology_table(value)`` and the result is
     stored in ``KelpRunConfig.biology``; its errors (unknown key, missing key, a value outside BC1's validity form
     naming the key, the value and "MERGE_SPEC v1.84 BC1", a key of the other mode) propagate unchanged; a value that
     is not a table is refused as C2 refuses a value outside a key's form (ValueError naming biology). WB1's refusal
-    (``[biology]`` with ``parity = true``) sits in ``load_run_config`` (case 2), as E-W1 does (v1.90 WB1). Until the
+    (``[biology]`` with ``parity = true``) sits in ``load_run_config`` (case 2), as E-W1 does (v1.90 WB1), not in
+    this function (confirmed by the human 2026-12-17, D-273 M6 Q2; sentence part added 2026-12-17, P6-T1d). Until the
     amendment is applied, "biology" is an unknown key here (ValueError naming it, C2); that is the stated mode of
     Phase 6 tests run on today's code."""
     raise NotImplementedError
@@ -285,7 +295,8 @@ def load_run_config(environ: Mapping[str, str] | None = None) -> KelpRunConfig:
     Raised at MERGE_SPEC v1.24 K3 (1), before any step.
 
     Pending amendment (added 2026-12-17, P6-T1c, reason MERGE_SPEC v1.95 IF5 (3), v1.84 BC2, v1.90 WB1, D-270
-    OPEN-P6-18 (a); DRAFT r2, pending the human's final OK; applied with the implementation, D-205 practice):
+    OPEN-P6-18 (a); approved 2026-12-17 (D-273), was "DRAFT r2, pending the human's final OK"; applied with the
+    implementation, D-205 practice):
     - Case 2 only: the file may hold a ``[biology]`` table; its top-level table, the ``[biology]`` table included,
       goes to ``resolve_run_config``, which resolves it through ``resolve_biology_table`` into
       ``KelpRunConfig.biology`` (BC2). Cases 1 (unset, incl. (a) and (b)) and 3 never give biology: no file, no
@@ -293,9 +304,19 @@ def load_run_config(environ: Mapping[str, str] | None = None) -> KelpRunConfig:
     - WB1: a file that has a ``[biology]`` table and sets ``parity = true`` is REFUSED: ValueError whose message
       contains RUN_CONFIG_ENV, the path, ``biology``, ``parity`` and "MERGE_SPEC v1.90 WB1"; no WARNING is logged
       for a refused file. E-W1 (residual without parity) is unchanged, so a biology run can only resolve to
-      (CONTINUITY, FIXW) (WD1). A file without ``[biology]`` is checked exactly as above (BS14).
-    - Stock path: an execute without ``AdvectionRK4_3D_KELP`` (the stock Parcels path) refuses a run config with a
-      ``[biology]`` table: ValueError (BC2; biology exists on the KELP path only).
+      (CONTINUITY, FIXW) (WD1). A file without ``[biology]`` is checked exactly as above (BS14). The refusal is
+      part of this function's configuration check, next to E-W1 (confirmed by the human 2026-12-17, D-273 M6 Q2;
+      sentence added 2026-12-17, P6-T1d).
+    - Stock path (MERGE_SPEC v1.84 BC2, D-273 M6 Q1; bullet changed 2026-12-17, P6-T1d, was "an execute without
+      ``AdvectionRK4_3D_KELP`` (the stock Parcels path) refuses a run config with a ``[biology]`` table: ValueError
+      (BC2; biology exists on the KELP path only)."): not this function. At the start of every execute without
+      ``AdvectionRK4_3D_KELP`` (the stock Parcels path), before any kernel runs and before any output, iff
+      RUN_CONFIG_ENV is set to a non-empty value naming an existing regular file that reads as UTF-8 TOML, the stock
+      path looks only for a top-level key ``biology``; present -> ValueError naming RUN_CONFIG_ENV, the path,
+      ``biology`` and "MERGE_SPEC v1.84 BC2". Every other case (unset, "", missing, unreadable or non-regular file,
+      not UTF-8 TOML, no ``biology`` key) changes nothing: no error, no log line, no other key read or checked. The
+      check only reads the file (no write, no biology import, no CUDA), so a stock run without ``[biology]`` behaves
+      exactly as today (BS14 (7)).
     - The C6 INFO line of a run whose config has ``biology`` set ends with `` biology=on`` (after every other field,
       ``lifetime_s=<value>`` included); a run without ``[biology]`` logs today's line unchanged (BC2, BS14)."""
     raise NotImplementedError
@@ -458,8 +479,9 @@ def read_tsw(path: str | PathLike, variable: Literal["votemper", "vosaline", "vo
     level k) at k < mesh.nlev[j, i]. Finite raw values at derived land points (E_T, rule 4) pass and are returned
     as stored. W is returned in the file convention (m/s, positive UP); ``w_at_seam`` (FILE) flips and widens it.
     Units: votemper deg C, vosaline PSU, vovecrtz m/s. Tests: tolerances P2a.G1.1a tsw_wet_point_refusal.
-    Pending amendment (added 2026-12-17, P6-T1c, reason MERGE_SPEC v1.95 IF5 (3), v1.85 TS1, D-267 (d); DRAFT r2,
-    pending the human's final OK; applied with the implementation, D-205 practice): the annotation of ``variable``
+    Pending amendment (added 2026-12-17, P6-T1c, reason MERGE_SPEC v1.95 IF5 (3), v1.85 TS1, D-267 (d); approved
+    2026-12-17 (D-273), was "DRAFT r2, pending the human's final OK"; kept pending until BUILD task B1, which applies
+    it with the implementation, D-273 M6 Q3, D-205 practice): the annotation of ``variable``
     is widened from the Literal of three names to ``str``: "vosaline" (kind S) and "vovecrtz" (kind W) read as
     above, and any other name, "votemper" included, is read as a temperature (kind T of ``decode_land``, deg C,
     every rule above for T unchanged). The other name comes from the ``[biology]`` setting ``temperature_variable``

@@ -1,5 +1,7 @@
 """KELP-path larval biology on the GPU (contract v1 Phase 6 rows) -- STUBS.
-DRAFT r2 (P6-T1b), CP1 answered (D-270), pending the human's final OK (MERGE_SPEC v1.82-v1.95).
+Contract v1 Phase 6 rows, approved 2026-12-17 (D-273), with the targeted corrections of v1.96 (MERGE_SPEC v1.82-v1.96).
+(Changed 2026-12-17, P6-T1d2, reason D-273 M1; was "DRAFT r2 (P6-T1b), CP1 answered (D-270), pending the human's final
+OK (MERGE_SPEC v1.82-v1.95).")
 
 Owner: numerics-engineer (device function B, the hooked kernel variant, the death-record block, the GPU twins) and
 integration-engineer (allocation, uploads, the Kz ring and its loading); BUILD adds the implementation module
@@ -18,6 +20,11 @@ Change log
   the biology columns and the Kz ring in objects of their own). ``device_step``'s signature is unchanged: its existing
   keyword ``bio_hook`` receives a ``BiologyLaunch`` (BS6, PI7); that docstring amendment of
   ``parcels.gpu.cuda.interfaces.device_step`` is pending and applied with its implementation (v1.95).
+- 2026-12-17 (P6-T1d2 architect, finishing P6-T1d; MERGE_SPEC v1.96, IF3). Reason: D-273, targeted corrections, not
+  r3. M1: status marks approved. M2 (OPEN-P6-21 decided T1'): ``DeviceBiology.bio_temperature`` float32 only (24 B per
+  slot with the six columns, BS10); ``sample_temperature_output`` (the way-T2 output pass) removed from the stubs and
+  from ``_CONTRACT_NAMES`` (16 bound names, was 17), as its docstring said; TS5: no second kernel. M4: the
+  ``sample_temperature`` twin's docstring states the water-only rule (TS2, TS4). No other signature changed.
 
 Import rule (v1.47 DM6, v1.53 CX1, CX2): this file imports neither ``numba`` nor ``numba.cuda`` nor an implementation
 module (cross-references only under ``typing.TYPE_CHECKING``). ``_biodev`` may import ``numba.cuda`` at module level
@@ -27,8 +34,9 @@ when the device is "cuda" and the run has biology (BS14: a run without biology n
 Conventions: as ``parcels.gpu.bio.interfaces`` (units, codes, math mode MB1-MB4) and ``parcels.gpu.cuda.interfaces``
 (device arrays, ledger, streams). Every ``cuda.jit`` of biology: literal ``fastmath=False``, ``lto=False``,
 ``cache=True``; float64 arithmetic only through the FK10 ``_rn`` helpers; no transcendental; listed by
-``device_kernels()`` and scanned (MB1, MB2). Comparisons per particle_id after download; no result depends on the
-slot, list order, block size or chunking (FK1, MB5).
+``device_kernels()`` and scanned (MB1, MB2). The one float32 narrowing is bio_temperature = ``cvt.rn.f32.f64`` of T
+(MB3's one FK9 exception, D-273 M2). Comparisons per particle_id after download; no result depends on the slot, list
+order, block size or chunking (FK1, MB5).
 """
 from __future__ import annotations
 
@@ -42,7 +50,8 @@ import numpy.typing as npt
 if TYPE_CHECKING:                                  # stubs never import an implementation module (v1.47 DM6)
     from parcels.gpu.bio.interfaces import (BioStepScalars, BiologyConstants, BiologySoA, KzRecord, RecordTracer,
                                             SunTable)
-    from parcels.gpu.cuda.interfaces import DeviceRecordSlot, DeviceSoA, StepMesh
+    from parcels.gpu.cuda.interfaces import StepMesh   # DeviceRecordSlot, DeviceSoA dropped with
+    #                                                    sample_temperature_output (2026-12-17, P6-T1d2, D-273 M2)
 
 F64 = npt.NDArray[np.float64]
 I8 = npt.NDArray[np.int8]
@@ -67,8 +76,10 @@ class DeviceBiology:
 
     bio_stage, bio_cause : int8; bio_age_steps, bio_stage_steps : int32; bio_length : float64 (mm);
     bio_out_steps : uint16.
-    bio_temperature : float64 (OPEN-P6-21 T1 / T2: + 8 B) or float32 (T1': + 4 B), degC; None only without the column.
-    Authoritative between the sync points of HD2; downloaded at output and checkpoint times (HD2 (vi)).
+    bio_temperature : float32 (+ 4 B: 24 B per slot in all, BS10; OPEN-P6-21 T1', D-273 M2), degC, float32(T) of the
+    T B sampled, NaN constant 0x7FC00000 until sampled and after a TS4 failure-state step; None only without the
+    column. (Changed 2026-12-17, P6-T1d2, reason D-273 M2; was "float64 (OPEN-P6-21 T1 / T2: + 8 B) or float32 (T1':
+    + 4 B)".) Authoritative between the sync points of HD2; downloaded at output and checkpoint times (HD2 (vi)).
     """
 
     bio_stage: DevArray
@@ -87,7 +98,8 @@ class DeviceBiology:
 def allocate_device_biology(capacity: int, temperature_dtype: object | None) -> DeviceBiology:
     """A DeviceBiology of ``capacity`` FREE slots (every column 0, bio_temperature NaN), one ledger allocation per
     column, tag LEDGER_TAG_BIOLOGY (MERGE_SPEC v1.83 BS3, BS10; v1.51 AS4). ``temperature_dtype`` as in
-    ``allocate_biology_soa``. ValueError if capacity < 1. GPU path or GPU test only."""
+    ``allocate_biology_soa``: np.float32 or None (D-273 M2). ValueError if capacity < 1 or temperature_dtype is any
+    other dtype, np.float64 included (added 2026-12-17, P6-T1d2, reason D-273 M2). GPU path or GPU test only."""
     raise NotImplementedError
 
 
@@ -246,8 +258,10 @@ class BiologyLaunch:
 def sample_temperature(mesh: StepMesh, tracer_a: RecordTracer, tracer_b: RecordTracer, scalars: BioStepScalars,
                        lon: F64, lat: F64, z: F64, elem_end: I64 | None = None) -> F64:
     """GPU twin of ``parcels.gpu.bio.interfaces.sample_temperature`` (MERGE_SPEC v1.85 TS2-TS4, TS6): the device
-    sampling function; ``elem_end`` None: the end element by FK6's device search. Bitwise equal to the CPU twin on
-    identical inputs (the element included), P6.G6.5."""
+    sampling function, water cells only (TS2, D-273 M4: the level clipped to nlev_e - 1, no land value at any weight;
+    no water cell -> the NaN constant 0x7FF8000000000000, no level index, no ``temp`` read, TS4); ``elem_end`` None:
+    the end element by FK6's device search. Bitwise equal to the CPU twin on identical inputs (the element included),
+    P6.G6.5. (Water-only sentence added 2026-12-17, P6-T1d2, reason D-273 M4.)"""
     raise NotImplementedError
 
 
@@ -267,29 +281,25 @@ def bio_record_exit(bsoa: BiologySoA, slots: I64, status_before: I8, status_afte
     raise NotImplementedError
 
 
-def sample_temperature_output(dsoa: DeviceSoA, dbio: DeviceBiology, mesh: StepMesh, slot_a: DeviceRecordSlot,
-                              slot_b: DeviceRecordSlot, scalars: BioStepScalars,
-                              stream: CudaStream | None = None) -> None:
-    """ONLY under way T2 of OPEN-P6-21 (the human's choice; removed from the stubs and from ``_CONTRACT_NAMES`` if T1
-    or T1' is chosen): the output sampling pass (MERGE_SPEC v1.91 BO8, v1.85 TS5; FK12 / TR4's second kernel),
-    launched at output times only, over the launch list, after the step that ends at the output time: per listed
-    ACTIVE slot, T at the written position and the write's time (TS2-TS4, TS6 with the device search) into
-    dbio.bio_temperature (NaN for PENDING slots). One launch per output time; asynchronous on ``stream``."""
-    raise NotImplementedError
+# ``sample_temperature_output`` (the output sampling pass of OPEN-P6-21 way T2) removed 2026-12-17, P6-T1d2, reason
+# D-273 M2: the human chose T1' (B stores float32(T), BO8; no second kernel, TS5), so the stub and its
+# ``_CONTRACT_NAMES`` entry go, as its docstring said ("removed from the stubs and from ``_CONTRACT_NAMES`` if T1 or
+# T1' is chosen").
 
 
 # ============================================================================================= implementation binding
 # MERGE_SPEC v1.8 "Implementation modules and binding" (rule), v1.27, v1.95 (this file). Added 2026-12-16 (P6-T1b,
-# D-270; DRAFT r2, pending the human's final OK). Part of the contract (architect); keep it at the END of this file,
-# after every stub. Engineers do not edit it: they write src/parcels/gpu/cuda/bio/_biodev.py, which defines every name
-# of _CONTRACT_NAMES itself (it must not import this module). While _biodev.py does not exist the stubs stay and the
-# tests calling them FAIL with NotImplementedError (never skip). Constants (LEDGER_TAG_*) and type aliases are not
-# bound. "sample_temperature_output" is listed only while OPEN-P6-21 is open (see its docstring).
+# D-270; approved 2026-12-17, D-273, was "DRAFT r2, pending the human's final OK"). Part of the contract (architect);
+# keep it at the END of this file, after every stub. Engineers do not edit it: they write
+# src/parcels/gpu/cuda/bio/_biodev.py, which defines every name of _CONTRACT_NAMES itself (it must not import this
+# module). While _biodev.py does not exist the stubs stay and the tests calling them FAIL with NotImplementedError
+# (never skip). Constants (LEDGER_TAG_*) and type aliases are not bound. 16 names (changed 2026-12-17, P6-T1d2, reason
+# D-273 M2: "sample_temperature_output" removed with OPEN-P6-21 T1'; was 17 names, with "sample_temperature_output is
+# listed only while OPEN-P6-21 is open").
 _CONTRACT_NAMES = (
     "DeviceBiology", "allocate_device_biology", "biology_to_device", "biology_to_host", "DeviceBioTables",
     "upload_bio_tables", "upload_sun_table", "DeviceKzSlot", "allocate_kz_slots", "load_kz_record", "BioCapture",
     "allocate_bio_capture", "BiologyLaunch", "sample_temperature", "bio_apply", "bio_record_exit",
-    "sample_temperature_output",
 )
 _IMPLEMENTATION_MODULE = "parcels.gpu.cuda.bio._biodev"
 
