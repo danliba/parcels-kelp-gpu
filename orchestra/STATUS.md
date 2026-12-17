@@ -7,7 +7,12 @@ Phase: 6 (larval biology) · Step: 2 CONTRACT r2 done (final OK pending) + CP2 P
 - Insert script extended with the 3 edits; dry-run on a scratch copy OK (section 98 lines + EDIT 1/2/3; rerun refused).
 - Morning, for the human: YAML parse (F3); final OK on r2 + OPEN-P6-21/-22; ORCHESTRA insert command; allow-list line
   "Bash(pixi run -e ichthyop java:*)" in .claude/settings.json; one infra refreeze for both.
-- Waiting: runloop suite on P6-M1 (started 22:51). Then P6-T1c (run/interfaces.py stubs + alignment).
+- P6-M1 DONE: runloop 187/187 (5,158 s) -> committed 9cc4986d. m1 complete.
+- P6-O1 DONE (F-SUN, F-KZ staging, all self-checks PASS; cef57ead).
+- P6-O2 stopped by the API usage limit (no report). F-T built but 4 of 6 SELF-CHECKS FAIL (68 wet points with KELP
+  level k >= nlev_e -> 136 non-finite values; KELP k rule != TS2 clip at those 68; land-handling check) -> F-T ON HOLD,
+  contract question for the human at CP2; architect analysis P6-A1 (options, no edits). F-OFF continues as P6-O2b.
+- P6-T1c (run/interfaces.py stubs + mesh_path alignment) running. Then test-engineer P6-T2 drafts (G6.1 held for F-T).
 - CP2 prep RUNNING: P6-O1 (F-SUN, F-KZ) and P6-O2 (F-T, F-OFF in detached worktree ~/bench-runs/p6-o2/wt at 09df13ab;
   GPU) -> staging ~/data/staging/p6/, no golden write, no freeze (briefs 7e101159). Then test-engineer P6-T2 (draft
   tests, stub failures, no freeze). At CP2 check: src/ has no implementation change between 09df13ab and the final-OK
