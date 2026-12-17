@@ -8,8 +8,10 @@ Phase: 6 (larval biology) · Step: 2 CONTRACT r2 done (final OK pending) + CP2 P
 - Morning, for the human: YAML parse (F3); final OK on r2 + OPEN-P6-21/-22; ORCHESTRA insert command; allow-list line
   "Bash(pixi run -e ichthyop java:*)" in .claude/settings.json; one infra refreeze for both.
 - Waiting: runloop suite on P6-M1 (started 22:51). Then P6-T1c (run/interfaces.py stubs + alignment).
-- CP2 prep plan: oracle-keeper P6-O1 (staging ~/data/staging/p6/, no golden write) -> test-engineer P6-T2 (draft tests,
-  stub failures, no freeze).
+- CP2 prep RUNNING: P6-O1 (F-SUN, F-KZ) and P6-O2 (F-T, F-OFF in detached worktree ~/bench-runs/p6-o2/wt at 09df13ab;
+  GPU) -> staging ~/data/staging/p6/, no golden write, no freeze (briefs 7e101159). Then test-engineer P6-T2 (draft
+  tests, stub failures, no freeze). At CP2 check: src/ has no implementation change between 09df13ab and the final-OK
+  commit (else rebuild F-OFF).
 - (older) P6-T1b architect r2: apply D-270 + interface stubs except src/parcels/kelp/run/interfaces.py.
 - P6-T1c architect (after the runloop suite passes and P6-M1 is committed): run/interfaces.py stubs ([biology] config
   etc.) + the mesh_path docstring alignment.
