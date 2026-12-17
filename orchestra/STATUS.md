@@ -12,7 +12,13 @@ Phase: 6 (larval biology) · Step: 2 CONTRACT r2 done (final OK pending) + CP2 P
 - P6-O2 stopped by the API usage limit (no report). F-T built but 4 of 6 SELF-CHECKS FAIL (68 wet points with KELP
   level k >= nlev_e -> 136 non-finite values; KELP k rule != TS2 clip at those 68; land-handling check) -> F-T ON HOLD,
   contract question for the human at CP2; architect analysis P6-A1 (options, no edits). F-OFF continues as P6-O2b.
-- P6-T1c (run/interfaces.py stubs + mesh_path alignment) running. Then test-engineer P6-T2 drafts (G6.1 held for F-T).
+- P6-T1c DONE (docstrings only; import + binding OK; report P6-T1c-architect.md; Q1-Q3 for the human). Runloop suite on
+  it running in the background; commit after it passes.
+- Guard log (D-267 exception): 2026-12-17 conductor `cp` of src/parcels/kelp/run/interfaces.py to the scratchpad (for an
+  AST check) refused because the command named the protected file as cp source; only the scratchpad would be written;
+  not redone (the runloop suite is the check).
+- P6-T2a test-engineer: DRAFT bio tests G6.2/G6.3/G6.4/G6.6, stub failures, no freeze. Then P6-T2b biogpu (G6.5, G6.7,
+  G6.10). G6.1 held for F-T.
 - CP2 prep RUNNING: P6-O1 (F-SUN, F-KZ) and P6-O2 (F-T, F-OFF in detached worktree ~/bench-runs/p6-o2/wt at 09df13ab;
   GPU) -> staging ~/data/staging/p6/, no golden write, no freeze (briefs 7e101159). Then test-engineer P6-T2 (draft
   tests, stub failures, no freeze). At CP2 check: src/ has no implementation change between 09df13ab and the final-OK
