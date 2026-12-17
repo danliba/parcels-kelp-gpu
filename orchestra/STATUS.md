@@ -7,6 +7,11 @@ Phase: 6 (larval biology) · Step: 1 PLAN done -> 2 CONTRACT (architect drafting
 - Open tasks: P6-T1 architect (Phase 6 contract rows DRAFT r1 + orchestra/drafts/ORCHESTRA-phase6-section.md);
   P6-M1 architect (WD6 parity docstrings, src/parcels/kelp/run/interfaces.py); P6-M3 integration-engineer (WD4 label
   in the bench README); conductor: WD4 label in orchestra/perf P5-G5.6 / G5.8 / G5.9 reports.
+- DONE: P6-M3 merged 53069ea1 (branch check + manifest check OK; agent returned no report, only "placeholder"; report
+  reconstructed by the conductor from the branch). Conductor part of m3: perf reports labelled 44ec2c20. m3 complete.
+- P6-M1 returned (docstrings only, +31/-3; report orchestra/reports/P6-M1-architect.md). Runloop suite running in the
+  background (check.py suite runloop --task P6-M1, ~76 min). Commit interfaces.py + report only after it passes.
+  Cosmetic: mesh_path defaults row lost one space (fix in the architect's r2 stub pass).
 - Expected: verify_manifests check FAILS on the tests manifest once P6-T1 edits MERGE_SPEC / gates / tolerances
   (draft); cleared at the step-3 refreeze. Merge P6-M3 before P6-T1 touches the contract, or after the refreeze.
 - Blockers: none.
