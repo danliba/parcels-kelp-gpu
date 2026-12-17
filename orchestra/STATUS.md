@@ -1,5 +1,23 @@
 # STATUS (source of truth; conductor updates after every step)
-Phase: 6 (larval biology) · Step: 2 CONTRACT r2 done (final OK pending) + CP2 PREPARATION overnight (D-272, no freeze) · Updated: 2026-12-16 23:59 (laptop conductor, GTX 1060)
+Phase: 6 (larval biology) · Step: 2 CONTRACT r2 done + CP2 prep partly done -> WAITING FOR THE HUMAN (morning) · Updated: 2026-12-17 (laptop conductor, GTX 1060)
+
+## OPEN — MORNING CHECKPOINT (final OK on r2 + CP2 questions). Nothing frozen; no BUILD started.
+Decisions (reply per line):
+ M1 Final OK on contract DRAFT r2 (report P6-T1b-architect.md; D-271).
+ M2 OPEN-P6-21 bio_temperature: T1 float64 in hook (143 B, B2 -> 150) / T2 output pass (143 B, extra launch) / T1' float32
+    (139 B, B2 unchanged, one FK9 exception, ~1e-6 degC rounding).
+ M3 OPEN-P6-22 host staging bytes in B2: (a) reported, not checked / (b) checked -> 179 B > 150, needs a D-085 decision.
+ M4 TS2 temperature rule (P6-A1): (a) follow KELP / (b) dry branch + clip nlev_e−1, recorded KELP difference (architect
+    rec.) / (c) hybrid. Then the architect writes the TS2 / TS4 / G6.1 fix (a contract change after r2; the human's call
+    whether it counts as a third draft) and F-T is rebuilt.
+ M5 Guard: may read-only commands refused only for naming a protected path be redone with Read / sed; may tests read
+    tolerances.yaml via a helper (established practice)? (unblocks P6-T2a / T2b test drafts)
+ M6 P6-T1c Q1 (stock-path refusal of [biology] vs BS14), Q2 (WB1 in load_run_config), Q3 (read_tsw annotation pending).
+ M7 F-OFF notes: BS14 wording "only the production kernel" vs helper kernels launched today; FREE GPU slots excluded
+    from the status check; F-E start set choice.
+Commands for the human: YAML parse (F3); ORCHESTRA insert (orchestra/drafts/insert_phase6_section.py, one command);
+allow-list line "Bash(pixi run -e ichthyop java:*)"; one infra refreeze after both.
+Staging fixtures ready for CP2 review: F-SUN, F-KZ (P6-O1, all PASS), F-OFF (P6-O2b, all PASS, 1 GB). F-T on hold (M4).
 
 ## CURRENT (D-272 overnight)
 - r2 DONE (P6-T1b stopped at 120 turns, finished by P6-T1b2; report orchestra/reports/P6-T1b-architect.md; D-271
