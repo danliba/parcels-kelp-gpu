@@ -45,5 +45,4 @@ parcels_fork_commit 09df13ab…, parcels_version "unknown".
 - GPU statuses: "⊂ {1, 3, 4}" read as occupied slots only (FREE slots carry 0 by design).
 - F-E start set choice (column 0 of cases.npz, release_step × 1200 s): the contract left it open.
 - No PROVENANCE.md in staging yet: add on the move to golden.
-Cost: P6-O2 usage not returned (stopped by the API usage limit); P6-O2b agent usage not returned in the hand-back
-notification (recorded as unknown).
+Cost: P6-O2 usage not returned (stopped by the API usage limit); P6-O2b 45,139 tokens, 18 tool uses, 434.7 s (agent usage).
