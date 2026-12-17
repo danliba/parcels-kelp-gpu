@@ -108,6 +108,8 @@ fork_gpu: stock interpolation scheme, eager torch ops, float32 / float64 per the
 
 ## case2.py --build stock (P5-W2; D-193)
 
+**A first view on uncorrected W (continuity + residual), not official (D-250, D-251).**
+
 Stock Parcels (oracle env via `orchestra/bin/run-oracle`, 1 core: NUMBA / OMP / MKL / OPENBLAS threads = 1, `PARCELS_KELP_*`
 removed), `AdvectionRK4_3D`, case 2 from the BC5 release file (per-particle release_t passed as the ParticleSet `t`, which stock
 supports), M31 fieldset built as case 1 builds it (U, V, W from the files), one execute over `--days`, output every 4 h, dt 1200 s.
@@ -122,6 +124,8 @@ particle) and time from the run's own ns per released particle-step, for N = 1k,
 refused (exit 2). Tests: `bench/test_case2_stock.py` (no oracle run).
 
 ## soak.py (G5.8, MERGE_SPEC v1.73 SK1-SK9, D-191; P5-I3)
+
+**A first view on uncorrected W (continuity + residual), not official (D-250, D-251).**
 
 `orchestra/bin/run python bench/soak.py run --out-dir <dir> --json-dir <dir> [--days N --r R --lifetime-s S] [--wall-limit-s 21600] [--tag t] [--precheck-only]`.
 Defaults are the G5.8 run (100 days, R = 66,000, lifetime 2,505,600 s); the other three options are for smokes, and a run with any of them changed is marked
@@ -174,6 +178,8 @@ statistic against the P5.G5.6 parity_report thresholds (reported only, exit code
 JSONs are given. Tests: `bench/test_parity_case2.py`.
 
 ## profile_g59.py (G5.9, MERGE_SPEC v1.76 PW1; P5-I2)
+
+**A first view on uncorrected W (continuity + residual), not official (D-250, D-251).**
 
 One process per (layout, N), BC13 probe configuration through case2.py's probe worker (imported, case2.py unchanged), under the machine
 (exclusive) and gpu locks. The release file is the BC5 file of that layout (the first N starts are used):
