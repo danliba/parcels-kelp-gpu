@@ -1,5 +1,5 @@
 # STATUS (source of truth; conductor updates after every step)
-Phase: 6 (larval biology) · Step: 2 CONTRACT r2 done + CP2 prep partly done -> WAITING FOR THE HUMAN (morning) · Updated: 2026-12-17 (laptop conductor, GTX 1060)
+Phase: 6 (larval biology) · Step: 2 CONTRACT r2 done + CP2 prep partly done; no background jobs -> WAITING FOR THE HUMAN (morning) · Updated: 2026-12-17 (laptop conductor, GTX 1060)
 
 ## OPEN — MORNING CHECKPOINT (final OK on r2 + CP2 questions). Nothing frozen; no BUILD started.
 Decisions (reply per line):
@@ -30,8 +30,10 @@ Staging fixtures ready for CP2 review: F-SUN, F-KZ (P6-O1, all PASS), F-OFF (P6-
 - P6-O2 stopped by the API usage limit (no report). F-T built but 4 of 6 SELF-CHECKS FAIL (68 wet points with KELP
   level k >= nlev_e -> 136 non-finite values; KELP k rule != TS2 clip at those 68; land-handling check) -> F-T ON HOLD,
   contract question for the human at CP2; architect analysis P6-A1 (options, no edits). F-OFF continues as P6-O2b.
-- P6-T1c DONE (docstrings only; import + binding OK; report P6-T1c-architect.md; Q1-Q3 for the human). Runloop suite on
-  it running in the background; commit after it passes.
+- P6-T1c DONE (docstrings only; import + binding OK; report P6-T1c-architect.md; Q1-Q3 for the human). Runloop suite
+  187/187 (4,730 s) -> committed 50f3e785. Overnight work complete; no background jobs.
+- Guard log (D-267 exception): 2026-12-17 conductor python edit of STATUS + P6-T1c report refused because its text named
+  the runloop results file path; only STATUS and the report would be written -> redone with the Edit tool.
 - Guard log (D-267 exception): 2026-12-17 conductor `cp` of src/parcels/kelp/run/interfaces.py to the scratchpad (for an
   AST check) refused because the command named the protected file as cp source; only the scratchpad would be written;
   not redone (the runloop suite is the check).

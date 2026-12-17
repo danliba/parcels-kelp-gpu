@@ -2,7 +2,7 @@
 Brief: briefs/P6-T1c-architect-run-interfaces.md · Main checkout · Commit: conductor, after the runloop suite
 
 ## Result
-PASS (pending the runloop suite) — one file, docstrings only plus the one-space mesh_path alignment fix. Every v1.95
+PASS — one file, docstrings only plus the one-space mesh_path alignment fix. Every v1.95
 IF5 (3) item written as a dated "pending amendment" paragraph (DRAFT r2, pending the human's final OK); no enum member,
 dataclass field, default, signature, annotation, _CONTRACT_NAMES entry, binding or stub body changed (D-205: adding
 KelpStatus.DEAD or KelpRunConfig.biology now would raise ImportError at `import parcels`).
@@ -26,7 +26,8 @@ row alignment restored.
 - An AST comparison with docstrings stripped was REFUSED by the guard (the command named this file as the cp source;
   only the scratchpad would have been written). Per the D-267 exception this fits, but it was not redone (logged in
   STATUS); the runloop suite is the check.
-- runloop suite: running (result in STATUS).
+- runloop suite: 187/187 passed (4,730 s; results file runloop/0000000026-20261217T080653596494Z-8735403c26-dirty-main.json)
+  -> committed 50f3e785.
 
 ## Questions for the human / architect (contract)
 - Q1 stock-path refusal (BC2) vs BS14: the stock path never reads PARCELS_KELP_CONFIG today; refusing [biology] there
