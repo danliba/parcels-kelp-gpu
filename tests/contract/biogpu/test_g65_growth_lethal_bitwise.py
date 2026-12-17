@@ -1,0 +1,136 @@
+"""G6.5 cpu_gpu_bitwise, growth / stage / lethal / beaching / death record (tolerances.yaml P6.G6.5 cpu_gpu_bitwise; MERGE_SPEC v1.82
+MB1-MB5, v1.83 BS6 (3), BS7, BS8, BS9, v1.86 GR1-GR6, v1.87 LT1-LT6). DRAFT (P6-T2c), not frozen.
+
+The CPU twin (`parcels.gpu.bio.interfaces.bio_apply` / `bio_record_exit`) and the GPU twin (`parcels.gpu.cuda.bio.interfaces`, the device
+function B in a test kernel) on IDENTICAL inputs, 10^5 larvae x 10 steps per case (the horizon of the entry): every output column (z,
+kelp_status, failure_reason, the seven biology columns incl. float32 bio_temperature) bitwise, a pair of NaNs equal (MB3), count of
+mismatching (larva, step, column) == 0 (abs 0, rel 0). Each step starts from the CPU outputs of the previous one, so a mismatch is
+counted once, where it arises. The end element is computed once (CPU find_elements) and passed to both. The temperature record is a
+synthetic float32 field (_bglib.synthetic_tracer), land NaN; F-T's groups are the temperature test's (not here).
+
+TEST INPUTS (recorded; none is a contract number): dt 1200 s; seed 20131001; 10^5 larvae, 5 % at dry-ring elements (no water cell: TS4's
+failure state, so no growth and no lethal check), z in [0, H_e] with 15 % exactly at 0, H_e or the top of the bottom level; stages 0
+(dead but ALIVE: the BS2 early exit), 1, 2, 3 in proportions .03 / .30 / .30 / .37; lengths within 5e-4 mm of a threshold for a third
+of them; growth C1 0.1 mm/d, C2 0.02 mm/(d degC), T_thres 10 degC, hatch 2.5 mm, feeding 4.5 mm, init 1 mm; lethal age classes by
+2 and 4 days (cold 12 / 10 / 8, warm 26 / 28 / 30 degC), length classes by 2 and 4 mm, exposure D = 1 h (3 steps).
+"""
+import numpy as np
+
+import parcels.gpu.bio.interfaces as bi
+import _biolib as BL
+import _bglib as G
+
+N = 100_000
+STEPS = 10
+SEED = 20131001
+
+
+def _guard():
+    assert not G.nan_rule_problems(), G.nan_rule_problems()
+    assert G.tol("cpu_gpu_bitwise")["abs"] == 0 and G.tol("cpu_gpu_bitwise")["rel"] == 0
+
+
+def _run(st, seed, **kw):
+    constants = bi.biology_constants(st, G.DT)
+    pop = G.make_pop(N, seed, st, d_steps=constants.d_steps, **kw)
+    return G.twin_run(st, pop, STEPS)
+
+
+def test_growth_and_stage_bitwise():
+    """GR1-GR5: growth with C1, C2, T_thres from the synthetic T, stage transitions at the length thresholds, bio_temperature
+    float32(T) stored; no-water larvae keep the float32 constant 0x7FC00000 and do not grow."""
+    _guard()
+    st = BL.settings(seed=SEED)
+    r = _run(st, SEED)
+    assert r.total == 0, G.result_message(r)
+    assert r.larva_steps >= 0.9 * N * STEPS and r.n_no_water > 0
+    assert r.ts4_bad == 0, f"{r.ts4_bad} no-water larvae without the exact float32 NaN constant 0x7FC00000 on the GPU"
+    a, b = r.initial.bsoa, r.final.bsoa
+    grew = int((b.bio_length > a.bio_length).sum())
+    staged = int((b.bio_stage != a.bio_stage).sum())
+    assert grew > 0.3 * N, f"only {grew} larvae grew: the test does not exercise growth"
+    assert staged > 100, f"only {staged} stage changes: the thresholds are not exercised"
+
+
+def test_lethal_age_classes_bitwise():
+    """LT1-LT5 by age classes (bounds 2 and 4 days), cold / warm limits per class, exposure counter bio_out_steps and the death
+    (bio_stage 0, bio_cause 1, kelp_status DEAD) bitwise."""
+    _guard()
+    st = BL.settings(seed=SEED, lethal_class_by="age", lethal_class_bounds=(2.0, 4.0), lethal_cold_degc=(12.0, 10.0, 8.0),
+                     lethal_warm_degc=(26.0, 28.0, 30.0), lethal_exposure_hours=1.0)
+    r = _run(st, SEED + 1)
+    assert r.total == 0, G.result_message(r)
+    died = int(((r.final.bsoa.bio_cause == 1) & (r.initial.bsoa.bio_cause == 0)).sum())
+    assert died > 100, f"only {died} lethal deaths: the lethal branch is not exercised"
+    assert int((r.final.bsoa.bio_out_steps > 0).sum()) > 100
+
+
+def test_lethal_length_classes_bitwise():
+    """LT1-LT5 by length classes (bounds 2 and 4 mm; the class follows the length that grows in the same run)."""
+    _guard()
+    st = BL.settings(seed=SEED, lethal_class_by="length", lethal_class_bounds=(2.0, 4.0), lethal_cold_degc=(12.0, 10.0, 8.0),
+                     lethal_warm_degc=(26.0, 28.0, 30.0), lethal_exposure_hours=1.0)
+    r = _run(st, SEED + 2)
+    assert r.total == 0, G.result_message(r)
+    died = int(((r.final.bsoa.bio_cause == 1) & (r.initial.bsoa.bio_cause == 0)).sum())
+    assert died > 100, f"only {died} lethal deaths"
+
+
+def test_beaching_bitwise():
+    """BS9: beaching on, 5 % of the larvae at dry-ring elements: death record (bio_stage 0, bio_cause 2, kelp_status / failure_reason as
+    B returns them) and the early exit of the dead, bitwise; the others unchanged by the rule."""
+    _guard()
+    st = BL.settings(seed=SEED, beaching=True)
+    r = _run(st, SEED + 3, ring_fraction=0.05)
+    assert r.total == 0, G.result_message(r)
+    beached = int(((r.final.bsoa.bio_cause == 2) & (r.initial.bsoa.bio_cause == 0)).sum())
+    assert beached > 0.03 * N, f"only {beached} beached larvae of about {0.05 * N:.0f} at ring elements"
+    assert r.ts4_bad == 0
+
+
+def test_death_record_bitwise():
+    """BS6 (3): bio_record_exit of the CPU and GPU twins on 10^5 slots with every (status_before, status_after, stage) combination:
+    bio_stage = 0 and bio_cause = 3 exactly where before is ALIVE, after is OUTSIDE and 1 <= stage <= 3; nothing else changes. Twin vs twin
+    bitwise, and both against an independent NumPy statement of the rule."""
+    import parcels.gpu.cuda.bio.interfaces as gbi
+    _guard()
+    rng = np.random.default_rng(SEED + 4)
+    n = N
+    before = rng.choice(np.array([G.ALIVE, G.BEACHED, G.OUTSIDE, G.NOT_RELEASED, G.DEAD], np.int8), n)
+    after = rng.choice(np.array([G.ALIVE, G.BEACHED, G.OUTSIDE, G.NOT_RELEASED, G.DEAD], np.int8), n)
+    stage = rng.integers(0, 5, n).astype(np.int8)
+    st = BL.settings(seed=SEED)
+    pop = G.make_pop(n, SEED + 4, st)
+    pop.bsoa.bio_stage[:] = stage
+    pop.bsoa.bio_cause[:] = rng.integers(0, 3, n).astype(np.int8)
+    slots = rng.permutation(n).astype(np.int64)
+    ref = pop.copy()
+    row = slots                                            # before / after are aligned with `slots`: entry m is slot slots[m]
+    kill = (before == G.ALIVE) & (after == G.OUTSIDE) & (stage[row] >= 1) & (stage[row] <= 3)
+    ref.bsoa.bio_stage[row[kill]] = 0
+    ref.bsoa.bio_cause[row[kill]] = 3
+    outs = []
+    for twin in (bi, gbi):
+        p = pop.copy()
+        twin.bio_record_exit(p.bsoa, slots, before, after)
+        outs.append(p)
+    assert kill.sum() > 1000, "the rule is not exercised"
+    for c in G.BIO_COLUMNS:
+        assert G.n_mismatch(getattr(outs[0].bsoa, c), getattr(outs[1].bsoa, c)) == 0, f"{c}: CPU twin vs GPU twin"
+        assert G.n_mismatch(getattr(outs[0].bsoa, c), getattr(ref.bsoa, c)) == 0, f"{c}: CPU twin vs the rule of BS6 (3)"
+
+
+def test_combined_all_processes_bitwise():
+    """All processes on together (BS8's order: age, beaching, T, lethal, growth, migration, random walk; clock day / night, constant Kz
+    1e-3 m^2/s with the host sub-step counts, age-class migration, length-class lethal, beaching): CPU twin vs GPU twin."""
+    _guard()
+    st = BL.settings(seed=SEED, beaching=True, lethal_class_by="length", lethal_class_bounds=(2.0, 4.0),
+                     lethal_cold_degc=(12.0, 10.0, 8.0), lethal_warm_degc=(26.0, 28.0, 30.0), lethal_exposure_hours=1.0,
+                     migration_depth_by="age", migration_age_bounds_days=(3.0, 6.0), day_depth_m=(5.0, 15.0, 25.0),
+                     night_depth_m=(20.0, 35.0, 50.0), vmax_m_per_s=0.002, kz_source="constant", kz_constant_m2_per_s=1.0e-3,
+                     daynight_mode="clock")
+    constants = bi.biology_constants(st, G.DT)
+    pop = G.make_pop(N, SEED + 5, st, d_steps=constants.d_steps)
+    r = G.twin_run(st, pop, STEPS, nsub=G.constant_nsub(1.0e-3, st, G.DT))
+    assert r.total == 0, G.result_message(r)
+    assert r.ts4_bad == 0
