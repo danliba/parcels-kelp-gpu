@@ -21,6 +21,15 @@ Phase: 6 (larval biology) · Step: 2 -> 3 (final OK given, D-273; targeted corre
   kelp_differences_recorded FAILS on VG1a's wording (KELP NaN at 104/238 KD5 points: rule-4 columns raw-NaN at depth;
   contract value unaffected). Coastal KD2 impossible on this mesh (no coastal thickened cell); two extra sub-groups.
   -> P6-T1f architect: KD5 / VG1a precision (texts only); then P6-O3b = the third build.
+- COMMITTED 882cb7fd: approved contract v1.96 + D-275 precision + stubs + run docstrings (runloop 187/187, 4,612 s,
+  results runloop/0000000029). verify check: only the 3 contract files + the draft bio / biogpu test files (expected
+  until the CP2 refreeze). Final-OK commit = 882cb7fd.
+- P6-O4 (F-OFF rebuild at 882cb7fd), P6-T2b and P6-T2c were all STOPPED by the API usage limit (no reports); limit
+  reset -> state checked: T2b / T2c had written their files (conductor read the biogpu drafts: rmtree only on its own
+  tmp numba cache, subprocesses via orchestra/bin/run / run-oracle as existing tests); O4 had created nothing.
+  RUNNING: P6-T2b continued, P6-T2c continued, P6-O4 restarted (same briefs).
+- Guard log (D-267 exception): 2026-12-17 conductor python edit of STATUS refused because its text named the draft
+  test folder; only STATUS would be written -> redone with the Edit tool.
 - P6-T1f DONE (D-275; texts only; report P6-T1f-architect.md). P6-O3b DONE: F-T r2 ALL 8 self-checks PASS (staging
   ~/data/staging/p6/temperature_r2/, hashes re-checked by the conductor; coastal KD2 shortfall stated). Follow-up for the next architect pass: TS2 / TS4 'raw values finite' phrase,
   IF4 io column 'float', device comments, v1.96 rows table.
