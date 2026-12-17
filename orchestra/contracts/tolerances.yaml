@@ -479,6 +479,15 @@
 #               D-256), cpu_gpu_identity (abs 0), wc_config_default, G2.3d, and every other rel, scale, threshold,
 #               metric, subset, horizon, exact_expected, nan_rule, reference, dataset, test path, report path, gate
 #               or suite; no entry added or removed. gates.yaml unchanged (no note quotes the number).
+#   2026-12-16  contract v1 Phase 6 rows, DRAFT r1, P6-T1 architect, reason D-267 (Phase 6 started) with
+#               orchestra/PHASE6-DECISIONS.md (binding); brief orchestra/briefs/P6-T1-architect-phase6-contract.md.
+#               PENDING HUMAN (CP1; MERGE_SPEC v1.93 tolerance table, v1.94 OPEN-P6-1..OPEN-P6-20). New draft group
+#               P6 at the end of this file (G6.1-G6.9): every CPU vs GPU and rule entry abs 0, rel 0; growth_closed_form
+#               rel 1.0e-12; sun_times abs 120 s; rw_well_mixed and rw_well_mixed_detects_naive rel 0.07 of the
+#               expected bin count; G6.8 and G6.9 report contents (no thresholds). No existing abs, rel, scale,
+#               threshold, metric, subset, horizon, exact_expected, nan_rule, reference, dataset, test path, report
+#               path, gate, suite, status or quantity changed; no entry removed. Decision record: DECISIONS D-269
+#               (PROPOSED, pending human).
 #
 # Comparison rule (all entries unless stated otherwise):
 #   a = value under test, b = reference. Both widened to float64 (exact for float32 -> float64).
@@ -4859,3 +4868,609 @@ P5c:
         Keeps the exception closed (MERGE_SPEC v1.81 PX5): a new residual user must be added to the list by a
         contract change, not by habit. Fails on today's tree until the WD2 merge (intended).
       status: contract v1, approved 2026-12-14 (D-254) (P5X-T3b, 2026-12-13; MERGE_SPEC OPEN-122 (a), OPEN-124 (b), OPEN-125 (b) decided; was DRAFT, pending human; changed 2026-12-14, P5X-T4)
+
+# ---------------------------------------------------------------------------------------------------------------
+# P6: DRAFT r1, PENDING HUMAN (CP1) (added 2026-12-16, P6-T1 architect, reason D-267 with
+# orchestra/PHASE6-DECISIONS.md; MERGE_SPEC v1.82-v1.94, tolerance table in v1.93). Gates: gates.yaml P6 (DRAFT r1).
+# Entries are written for the recommended option of each OPEN-P6 item they depend on (named in the entry); the
+# options are in MERGE_SPEC v1.94. Every biology number of a test (growth coefficients, limits, depths, v_max, Kz) is
+# a test input chosen by the test-engineer, not a contract value. Units: T degC; L mm; z, H m positive down; K m2/s;
+# times s since the clock origin (UTC). "abs 0, rel 0" = bit-identical in float64 (compared as uint64), integers by
+# value. Every test that advances larvae runs on continuity + fixw (MERGE_SPEC v1.90).
+# ---------------------------------------------------------------------------------------------------------------
+P6:
+
+  G6.1:
+    temperature_rule:
+      tests: tests/contract/bio/test_g61_temperature.py
+      quantity: >-
+        MERGE_SPEC v1.85 TS2 (OPEN-P6-7 (a)): T at 10^4 F-T positions (element edges and nodes, level interfaces z =
+        zw[k] exactly, partial bottom cells, z = H) for W10 records 0 and 10, from the CPU twin with the end element
+        recomputed by find_elements (TS6), vs KELP's sample_field_nemo_cgrid in the oracle env (fixture F-T).
+      reference: F-T (oracle-keeper, KELP unmodified)
+      dataset: peru, W10 records 0, 10
+      subsets: [all, coast, partial_bottom]
+      abs: 0
+      rel: 0
+      horizon: static (two records, no step)
+      metric: max (bitwise per value)
+      exact_expected: true
+      nan_rule: F-T holds only wet positions; a NaN at a wet position fails
+      reason: >-
+        Same rule as KELP (a load of a float32 value and its exact widening), so any difference is an index or level
+        error, not rounding.
+      status: DRAFT r1, pending human (P6-T1, 2026-12-16; OPEN-P6-7 (a))
+    temperature_time:
+      tests: tests/contract/bio/test_g61_temperature.py
+      quantity: >-
+        MERGE_SPEC v1.85 TS3: T at the step end from the two bracket records with alpha_end in {0, 1e-13, 0.37,
+        1 - 1e-13, 1} (FK4's snap rule) at 10^4 positions, CPU twin vs a Python float reference of TS3.
+      reference: Python float expression of TS3
+      dataset: peru, W10 records 0, 1
+      subsets: [all]
+      abs: 0
+      rel: 0
+      horizon: static
+      metric: max (bitwise)
+      exact_expected: true
+      nan_rule: as temperature_rule
+      reason: FK4's expression and order, no transcendental; the snap cases select a record exactly.
+      status: DRAFT r1, pending human (P6-T1, 2026-12-16)
+    temperature_land:
+      tests: tests/contract/bio/test_g61_temperature.py
+      quantity: >-
+        MERGE_SPEC v1.85 TS4 (OPEN-P6-8 (a)): a larva in a dry-ring element with beaching off over 3 steps: length
+        and bio_out_steps unchanged, the NaN-T step count equals 3.
+      reference: rule
+      dataset: peru, W10
+      subsets: [coast]
+      abs: 0
+      rel: 0
+      horizon: 3 steps of 1200 s
+      metric: exact
+      exact_expected: true
+      nan_rule: the NaN T is the case under test
+      reason: rule cases, not rounding.
+      status: DRAFT r1, pending human (P6-T1, 2026-12-16; OPEN-P6-8 (a))
+    temperature_config:
+      tests: tests/contract/bio/test_g61_temperature_config.py
+      quantity: >-
+        MERGE_SPEC v1.84 BC1, v1.85 TS1: temperature_file missing / not existing / time axis shifted by one record /
+        other (ny, nx); temperature_variable empty / absent from the file: each ValueError naming the key; a valid
+        pair resolves; the variable name is read from the setting (a scratch file with the variable renamed works
+        with the new name).
+      reference: rule
+      dataset: tmp TOML files, scratch copies of the W10 grid_T crop
+      subsets: [all]
+      abs: 0
+      rel: 0
+      horizon: static
+      metric: exact (raised or not, message parts)
+      exact_expected: true
+      nan_rule: n/a
+      reason: refusal rules (D-267 (d)).
+      status: DRAFT r1, pending human (P6-T1, 2026-12-16)
+
+  G6.2:
+    growth_recursion:
+      tests: tests/contract/bio/test_g62_growth.py
+      quantity: >-
+        MERGE_SPEC v1.86 GR1, GR2: L after n steps from the CPU twin vs the Python float recursion of GR1 with the
+        same scalars, for constant T above and below T_thres and for a varying T series.
+      reference: Python float recursion
+      dataset: synthetic
+      subsets: [all]
+      abs: 0
+      rel: 0
+      horizon: 2160 steps (30 days of 1200 s)
+      metric: max over steps (bitwise)
+      exact_expected: true
+      nan_rule: n/a (finite T)
+      reason: the same operations in the same order (MERGE_SPEC v1.82 MB3).
+      status: DRAFT r1, pending human (P6-T1, 2026-12-16)
+    growth_closed_form:
+      tests: tests/contract/bio/test_g62_growth.py
+      quantity: >-
+        MERGE_SPEC v1.86 GR1: for constant T, abs(L_n - (L_0 + n*r*dt_d)) with the closed form evaluated exactly
+        (Python fractions of the float64 inputs r and dt_d), relative to L_n.
+      reference: exact closed form
+      dataset: synthetic
+      subsets: [all]
+      abs: 0.0          # mm
+      rel: 1.0e-12
+      horizon: 2160 steps (30 days of 1200 s)
+      metric: max over steps
+      exact_expected: false (n roundings)
+      nan_rule: n/a
+      reason: >-
+        n roundings of the sum of at most half an ulp each plus the repeated rounding of r*dt_d (together at most
+        2^-53 of L_n): bound about (n + 2)*2^-53 = 2.4e-13 relative at n = 2160; 1.0e-12 is about 4 times that, and a
+        wrong law or time unit (dt in s instead of days) misses by orders of magnitude.
+      status: DRAFT r1, pending human (P6-T1, 2026-12-16)
+    stage_transitions:
+      tests: tests/contract/bio/test_g62_growth.py
+      quantity: >-
+        MERGE_SPEC v1.86 GR3-GR5, v1.83 BS1: stage and bio_stage_steps per step vs the reference recursion (stage by
+        length after growth; stage_steps reset to 0 in the transition step); L == length_feeding_mm exactly gives
+        stage 3; a step may skip stage 2.
+      reference: Python reference of GR4 / GR5
+      dataset: synthetic
+      subsets: [all]
+      abs: 0
+      rel: 0
+      horizon: 2160 steps
+      metric: exact (integers per step)
+      exact_expected: true
+      nan_rule: n/a
+      reason: integer outcomes of float64 compares on a bitwise-equal recursion.
+      status: DRAFT r1, pending human (P6-T1, 2026-12-16)
+    lethal_counter:
+      tests: tests/contract/bio/test_g62_lethal.py
+      quantity: >-
+        MERGE_SPEC v1.87 LT1-LT5: designed T sequences: the counter (increments, reset), death step and cause for D =
+        0 (death in the first outside step), D = k*dt/3600 h (death at the k-th consecutive outside step), T equal to
+        a limit (inside), -inf / +inf sides off, age and length class tables (class from the age after the increment
+        and the length before growth).
+      reference: rule
+      dataset: synthetic
+      subsets: [all]
+      abs: 0
+      rel: 0
+      horizon: sequences of up to 100 steps
+      metric: exact
+      exact_expected: true
+      nan_rule: n/a
+      reason: integer counters and float64 compares; no rounding involved.
+      status: DRAFT r1, pending human (P6-T1, 2026-12-16)
+    death_record:
+      tests: tests/contract/bio/test_g62_death.py
+      quantity: >-
+        MERGE_SPEC v1.83 BS2, BS4, BS5, BS9, BS11, BS6 (3) / BS7: for a lethal death, a beaching (beaching true, a
+        ring element) and a domain exit (an F-E S2 / S3 position): stage 0, the cause, the KELP codes (OPEN-P6-5 (a)),
+        t_death = t_release + age_steps*dt (dt signed) at the stated step boundary, position bitwise the recorded one, and
+        every column and the position bitwise unchanged for 10 more steps; release values and no ageing while
+        PENDING.
+      reference: rule; F-E positions for the exits
+      dataset: peru, W10
+      subsets: [coast, edges]
+      abs: 0
+      rel: 0
+      horizon: the death step + 10 steps
+      metric: bitwise (positions as uint64, columns and codes by value)
+      exact_expected: true
+      nan_rule: n/a
+      reason: frozen state by construction (BS2, FK2); any change is a defect.
+      status: DRAFT r1, pending human (P6-T1, 2026-12-16; OPEN-P6-5 (a))
+
+  G6.3:
+    sun_times:
+      tests: tests/contract/bio/test_g63_sun.py
+      quantity: >-
+        MERGE_SPEC v1.88 SN1 (OPEN-P6-3 (a)): host sunrise and sunset (s since the clock origin, UTC) at the box's
+        four corners and centre (T points) on the first day of each month of 2013, vs F-SUN (an independent
+        Meeus-based implementation in the oracle env, or published NOAA calculator values, recorded with their
+        source); plus the table rules of SN2 / SN3 (three solar days, is_day at sr and ss exactly).
+      reference: F-SUN
+      dataset: peru mesh T points
+      subsets: [all]
+      abs: 120.0        # s
+      rel: 0
+      horizon: 12 dates x 5 points x {sunrise, sunset}
+      metric: max abs(host - reference)
+      exact_expected: false (two formulas)
+      nan_rule: a NaN time fails
+      reason: >-
+        The Spencer-series formula is accurate to about 1 min in the tropics against a Meeus-based reference; 120 s
+        is twice that and below 1/10 of a 20-min step, so is_day can differ for at most one step around an event. A
+        sign or longitude-convention error (UTC-5 applied, degrees west taken positive) misses by hours.
+      status: DRAFT r1, pending human (P6-T1, 2026-12-16; OPEN-P6-2 (a), OPEN-P6-3 (a))
+    migration_bounds:
+      tests: tests/contract/bio/test_g63_migration.py
+      quantity: >-
+        MERGE_SPEC v1.88 DV1-DV6: 10^5 random (z, z_t, H_e, vmax, abs(dt)) cases: z' between z and z_t inclusive,
+        abs(z' - z) <= dz_max, z' == z_t bitwise when abs(z_t - z) <= dz_max, 0 <= z' <= H_e; target below the floor:
+        z' == z bitwise; vmax = 0: z' == z bitwise; vmax*abs(dt) >= the deepest column: z' == z_t; stages 1, 2 and 0
+        do not swim; age-table targets.
+      reference: rule (exact inequalities and equalities)
+      dataset: synthetic
+      subsets: [all]
+      abs: 0
+      rel: 0
+      horizon: one step per case
+      metric: exact
+      exact_expected: true
+      nan_rule: n/a
+      reason: DV4 is exact by construction (monotone rounding, z_t representable).
+      status: DRAFT r1, pending human (P6-T1, 2026-12-16)
+
+  G6.4:
+    rw_constant_zero_correction:
+      tests: tests/contract/bio/test_g64_random_walk.py
+      quantity: >-
+        MERGE_SPEC v1.89 RW3: constant Kz: the drift a == 0.0 and z* == z bitwise at every sub-step of 10^4 larvae over
+        72 steps; Kc = 0: z bitwise unchanged.
+      reference: rule
+      dataset: synthetic columns
+      subsets: [all]
+      abs: 0
+      rel: 0
+      horizon: 72 steps of 1200 s
+      metric: bitwise
+      exact_expected: true
+      nan_rule: n/a
+      reason: the slope of a constant column is exactly 0 (KZ5), so the Visser correction is exactly zero (PD6).
+      status: DRAFT r1, pending human (P6-T1, 2026-12-16)
+    rw_reflection:
+      tests: tests/contract/bio/test_g64_random_walk.py
+      quantity: >-
+        MERGE_SPEC v1.89 RW6 (OPEN-P6-13 (a), for the human's approval): fold(z) for 10^6 random z in [-5H, 6H] for
+        several H (incl. H = 0 and a partial-bottom H) vs a Python reference; 0 <= fold(z) <= H.
+      reference: Python reference of RW6
+      dataset: synthetic
+      subsets: [all]
+      abs: 0
+      rel: 0
+      horizon: static
+      metric: bitwise; bounds exact
+      exact_expected: true
+      nan_rule: n/a
+      reason: fabs and fmod are exact, then one subtraction with a single rounding, the same on every build.
+      status: DRAFT r1, pending human (P6-T1, 2026-12-16; OPEN-P6-13 (a))
+    rw_rng_keys:
+      tests: tests/contract/bio/test_g64_random_walk.py
+      quantity: >-
+        MERGE_SPEC v1.89 RW5 (OPEN-P6-11 (a)): h_j and R_j for F-R ids x 4 steps x 64 sub-steps vs a Python uint64
+        reference chain; R_j in (-1, 1); a slot-permuted set draws the same R_j per id.
+      reference: Python reference chain (v1.15 G1-G3 plus one round)
+      dataset: F-R ids
+      subsets: [all]
+      abs: 0
+      rel: 0
+      horizon: 4 steps x 64 sub-steps
+      metric: bitwise
+      exact_expected: true
+      nan_rule: n/a
+      reason: integer chain (G1, RG3) and exact uniforms (G3); 2u - 1 is exact.
+      status: DRAFT r1, pending human (P6-T1, 2026-12-16; OPEN-P6-10 (a), OPEN-P6-11 (a))
+    rw_substeps:
+      tests: tests/contract/bio/test_g64_random_walk.py
+      quantity: >-
+        MERGE_SPEC v1.89 RW4 (OPEN-P6-11 (a)): the host sub-step count per column for every F-KZ record and the
+        constant mode vs a Python reference of the formula; the WARNING count of capped columns.
+      reference: Python reference of RW4
+      dataset: F-KZ on the peru mesh
+      subsets: [all]
+      abs: 0
+      rel: 0
+      horizon: every F-KZ record
+      metric: exact (integers)
+      exact_expected: true
+      nan_rule: n/a
+      reason: the same host function computes both builds' counts (MB4); the test checks the formula.
+      status: DRAFT r1, pending human (P6-T1, 2026-12-16; OPEN-P6-11 (a))
+    kz_cleaning:
+      tests: tests/contract/bio/test_g64_kz_file.py
+      quantity: >-
+        MERGE_SPEC v1.89 KZ2, KZ3: fill and NaN -> 0.0 (counted as land), negatives -> 0.0 (counted), every other
+        value bitwise unchanged; valid_range not applied (counted); file refusals (time axis, shape, packed); a larva
+        in an all-fill wet column keeps z bitwise.
+      reference: rule
+      dataset: F-KZ
+      subsets: [all]
+      abs: 0
+      rel: 0
+      horizon: every F-KZ record
+      metric: bitwise arrays, exact counts
+      exact_expected: true
+      nan_rule: NaN in the file is a case under test (-> 0.0)
+      reason: value replacement only (D-267 (c)).
+      status: DRAFT r1, pending human (P6-T1, 2026-12-16)
+    kz_interpolation:
+      tests: tests/contract/bio/test_g64_kz_file.py
+      quantity: >-
+        MERGE_SPEC v1.89 KZ4-KZ6 (OPEN-P6-12 (a)): K and K' at 10^4 depths per synthetic column (full-depth and
+        partial-bottom columns, z on W points, z = 0, z = H) and alpha_end in {0, 0.5, 1}, vs a Python float
+        reference; K(H) == 0.0.
+      reference: Python reference of KZ4-KZ6
+      dataset: F-KZ
+      subsets: [all, partial_bottom]
+      abs: 0
+      rel: 0
+      horizon: static
+      metric: bitwise
+      exact_expected: true
+      nan_rule: n/a
+      reason: the same expression order (MB3).
+      status: DRAFT r1, pending human (P6-T1, 2026-12-16; OPEN-P6-12 (a))
+    rw_well_mixed:
+      tests: tests/contract/bio/test_g64_well_mixed.py
+      quantity: >-
+        MERGE_SPEC v1.89 RW1-RW7, PD6 (Visser's well-mixed test): N = 100,000 particles uniform on [0, H] at t = 0 in
+        each of a deep, a shelf and a partial-bottom Peru mesh column, horizontal motion off (function level), for
+        each F-KZ profile (constant, linear, strong curvature; each with fill and negatives) and the constant mode;
+        after each simulated day the counts n_b in 20 equal depth bins of [0, H]; metric value abs(n_b - N/20) /
+        (N/20). The chi-square p-value and the sub-step counts used are reported.
+      reference: N/20 per bin (uniform)
+      dataset: F-KZ on the peru mesh
+      subsets: [all, partial_bottom]
+      abs: 0            # particles
+      rel: 0.07
+      horizon: 2 simulated days (144 steps of 1200 s)
+      metric: max over bins, days and cases
+      exact_expected: false (statistical)
+      nan_rule: a NaN depth fails
+      reason: >-
+        For a uniform distribution n_b is binomial(N, 1/20): standard deviation sqrt(N*0.05*0.95) = 68.9, 1.38 % of
+        N/20 = 5000. 0.07 is about 5 standard deviations: one bin check of a correct scheme fails with probability
+        about 6e-7 (two-sided normal approximation), the whole entry (about 500 checks) with about 3e-4. The draws
+        are counter-based, so the outcome is fixed for a given seed (rerun gives the same counts).
+      status: DRAFT r1, pending human (P6-T1, 2026-12-16; OPEN-P6-10 (a)..OPEN-P6-13 (a))
+    rw_well_mixed_detects_naive:
+      tests: tests/contract/bio/test_g64_well_mixed.py
+      quantity: >-
+        Test of the test: the linear profile of rw_well_mixed with the K' terms removed (the naive random walk); the
+        same metric must EXCEED 0.07 in at least one bin at day 2.
+      reference: N/20 per bin
+      dataset: F-KZ (linear profile)
+      subsets: [all]
+      abs: 0            # particles
+      rel: 0.07
+      horizon: 2 simulated days
+      metric: max over bins at day 2 must exceed rel
+      exact_expected: n/a
+      nan_rule: as rw_well_mixed
+      reason: >-
+        Shows that the well-mixed test can fail (Visser 1997: the naive scheme accumulates particles in low-K
+        layers). F-KZ's design rule: the linear profile is chosen so that the naive scheme's departure at day 2 is at
+        least 3 times 0.07; the oracle-keeper reports it when building F-KZ.
+      status: DRAFT r1, pending human (P6-T1, 2026-12-16)
+
+  G6.5:
+    cpu_gpu_bitwise:
+      tests: >-
+        tests/contract/biogpu/test_g65_temperature_bitwise.py, tests/contract/biogpu/test_g65_growth_lethal_bitwise.py,
+        tests/contract/biogpu/test_g65_migration_bitwise.py, tests/contract/biogpu/test_g65_random_walk_bitwise.py
+      quantity: >-
+        MERGE_SPEC v1.82 MB5: per process (temperature sampling, growth / stage / lethal / beaching / death record,
+        sun table and migration, random walk with constant Kz and with F-KZ files), the GPU device function and the
+        CPU twin on identical inputs (positions, end elements, biology columns, records, host tables, scalars):
+        every output column and z. Count of mismatching (larva, step, column).
+      reference: the CPU twin (an input builder on the same inputs, as v1.58 CR7)
+      dataset: synthetic and peru (W10, F-T, F-KZ)
+      subsets: [all]
+      abs: 0
+      rel: 0
+      horizon: 10^5 larvae x 10 steps per process
+      metric: bitwise (float64 as uint64, integers by value); mismatch count 0
+      exact_expected: true
+      nan_rule: NaN T cases compared as bit patterns
+      reason: >-
+        MB1-MB4: no transcendental (sun times host-computed, uniform draws), no contraction, IEEE division and sqrt,
+        the same order; a difference is a defect, not rounding (PDG2).
+      status: DRAFT r1, pending human (P6-T1, 2026-12-16; OPEN-P6-10 (a))
+    bio_kernel_scan:
+      tests: tests/contract/biogpu/test_g65_kernel.py
+      quantity: >-
+        MERGE_SPEC v1.82 MB1, MB2, MB4: the hooked biology kernel is listed by device_kernels(); FK9 / FK11 findings on
+        its scan twin, its production IR and its sources (libdevice calls within FK11 (2)'s set; no math.<f>, no
+        fastmath, no float atomics).
+      reference: 0 findings
+      dataset: the build
+      subsets: [all]
+      abs: 0
+      rel: 0
+      horizon: the hooked biology kernel x its signatures, one build
+      metric: count of findings
+      exact_expected: true
+      nan_rule: n/a
+      reason: the math mode is a set of rules; one finding is a defect (as P4.G4.3 ptx_scan).
+      status: DRAFT r1, pending human (P6-T1, 2026-12-16)
+    bytes_per_slot:
+      tests: tests/contract/biogpu/test_g65_kernel.py
+      quantity: >-
+        MERGE_SPEC v1.83 BS10 (OPEN-P6-6 (a)): the plan with biology lists bio_stage 1, bio_cause 1, bio_age_steps 4,
+        bio_stage_steps 4, bio_length 8, bio_out_steps 2 (20 B) and the sum with the reservations <= 140 and <= 150;
+        the plan without biology equals today's; the ledger equals the plan.
+      reference: BS10 table
+      dataset: peru, capacity 2.5 M (dry plan) and the G6.5 runs
+      subsets: [all]
+      abs: 0
+      rel: 0
+      horizon: one plan with and one without biology
+      metric: exact bytes
+      exact_expected: true
+      nan_rule: n/a
+      reason: a contracted byte budget (D-085, D-103, D-267 (b)), not a measurement.
+      status: DRAFT r1, pending human (P6-T1, 2026-12-16; OPEN-P6-6 (a))
+    bio_neutral_identity:
+      tests: tests/contract/biogpu/test_g65_kernel.py
+      quantity: >-
+        MERGE_SPEC v1.83 BS6: the W10 10k set over 72 steps with biology on and every process neutral (C1 = C2 = 0,
+        limits -inf / +inf, vmax 0, Kz constant 0, beaching false) vs the production kernel without biology: lon,
+        lat, z, kelp_status, failure_reason, state per particle_id; the biology columns as predicted (ages counted,
+        length constant, stage 1).
+      reference: the production kernel's run
+      dataset: peru, W10, continuity + fixw
+      subsets: [all]
+      abs: 0
+      rel: 0
+      horizon: 72 steps of 1200 s
+      metric: bitwise per particle_id
+      exact_expected: true
+      nan_rule: n/a
+      reason: the hooked variant's kinematic part is the production step (BS6); neutral biology changes nothing.
+      status: DRAFT r1, pending human (P6-T1, 2026-12-16)
+
+  G6.6:
+    biology_config:
+      tests: tests/contract/bio/test_g66_config.py
+      quantity: >-
+        MERGE_SPEC v1.84 BC1-BC3 (OPEN-P6-18 (a)): every key's validity form (a refusal case per form naming the key
+        and the value), unknown and wrong-mode keys refused, defaults of the enum keys, absent table = biology off
+        (C6 INFO line unchanged), the stock path refusing a [biology] table, day / hour -> step conversions.
+      reference: rule
+      dataset: tmp TOML files
+      subsets: [all]
+      abs: 0
+      rel: 0
+      horizon: static
+      metric: exact
+      exact_expected: true
+      nan_rule: n/a
+      reason: refusal rules.
+      status: DRAFT r1, pending human (P6-T1, 2026-12-16; OPEN-P6-18 (a))
+    biology_wc:
+      tests: tests/contract/bio/test_g66_wc.py
+      quantity: >-
+        MERGE_SPEC v1.90 WB1, WB2: a biology run resolves to (CONTINUITY, FIXW); [biology] with parity = true ->
+        ValueError naming biology and parity; WD7's scan over tests/contract/bio and tests/contract/biogpu finds no
+        residual user.
+      reference: rule
+      dataset: tmp TOML files; the tree
+      subsets: [all]
+      abs: 0
+      rel: 0
+      horizon: static
+      metric: exact (resolved pair, refusal, 0 files)
+      exact_expected: true
+      nan_rule: n/a
+      reason: D-248 / D-249 (Wc everywhere, PDO 5).
+      status: DRAFT r1, pending human (P6-T1, 2026-12-16)
+    output_schema:
+      tests: tests/contract/bio/test_g66_output.py
+      quantity: >-
+        MERGE_SPEC v1.91 BO1, BO2, BO4-BO6: field names, order and Arrow types, field metadata strings, the
+        kelp_biology schema key, the bio_ Variable refusal, the stock reader (O10 subprocess).
+      reference: BO1 / BO2 text
+      dataset: peru, W10, one short run with output
+      subsets: [all]
+      abs: 0
+      rel: 0
+      horizon: one run of 1 day, output every 4 h
+      metric: exact
+      exact_expected: true
+      nan_rule: n/a
+      reason: schema rules.
+      status: DRAFT r1, pending human (P6-T1, 2026-12-16; OPEN-P6-20 (a))
+    output_values:
+      tests: tests/contract/bio/test_g66_output.py
+      quantity: >-
+        MERGE_SPEC v1.91 BO3: every row's biology values vs the SoA at that write (accessor), bio_death_t vs
+        t_release + bio_age_steps*dt (dt signed; NaN while alive), dead larvae written at every write with frozen values.
+      reference: the SoA at each write
+      dataset: peru, W10, one short run
+      subsets: [all]
+      abs: 0
+      rel: 0
+      horizon: every write of the run
+      metric: bitwise
+      exact_expected: true
+      nan_rule: NaN death_t of living larvae compared as NaN
+      reason: copies and one exact product.
+      status: DRAFT r1, pending human (P6-T1, 2026-12-16)
+    recruitment_synthetic:
+      tests: tests/contract/bio/test_g66_recruitment.py
+      quantity: >-
+        MERGE_SPEC v1.91 RC1-RC6: tools/recruitment.py on synthetic fork-format and Ichthyop-format tables with known
+        answers: per criterion mode, alive / dead, inside / outside / on-edge, release-day and release-area
+        grouping, the output-interval header; identical results for the equivalent fork and Ichthyop tables.
+      reference: known answers
+      dataset: synthetic
+      subsets: [all]
+      abs: 0
+      rel: 0
+      horizon: static
+      metric: exact (counts; percentages compared as fractions of integers)
+      exact_expected: true
+      nan_rule: n/a
+      reason: counting on designed inputs.
+      status: DRAFT r1, pending human (P6-T1, 2026-12-16)
+
+  G6.7:
+    prototype_replay:
+      tests: tests/contract/biogpu/test_g67_prototype_replay.py
+      quantity: >-
+        MERGE_SPEC v1.93 VG7 (OPEN-P6-1 (a)): the October 2013 prototype on the GPU (F-PROTO release set, M31
+        forcing, continuity + fixw, biology on with the scenario's settings); at every step the captured pre-biology
+        state (post-kinematic lon, lat, z, end element, columns) is passed to the CPU twin; its outputs vs the GPU's
+        post-step biology columns, z and codes. Count of mismatching (step, particle, column).
+      reference: the CPU twin on the captured state (input builder, as v1.58 CR7)
+      dataset: peru, M31 (October 2013), F-PROTO
+      subsets: [all]
+      abs: 0
+      rel: 0
+      horizon: every step of the prototype run (length set at CP1 with Exp A/B; at least 3 simulated days)
+      metric: mismatch count == 0
+      exact_expected: true
+      nan_rule: compared as bit patterns
+      reason: MB5 on the GPU's own inputs (biology is bitwise by construction), so one mismatch is a defect.
+      status: DRAFT r1, pending human (P6-T1, 2026-12-16; OPEN-P6-1 (a), OPEN-P6-17)
+    prototype_restart:
+      tests: tests/contract/biogpu/test_g67_restart.py
+      quantity: >-
+        MERGE_SPEC v1.83 BS12: checkpoint at step 360, resume in a new process to step 720, CPU and GPU builds each:
+        every biology column, z, codes per particle_id vs the unbroken run of the same build.
+      reference: the unbroken run
+      dataset: peru, M31, F-PROTO
+      subsets: [all]
+      abs: 0
+      rel: 0
+      horizon: 720 steps (10 days of 1200 s)
+      metric: bitwise per particle_id
+      exact_expected: true
+      nan_rule: compared as bit patterns
+      reason: counter-based draws and integer ages (G3.3's rule extended to biology).
+      status: DRAFT r1, pending human (P6-T1, 2026-12-16)
+    prototype_rerun_permuted:
+      tests: tests/contract/biogpu/test_g67_restart.py
+      quantity: >-
+        MERGE_SPEC v1.82 MB5: the prototype run on the GPU with a slot-permuted release (seeded shuffle) vs the
+        default run, per particle_id: every biology column, lon, lat, z, codes.
+      reference: the default GPU run
+      dataset: peru, M31, F-PROTO
+      subsets: [all]
+      abs: 0
+      rel: 0
+      horizon: the prototype run
+      metric: bitwise per particle_id
+      exact_expected: true
+      nan_rule: compared as bit patterns
+      reason: G4.2's rule (slot and launch order cannot matter; draws keyed by particle_id).
+      status: DRAFT r1, pending human (P6-T1, 2026-12-16)
+
+  G6.8:
+    prototype_report:
+      report: orchestra/reports/P6-G6.8-exp-ab-prototype.md
+      quantity: >-
+        MERGE_SPEC v1.93 VG8: for the human's Exp A/B (OPEN-P6-17), passive (vmax = 0) and migrating scenarios:
+        survival by cause, stage and length distributions over time, depth distributions by day / night and stage,
+        dispersal statistics, recruitment by tools/recruitment.py when available, whether Exp A vs B depends on
+        behaviour (PD3); full CPU vs GPU runs: position differences per particle_id at day 10 (median, p95, max in m)
+        against P4.G4.1 day10's thresholds, and the count of larvae whose stage or cause differs between the builds.
+      abs: null
+      rel: null
+      horizon: the prototype runs (length set at CP1)
+      metric: report (judged by the conductor and the human)
+      exact_expected: n/a
+      reason: the first science view of the biology; Exp A/B is the human's (D-267 (e)).
+      status: DRAFT r1, pending human (P6-T1, 2026-12-16; OPEN-P6-17)
+
+  G6.9:
+    ichthyop_report:
+      report: orchestra/reports/P6-G6.9-ichthyop-comparison.md
+      quantity: >-
+        MERGE_SPEC v1.92 IR1-IR6, v1.93 VG9 (OPEN-P6-15 (a)): setup facts (environment, Java and Ichthyop versions,
+        sha256, licence, the Wc route and its probe in m/s, the configuration-equivalence table); for October 2013 on
+        Wc, both codes: dispersal (displacement and spread by release day), survival curves by cause, depth
+        distributions by stage and day / night, connectivity matrices (release area -> nursery area), recruitment by
+        RC2 on both outputs; per quantity both codes' values and a distance (two-sample Kolmogorov-Smirnov statistic
+        for distributions, Hellinger distance for histograms and matrices).
+      abs: null
+      rel: null
+      horizon: the October 2013 comparison runs
+      metric: report only; no thresholds in Phase 6
+      exact_expected: n/a
+      reason: >-
+        The first statistical comparison with Ichthyop (PDG3); thresholds without a first result would be invented
+        (OPEN-P6-15). Closes ORCHESTRA section 6 plan inconsistency 4.
+      status: DRAFT r1, pending human (P6-T1, 2026-12-16; OPEN-P6-14, OPEN-P6-15, OPEN-P6-19)

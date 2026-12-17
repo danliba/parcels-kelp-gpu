@@ -3989,3 +3989,44 @@ NOT done (blocked): the Java part. It needs a new pixi feature / environment "ic
 is on the session deny list, and editing pixi.toml by hand would do the denied action another way. The human runs the
 pixi step (command given in the CP1 message); the conductor then checks `java -version` in that environment only.
 Recorded by: conductor, 2026-12-16. Decided by: human, 2026-12-16.
+
+## D-269 2026-12-16 Phase 6 contract DRAFT r1 (P6-T1, architect) — PROPOSED, pending human (CP1)
+Status: PROPOSED. Nothing below is decided; the human decides at CP1. (D-269 used because D-268 was taken by the
+conductor's entry; the brief named no number.)
+Written: MERGE_SPEC.md part "Contract v1 (Phase 6 rows) — DRAFT r1 (P6-T1)", v1.82-v1.94, plus a change-log line;
+gates.yaml draft group P6 (G6.1-G6.9) and draft `suites` entries bio, biogpu, plus a change-log line; tolerances.yaml
+draft group P6, plus a change-log line; orchestra/drafts/ORCHESTRA-phase6-section.md (D-267 (f)). No approved row,
+number, tolerance, gate, suite, test, golden file, ORCHESTRA.md or interfaces.py changed. Reason: D-267 with
+orchestra/PHASE6-DECISIONS.md (binding), D-268 taken as fact (Ichthyop installed; Exp A/B parked until BUILD task 6;
+no CP2 work before CP1). Brief: orchestra/briefs/P6-T1-architect-phase6-contract.md.
+Plan inconsistencies (ORCHESTRA section 6) recorded, as resolved in the draft (MERGE_SPEC v1.82 PI1-PI10):
+- PI1 plan item 4 (Ichthyop reference runs deferred to Phase 6): taken up by v1.92 IR1-IR6 and R gate G6.9.
+- PI2 ORCHESTRA section 6 lists biology as out of scope: the line is the human's; edit proposed in the draft section.
+- PI3 "CPU vs GPU bitwise at each step" vs v1.17 M7 / v1.67 MM5 (positions not bitwise): biology itself bitwise
+  given identical inputs (MB5); meaning for the prototype is OPEN-P6-1 (recommended: per-step replay).
+- PI4 sun times from latitude, longitude and date (D-267 correction): SN1.
+- PI5 thetao vs votemper: the variable name is a setting.
+- PI6 PD3 (astronomical sun times) vs ground rule 4 (Ichthyop uses clock hours): OPEN-P6-4.
+- PI7 BH4 scalar hook vs BH2 array reads: the hooked variant gains a biology argument block; production kernel
+  unchanged.
+- PI8 BH1 (hook only for slots ALIVE after the step) vs PD1 ("left the domain" recorded): OPEN-P6-5.
+- PI9 the run path passes step_i = 0 to the kernel (_devrun.py) vs biology RNG keys on T4's step index: with biology
+  the global step index is passed (interface line in r2).
+- PI10 five-key RNG chain and BH5's 32-draw limit vs sub-steps: one SplitMix round keyed by the sub-step index on
+  component 16 (OPEN-P6-11).
+GPU math mode for biology (MB1-MB7): fastmath off, FMA off via the _rn helpers, IEEE sqrt; no transcendental in
+biology device code or its CPU twin (sun times, Kz cleaning, sub-step counts, day/hour conversions on the host;
+uniform random-walk draws; reflection by fabs / fmod); so CPU twin = GPU bitwise on identical inputs; exact mode only.
+Byte table proposed (OPEN-P6-6 (a)): bio_stage int8 1, bio_cause int8 1, bio_age_steps int32 4, bio_stage_steps int32
+4, bio_length float64 8, bio_out_steps uint16 2 = 20 B ≤ 24 B reservation; 47 + 20 + 68 = 135 B ≤ 140 ≤ 150; death
+time derived from the age, death position = last position; no slot growth.
+Open items for the human (MERGE_SPEC v1.94, recommendation in brackets): OPEN-P6-1 bitwise meaning (replay);
+-2 sun times per cell or per larva (per T cell); -3 formula (NOAA / Spencer, Meeus as reference); -4 Ichthyop clock
+mode (add it); -5 KELP codes of a death (new DEAD 5; left the domain recorded by a block in the hooked variant);
+-6 bytes (20 B); -7 T sampling rule (KELP's T-cell rule); -8 NaN T (no growth, counter unchanged); -9 end element
+(recompute); -10 draw distribution (uniform, r = 1/3); -11 sub-steps and keys (host curvature + jump criterion, one
+extra round); -12 Kz interpolation (piecewise linear); -13 boundary rule, for approval (perfect reflection as a fold);
+-14 Wc for Ichthyop (W file if Ichthyop reads one, by probe); -15 Ichthyop comparison R or P (R); -16 gate names (one
+group P6); -17 Exp A/B (the human's, parked until BUILD task 6); -18 settings location ([biology] table in the run
+config); -19 Ichthyop golden approval (at CP3); -20 extra output columns (none).
+Recorded by: architect (P6-T1), 2026-12-16. Decided by: pending human (CP1).

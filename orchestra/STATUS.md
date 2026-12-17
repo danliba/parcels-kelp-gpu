@@ -1,5 +1,16 @@
 # STATUS (source of truth; conductor updates after every step)
-Phase: 6 (larval biology) · Step: 1 PLAN done -> 2 CONTRACT (architect drafting r1) · Updated: 2026-12-16 (laptop conductor, GTX 1060)
+Phase: 6 (larval biology) · Step: 2 CONTRACT, r1 delivered -> WAITING AT CP1 (human) · Updated: 2026-12-16 (laptop conductor, GTX 1060)
+
+## OPEN CP1 — Phase 6 contract checkpoint (DRAFT r1; report orchestra/reports/P6-T1-architect.md; D-269 PROPOSED)
+Evidence: MERGE_SPEC "Contract v1 (Phase 6 rows) — DRAFT r1" v1.82-v1.94 (OPEN table v1.94); gates.yaml + tolerances.yaml
+group P6; orchestra/drafts/ORCHESTRA-phase6-section.md. Conductor checks: additions only (0 deleted lines in contracts);
+manifest check fails only on the 3 tests-manifest contract files (expected); coverage table matches PHASE6-DECISIONS +
+D-267 / D-268 item by item. Conductor flags: F1 bitwise scope (biology bitwise on identical inputs; whole CPU vs GPU runs
+are not, per approved M7 / P4.G4.1 -> OPEN-P6-1 per-step replay); F2 death time derived from age, not stored (letter of
+D-267 (b)); F3 YAML parse not run (guard refused a read-only parse; human command offered); F4 new tolerance numbers
+(sun 120 s, growth rel 1e-12, well-mixed rel 0.07); F5 OPEN-P6-5 adds KELP status DEAD 5 (output flag values change).
+Insert command for the ORCHESTRA section prepared (orchestra/drafts/insert_phase6_section.py; dry-run on a scratch copy:
+75 lines inserted, second run refused). No CP2 work until the human answers (D-268).
 
 ## CURRENT (Phase 6, D-267)
 - Decision input: orchestra/PHASE6-DECISIONS.md (a0dc4c7a, unedited) + D-267: notes (a)-(f), general host-compute
