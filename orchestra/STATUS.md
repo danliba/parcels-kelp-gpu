@@ -10,7 +10,8 @@ Phase: 5X (Wc gate work before Phase 6; D-254, D-260) · Step: REFERENCES (P5X-O
 - Gate P4a PASS (7/7 P; gates-P4a-f323902c26.json; kelpstep 314/316 = the 2 known path failures, in no P4a gate; runloop 187/187, 4,579 s).
 - Stop rules (D-260): correctness failure = stop; hardware-only (timing / throughput) misses recorded and listed at the end.
 - Gate P4 PASS (G4.1-G4.5 P PASS; gpu 274/274, 1,130 s, GTX 1060; G4.6 / G4.7 R -> existing perf reports P4-G4.6 / P4-G4.7; gates-P4-f323902c26.json).
-- Open tasks: gate P5a running; then P5, P5b, P5c.
+- Gate P5a PASS (9/9 P; output 85/85, stream 185/185; G4.2c R -> P5-G4.2c-order.md; gates-P5a-f323902c26.json).
+- Open tasks: gate P5 running; then P5b, P5c.
 
 ## ANSWERED D-265 ((A) confirm; limit -> PL-8) — CL3 scan interpretation (report orchestra/reports/P5X-T8-architect.md)
 Architect: P5X-T7's reading FOLLOWS approved CL3 + CL4 (a) + WD7 (FIXW records01 / m31_slots / cpu_record_m31 checked
