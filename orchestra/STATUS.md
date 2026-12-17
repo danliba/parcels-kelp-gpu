@@ -1,5 +1,20 @@
 # STATUS (source of truth; conductor updates after every step)
-Phase: 5X CLOSED (gate-P5X, PASS-WITH-ISSUES, D-266) -> Phase 6 next (fresh conductor session) · Step: none running · Updated: 2026-12-16 (laptop conductor, GTX 1060)
+Phase: 6 (larval biology) · Step: 1 PLAN done -> 2 CONTRACT (architect drafting r1) · Updated: 2026-12-16 (laptop conductor, GTX 1060)
+
+## CURRENT (Phase 6, D-267)
+- Decision input: orchestra/PHASE6-DECISIONS.md (a0dc4c7a, unedited) + D-267: notes (a)-(f), general host-compute
+  rule, the sec. 3 correction (latitude, longitude and the date), guard rule amendment.
+- Open tasks: P6-T1 architect (Phase 6 contract rows DRAFT r1 + orchestra/drafts/ORCHESTRA-phase6-section.md);
+  P6-M1 architect (WD6 parity docstrings, src/parcels/kelp/run/interfaces.py); P6-M3 integration-engineer (WD4 label
+  in the bench README); conductor: WD4 label in orchestra/perf P5-G5.6 / G5.8 / G5.9 reports.
+- Expected: verify_manifests check FAILS on the tests manifest once P6-T1 edits MERGE_SPEC / gates / tolerances
+  (draft); cleared at the step-3 refreeze. Merge P6-M3 before P6-T1 touches the contract, or after the refreeze.
+- Blockers: none.
+- Next action: on P6-T1 return, check its coverage table against PHASE6-DECISIONS.md + D-267, then CP1 (contract
+  checkpoint; human defines Exp A/B there; Ichthyop install request; one-command ORCHESTRA insert).
+- Checkpoints planned: CP1 contract (+ at most one r2 round per item), CP2 golden + test freeze, CP3 gate.
+- Guard log (D-267 amendment): 2026-12-16 conductor shell command (append D-267 + STATUS) refused only for naming the
+  bench README in its text; nothing written; redone with Edit on orchestra/DECISIONS.md and orchestra/STATUS.md.
 
 ## HANDOVER TO THE PHASE 6 CONDUCTOR (2026-12-16, D-266) — read this first
 - Phase 5X closed: PASS-WITH-ISSUES, local tag gate-P5X = f323902c (not pushed). Report orchestra/reports/PHASE-P5X.md,

@@ -3937,3 +3937,40 @@ Human, 2026-12-16, at the Phase 5X gate checkpoint (orchestra/reports/PHASE-P5X.
 - m4, m5, m7 and the notes: recorded in PHASE-P5X.md; no further action.
 - Then stop; the human starts Phase 6 in a fresh conductor session.
 Recorded by: conductor, 2026-12-16. Decided by: human, 2026-12-16.
+
+## D-267 2026-12-16 Phase 6 started: decision input, notes for the contract, order and rules (human)
+Human, 2026-12-16, at the start of Phase 6 (plan approved in the conductor session):
+- Decision input for the Phase 6 contract: orchestra/PHASE6-DECISIONS.md (committed a0dc4c7a, left as the human wrote
+  it). It answers open decisions 1-5 of orchestra/PHASE6-NOTES.md and is binding for the architect.
+- CORRECTION to PHASE6-DECISIONS.md section 3 (recorded here; the human's file is not edited): "Sunrise and sunset are
+  computed from each larva's longitude and the date" reads "... from each larva's latitude, longitude and the date".
+- Notes for the architect's brief (P6-T1):
+  (a) Sunrise / sunset: astronomical formula incl. latitude, computed on the host once per simulated day (per grid
+      cell or per larva), the same values passed to the CPU and GPU paths, so bitwise CPU = GPU holds; per cell vs
+      per larva and interpolation go to the OPEN-P6 table.
+  (b) Byte budget: minimise first. Death position = last position (dead larvae do not move), so the death record is
+      the time plus a 1-byte cause; stage is 1 byte. If it still exceeds the 24 B reservation, propose growing the
+      slot within the 150 B cap.
+  (c) Kz from a file: fill values = land (no mixing there; the boundary rule applies); negative values set to 0.
+      Constant Kz stays the default. Tested with synthetic Kz files that include fill and negative values; the real
+      NEMO file comes later.
+  (d) Temperature variable name is a setting (votemper for the October 2013 files).
+  (e) Exp A/B: parked; the human defines it at the contract checkpoint (CP1).
+  (f) ORCHESTRA section: the architect drafts it in orchestra/drafts/; at CP1 the conductor gives the human one ready
+      command that inserts the approved draft into ORCHESTRA.md (before "### Benchmark"), refreezes infra and commits.
+- GENERAL RULE: when a formula would break bitwise CPU = GPU, compute it on the host and pass the result to both paths,
+  rather than simplifying the science.
+- Contract holds equation forms only; every biology number is a run setting. Only tolerances and gate thresholds are
+  numbers in the contract.
+- Order (80/20): temperature sampling; stage, age, length, lethal temperature and growth; diel migration; random walk
+  (constant Kz, then the file option with synthetic Kz); Wc everywhere; October 2013 Exp A/B prototype with a CPU vs
+  GPU bitwise check at each step; then the recruitment script and the Ichthyop comparison.
+- Process: decisions batched into few checkpoints (CP1 contract, CP2 golden + tests, CP3 gate); at most 2 drafts per
+  contract item, then the item returns to the human as a decision; questions parked, never chosen by an agent.
+- m1 and m3 (D-266) run alongside the start (P6-M1, P6-M3). Standing rule (D-266 m6) in every brief.
+- GUARD RULE AMENDMENT (human, 2026-12-16): if the guard refuses a shell command ONLY because its text names a protected
+  path, and every file the command actually writes is one the agent may write, the agent uses the file-edit tools
+  (Write / Edit) instead and logs it (conductor: in STATUS; other agents: in their task report). Any other guard
+  refusal: stop and report, as before. First use: the conductor's D-267 / STATUS update (shell text named the bench
+  README in a task line; nothing was written by the refused command).
+Recorded by: conductor, 2026-12-16. Decided by: human, 2026-12-16.
