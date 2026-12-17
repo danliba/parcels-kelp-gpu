@@ -12,7 +12,8 @@ Phase: 5X (Wc gate work before Phase 6; D-254, D-260) · Step: REFERENCES (P5X-O
 - Gate P4 PASS (G4.1-G4.5 P PASS; gpu 274/274, 1,130 s, GTX 1060; G4.6 / G4.7 R -> existing perf reports P4-G4.6 / P4-G4.7; gates-P4-f323902c26.json).
 - Gate P5a PASS (9/9 P; output 85/85, stream 185/185; G4.2c R -> P5-G4.2c-order.md; gates-P5a-f323902c26.json).
 - Gate P5 PASS (G5.1, G5.3, G5.4, G5.7 P PASS on stream evidence; G5.2, G5.6, G5.8, G5.9 R -> existing P5 perf reports; gates-P5-f323902c26.json).
-- Open tasks: gate P5b running; then P5c.
+- Gate P5b PASS (G2.3c, G3.1b, G4.2d P PASS; gates-P5b-f323902c26.json).
+- Open tasks: gate P5c running (last).
 
 ## ANSWERED D-265 ((A) confirm; limit -> PL-8) — CL3 scan interpretation (report orchestra/reports/P5X-T8-architect.md)
 Architect: P5X-T7's reading FOLLOWS approved CL3 + CL4 (a) + WD7 (FIXW records01 / m31_slots / cpu_record_m31 checked
