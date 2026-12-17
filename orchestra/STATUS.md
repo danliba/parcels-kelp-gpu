@@ -15,11 +15,13 @@ Phase: 6 (larval biology) · Step: 1 PLAN done -> 2 CONTRACT (architect drafting
 - Expected: verify_manifests check FAILS on the tests manifest once P6-T1 edits MERGE_SPEC / gates / tolerances
   (draft); cleared at the step-3 refreeze. Merge P6-M3 before P6-T1 touches the contract, or after the refreeze.
 - Ichthyop (D-268): jar v3.4.2 + LICENSE (GPL-3.0) + PROVENANCE in ~/opt/ichthyop/v3.4.2/ (sha256 = GitHub digest).
-  Java (pixi feature "ichthyop", openjdk >= 11) waits for the HUMAN (pixi add is denied to the conductor). No simulation.
+  Java: pixi env "ichthyop" added by the human (4e761276, pushed by the human); java -version = OpenJDK 17.0.21.1
+  (conda-forge build 2026-11-17), recorded in PROVENANCE.md. Default env unchanged (numba-cuda 0.30.4, CUDA 12.9).
+  Ichthyop install COMPLETE. No simulation run.
 - Exp A/B parked until BUILD task 6 (D-268). No CP2 work before the human answers CP1 (D-268).
-- Blockers: pixi Java step (human).
+- Blockers: none.
 - Next action: on P6-T1 return, check its coverage table against PHASE6-DECISIONS.md + D-267, then CP1 (contract
-  checkpoint; pixi Java command; one-command ORCHESTRA insert), then WAIT for the human.
+  checkpoint; one-command ORCHESTRA insert), then WAIT for the human.
 - Checkpoints planned: CP1 contract (+ at most one r2 round per item), CP2 golden + test freeze, CP3 gate.
 - Guard log (D-267 amendment): 2026-12-16 conductor shell command (append D-267 + STATUS) refused only for naming the
   bench README in its text; nothing written; redone with Edit on orchestra/DECISIONS.md and orchestra/STATUS.md.
