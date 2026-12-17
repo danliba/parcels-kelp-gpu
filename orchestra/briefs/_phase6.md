@@ -10,5 +10,8 @@
   its text names a protected path, and every file the command actually writes is one you may write, use the file-edit
   tools (Write / Edit) instead and log it in your task report (command, refusal message, files written). Any other
   guard refusal: stop and report.
+- READ EXCEPTION (D-273 M5): if the guard refuses a READ-ONLY command only because its text names a protected path,
+  redo the read with the Read tool, `grep` or `sed -n` (never `sed -i`, never anything that writes) and log it in your
+  report. Tests may read orchestra/contracts/tolerances.yaml through a test helper (established practice).
 - Run every Python command through orchestra/bin/run (never python or pixi directly).
 - Engineers return their task report (ORCHESTRA.md section 8) as their final message; they do not write it to disk.

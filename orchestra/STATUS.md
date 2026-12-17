@@ -1,7 +1,18 @@
 # STATUS (source of truth; conductor updates after every step)
-Phase: 6 (larval biology) · Step: 2 CONTRACT r2 done + CP2 prep partly done; no background jobs -> WAITING FOR THE HUMAN (morning) · Updated: 2026-12-17 (laptop conductor, GTX 1060)
+Phase: 6 (larval biology) · Step: 2 -> 3 (final OK given, D-273; targeted corrections P6-T1d; then CP2 prep) · Updated: 2026-12-17 (laptop conductor, GTX 1060)
 
-## OPEN — MORNING CHECKPOINT (final OK on r2 + CP2 questions). Nothing frozen; no BUILD started.
+## CURRENT (D-273, toward CP2)
+- Human answered M1-M7 (D-273): r2 approved; T1' float32; host staging recorded separately; TS2 water-only hard
+  requirement (P6-A1 (b)) + coast/bottom no-land test + F-T rebuild; read exception (Read / grep / sed -n) in _phase6.md;
+  M6 Q1 yes / Q2 config check next to E-W1 / Q3 as proposed; M7 wording fix + F-OFF start set with coastal, beaching,
+  edge-of-domain cases. "Continue to checkpoint 2."
+- RUNNING: P6-T1d architect (brief P6-T1d-architect-cp1-final-corrections.md).
+- NEXT: conductor checks (diff scope, imports, runloop if run/interfaces.py changed) -> P6-O3 oracle-keeper (F-T rebuild,
+  F-OFF rebuild with the new start set, in the 09df13ab worktree) || P6-T2a / T2b test drafts -> CP2 (golden approval +
+  freeze; needs the human's ORCHESTRA insert + allow-list line + YAML parse first, still pending).
+- Blockers: none.
+
+## (answered by D-273) MORNING CHECKPOINT (final OK on r2 + CP2 questions).
 Decisions (reply per line):
  M1 Final OK on contract DRAFT r2 (report P6-T1b-architect.md; D-271).
  M2 OPEN-P6-21 bio_temperature: T1 float64 in hook (143 B, B2 -> 150) / T2 output pass (143 B, extra launch) / T1' float32

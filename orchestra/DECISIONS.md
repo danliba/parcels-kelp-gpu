@@ -4054,6 +4054,7 @@ then step 3 (CP2 work).
 Recorded by: conductor, 2026-12-16. Decided by: human, 2026-12-16.
 
 ## D-271 2026-12-16 Phase 6 contract DRAFT r2 (P6-T1b / P6-T1b2, architect) — PROPOSED, pending the human's final OK
+ANSWERED 2026-12-17 by D-273 (final OK; OPEN-P6-21 T1', OPEN-P6-22 recorded separately; targeted corrections P6-T1d).
 Status: PROPOSED. r2 applies the CP1 answers of D-270 to DRAFT r1 (D-269); it is the last draft of every item
 (D-267). Nothing here is approved until the human's final OK; OPEN-P6-21 and OPEN-P6-22 are new questions for the
 human, OPEN-P6-17 stays parked until BUILD task 6.
@@ -4126,3 +4127,30 @@ draft tests go to tests/contract/bio/ and tests/contract/biogpu/ without a freez
 new, as expected before CP2). If the human's final OK changes r2 (OPEN-P6-21 / -22), the affected drafts are redone.
 P6-T1b's 120-turn stop was continued as P6-T1b2 (same draft r2, not r3; D-263 precedent).
 Recorded by: conductor, 2026-12-16. Decided by: human, 2026-12-16.
+
+## D-273 2026-12-17 Final OK on contract r2 and the CP2 preparation answers (human)
+Human, 2026-12-17 (morning), answers to the STATUS morning checkpoint M1-M7, verbatim in substance:
+- M1: OK (contract DRAFT r2, D-271, approved).
+- M2 (OPEN-P6-21): T1' (bio_temperature stored float32). Output only; GLORYS temperature is float32 anyway.
+- M3 (OPEN-P6-22): host staging bytes do not count against the 150-byte device cap; record them separately.
+- M4 (TS2, P6-A1 option (b)), a HARD REQUIREMENT: temperature interpolation uses only water cells. A land or fill value
+  must never enter, at any weight. Where some neighbours are land, use only the water neighbours with their weights
+  renormalized. Below the deepest water level of a column, use that level's value. If no water neighbour exists at
+  all, that is a failure state to count and report, never a land value. Record where this differs from KELP. This is a
+  targeted correction from the P6-A1 evidence, NOT a third draft. Add a test with larvae right next to the coast and
+  the bottom, checking that no land value ever appears. Then rebuild F-T.
+- M5: yes to both. (1) A read-only command refused by the guard only because it names a protected path may be redone
+  with the Read tool, grep or `sed -n` (never `sed -i`). (2) Tests may read tolerances.yaml through a test helper.
+- M6: Q1 yes, the stock path refuses a config containing [biology]. Q2: WB1 sits at the configuration check, next to
+  E-W1. Q3: as the architect proposes (read_tsw annotation stays pending until B1).
+- M7: fix the "only the production kernel" wording (BS14 / VG5a). The empty-slot exclusion is fine if every live
+  particle is checked. Document the F-OFF starting set and make sure it includes coastal, beaching and edge-of-domain
+  cases.
+- Continue to checkpoint 2.
+Conductor's reading (no new decision): D-271 becomes decided. The M4 correction and the M2/M3/M6/M7 edits are applied by
+the architect as targeted corrections (P6-T1d), not r3. Under the decided OPEN-P6-7 (a) (T-cell value of the end
+element, no spatial interpolation) the only weighted blend is TS3's time blend of one cell; the architect states the
+water-only rule so it binds any stencil and flags at CP2 whether the human's "neighbours" wording intends a change of
+OPEN-P6-7 (parked, not decided by the conductor). The ORCHESTRA insert, allow-list line and YAML parse (F3) remain the
+human's, before the freeze.
+Recorded by: conductor, 2026-12-17. Decided by: human, 2026-12-17.
