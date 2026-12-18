@@ -1,5 +1,5 @@
 # STATUS (source of truth; conductor updates after every step)
-Phase: 6 (larval biology) · Step: 4 BUILD (tasks 1+2: P6-B12a + P6-IF12 running) · Updated: 2026-12-18 (laptop conductor, GTX 1060)
+Phase: 6 (larval biology) · Step: 4 BUILD 1+2 BLOCKED (bio kernel parameter space); P6-T1l decision paper running · Updated: 2026-12-18 (laptop conductor, GTX 1060)
 
 ## (ANSWERED 2026-12-17, D-285: (a) 708 accepted as the count of the approved rule; D-281 / D-283 amended to the human's
 ## confirmation; standing rule: any mismatch with approved wording goes to the human as a question; hold lifted)
@@ -32,7 +32,12 @@ and you approved under that number. The number 708 then went into the contract a
 - Process note: the error is mine. A number in your approved wording differed from the evidence, and I recorded the
   change as a "correction" instead of asking you. From now on any such mismatch goes to you as a question.
 
-## LATEST (2026-12-18): P6-IF12 done (diff archived 4ff97f13; Q1-Q4 to the human). P6-B12a stopped for decisions
+## LATEST+ (2026-12-18): P6-B12a2 STOPPED (a5a84b5a). The bio step kernel does not compile on sm_61: kernel parameter
+## space 4914 B > 4096 B (the BS6 biology block ~1,992 B). Contract-level -> RUNNING: P6-T1l architect decision paper
+## (options incl. B3 / B4 growth; fmod twin; TS4 NaN wording; nan counter / ledger; IF12 Q1-Q4). Then ONE decision
+## round with the human. Engineering branches: B12a de2ab3a9, B12a2 ee2ce122 (NOT mergeable: the existing gpu
+## suite's PTX / IR scans fail while the bio kernel is listed).
+## (prev) P6-IF12 done (diff archived 4ff97f13; Q1-Q4 to the human). P6-B12a stopped for decisions
 ## (report fc76c56c): CPU core + GPU twins done; the kernel wiring was approved by the conductor (D-290) -> RUNNING
 ## P6-B12a2. OPEN FOR THE HUMAN:
 ##  (A) G6.10 frozen-test defect: the "KELP path:" INFO line embeds the checkpoint path, so it fails on every build.
