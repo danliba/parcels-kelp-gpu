@@ -1,9 +1,10 @@
 # STATUS (source of truth; conductor updates after every step)
-Phase: 6 (larval biology) · Step: 4 BUILD 1+2 — v1.99 committed; P6-T2h + P6-B12a3 running · Updated: 2026-12-18 (laptop conductor, GTX 1060)
+Phase: 6 (larval biology) · Step: 4 BUILD 1+2 — v1.99 + tests refrozen; P6-B12a3 running · Updated: 2026-12-18 (laptop conductor, GTX 1060)
 
 ## NOW+ (2026-12-18): MERGE_SPEC v1.99 committed (450e3948, D-292). Interface diff extended (fdb35031; archive
 ## re-written). RUNNING in parallel:
-##  - P6-T2h test-engineer (G6.10 path fix + tests refreeze);
+##  - P6-T2h test-engineer: DONE 31808617 (normaliser + 3 unit tests; tests refrozen, 213 files; check shows only the
+##    71 golden-p6 lines). The IF12 archive re-write was committed in 7ea1a2b7.
 ##  - P6-B12a3 numerics-engineer (option B; step 0 = the OUTSIDE-writer check, stop if it fails).
 ## OPEN FOR THE HUMAN:
 ##  - P6-T1m Q1 (allow mov.b32 in the P3 fallback too?);
