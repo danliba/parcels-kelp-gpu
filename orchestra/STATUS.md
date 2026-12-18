@@ -1,5 +1,5 @@
 # STATUS (source of truth; conductor updates after every step)
-Phase: 6 (larval biology) · Step: 3 GOLDEN + TESTS (CP2 answered, D-276) -> applying answers · Updated: 2026-12-17 (laptop conductor, GTX 1060)
+Phase: 6 (larval biology) · Step: 3 GOLDEN + TESTS -> CP2 FINAL APPROVAL WAITING FOR THE HUMAN (morning block below) · Updated: 2026-12-18 (laptop conductor, GTX 1060)
 
 ## (ANSWERED 2026-12-17, D-285: (a) 708 accepted as the count of the approved rule; D-281 / D-283 amended to the human's
 ## confirmation; standing rule: any mismatch with approved wording goes to the human as a question; hold lifted)
@@ -32,15 +32,74 @@ and you approved under that number. The number 708 then went into the contract a
 - Process note: the error is mine. A number in your approved wording differed from the evidence, and I recorded the
   change as a "correction" instead of asking you. From now on any such mismatch goes to you as a question.
 
-## FOR THE HUMAN (morning) — DRAFT, being filled overnight; final version replaces this line
+## FOR THE HUMAN (morning) — FINAL (2026-12-18, conductor). Overnight work done; nothing frozen; no BUILD started.
+Done overnight:
+- Contract v1.98 is final: P6-T1i bf9067b7 + P6-T1j 5bc1fea7. Spline text removed from main, spline postponed as
+  OPEN-P6-27. G6.4b is the linear sweep. F1 / F2 written. Stubs byte-identical to v1.97.
+- F-OFF r2: all 78 checks PASS under v1.98, no rerun (P6-O4c, ac871b98).
+- F-SUN, F-KZ, F-T r2 and F-OFF r2 copied to ~/data/golden/p6/. All 66 sha256 values equal staging; I checked them
+  independently.
+- Draft tests aligned to v1.98 (P6-T2f, 97a36f8e). On the stubs: bio 219 (other 0, passed 0); biogpu 55 (other 0;
+  4 skipped; 1 fixture-only pass).
+- Guard: one refusal overnight. P6-O4c's read-only `cat` of orchestra/bin/run was redone with the Read tool (D-273 M5).
 (Golden freeze and chattr are back in the block: hold lifted by D-285.)
 Commands, in order (run from /home/danli/parcels-gpu):
 1. ORCHESTRA.md update (v1.82-v1.98, G6.4b row, Milestone 1/2 build order, suite policy, Exp B; D-276..D-283):
    python3 -I orchestra/drafts/update_phase6_section.py ORCHESTRA.md --check && python3 -I orchestra/drafts/update_phase6_section.py ORCHESTRA.md && python3 -I orchestra/bin/verify_manifests.py freeze infra && git add ORCHESTRA.md orchestra/bin/INFRA.sha256 && git commit -m "ORCHESTRA: Phase 6 section to MERGE_SPEC v1.98 and the 2026-12-17 re-plan (D-276..D-283)"
-2. Golden freeze (after P6-O4c's copy; status below):
+2. Golden freeze (P6-O4c's copy is done and verified):
    python3 -I orchestra/bin/verify_manifests.py freeze golden && git add tests/golden/MANIFEST.sha256 && git commit -m "golden: Phase 6 fixtures F-SUN, F-KZ, F-T r2, F-OFF r2 approved (D-276 Q7)"
 3. Make golden immutable:  sudo chattr +i -R ~/data/golden/p6 && lsattr -d ~/data/golden/p6
 4. Push the parked spline branch (skip if already done):  git push backup p6-spline-parked
+After 1-3 and your CP2 approval, by agents (no command for you):
+5. Test-engineer, short task:
+   - switch the fixture root to ~/data/golden/p6 (one line);
+   - rerun the stub-failures for bio and biogpu;
+   - freeze the tests manifest (it includes the v1.98 contract files).
+6. Conductor: `verify_manifests.py check` must pass -> CP2 complete -> BUILD tasks 1+2.
+
+Questions (D-285 rule: readings of your approved wording and of the contract; my recommendation per line):
+ T1. Contract text older than your 12-17 re-plan, found by P6-T1i: VG10 "one task merged before the next" / B1..B7,
+     "every P2-P5c gate PASSes at every Phase 6 merge", G6.10 "at every BUILD merge", and "Exp A/B" in VG7 / VG8.
+     Recommendation: one short architect wording pass before BUILD 1+2 that aligns these to D-281:
+     - per-merge suites = the touched suites, all suites at gate P6;
+     - G6.10 counts as touched by every task that changes the run path or the kernels;
+     - Exp B only in Milestone 1.
+     Alternatively, leave the text and let ORCHESTRA.md (command 1) govern.
+ T2. VG5a (f) `ring_count_method`: per build or top level? The fixture has it at the top level and the test reads
+     both. Recommendation: top level.
+ T3. The G6.4b driver path is not named in v1.98; the test-engineer chose tests/contract/bio/scripts/g64b_sweep.py.
+     Recommendation: accept it and name it in the contract in the T1 pass.
+ T4. VG5a (d) "≥ 1 OUTSIDE per open edge where F-E has a case", read as S, N and W each ≥ 1. Recommendation: accept.
+ T5. n_outside_fe = sum(n_outside_by_edge) + n_out_of_bounds (70 = 68 + 2) is a reading of PROVENANCE, not contract
+     text. Recommendation: accept as a test-side check, or drop it if you prefer contract-only checks.
+ T6. IF5 (5): the sun_table tests call it with 4 arguments and will need adapting when B3 settles the form (as the
+     contract already says). No decision needed; noted.
+
+Milestone 1 estimate (wall time on this laptop, not counting your response time). Measured basis:
+- Latest full suite runs: runloop 75 min, stream 22, gpu 16, kelpstep 16, output 6, harness 4.5, wfield 1.5.
+- Biology suites: about 20 s each on the stubs; my estimate is 15-40 min each once implemented.
+- Agent passes this phase: 3-17 min (architect / oracle-keeper); 14 min for this test alignment.
+- Phase 5 BUILD agents: 7 min to 3 h, often 2 attempts.
+- GPU month runs: 1M particles 3.3-13 min; 2M warm 12.8 min.
+ a. Finish CP2 (steps 5-6 above):                                          ~30-45 min
+ b. BUILD 1+2 (config, SoA / output / checkpoint + temperature, stage, growth, lethal, CPU twins). Agent 2-4 h
+    (+1 h if a fix round). Touched suites: bio, biogpu, runloop, output, stream, gpu, about 3 h on the GPU lock.
+                                                                           ~6-9 h
+ c. BUILD 3 (sun table on the host + diel migration). Agent 1-2 h; suites bio, biogpu, runloop ~2.5 h.
+                                                                           ~3.5-5 h
+ d. Exp B prototype:
+    - release tool for the polygon / offshore band: 1-1.5 h;
+    - the October 2013 T file is already in ~/data/raw;
+    - GPU month with ~620k larvae: 10-20 min;
+    - G6.7 replay and restart: 30-60 min;
+    - whole CPU run for G6.8: 1.5-3 h (overnight-able);
+    - report: 30 min.                                                      ~4-6 h
+ Total ≈ 14-21 h of machine and agent time, about 2-3 days with overnight runs.
+ Risks:
+ - a second attempt at BUILD 1+2 (+2-3 h);
+ - 75 min of runloop per run-path merge;
+ - the prototype needs your Exp B run settings before task d: biology values, larval lifetime, spawning days and
+   release hours, and the reference line for "100-150 nm offshore". I will ask for these before d.
 
 ## CURRENT (D-276, CP2 answered; freeze after the steps below)
 - Human answered Q1-Q7 (D-276): Q1 (a)+(b); Q2 keep single water cell; Q3 fold only out of range; Q4 keep 0.07 +
