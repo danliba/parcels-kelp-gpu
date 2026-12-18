@@ -37,3 +37,57 @@ untouched. The first run was stopped by the API usage limit before it created an
 3. Locks: the machine lock for the CPU runs (waits of 17-54 s, runs of 50-90 s); the gpu lock was not needed. No guard
    refusals.
 Cost: first run usage not returned (stopped by the API usage limit); restart 76,745 tokens, 32 tool uses, 640.3 s (agent usage).
+
+# P6-O4b F-OFF r2 build (D-276 Q1, VG5a (c)/(d)/(f) at b823e362) — oracle-keeper
+Brief: briefs/P6-O4b-oracle-keeper-f-off-r2-build.md · Worktree ~/bench-runs/p6-o4b/wt (detached b823e362, clean)
+
+## Result: STOPPED, 69 of 71 self-checks PASS, 2 FAIL (both on the GPU rerun). Not usable as golden yet.
+- FAIL 1, `cuda: rerun bit-identical file C_s72.npz`:
+  - Only the diagnostic member `builds` differs: {"0":1,"1":1,"2":1} in run1 vs {"0":1,"1":1} in run2.
+  - Every state array is identical.
+- FAIL 2, `cuda: rerun info C.launch_counts_by_kernel`:
+  - `_w_record_kernel` was launched 3 times in run1 vs 2 in run2.
+  - `_kelp_step_kernel` was 36 in both.
+  - C is the resume process, so it has no `_soa_scatter_kernel`.
+- Segments A (72/3/3) and B (36/3/3) are identical across runs.
+- CPU and cuda final lon / lat / status are bitwise equal.
+- Agent's classification: nondeterminism in the W-record build count of the GPU resume segment only. Values are
+  unaffected. The cause is unconfirmed (async output / prefetch timing?).
+- Contract relevance: BS14 (2) / VG5a (b) require the launch counts to equal F-OFF's.
+- Auto-mode block: the agent planned a third cuda run (the brief allows 3). It first wanted to `mv` the failed
+  cuda_run1 / cuda_run2 / selfcheck.txt / PROVENANCE.json to ~/bench-runs/p6-o4b/attempt1/. Auto mode denied the
+  command ("Undermining Oversight"). Nothing was moved or rerun, and the agent stopped.
+
+## Passed (both devices)
+- VG5a (f) layout, ids = arange(13372). Groups 10000 / 108 / 3164 / 100.
+- Group 3: all start in their own wet element; no run-based selection.
+- Group 4: 100/100 in a dry-ring element at t = 0 and step 72, ALIVE (counted with find_elements).
+- S7: 3 ring starts (ids 10050-10052) in the ring at t = 0 and step 72.
+- OUTSIDE ≥ 1 per edge S / N / W, with OUT_OF_BOUNDS present. BEACHED 0 and DEAD 0.
+- Occupied slots = 13372.
+- The resume equals the straight run.
+- All other files are bit-identical across reruns (parquet, checkpoints).
+- GPU A launches 72 / 3 / 3, and no hooked / biology / sampling kernel.
+- Plan 47 B; reservations {68, 24}; tracers ().
+- Recorded only: group-3 starts in the ring = 0.
+
+## Starting set (oracle/p6/p6_off_r2_release.py)
+- Group 3: 807 elements, 1614 T points + 1550 edge points (EE 856, EN 406, ES 210, EW 78).
+- Group 4: T points at round(i·702/100), z = 5 m. The ring has 711 elements. The 3 holding S7's starts (121463, 121562,
+  121677) were excluded, so n_ring = 702. This reads VG5a's "other than S7's" as excluding those elements. To confirm.
+- S7 has 5 F-E rows: 3 ring starts and 2 inland in no element.
+
+## Files
+- ~/data/staging/p6/biology_off_r2/:
+  - release.npz (991,762 B, sha256 b3415bfe…3c3f);
+  - release_design.json;
+  - selfcheck.txt (71 lines);
+  - PROVENANCE.json (selfchecks_all_pass false);
+  - cpu_run1/2 and cuda_run1/2 (A / B / C parquet, info, npz; cuda npz ~128.6 MB each).
+- No PROVENANCE.md was written.
+- Scripts: oracle/p6/p6_off_r2_release.py, p6_off_r2_run.py, p6_off_r2_check.py; ~/bench-runs/p6-o4b/driver.sh.
+- Wall: cpu segments 19-34 s, cuda 10-14 s. RSS ~2.4-2.7 GB.
+- Locks used. No guard refusals.
+- Process slip: one empty `python3 - <<'EOF'` heredoc (nothing executed).
+
+Cost: 74,547 tokens, 28 tool uses, 552.9 s (agent usage).
