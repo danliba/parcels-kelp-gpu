@@ -32,6 +32,16 @@ and you approved under that number. The number 708 then went into the contract a
 - Process note: the error is mine. A number in your approved wording differed from the evidence, and I recorded the
   change as a "correction" instead of asking you. From now on any such mismatch goes to you as a question.
 
+## NOW (2026-12-18): P6-T1k DONE (af2b9ac8, D-287). RUNNING: P6-T2g test-engineer (fixture root -> golden, final stub
+## check, tests freeze). Then the conductor runs verify check, after the human's golden freeze -> BUILD tasks 1+2.
+## Questions Q1-Q8 from P6-T1k (D-285 rule) are listed in orchestra/reports/P6-T1k-architect.md. Recommendations:
+##  Q1 keep the numbers out of VG10 (runs settings, D-281 holds them). Q2 "suite" = the task's own tests plus G6.10 at a
+##  merge; whole bio / biogpu only at gate P6. Q3 conductor per merge: B1-B6 touch G6.10, recruitment does not.
+##  Q4 yes: the prototype config sets continuity + fixw itself until B5 enforces it. Q5 Exp B ≥ 10 days at dt 1200 s
+##  (G6.7 restart at step 360 -> 720). Q6 Exp A as a new fixture (F-PROTO-A) next to F-PROTO, so no frozen file changes.
+##  Q7 yes: G6.8 accepted with Exp B; the A-vs-B part reported when Exp A exists. Q8 yes: short note in OPEN-P6-17
+##  that D-281 defined Exp B (texts only, with the next contract touch, not now).
+
 ## COMMANDS FOR THE HUMAN — UPDATED 2026-12-18 after P6-O1b (these replace commands 2-3 of the older block below)
 Golden is complete: F-SUN and F-KZ now have PROVENANCE.json / .md, and rebuilding both from cef57ead gives
 byte-identical files. golden/p6 holds 71 files (sun 5, kz 14, temperature_r2 4, biology_off_r2 47, the index).
