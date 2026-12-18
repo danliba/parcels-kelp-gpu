@@ -48,3 +48,27 @@ time spacing 24 h.
   from the file, so both work, but the test set has no file with NEMO's value.
 - The London check is from memory; the other checks are internal or textbook.
 Cost: 56,892 tokens, 11 tool uses, 160.7 s (agent usage).
+
+# P6-O1b PROVENANCE for F-SUN and F-KZ (before the lock; D-286) — oracle-keeper
+Brief: briefs/P6-O1b-oracle-keeper-fsun-fkz-provenance.md
+- **New files in golden and staging, byte-identical:**
+  - sun/PROVENANCE.json (3,653 B, 9faf10d3…5335) and sun/PROVENANCE.md (1,949 B, 9ff6fc8a…6c8b);
+  - kz/PROVENANCE.json (6,061 B, 28764a8d…725c) and kz/PROVENANCE.md (3,363 B, 926584ea…019d).
+- **Contents:**
+  - builder P6-O1 at cef57ead; script sha256 sun_reference.py 1981c194…0e01 and kz_files.py c704edfc…057b;
+  - the command; the environment (python 3.13.18, numpy 2.5.4, netCDF4 1.7.5);
+  - the kz input mesh_mask 296c1ed8…7e8b (= the value in temperature_r2);
+  - every file's size and sha256; the method facts and self-checks from P6-O1; approvals D-276 Q7 and D-286.
+- **Reproduction** (detached worktree ~/bench-runs/p6-o1b/wt at cef57ead, output to the scratchpad): sun 3/3 and kz
+  12/12 files byte-identical to golden, including the .nc files; self-checks all PASS.
+  kz_injected_constant.npz = kz_injected_linear.npz by design (the same defect positions; recorded).
+- **Index:** "Addendum, P6-O1b" appended to ~/data/golden/p6/PROVENANCE.md; the old table was not edited.
+- **Process slip:** one `sed -i` on the agent's own scratchpad copy, to fix a mistyped digit of a hash before copying.
+  No golden file was edited in place. The final hash equals `git show cef57ead:oracle/p6/kz_files.py | sha256sum`
+  (conductor re-checked).
+- No guard refusals. The worktree ~/bench-runs/p6-o1b/wt is left registered (housekeeping).
+- **Conductor checks:**
+  - golden = staging for sun/ and kz/ (sorted sha256 listings);
+  - the kz_files.py hash matches git;
+  - golden/p6 holds 71 files (66 + 4 + the index).
+Cost: 55,947 tokens, 18 tool uses, 165.7 s (agent usage).
