@@ -114,3 +114,63 @@ Brief: briefs/P6-B12a2-numerics-engineer-bio-kernel.md · Branch worktree-agent-
    The file was not needed.
 
 Cost: 130,780 tokens, 71 tool uses, 2,523.8 s (agent usage).
+
+# P6-B12a3 (option B) — built; one frozen-test conflict
+Brief: briefs/P6-B12a3-numerics-engineer-option-b.md · Branch worktree-agent-aa1f063319e11bb3c, commit 2632096d (on the
+merge a4c3ec32 of ee2ce122).
+
+## Step 0 (the human's D-291 condition): PASSED
+OUTSIDE is written only by the kinematic step:
+- GPU: _kernels.py:148, 231, 246 (_step_slot);
+- CPU twin: step/_cpu.py:468, 522;
+- _parity.py:251 only copies back.
+
+No other path writes OUTSIDE:
+- _run.py:319 / 348 / 1362 / 1368 / 1396 and _io.py:146 write NOT_RELEASED / ALIVE / 0;
+- biology writes DEAD only;
+- a checkpoint resume restores saved statuses unchanged, and those slots already have bio_stage 0.
+
+## Built (only _biodev.py, _devrun.py)
+- The new _kelp_bio_kernel replaces the hooked variant.
+- device_step with a BiologyLaunch launches the unchanged production step kernel, then the biology kernel on the same
+  stream and in the same chunks; the args are built before any launch.
+- The callable-hook path is untouched.
+- libdevice.fmod; fmod external in the scan twin.
+- Counter via device_alloc ("biology"); BioCapture "probe".
+- Parameter bytes (computed from the signature by the numba ABI): 89 args, 3,528 B, margin 568 B. The sm_61 compile
+  succeeds.
+- NaN (P3): outcome (i). test_g65_growth_lethal_bitwise asserts every no-water GPU bio_temperature is exactly
+  0x7FC00000 and passed (0000000076). A dedicated MB3 probe test would be the test-engineer's.
+
+## Tests
+- gpu full (0000000075): 273 passed, 1 failed. test_g43_ptx_scan FK9 / FK11 (1) flags cvt.rn.f32.f64 in the bio kernels
+  (Q1). The parameter-space failures are gone.
+- biogpu full (0000000076): 36 passed, 15 failed, 4 skipped:
+  - bitwise temperature / growth-lethal pass; the g65_kernel scan tests pass;
+  - failures: B3 / B4 placeholders ×9, plan keyword ×1 (B12b), run path ×3 (B12b), G6.10 ×2 (branch predates the
+    31808617 fix).
+- bio full (0000000077): 157 passed, 54 failed, 8 errors:
+  - the run path (B12b);
+  - B3 / B4 placeholders;
+  - tools/recruitment.py missing ×11 (Milestone 2);
+  - g66_output errors.
+- Not yet launched on a device: no test runs device_step with a BiologyLaunch until B12b.
+
+## For B12b (plan / ledger)
+- bio_nan_counter 8;
+- the six tables, each at least 1 element (f8, migration_bounds_steps i8);
+- bio_sunrise / bio_sunset 24·ny·nx each (zeros until B3);
+- bio_kz_nsub_const 4·ny·nx (constant mode);
+- columns 24·cap;
+- BioCapture "probe".
+
+## Questions
+1. Frozen-test conflict (conductor verified):
+   - test_g43_ptx_scan (gpu) counts any cvt.rn.f32.f64 in every device_kernels() kernel as a finding;
+   - test_g65_kernel requires ≥ 1 such cvt in the bio kernels (MB3's one exception, ALLOWED_CVT);
+   - no kernel satisfies both.
+2. TS5 "one launch each per step": per chunk when max_chunk is set (one each by default).
+3. The capture also skips RETIRED for (3); equivalent under the invariant, not stated in the text.
+4. Timings get only the step kernel's events.
+
+Cost: 186,301 tokens, 87 tool uses, 3,182.4 s (agent usage).
