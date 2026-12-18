@@ -30,7 +30,8 @@
       "Bash(grep:*)",
       "Bash(sha256sum:*)",
       "Bash(du:*)",
-      "Bash(df:*)"
+      "Bash(df:*)",
+      "Bash(pixi run -e ichthyop java:*)"
     ],
     "deny": [
       "Bash(git push:*)",
