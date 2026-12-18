@@ -4399,3 +4399,15 @@ not cover parity = true, other output modes or other forcing, which the existing
 the existing GPU suites are therefore not counted as touched by default. The conductor recommends adding the existing
 `gpu` suite (~16 min) to any merge that changes a kernel, as cheap extra cover; the human's choice.
 Recorded by: conductor, 2026-12-18. Decided by: human, 2026-12-18.
+
+## D-289 2026-12-18 Milestone 1 sequencing while the human's front analysis runs (human)
+Human, 2026-12-18: "Q7 and the Exp B settings both wait for my front analysis. Build tasks 1-3 meanwhile; if they
+finish first, stop at the prototype step and wait for my settings."
+Conductor's plan (no new decision): tasks 1+2 as two parts in sequence by directory ownership:
+- P6-B12a numerics-engineer: the modules parcels.gpu.bio._bio and parcels.gpu.cuda.bio._biodev, plus placeholder
+  objects for the B3 / B4 names. It needs no stub amendment.
+- P6-B12b integration-engineer: run path, read_tsw, device plan keyword, output columns, checkpoint, WB1. It needs the
+  IF4 + IF5 (1)-(4) interface amendments. Per D-205 practice the architect prepares them as an archived diff, which
+  the engineer applies uncommitted and the conductor commits to main just before the merge.
+Then task 3. Stop before the prototype (task 6) until the Exp B settings arrive.
+Recorded by: conductor, 2026-12-18. Decided by: human, 2026-12-18.
