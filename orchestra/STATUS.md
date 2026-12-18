@@ -1,5 +1,5 @@
 # STATUS (source of truth; conductor updates after every step)
-Phase: 6 (larval biology) · Step: 4 BUILD 1+2 BLOCKED (bio kernel parameter space); P6-T1l decision paper running · Updated: 2026-12-18 (laptop conductor, GTX 1060)
+Phase: 6 (larval biology) · Step: 4 BUILD 1+2 BLOCKED -> DECISION ROUND P1-P7 waiting for the human · Updated: 2026-12-18 (laptop conductor, GTX 1060)
 
 ## (ANSWERED 2026-12-17, D-285: (a) 708 accepted as the count of the approved rule; D-281 / D-283 amended to the human's
 ## confirmation; standing rule: any mismatch with approved wording goes to the human as a question; hold lifted)
@@ -32,7 +32,24 @@ and you approved under that number. The number 708 then went into the contract a
 - Process note: the error is mine. A number in your approved wording differed from the evidence, and I recorded the
   change as a "correction" instead of asking you. From now on any such mismatch goes to you as a question.
 
-## LATEST+ (2026-12-18): P6-B12a2 STOPPED (a5a84b5a). The bio step kernel does not compile on sm_61: kernel parameter
+## DECISION ROUND FOR THE HUMAN (2026-12-18; paper orchestra/reports/P6-T1l-architect.md). Reply per line:
+##  P1 Parameter space: Option B (biology as a second kernel right after the UNCHANGED step kernel, same stream;
+##     D-103 (1) "same pass" -> "same step"; rows BH1, BH4, BS6 (3) invariant form, TS5, FK12, MB1, MB2, VG7, IF3,
+##     IF5 (2)). Rec.: B. (A arena: an unverified numba feature, margin ~500 B; C packing: fails at B4.)
+##  P2 fmod: biology uses libdevice.fmod; the bio scan twin declares fmod external (FK11 (1) note). Also align FK8's text
+##     with the merged code, which already has _mathfn.fmod / TWIN_EXTERNALS fmod (a text-vs-code mismatch). Rec.: yes.
+##  P3 NaN store: one cvt of NAN64, IF a device probe shows bits 0x7FC00000 on sm_61; else keep the wording and allow
+##     mov.f32 0f7FC00000 (a logged frozen-test change). Rec.: yes.
+##  P4 Counter through device_alloc ("biology"); with biology: soa_bytes 67·cap, biology statics named in static_bytes,
+##     ring temp / kz. Rec.: yes.
+##  P5 IF12 Q1 / Q3 / Q4 yes (long_name in the mapping; "approved" comments; checkpoint docstrings +
+##     KelpCheckpoint.biology). Rec.: yes.
+##  P6 G6.10 frozen-test defect: ignore the checkpoint path in the "KELP path: resumed from checkpoint" INFO line;
+##     everything else exact; refreeze. Rec.: yes.
+##  P7 gpu suite on kernel merges (extra cover). Rec.: yes.
+## Then: architect writes the approved texts (contract + the IF12 diff); test-engineer the P6 fix + refreeze;
+## numerics B12a3 (option B); integration B12b.
+## (prev) LATEST+ (2026-12-18): P6-B12a2 STOPPED (a5a84b5a). The bio step kernel does not compile on sm_61: kernel parameter
 ## space 4914 B > 4096 B (the BS6 biology block ~1,992 B). Contract-level -> RUNNING: P6-T1l architect decision paper
 ## (options incl. B3 / B4 growth; fmod twin; TS4 NaN wording; nan counter / ledger; IF12 Q1-Q4). Then ONE decision
 ## round with the human. Engineering branches: B12a de2ab3a9, B12a2 ee2ce122 (NOT mergeable: the existing gpu
