@@ -1,5 +1,5 @@
 # STATUS (source of truth; conductor updates after every step)
-Phase: 6 (larval biology) · Step: 3 -> CP2 APPROVED (D-286); golden provenance + T1k running, then freeze · Updated: 2026-12-18 (laptop conductor, GTX 1060)
+Phase: 6 (larval biology) · Step: 3 -> tests FROZEN (bab8cf92); waiting for the human: golden freeze + chattr, answers Q1-Q8 · Updated: 2026-12-18 (laptop conductor, GTX 1060)
 
 ## (ANSWERED 2026-12-17, D-285: (a) 708 accepted as the count of the approved rule; D-281 / D-283 amended to the human's
 ## confirmation; standing rule: any mismatch with approved wording goes to the human as a question; hold lifted)
