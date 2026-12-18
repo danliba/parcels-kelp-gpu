@@ -58,4 +58,4 @@ Brief: briefs/P6-T1l-architect-param-space-proposal.md · Saved by the conductor
 - Q4 yes: the checkpoint docstrings name the bio__ members; KelpCheckpoint.biology (Mapping or None) at the END, as a
   pending IF5 (4) amendment.
 
-Cost: usage not returned with the hand-back.
+Cost: 165,863 tokens, 56 tool uses, 543.1 s (agent usage).
