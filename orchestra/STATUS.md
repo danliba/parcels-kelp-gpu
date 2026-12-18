@@ -55,8 +55,13 @@ Phase: 6 (larval biology) · Step: 3 GOLDEN + TESTS (CP2 answered, D-276) -> app
   oracle-keeper re-check of F-OFF r2 under F1 (no rerun) + PROVENANCE.md, then golden move of 4 fixtures;
   || P6-T2f test-engineer alignment; (iii) human: ORCHESTRA command, golden freeze + chattr; (iv) test freeze;
   (v) B1+2; (vi) B3; (vii) Exp B prototype (needs the human's prototype run settings first).
-- Blockers: none (F1/F2 answered). Waiting for P6-T1h to return (cancelled, cannot be stopped). Next action: on T1h return -> checks + commit; then P6-T2f test-engineer alignment (G6.10 layout,
-  RW6 identity, G6.4b sweep driver, spline tests, Q5 readings); on O4b return -> review -> golden move.
+- P6-T1h returned (report P6-T1h-architect.md, 70,886 tokens): edits uncommitted, diff saved to the scratchpad.
+  RUNNING: P6-T1i architect (remove spline, keep G6.4b linear sweep S1-S6 + OPEN-P6-23 closure + IR7, F1/F2 precision,
+  v1.98).
+- Blockers: none. Next action: on T1i return -> conductor checks (stubs byte-identical to b823e362, no tolerance
+  number) + commit -> ORCHESTRA ready command for the human -> P6-O4c (F-OFF re-check under F1 + PROVENANCE.md + golden
+  move) || P6-T2f test-engineer alignment (G6.10 layout + find_elements + W-record allowance, RW6 identity, G6.4b sweep
+  driver, Q5 readings). Open question to the human: include the re-plan sentences in the ORCHESTRA command?
 
 ## (answered by D-276) CHECKPOINT 2 (golden approval + contract questions; freeze after the answers).
 State: approved contract committed 882cb7fd (v1.96 + D-275). Draft tests committed b4780e69 (NOT frozen): bio 213,
