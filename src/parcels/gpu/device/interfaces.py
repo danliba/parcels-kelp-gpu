@@ -57,6 +57,13 @@ Change log
   "bio_temperature": 4 (sum 24) and its comment states T1'; the ``plan_device_memory`` docstring line on
   ``bio_temperature`` is replaced by IF4's text. ``DeviceMemoryPlan`` unchanged; no other signature, field, default,
   existing constant, ``_CONTRACT_NAMES`` entry or binding-block statement changed.
+- 2026-12-18 P6-T1m architect, reason D-291 P4 (ledger and plan with biology) and P5 (IF12 Q3); MERGE_SPEC v1.99,
+  v1.95 IF5 (1), v1.83 BS10, v1.51 AS1 / AS4 (1) notes. The ``plan_device_memory`` docstring states the plan of a
+  biology run (soa_bytes 67 * capacity; the named biology entries of static_bytes; ring_bytes with temp / kz; total
+  AS1's sum; ledger == plan; BioCapture a "probe" allocation outside the plan); the ``DeviceMemoryPlan`` docstring
+  points to it; the ``BIOLOGY_SLOT_BYTES`` comment's "DRAFT r2 pending the human's final OK" reads "approved
+  2026-12-17 (D-273)". Docstrings and comments only; no signature, field, default, constant value,
+  ``_CONTRACT_NAMES`` entry or binding-block statement changed.
 
 Import rule (v1.47 DM6, v1.53 CX1): neither this file nor ``parcels.gpu.device._device`` imports ``numba.cuda`` or
 ``parcels.gpu.cuda`` at module level; ``_device`` imports them lazily, inside functions that run only on the GPU path.
@@ -90,7 +97,8 @@ READER_JOIN_TIMEOUT_S: float = 120.0
 #: Exit status of a process that ends with a stuck reader thread (MERGE_SPEC v1.80 RL6; D-213). Not bound.
 READER_EXIT_STATUS: int = 70
 #: Bytes per slot of the biology columns, field -> B (MERGE_SPEC v1.83 BS10, OPEN-P6-6 (a); added 2026-12-16, P6-T1b,
-#: reason D-270, DRAFT r2 pending the human's final OK): the temperature column of BO8, bio_temperature float32 4 B,
+#: reason D-270, approved 2026-12-17 (D-273); changed 2026-12-18, P6-T1m, reason D-291 P5 (IF12 Q3), was "DRAFT r2
+#: pending the human's final OK"): the temperature column of BO8, bio_temperature float32 4 B,
 #: is included: 24 B per slot, the whole biology reservation (OPEN-P6-21 T1', D-273 M2). Not bound.
 #: (Changed 2026-12-18, MERGE_SPEC v1.98 IF4, applied for BUILD tasks 1+2 (P6-IF12): entry "bio_temperature": 4
 #: added, sum 20 -> 24; was "20 B, inside BH7's 24 B biology reservation. The temperature column of BO8 is not
@@ -141,6 +149,9 @@ class DeviceMemoryPlan:
                                        "biology": 24} (v1.62 BH7, D-103 (3), OPEN-62 (a)); the plan refuses unless
                                        sum(bytes_per_slot) + sum(reserved_per_slot) <= 140 (B2) and <= 150 (input 7)
                                        (added 2026-11-29, P4-T1b).
+    A plan with biology (``plan_device_memory(..., biology=True)``) fills the same fields as that function's
+    docstring states (soa_bytes 67 * capacity, the named biology entries of static_bytes, ring_bytes with temp / kz);
+    no field is added (note 2026-12-18, P6-T1m, reason D-291 P4; MERGE_SPEC v1.95 IF5 (1)).
     """
 
     capacity: int
@@ -196,7 +207,18 @@ def plan_device_memory(capacity_request: int | None, record_shape: tuple[int, in
     included, 24 B; OPEN-P6-21 T1', D-273 M2) and reserved_per_slot["biology"] becomes 0; ``tracers`` may also hold
     "kz" (+ 4*K*ny*nx + 4*ny*nx B per ring slot, KZ7). With the default (no biology) every result equals today's
     (BS14). (IF4 text applied 2026-12-18, MERGE_SPEC v1.98 IF4, applied for BUILD tasks 1+2 (P6-IF12); was "(and
-    ``bio_temperature`` per OPEN-P6-21)".)"""
+    ``bio_temperature`` per OPEN-P6-21)".)
+    Plan of a biology run (MERGE_SPEC v1.95 IF5 (1), v1.83 BS10, v1.51 AS1 / AS4 (1) notes; added 2026-12-18, P6-T1m,
+    reason D-291 P4): with ``biology=True``, soa_bytes = 67 * capacity (43 + the 24 B of BIOLOGY_SLOT_BYTES);
+    static_bytes holds, beside FK5's arrays, the named biology entries "bio_nan_counter" 8 (TS4's failure-state
+    counter, an int64 (1,) device array allocated through ``device_alloc`` with tag "biology"), the setting tables
+    of ``DeviceBioTables`` as allocated (padding included), "bio_sunrise" and "bio_sunset" 24*ny*nx each (float64
+    (3, ny, nx), SN2) and, in constant Kz mode only, "bio_kz_nsub_const" 4*ny*nx (int32 (ny, nx), RW4); these
+    entries reach the plan through the ``static_bytes`` argument (the table lengths are known to the caller only);
+    ring_bytes includes the "temp" tracer and, in Kz file mode ("kz" in ``tracers``), the Kz ring slots of KZ7;
+    total_bytes is AS1's sum (soa + index + staging + ring + sum(static)). ``DeviceMemoryPlan`` is unchanged and the
+    ledger equals the plan (P4.G4.4 ledger_equals_plan). The G6.7 test capture ``BioCapture`` is a "probe"
+    allocation outside the plan."""
     raise NotImplementedError
 
 

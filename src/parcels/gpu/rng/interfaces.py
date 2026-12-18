@@ -27,6 +27,9 @@ Change log
   MERGE_SPEC v1.83 BS13, v1.89 RW5, OPEN-P6-11 (a)): unbound constant ``COMP_BIO_RANDOM_WALK`` = 16 (the vertical
   random walk's component inside BH5's 16..31) and a note on RW5's sub-step round. No signature, existing constant,
   ``_CONTRACT_NAMES`` entry or binding-block statement changed.
+- 2026-12-18 P6-T1m architect, reason D-291 P5 (IF12 Q3; MERGE_SPEC v1.99): the ``COMP_BIO_RANDOM_WALK`` comment's
+  "DRAFT r2 pending the human's final OK" reads "approved 2026-12-17 (D-273)". Comment only; no signature, constant
+  value, ``_CONTRACT_NAMES`` entry or binding-block statement changed.
 
 Import rule (v1.47 DM6, v1.53 CX1): neither this file nor ``parcels.gpu.rng._cpu`` imports ``numba.cuda`` or
 ``parcels.gpu.cuda``; Numba ``@njit`` (CPU) with fastmath off and without ``parallel`` is allowed.
@@ -58,7 +61,8 @@ COMP_VERTICAL: int = 1
 COMP_BIO_FIRST: int = 16
 COMP_BIO_LAST: int = 31
 #: component_id of the biology vertical random walk (MERGE_SPEC v1.83 BS13, v1.89 RW5; added 2026-12-16, P6-T1b, reason
-#: D-270, DRAFT r2 pending the human's final OK). Per sub-step j the walk applies one further SplitMix round to the
+#: D-270, approved 2026-12-17 (D-273); changed 2026-12-18, P6-T1m, reason D-291 P5 (IF12 Q3), was "DRAFT r2 pending
+#: the human's final OK"). Per sub-step j the walk applies one further SplitMix round to the
 #: chain's h: h_j = sm(h ^ uint64(j)) (RW5, OPEN-P6-11 (a)); 17..31 stay reserved. Not bound.
 COMP_BIO_RANDOM_WALK: int = 16
 
