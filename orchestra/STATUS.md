@@ -1,6 +1,15 @@
 # STATUS (source of truth; conductor updates after every step)
 Phase: 6 (larval biology) · Step: 3 GOLDEN + TESTS (CP2 answered, D-276) -> applying answers · Updated: 2026-12-17 (laptop conductor, GTX 1060)
 
+## FOR THE HUMAN (morning) — DRAFT, being filled overnight; final version replaces this line
+Commands, in order (run from /home/danli/parcels-gpu):
+1. ORCHESTRA.md update (v1.82-v1.98, G6.4b row, Milestone 1/2 build order, suite policy, Exp B; D-276..D-283):
+   python3 -I orchestra/drafts/update_phase6_section.py ORCHESTRA.md --check && python3 -I orchestra/drafts/update_phase6_section.py ORCHESTRA.md && python3 -I orchestra/bin/verify_manifests.py freeze infra && git add ORCHESTRA.md orchestra/bin/INFRA.sha256 && git commit -m "ORCHESTRA: Phase 6 section to MERGE_SPEC v1.98 and the 2026-12-17 re-plan (D-276..D-283)"
+2. Golden freeze (after P6-O4c's copy; status below):
+   python3 -I orchestra/bin/verify_manifests.py freeze golden && git add tests/golden/MANIFEST.sha256 && git commit -m "golden: Phase 6 fixtures F-SUN, F-KZ, F-T r2, F-OFF r2 approved (D-276 Q7)"
+3. Make golden immutable:  sudo chattr +i -R ~/data/golden/p6 && lsattr -d ~/data/golden/p6
+4. Push the parked spline branch (skip if already done):  git push backup p6-spline-parked
+
 ## CURRENT (D-276, CP2 answered; freeze after the steps below)
 - Human answered Q1-Q7 (D-276): Q1 (a)+(b); Q2 keep single water cell; Q3 fold only out of range; Q4 keep 0.07 +
   risk + report-only well-mixed with the production sub-step rule; Q5 wording pass approved; Q6 accept; Q7 golden move
