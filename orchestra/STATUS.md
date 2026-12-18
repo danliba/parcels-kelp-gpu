@@ -1,17 +1,21 @@
 # STATUS (source of truth; conductor updates after every step)
-Phase: 6 (larval biology) · Step: 4 BUILD 1+2 — v1.99 + tests refrozen; P6-B12a3 running · Updated: 2026-12-18 (laptop conductor, GTX 1060)
+Phase: 6 (larval biology) · Step: 4 BUILD 1+2 — B12a3 done (option B built); P6-B12b integration running · Updated: 2026-12-18 (laptop conductor, GTX 1060)
 
-## NOW+ (2026-12-18): MERGE_SPEC v1.99 committed (450e3948, D-292). Interface diff extended (fdb35031; archive
-## re-written). RUNNING in parallel:
-##  - P6-T2h test-engineer: DONE 31808617 (normaliser + 3 unit tests; tests refrozen, 213 files; check shows only the
-##    71 golden-p6 lines). The IF12 archive re-write was committed in 7ea1a2b7.
-##  - P6-B12a3 numerics-engineer (option B; step 0 = the OUTSIDE-writer check, stop if it fails).
+## NOW++ (2026-12-18):
+## - P6-B12a3 DONE: branch 2632096d, report c919806c. Step 0 passed: OUTSIDE is written only by the movement step.
+##   Biology kernel 3,528 B (margin 568). NaN bits 0x7FC00000 on sm_61 (outcome (i), via the bitwise test).
+## - RUNNING: P6-B12b integration-engineer (from 2632096d + the IF12 diff uncommitted).
 ## OPEN FOR THE HUMAN:
-##  - P6-T1m Q1 (allow mov.b32 in the P3 fallback too?);
-##  - P6-T1m Q3 (Exp B "defined" wording);
-##  - P6-T1m Q4 (BO8 still says "a store, no conversion");
-##  - golden freeze + chattr (not yet run as of 2026-12-18: the golden manifest has no p6 lines; lsattr shows no i).
-## NEXT: P6-B12b integration (after B12a3), merge 1+2 with own tests + G6.10 + gpu (D-292: kernel-changing), B3, STOP.
+##  (H1) FROZEN-TEST CONFLICT (verified): G4.3 test_g43_ptx_scan counts any cvt.rn.f32.f64 in every listed kernel,
+##       while G6.5 test_g65_kernel requires MB3's one cvt in the bio kernels. Rec.: test-engineer applies MB3's
+##       one-form exception (ALLOWED_CVT) to the bio-module kernels only in G4.3 (logged frozen-test change), plus a
+##       dedicated NaN-bits probe test (MB3 test idea).
+##  (H2) TS5 "one launch each per step" = per chunk when max_chunk is set. Rec.: yes, wording at the next edit.
+##  (H3) BS6: the capture also skips RETIRED for (3) (equivalent under the invariant). Rec.: add to the text.
+##  - Conductor's call (no contract wording): biology launch timings not recorded (existing consumers unchanged).
+##  - P6-T1m Q1 (mov.b32), Q3 (Exp B "defined"), Q4 (BO8 wording).
+##  - Golden freeze + chattr (not run as of 2026-12-18).
+## NEXT: B12b report -> merge 1+2 (needs H1 + the golden freeze) -> B3 -> STOP before the prototype.
 
 ## (ANSWERED 2026-12-17, D-285: (a) 708 accepted as the count of the approved rule; D-281 / D-283 amended to the human's
 ## confirmation; standing rule: any mismatch with approved wording goes to the human as a question; hold lifted)
