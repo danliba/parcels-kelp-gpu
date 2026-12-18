@@ -4457,3 +4457,14 @@ Meaning (per orchestra/reports/P6-T1l-architect.md):
   everything else is exact; tests refrozen.
 - P7: kernel-changing merges also run the `gpu` suite.
 Recorded by: conductor, 2026-12-18.
+
+## D-292 2026-12-18 MERGE_SPEC v1.99 committed (P6-T1m, conductor)
+- MERGE_SPEC v1.99 applies D-291 P1-P7 and D-288 Q8 (contract 450e3948). gates.yaml / tolerances.yaml: text only; no
+  number, gate or test id changed (checked).
+- The interface diff was extended (fdb35031; archive re-written). It adds the field KelpCheckpoint.biology at the END;
+  every other change is docstrings.
+- Conductor's call on P6-T1m point 9: adding the biology kernel IS a kernel-changing merge (P7), so the tasks 1+2
+  merge runs `gpu`.
+- To the human (D-285): P6-T1m Q1 (mov.b32), Q3 (Exp B "defined"), Q4 (BO8 wording). Q2 and points 5-8, 11 are
+  recorded; P7's other texts are aligned at the next contract edit.
+Recorded by: conductor, 2026-12-18.
