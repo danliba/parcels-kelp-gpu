@@ -4375,3 +4375,27 @@ idea, VG7, VG8, the test map, tolerance-table G6.7 / G6.8 and gates.yaml / toler
 ring_count_method; T3 driver path; T4 S, N, W each ≥ 1; T5 none. No number, entry, gate, kind, suite, gpu flag, test,
 report path or stub changed. Eight questions from the architect go to the human (report P6-T1k-architect.md).
 Recorded by: conductor (text proposed by the architect), 2026-12-18. Decided by: human (D-281, D-286).
+
+## D-288 2026-12-18 Answers to P6-T1k's Q1-Q8 (human)
+- Q1 yes: the Exp B numbers stay out of VG10 (run settings, recorded in D-281).
+- Q2: the task's own tests plus G6.10 at each merge; whole suites only at gate P6. CONDITION: G6.10 (or what runs at
+  the merge) must include the existing check that biology off gives exactly the same results and status codes as
+  before. If it does not, the existing GPU suites count as touched for any merge that changes kernels or the run path.
+  The conductor confirms which before the tasks 1+2 merge.
+- Q3 yes: the conductor names its G6.10 / touched-suite choice in each merge report.
+- Q4 yes: every particle run uses Wc, so the prototype config sets continuity + fixw.
+- Q5 noted by the human for the Exp B settings (≥ 10 days at dt 1200 s for G6.7's restart at step 360 -> 720).
+- Q6 yes: Exp A, once defined, becomes a new fixture next to F-PROTO; no frozen file changes.
+- Q7 PARKED: the human decides at gate P6 whether G6.8 can be accepted with Exp B only.
+- Q8 yes: OPEN-P6-17 gets a short note that D-281 defined Exp B, at the next contract edit.
+Conductor's confirmation for Q2 (evidence: tests/contract/biogpu/test_g610_biology_off.py::test_biology_off_identity,
+MERGE_SPEC BS14 / VG5a): G6.10 DOES include it. On both builds (CPU and GPU), a run without [biology] is compared with
+F-OFF, made by the build before Phase 6. The comparison is bitwise on every state member of the step dumps, kelp_status
+and failure reason included (only the diagnostic `builds` member follows the D-281 F1 rule), on the output Parquet
+files (schema, metadata, every value, row order), on the checkpoint, on the device plan and on the launched kernels;
+status values ⊂ {1, 3, 4}. Scope limit, stated for the human: it is ONE configuration (default + Wc continuity +
+fixw, 13,372 particles incl. coastal, dry-ring and edge cases, 72 steps, checkpoint / resume, output every 4 h). It does
+not cover parity = true, other output modes or other forcing, which the existing suites cover. Under the human's rule
+the existing GPU suites are therefore not counted as touched by default. The conductor recommends adding the existing
+`gpu` suite (~16 min) to any merge that changes a kernel, as cheap extra cover; the human's choice.
+Recorded by: conductor, 2026-12-18. Decided by: human, 2026-12-18.
