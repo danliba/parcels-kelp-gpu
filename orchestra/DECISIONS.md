@@ -4241,3 +4241,13 @@ c_jump, kz_substep_max) settings, run for both Kz interpolation options (D-277),
 production value is chosen and no OPEN-P6 value question is needed beyond "chosen by the human once the NEMO Kz file is in".
 The sweep values are test settings, not production values.
 Recorded by: conductor, 2026-12-17. Decided by: human, 2026-12-17.
+
+## D-279 2026-12-17 D-276 applied as precision notes, MERGE_SPEC v1.97 (P6-T1g, architect; not r3)
+Q1 VG5a starting set (a)+(b) with the release.npz / PROVENANCE layout (f), ring counts by find_elements on lon / lat;
+dry-ring starts stand for the beaching cases. Q2 OPEN-P6-7 "neighbours" closed. Q3 RW6 fold only out of range (identity
+in range). Q4 risk recorded, 0.07 unchanged, new R gate G6.4b / rw_well_mixed_production (report only); its OPEN-P6-23
+(production values) is superseded by D-278 and closed in P6-T1h (sweep). Q5 wording in SN1, SN2 / IF5 (5), RW4, KZ2,
+KZ3, TS2, TS4 (T2d readings confirmed), IF4, VG7 (G-2 checkpoint-copy permutation, G-3 capture via device_step). Q6
+VG1a accepted. No tolerance number, P gate, kind, suite or gpu flag changed. Open: the IF4 comment edits in
+parcels/kelp/io and parcels/gpu/device interfaces (implementation files, assigned with B2 at the latest).
+Recorded by: conductor (text proposed by the architect as "D-277", renumbered), 2026-12-17. Decided by: human (D-276).

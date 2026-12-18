@@ -386,7 +386,12 @@ def sun_table(mesh: ConvertedMesh, date_utc: datetime.date, zenith_deg: float, t
     (dry cells NaN) for the dates d - 1, d, d + 1, shifted by ``t_date_start`` (the time of d's UTC midnight in s since
     the clock origin, from the run clock, v1.16 T1 / T7) and by -86400 / +86400 for the neighbour days. Built at setup
     and at the first step whose t_end falls on date d; the same arrays go to the CPU twin and, uploaded, to the device.
-    O(cells), never O(particles) (SB1)."""
+    O(cells), never O(particles) (SB1).
+
+    Note 2026-12-17, P6-T1g, reason D-276 Q5 (MERGE_SPEC v1.88 SN2, v1.95 IF5 (5)): ``ConvertedMesh`` holds no glamt /
+    gphit; the T-cell coordinates are the derived mesh file's ``glamt`` / ``gphit`` (float64 (ny, nx), degrees), read
+    on the host at setup. How they reach this function is the pending amendment IF5 (5), applied with BUILD task B3's
+    implementation; this signature is unchanged until then."""
     raise NotImplementedError
 
 
@@ -435,6 +440,10 @@ class KzCleaningCounts:
     n_land : int                values equal to _FillValue / missing_value, or NaN, set to 0.0.
     n_negative : int            finite values < 0 set to 0.0.
     n_outside_valid : int       values outside valid_min / valid_max / valid_range (not applied, counted only).
+
+    The three counts are disjoint (note 2026-12-17, P6-T1g, reason D-276 Q5; MERGE_SPEC v1.89 KZ3): each raw value is
+    classified once, in the order land, negative, outside-valid; a land or negative value never counts in
+    n_outside_valid.
     """
 
     n_land: int

@@ -372,6 +372,15 @@
 #               kind, suite, suite flag, heavy flag, gpu flag, report path, case or contenders entry changed; no gate
 #               or test file removed; nothing outside group P6 and the two Phase 6 suites changed. Decision record:
 #               DECISIONS D-273 (human); the entry for this pass is proposed in the P6-T1d report.
+#   2026-12-17  CP2 precision notes of P6-T1g (architect), reason D-276 (the human's checkpoint-2 answers Q1-Q7;
+#               MERGE_SPEC v1.97; brief orchestra/briefs/P6-T1g-architect-cp2-precision.md). Group P6 only: NEW gate
+#               G6.4b (kind R, gpu false, report orchestra/reports/P6-G6.4b-well-mixed-production.md; report only,
+#               never gates, outside the Phase 6 gate rule; D-276 Q4); the P6 block comment states that; G6.4 note
+#               (known risk of 0.07 on the curved profile, D-276 Q4; fold identity in range, Q3) and G6.10 note (F-OFF
+#               starting set: coastal-adjacent starts and >= 50 dry-ring starts, D-276 Q1) amended. No P gate, kind,
+#               suite, suite flag, heavy flag, gpu flag, test prefix or report path of an existing gate changed; no
+#               gate removed; nothing outside group P6 changed. Decision record: DECISIONS D-276 (human); the entry for
+#               this pass is proposed in the P6-T1g report.
 #
 # Memory policy and check.py evidence task (added 2026-11-22, P3-T1a, approved 2026-11-22 (D-073); MERGE_SPEC v1.37; the
 # test-engineer implements it in tests/check.py and tests/contract/conftest.py as the first Phase 3 task):
@@ -1778,6 +1787,8 @@ P5c:
 # Rule: the Phase 6 gate passes iff `check.py gates P6` PASSes its P gates (G6.1-G6.7, G6.10) and the
 # conductor and the human accept the R gates G6.8 and G6.9; `check.py gates P5c` must still PASS at the phase head
 # (OPEN-119 (a)), and every existing P2-P5c gate PASSes unchanged at every Phase 6 merge (BS14 (6), D-270 F5).
+# G6.4b (kind R) is report only: check.py lists it as REPORT, it never gates and it is not part of this rule (the
+# human, D-276 Q4: "report its value, report-only"; sentence added 2026-12-17, P6-T1g; MERGE_SPEC v1.93 VG4, v1.97).
 # Tolerances: tolerances.yaml P6 (approved 2026-12-17, D-273). The tests do not exist yet; until they are written and
 # frozen at CP2, `gates P6` FAILs as "missing" (intended). Every test that advances larvae with biology runs on
 # continuity + fixw (MERGE_SPEC v1.90 WB1, WB2; no parity test in Phase 6); G6.10 runs without `[biology]` on the
@@ -1867,7 +1878,29 @@ P6:
       with an exactly zero correction, the Kz file option on synthetic files (F-KZ: constant, linear, strong
       curvature; fill values and negative values, D-267 (c)), cleaning, z and time interpolation, sub-step counts,
       RNG keys, the boundary fold, and Visser's well-mixed test on Peru mesh columns (rel 0.07, approved D-270 F4,
-      set before data) with its test of the test (the naive scheme must fail).
+      set before data) with its test of the test (the naive scheme must fail). (Sentences added 2026-12-17, P6-T1g,
+      reason D-276 Q3, Q4:) The fold applies only to an out-of-range depth and is the identity in [0, H_e] (MERGE_SPEC
+      v1.89 RW6, D-276 Q3). Known risk, kept by the human (D-276 Q4): on the strong-curvature profile the reference
+      scheme reaches about 0.07 at n about 160-180 sub-steps; the tests use c_curv 0.025; 0.07 is unchanged. The
+      error at the production sub-step settings is reported, never gated, by G6.4b.
+
+  G6.4b:
+    kind: R
+    gpu: false
+    report: orchestra/reports/P6-G6.4b-well-mixed-production.md
+    note: >-
+      Report only, never gates; not part of the Phase 6 gate rule (gate added 2026-12-17, P6-T1g architect, reason
+      D-276 Q4: "run the well-mixed test with the production sub-step rule (host criteria and cap) and report its
+      value, report-only"; MERGE_SPEC v1.93 VG4 and test map, v1.94 OPEN-P6-23, v1.97; tolerances.yaml P6 G6.4b
+      rw_well_mixed_production, abs and rel null, no threshold). Visser's well-mixed run of rw_well_mixed (N 100,000
+      uniform on [0, H], deep, shelf and partial-bottom columns, the F-KZ file profiles with fill and negatives, 20
+      bins, 2 simulated days) with the sub-step counts of kz_substeps (RW4) from the production kz_substep_c_curv,
+      kz_substep_c_jump, kz_substep_max and the production dt, read from the production run-config TOML's [biology]
+      table (path and values: OPEN-P6-23, the human's; no default exists). Reported per case: the max relative bin
+      deviation, the chi-square p-value, the sub-step counts (and how many reached the cap), the settings and their
+      source, and rw_well_mixed's value beside it. Made by a driver outside the pytest collection (suite bio and the
+      P gates are unaffected), through orchestra/bin/run. Until OPEN-P6-23 is answered the report states "not run:
+      production values not set (OPEN-P6-23)". gpu false: the run is CPU, function level.
 
   G6.5:
     kind: P
@@ -1984,7 +2017,9 @@ P6:
       biology_off_identity, abs 0). Biology off changes nothing (the condition of D-270 F5 on DEAD 5 and cause 3):
       the Phase 6 build without a `[biology]` table, on the CPU and the GPU build, vs the fixture F-OFF made by the
       build before Phase 6 (same scripts; W10 10k set, the F-E starts (coastal ring and wall starts, edge-of-domain
-      exits) and coastal arrivals that enter the dry ring, VG5a (c); 72 steps, output every 4 h,
+      exits), the coastal-adjacent starts and at least 50 starts inside dry-ring elements, VG5a (c), layout (f)
+      (changed 2026-12-17, P6-T1g, reason D-276 Q1; was "and coastal arrivals that enter the dry ring, VG5a (c)"); dry-ring
+      counts by find_elements on lon / lat, never soa__elem; 72 steps, output every 4 h,
       checkpoint at step 36 and resume): kelp_status, failure_reason, Parcels state, lon, lat, z, elem and every SoA
       column, every output value, the output schema and metadata (except parcels_fork_commit), row order and
       checkpoint members bitwise per particle_id; status values only ALIVE 1, OUTSIDE 3, NOT_RELEASED 4 over every

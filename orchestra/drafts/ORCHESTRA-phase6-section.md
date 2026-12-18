@@ -15,6 +15,7 @@ text is in commit 85afd74f.
 Contract rows: MERGE_SPEC.md part "Contract v1 (Phase 6 rows) — DRAFT r2 (P6-T1b), CP1 answered (D-270)"
 (v1.82-v1.95); gates and tolerances: group P6 in orchestra/contracts/gates.yaml and tolerances.yaml (DRAFT r2).
 2026-12-17, P6-T1e (architect), reason D-273 / D-274 (final OK given; MERGE_SPEC v1.96): section text synced minimally (v1.96, decision input, OPEN-P6-21 / -22 answers, F-T, G6.1 water-only row, CP1 final OK); "pending the human's final OK" in the title above is superseded.
+2026-12-17, P6-T1g (architect), reason D-276 (CP2 answers; MERGE_SPEC v1.97): contract range "v1.82-v1.96" -> "v1.82-v1.97" (three places) and one NEW table row G6.4b (report only, never gates, D-276 Q4); the G6.10 row needed no change (its words cover the new F-OFF starting set). Insert markers unchanged.
 
 The text between the two markers below is self-contained and is what the insertion command copies, unchanged, to
 the line before "### Benchmark (at G0.3, G4.6 and at the end)" in ORCHESTRA.md. Everything outside the markers
@@ -23,7 +24,7 @@ as a block.
 
 <!-- BEGIN PHASE 6 SECTION -->
 ### Phase 6 — Larval biology
-Agents: architect (Phase 6 contract rows v1.82-v1.96, gates and tolerances group P6, interface stubs in
+Agents: architect (Phase 6 contract rows v1.82-v1.97, gates and tolerances group P6, interface stubs in
 `parcels.gpu.bio` and `parcels.gpu.cuda.bio`), oracle-keeper (fixtures F-T temperature sampling with KELP's values and
 the contract's water-only values (VG1a), F-SUN
 sunrise / sunset reference, F-KZ synthetic Kz files with fill and negative values, F-OFF the outputs of the build
@@ -38,7 +39,7 @@ break bitwise CPU = GPU, it is computed on the host and the result is passed to 
 the science.
 
 **How the loop applies in Phase 6.**
-- Step 2 is the Phase 6 contract (MERGE_SPEC v1.82-v1.96). The human answered the OPEN-P6 items at CP1 (D-270); at
+- Step 2 is the Phase 6 contract (MERGE_SPEC v1.82-v1.97). The human answered the OPEN-P6 items at CP1 (D-270); at
   most two versions per contract item, then the item returns to the human as a decision; questions are parked, never
   chosen by an agent (D-267). Exp A/B (OPEN-P6-17) is the human's and is parked until BUILD task 6. With the final
   OK (D-273) the human answered OPEN-P6-21 and OPEN-P6-22: the temperature column is stored as float32 (T1'), and the
@@ -84,6 +85,7 @@ the science.
 | G6.2 | P | Stage, age, length and linear growth (food off; closed form within rel 1e-12); lethal temperature after D consecutive hours (D = 0 instant); death records (cause, frozen position, time derived from the age with a fixed dt) and their KELP codes (DEAD 5; left the domain OUTSIDE with cause 3) |
 | G6.3 | P | Sunrise / sunset from latitude, longitude and the UTC date against an independent reference (abs 120 s); diel migration without overshoot, the floor rule, v_max = 0 and the instant move |
 | G6.4 | P | Vertical random walk (Visser, with the dKz/dz term): constant Kz with an exactly zero correction; Kz file cleaning (fill = land, negatives → 0), interpolation, sub-steps, RNG keys, the boundary rule (perfect reflection); Visser's well-mixed test with synthetic Kz files (rel 0.07), including a test that the naive scheme fails |
+| G6.4b | R | Report only, never gates: the well-mixed test run with the production sub-step settings and time step; its value is reported so the error in production settings is known |
 | G6.5 | P | CPU vs GPU bitwise per process on identical inputs; the hooked biology kernel scanned under the math mode; bytes per slot with biology; biology on with neutral settings leaves the kinematics bit-identical |
 | G6.6 | P | Biology settings and refusals; Wc everywhere; biology output columns (stage, age, length, cause and time of death, temperature at the particle) readable by stock tooling; the recruitment script on synthetic fork and Ichthyop tables |
 | G6.7 | P | October 2013 prototype: CPU vs GPU at every step as a replay (bitwise), checkpoint / resume and slot-permuted reruns bit-identical per particle ID |
@@ -113,7 +115,7 @@ the science.
   `~/data/golden/p6/ichthyop/` with PROVENANCE (oracle-keeper), approved by the human at CP3 with the G6.9 report
   (OPEN-P6-19 (b), D-270).
 
-**Checkpoints.** CP1: the Phase 6 contract (MERGE_SPEC v1.82-v1.96, gates and tolerances group P6, this section, the
+**Checkpoints.** CP1: the Phase 6 contract (MERGE_SPEC v1.82-v1.97, gates and tolerances group P6, this section, the
 OPEN-P6 answers; answered 2026-12-16, D-270), then the human's final OK on the second version (2026-12-17, D-273);
 with it the
 conductor's one command inserts this section before "### Benchmark", makes the three related edits of sections 6
