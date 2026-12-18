@@ -1,5 +1,16 @@
 # STATUS (source of truth; conductor updates after every step)
-Phase: 6 (larval biology) · Step: 4 BUILD 1+2 — D-291 answered; P6-T1m architect (v1.99) running · Updated: 2026-12-18 (laptop conductor, GTX 1060)
+Phase: 6 (larval biology) · Step: 4 BUILD 1+2 — v1.99 committed; P6-T2h + P6-B12a3 running · Updated: 2026-12-18 (laptop conductor, GTX 1060)
+
+## NOW+ (2026-12-18): MERGE_SPEC v1.99 committed (450e3948, D-292). Interface diff extended (fdb35031; archive
+## re-written). RUNNING in parallel:
+##  - P6-T2h test-engineer (G6.10 path fix + tests refreeze);
+##  - P6-B12a3 numerics-engineer (option B; step 0 = the OUTSIDE-writer check, stop if it fails).
+## OPEN FOR THE HUMAN:
+##  - P6-T1m Q1 (allow mov.b32 in the P3 fallback too?);
+##  - P6-T1m Q3 (Exp B "defined" wording);
+##  - P6-T1m Q4 (BO8 still says "a store, no conversion");
+##  - golden freeze + chattr (not yet run as of 2026-12-18: the golden manifest has no p6 lines; lsattr shows no i).
+## NEXT: P6-B12b integration (after B12a3), merge 1+2 with own tests + G6.10 + gpu (D-292: kernel-changing), B3, STOP.
 
 ## (ANSWERED 2026-12-17, D-285: (a) 708 accepted as the count of the approved rule; D-281 / D-283 amended to the human's
 ## confirmation; standing rule: any mismatch with approved wording goes to the human as a question; hold lifted)
