@@ -4322,3 +4322,11 @@ fixture applies. Shown to the human at the morning checkpoint.
 Open for the human (P6-T1i): contract wording that predates the D-281 re-plan / suite policy (VG10 merge order,
 "every P2-P5c gate at every Phase 6 merge", G6.10 "at every BUILD merge", "Exp A/B" in VG7 / VG8).
 Recorded by: conductor, 2026-12-17. Decided by: human (D-278, D-280, D-281).
+
+## D-284 2026-12-17 MERGE_SPEC v1.98 amended (P6-T1j, architect; not r3): the spline postponed as OPEN-P6-27
+"cancelled" -> "postponed (D-282)" wherever P6-T1i wrote it about the spline. NEW OPEN-P6-27 holds the human's
+corrected design of 2026-12-17, the one-line difference of the parked patch, and pointers to branch p6-spline-parked,
+the parked diff and the P6-T1h report; numbered 27 because the parked patch uses OPEN-P6-24..26 (conductor accepted).
+KZ5 and OPEN-P6-12 point to it. No setting, settings-table row, tolerance, gate or stub changed (stubs byte-identical
+to b823e362).
+Recorded by: conductor (text proposed by the architect), 2026-12-17. Decided by: human (D-282).

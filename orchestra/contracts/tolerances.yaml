@@ -534,8 +534,10 @@
 #               is proposed in the P6-T1g report.
 #   2026-12-17  G6.4b sweep, Ichthyop setup plan and F-OFF launch-count precision, by P6-T1i (architect), reasons
 #               D-278 (no production sub-step values; a report-only sweep over test settings; OPEN-P6-23 closed),
-#               D-280 (no cubic_spline in Phase 6, linear the only Kz interpolation; the cancelled P6-T1h edits were
-#               never committed and are not part of this file), D-277 item 2 (the Ichthyop comparison setup, a plan)
+#               D-280 (no cubic_spline in Phase 6, linear the only Kz interpolation; the P6-T1h spline edits,
+#               postponed (D-282) and parked on branch p6-spline-parked (MERGE_SPEC OPEN-P6-27), were never committed
+#               to main and are not part of this file; changed 2026-12-17, P6-T1j, reason D-282, was "the cancelled
+#               P6-T1h edits were never committed and are not part of this file"), D-277 item 2 (the Ichthyop comparison setup, a plan)
 #               and D-281 F1 (F-OFF's `_w_record_kernel` count compared as RT8 does); MERGE_SPEC v1.98; brief
 #               orchestra/briefs/P6-T1i-architect-cancel-spline-g64b-sweep.md. Group P6 only. Texts changed (no abs,
 #               rel or horizon number of an approved entry): rw_well_mixed reason (the sweep pointer), ichthyop_report
