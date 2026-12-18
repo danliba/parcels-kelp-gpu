@@ -32,7 +32,15 @@ and you approved under that number. The number 708 then went into the contract a
 - Process note: the error is mine. A number in your approved wording differed from the evidence, and I recorded the
   change as a "correction" instead of asking you. From now on any such mismatch goes to you as a question.
 
-## NOW (2026-12-18, later): STEP 4 BUILD STARTED (D-289). Tests frozen bab8cf92. Q1-Q8 answered (D-288; Q7 parked).
+## LATEST (2026-12-18): P6-IF12 done (diff archived 4ff97f13; Q1-Q4 to the human). P6-B12a stopped for decisions
+## (report fc76c56c): CPU core + GPU twins done; the kernel wiring was approved by the conductor (D-290) -> RUNNING
+## P6-B12a2. OPEN FOR THE HUMAN:
+##  (A) G6.10 frozen-test defect: the "KELP path:" INFO line embeds the checkpoint path, so it fails on every build.
+##  (B) n_nan_t_steps device counter outside the ledger (P4.G4.4 ledger_equals_plan).
+##  (C) P6-IF12 Q1-Q4.
+##  (D) Golden freeze + chattr.
+##  (E) The `gpu` suite on kernel merges.
+## (earlier) STEP 4 BUILD STARTED (D-289). Tests frozen bab8cf92. Q1-Q8 answered (D-288; Q7 parked).
 ## The human's front analysis decides Q7 and the Exp B settings. Build tasks 1-3, then STOP before the prototype.
 ## RUNNING: P6-B12a numerics-engineer (worktree; _bio / _biodev) || P6-IF12 architect (interface amendments in
 ## ~/bench-runs/p6-if12/wt, branch p6-if12-stubs; archived as a diff). NEXT: P6-B12b integration-engineer (run path,
