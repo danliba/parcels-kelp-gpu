@@ -4185,3 +4185,23 @@ No number, gate or fork computation changed.
 Conductor: VG1a's cb_edge "bitwise on the segment" requirement stands, and the third F-T build meets it. The coastal
 KD2 shortfall and the two added sub-groups are shown to the human at CP2.
 Recorded by: conductor (text proposed by the architect), 2026-12-17. Decided by: human (D-273 M4); precision only.
+
+## D-276 2026-12-17 Checkpoint 2 answers (human)
+Human, 2026-12-17, answers to the STATUS checkpoint-2 block Q1-Q7, verbatim in substance:
+- Q1 (F-OFF starting set, VG5a): (a) and (b) together: coastal-adjacent starts without the ">= 50 arrivals" requirement,
+  plus >= 50 starts inside dry-ring elements.
+- Q2 (OPEN-P6-7): keep the single water cell under the larva (KELP's T-cell rule, OPEN-P6-7 (a)); no spatial
+  interpolation for now.
+- Q3 (RW6): reflect only when the depth is actually out of range (the fold is the identity for an in-range depth).
+- Q4: keep the 0.07 limit and record the risk. Also run the well-mixed test with the production sub-step rule (host
+  criteria and cap) and report its value, report-only, so the error in production settings is known.
+- Q5: the architect's wording pass is approved (P6-T1g); the test-engineer then aligns the tests.
+- Q6: accept the F-T coastal KD2 shortfall and the two added sub-groups.
+- Q7: approved: move F-SUN, F-KZ, F-T r2 and F-OFF r2 (once built and its self-checks pass) to ~/data/golden/p6/, then
+  freeze. The conductor leaves the human the exact golden-freeze and chattr commands.
+Conductor's reading (no new decision): Q1 also answers D-274's parked beaching reading (dry-ring starts stand for the
+beaching cases). Q3 and Q1 are contract edits by the architect in P6-T1g together with the Q5 gaps and a report-only
+row for Q4; no tolerance number changes. The setting values that count as "production" for Q4 do not exist yet (no
+default for kz_substep_c_curv / c_jump / kz_substep_max); the architect proposes how the test gets them and any value
+question goes back to the human, not decided by the conductor.
+Recorded by: conductor, 2026-12-17. Decided by: human, 2026-12-17.

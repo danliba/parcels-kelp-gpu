@@ -1,7 +1,23 @@
 # STATUS (source of truth; conductor updates after every step)
-Phase: 6 (larval biology) · Step: 3 GOLDEN + TESTS -> CP2 WAITING FOR THE HUMAN · Updated: 2026-12-17 (laptop conductor, GTX 1060)
+Phase: 6 (larval biology) · Step: 3 GOLDEN + TESTS (CP2 answered, D-276) -> applying answers · Updated: 2026-12-17 (laptop conductor, GTX 1060)
 
-## OPEN — CHECKPOINT 2 (golden approval + contract questions; freeze after the answers). No BUILD started.
+## CURRENT (D-276, CP2 answered; freeze after the steps below)
+- Human answered Q1-Q7 (D-276): Q1 (a)+(b); Q2 keep single water cell; Q3 fold only out of range; Q4 keep 0.07 +
+  risk + report-only well-mixed with the production sub-step rule; Q5 wording pass approved; Q6 accept; Q7 golden move
+  approved (F-OFF r2 once built and self-checks pass), then freeze; conductor leaves the golden-freeze + chattr commands.
+- Plan (sequential):
+  1. P6-T1g architect (brief P6-T1g-architect-cp2-precision.md): v1.97 texts for Q1/Q3/Q4/Q5. RUNNING.
+  2. Conductor checks (diff scope, stub imports, runloop suite if run docstrings change) -> commit.
+  3. P6-O4b oracle-keeper: F-OFF r2 build per the new VG5a (CPU + GPU), at the v1.97 commit.
+     || test-engineer: align the drafts (G6.10 layout + find_elements ring count, RW6 fold, Q4 report-only test, Q5
+     readings).
+  4. Oracle-keeper golden move: staging -> ~/data/golden/p6/ (F-SUN, F-KZ, F-T r2, F-OFF r2).
+  5. Human: ORCHESTRA insert, allow-list line, YAML parse; then the golden-freeze + chattr commands (left by the conductor).
+  6. Test-engineer freeze (tests manifest) -> verify check passes -> CP2 complete -> BUILD B1.
+- Open value question expected from P6-T1g: the "production" c_curv / c_jump / kz_substep_max / dt for the Q4 report.
+- Blockers: none.
+
+## (answered by D-276) CHECKPOINT 2 (golden approval + contract questions; freeze after the answers).
 State: approved contract committed 882cb7fd (v1.96 + D-275). Draft tests committed b4780e69 (NOT frozen): bio 213,
 biogpu 55; on the stubs: 0 pass, class "other" 0 in both. Staging fixtures: F-SUN, F-KZ (P6-O1), F-T r2 (P6-O3b, 8/8
 PASS) ready; F-OFF r2 NOT built (Q1). No background jobs.
