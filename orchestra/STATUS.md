@@ -47,7 +47,15 @@ Phase: 6 (larval biology) · Step: 3 GOLDEN + TESTS (CP2 answered, D-276) -> app
   differences recorded for later. P6-T1h was already running and cannot be stopped with the conductor's tools; its
   edits stay UNCOMMITTED. On its return: save its diff to the scratchpad, then P6-T1i architect (brief
   P6-T1i-architect-cancel-spline-g64b-sweep.md) removes them and does the D-278 sweep (linear only) + F1/F2 if approved.
-- Blockers: F-OFF r2 (human decision on the launch-count mismatch and on a rerun). Next action: on T1h return -> checks + commit; then P6-T2f test-engineer alignment (G6.10 layout,
+- D-281 (human): F1 yes, F2 yes; T1h cancel keeps the G6.4b linear sweep + OPEN-P6-23 closed; RE-PLAN: Milestone 1 =
+  finish CP2 -> BUILD 1+2 merged together -> task 3 -> October 2013 prototype, Exp B only (14-18.5°S, 100-150 nm
+  offshore, 0-50 m, 20k/day, mixing off). Milestone 2 = task 4, task 5, recruitment, Ichthyop, gate P6. Suite policy:
+  only touched suites per merge; all suites once at gate P6. Human wants one ready ORCHESTRA.md command.
+- Milestone 1 plan (conductor): (i) P6-T1i architect after T1h returns (spawn message: F1/F2 approved); (ii) P6-O4c
+  oracle-keeper re-check of F-OFF r2 under F1 (no rerun) + PROVENANCE.md, then golden move of 4 fixtures;
+  || P6-T2f test-engineer alignment; (iii) human: ORCHESTRA command, golden freeze + chattr; (iv) test freeze;
+  (v) B1+2; (vi) B3; (vii) Exp B prototype (needs the human's prototype run settings first).
+- Blockers: none (F1/F2 answered). Waiting for P6-T1h to return (cancelled, cannot be stopped). Next action: on T1h return -> checks + commit; then P6-T2f test-engineer alignment (G6.10 layout,
   RW6 identity, G6.4b sweep driver, spline tests, Q5 readings); on O4b return -> review -> golden move.
 
 ## (answered by D-276) CHECKPOINT 2 (golden approval + contract questions; freeze after the answers).
