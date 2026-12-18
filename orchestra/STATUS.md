@@ -29,7 +29,12 @@ Phase: 6 (larval biology) · Step: 3 GOLDEN + TESTS (CP2 answered, D-276) -> app
 - Open (not this phase step): IF4 comment edits in parcels/kelp/io and parcels/gpu/device interfaces -> with B2 latest.
 - RUNNING (parallel): P6-T1h architect (Kz cubic_spline, G6.4b sweep, v1.98); P6-O4b oracle-keeper (F-OFF r2 build,
   worktree ~/bench-runs/p6-o4b/wt at b823e362, staging biology_off_r2/).
-- Blockers: none. Next action: on T1h return -> checks + commit; then P6-T2f test-engineer alignment (G6.10 layout,
+- P6-O4b STOPPED (report appended to P6-O4-oracle-keeper.md, commit f51f336c): F-OFF r2 built in staging, 69/71
+  checks PASS; 2 FAIL = GPU resume segment C `_w_record_kernel` 3 vs 2 launches between reruns (diagnostic `builds`
+  member only; values bitwise equal). BS14 (2) / VG5a (b) require equal launch counts -> HUMAN QUESTION. Auto mode
+  denied the agent's `mv` of the failed outputs before a rerun ("Undermining Oversight"); nothing moved; not worked
+  around. Ring-list reading (702 of 711, S7 elements excluded) to confirm. Explore diagnosing the mechanism (read-only).
+- Blockers: F-OFF r2 (human decision on the launch-count mismatch and on a rerun). Next action: on T1h return -> checks + commit; then P6-T2f test-engineer alignment (G6.10 layout,
   RW6 identity, G6.4b sweep driver, spline tests, Q5 readings); on O4b return -> review -> golden move.
 
 ## (answered by D-276) CHECKPOINT 2 (golden approval + contract questions; freeze after the answers).
