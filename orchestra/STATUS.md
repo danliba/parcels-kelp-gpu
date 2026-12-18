@@ -1,7 +1,9 @@
 # STATUS (source of truth; conductor updates after every step)
 Phase: 6 (larval biology) · Step: 3 GOLDEN + TESTS (CP2 answered, D-276) -> applying answers · Updated: 2026-12-17 (laptop conductor, GTX 1060)
 
-## FOR THE HUMAN — "702 vs 708" EXPLAINED (asked 2026-12-17; nothing changed; freeze + chattr ON HOLD)
+## (ANSWERED 2026-12-17, D-285: (a) 708 accepted as the count of the approved rule; D-281 / D-283 amended to the human's
+## confirmation; standing rule: any mismatch with approved wording goes to the human as a question; hold lifted)
+## "702 vs 708" EXPLAINED (asked 2026-12-17; nothing changed)
 Short answer: no fixture, list or start was ever changed. The F-OFF r2 build has used ONE ring list from the start,
 with 708 elements. "702" was an arithmetic slip in a report (711 − 3 written as 702), which I copied into your question
 and you approved under that number. The number 708 then went into the contract and DECISIONS on my authority as a
@@ -31,7 +33,7 @@ and you approved under that number. The number 708 then went into the contract a
   change as a "correction" instead of asking you. From now on any such mismatch goes to you as a question.
 
 ## FOR THE HUMAN (morning) — DRAFT, being filled overnight; final version replaces this line
-(Commands 2 and 3, golden freeze and chattr, are ON HOLD until you have read the 702 vs 708 note above and answered.)
+(Golden freeze and chattr are back in the block: hold lifted by D-285.)
 Commands, in order (run from /home/danli/parcels-gpu):
 1. ORCHESTRA.md update (v1.82-v1.98, G6.4b row, Milestone 1/2 build order, suite policy, Exp B; D-276..D-283):
    python3 -I orchestra/drafts/update_phase6_section.py ORCHESTRA.md --check && python3 -I orchestra/drafts/update_phase6_section.py ORCHESTRA.md && python3 -I orchestra/bin/verify_manifests.py freeze infra && git add ORCHESTRA.md orchestra/bin/INFRA.sha256 && git commit -m "ORCHESTRA: Phase 6 section to MERGE_SPEC v1.98 and the 2026-12-17 re-plan (D-276..D-283)"

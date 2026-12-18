@@ -15,3 +15,5 @@
   report. Tests may read orchestra/contracts/tolerances.yaml through a test helper (established practice).
 - Run every Python command through orchestra/bin/run (never python or pixi directly).
 - Engineers return their task report (ORCHESTRA.md section 8) as their final message; they do not write it to disk.
+- MISMATCH RULE (D-285): if the human's approved wording (numbers included) differs from what you find, do not
+  "correct" it, not even as a slip. Report it to the conductor as a question for the human, with the evidence.

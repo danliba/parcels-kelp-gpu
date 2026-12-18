@@ -4273,6 +4273,9 @@ Human, 2026-12-17:
   lookahead record, RT3 timing); all particle values bitwise and every other kernel count exact. The architect adds
   the precision note; the oracle-keeper re-checks the current F-OFF r2 outputs WITHOUT rerunning (no move needed).
 - F2: yes, the 702-element ring list (VG5a (c)(4) excludes the elements holding S7's ring starts).
+  [Amended 2026-12-17 (D-285): the human confirmed the count as 708, the count the approved rule gives (711 dry-ring
+  elements minus the 3 holding S7's ring starts); "702" was an arithmetic slip in the P6-O4b report, repeated in the
+  question. The human's decision, not a conductor correction.]
 - P6-T1h cancel (D-280): keep its other two parts: G6.4b becomes the sub-step sweep, linear interpolation only,
   report-only; OPEN-P6-23 closed per D-278. Any spline text already written is removed in the same wording pass (P6-T1i).
 - Re-plan (80/20):
@@ -4315,10 +4318,12 @@ P6-T1i removed the uncommitted P6-T1h spline text (stubs back to b823e362), wrot
 only; TEST settings S1-S6, dt 1200 s; OPEN-P6-23 closed per D-278), IR7 (Ichthyop setup plan, D-277 item 2 + D-280),
 D-281 F1 (`_w_record_kernel` up to one trailing lookahead record as RT8; `builds` out of the bit-identity) and F2.
 No tolerance number, gate, kind, suite or gpu flag changed.
-Factual correction (conductor; no new decision): the ring list without S7's elements has 708 elements (711 − 3), per
-F-OFF r2 PROVENANCE.json (n_dry_ring_elements 708). "702" in P6-O4b's report, D-281, STATUS and the P6-O4c / P6-T1i
-briefs was a slip; the human approved the rule "the list excludes the elements holding S7's ring starts", which the
-fixture applies. Shown to the human at the morning checkpoint.
+Ring-list count (amended 2026-12-17, D-285; was "Factual correction (conductor; no new decision) ... Shown to the human
+at the morning checkpoint"): the ring list without S7's elements has 708 elements (711 − 3), per F-OFF r2
+PROVENANCE.json (n_dry_ring_elements 708). "702" in P6-O4b's report, D-281, STATUS and the P6-O4c / P6-T1i briefs was an
+arithmetic slip. The human CONFIRMED 708 on 2026-12-17 (D-285) as the count of the rule they approved ("the list excludes
+the elements holding S7's ring starts"). The conductor had first written it into v1.98 and this entry as its own
+correction without asking; that was wrong, and the human's confirmation is the authority for 708.
 Open for the human (P6-T1i): contract wording that predates the D-281 re-plan / suite policy (VG10 merge order,
 "every P2-P5c gate at every Phase 6 merge", G6.10 "at every BUILD merge", "Exp A/B" in VG7 / VG8).
 Recorded by: conductor, 2026-12-17. Decided by: human (D-278, D-280, D-281).
@@ -4330,3 +4335,15 @@ the parked diff and the P6-T1h report; numbered 27 because the parked patch uses
 KZ5 and OPEN-P6-12 point to it. No setting, settings-table row, tolerance, gate or stub changed (stubs byte-identical
 to b823e362).
 Recorded by: conductor (text proposed by the architect), 2026-12-17. Decided by: human (D-282).
+
+## D-285 2026-12-17 Ring-list count 708 confirmed; standing rule on mismatches with approved wording (human)
+Human, 2026-12-17, after the conductor's STATUS note "702 vs 708": "(a): 708 is accepted as the count from the rule I
+approved (the ring minus S7's 3 starts). 702 was the arithmetic slip. Record it as my decision: amend D-281 and D-283 so
+they say I confirmed it today, not that it was a self-made correction. ... keep to the new rule: any mismatch with my
+approved wording comes to me as a question. The freeze and chattr can go back into the morning command block."
+- F-OFF r2's dry-ring list (708 elements, release.npz sha256 b3415bfe…) stands; nothing is rebuilt.
+- D-281 and D-283 are amended to say the human confirmed 708 on 2026-12-17.
+- STANDING RULE (conductor and every brief): any mismatch between the human's approved wording (numbers included) and
+  the evidence goes to the human as a question. It is never recorded as a conductor or agent "correction".
+- The golden freeze and chattr return to the morning command block.
+Recorded by: conductor, 2026-12-17. Decided by: human, 2026-12-17.
