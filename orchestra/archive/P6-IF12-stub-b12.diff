@@ -1,8 +1,111 @@
+diff --git a/src/parcels/gpu/cuda/bio/interfaces.py b/src/parcels/gpu/cuda/bio/interfaces.py
+index 51318615..23465d34 100644
+--- a/src/parcels/gpu/cuda/bio/interfaces.py
++++ b/src/parcels/gpu/cuda/bio/interfaces.py
+@@ -3,7 +3,8 @@ Contract v1 Phase 6 rows, approved 2026-12-17 (D-273), with the targeted correct
+ (Changed 2026-12-17, P6-T1d2, reason D-273 M1; was "DRAFT r2 (P6-T1b), CP1 answered (D-270), pending the human's final
+ OK (MERGE_SPEC v1.82-v1.95).")
+ 
+-Owner: numerics-engineer (device function B, the hooked kernel variant, the death-record block, the GPU twins) and
++Owner: numerics-engineer (device function B, the biology kernel (option B, D-291 P1; was "the hooked kernel
++variant"), the death-record block, the GPU twins) and
+ integration-engineer (allocation, uploads, the Kz ring and its loading); BUILD adds the implementation module
+ ``src/parcels/gpu/cuda/bio/_biodev.py`` = ``parcels.gpu.cuda.bio._biodev``. No ``__init__.py`` in ``bio/`` (a namespace
+ package inside ``parcels.gpu.cuda``, whose ``__init__.py`` holds only the NumPy shim, v1.47 DM7). This file holds the
+@@ -25,6 +26,13 @@ Change log
+   slot with the six columns, BS10); ``sample_temperature_output`` (the way-T2 output pass) removed from the stubs and
+   from ``_CONTRACT_NAMES`` (16 bound names, was 17), as its docstring said; TS5: no second kernel. M4: the
+   ``sample_temperature`` twin's docstring states the water-only rule (TS2, TS4). No other signature changed.
++- 2026-12-18 (P6-T1m architect; MERGE_SPEC v1.99, v1.83 BS6, BS10, v1.95 IF3, IF5 (1), (2)). Reason: D-291 P1
++  (option B: the biology is a second kernel right after the unchanged production step kernel on the same stream; the
++  death-record block in the invariant form "OUTSIDE and 1 <= bio_stage <= 3", with the human's condition), P2
++  (libdevice fmod, external in the scan twin), P3 (the NaN store), P4 (ledger tags: biology arrays and TS4's counter
++  "biology", BioCapture "probe", outside the plan). Docstrings and comments only: the module text, ``DeviceBiology``,
++  ``BioCapture``, ``allocate_bio_capture``, ``BiologyLaunch``. No name, field, default, signature or
++  ``_CONTRACT_NAMES`` entry changed.
+ 
+ Import rule (v1.47 DM6, v1.53 CX1, CX2): this file imports neither ``numba`` nor ``numba.cuda`` nor an implementation
+ module (cross-references only under ``typing.TYPE_CHECKING``). ``_biodev`` may import ``numba.cuda`` at module level
+@@ -37,6 +45,13 @@ Conventions: as ``parcels.gpu.bio.interfaces`` (units, codes, math mode MB1-MB4)
+ ``device_kernels()`` and scanned (MB1, MB2). The one float32 narrowing is bio_temperature = ``cvt.rn.f32.f64`` of T
+ (MB3's one FK9 exception, D-273 M2). Comparisons per particle_id after download; no result depends on the slot, list
+ order, block size or chunking (FK1, MB5).
++Placement (option B, MERGE_SPEC v1.83 BS6; added 2026-12-18, P6-T1m, reason D-291 P1): biology runs in its own
++kernel, the biology kernel, launched by ``device_step`` right after the unchanged production step kernel, on the same
++stream and over the same launch list; no hooked variant of the step kernel exists. The biology kernel is the kernel
++listed and scanned above. Math mode additions (D-291 P2, P3): the reflection's ``fmod`` is libdevice's
++(``numba.cuda.libdevice.fmod``), declared external in the biology kernel's scan twin (MB4, FK11 (1) note); in TS4's
++failure state bio_temperature = float32 of the float64 NaN constant, the same ``cvt.rn.f32.f64`` form, bits 0x7FC00000
++(conditional on MB3's device NaN-bits probe; fallback: ``mov.f32`` of ``0f7FC00000`` for that store only, MB3 (ii)).
+ """
+ from __future__ import annotations
+ 
+@@ -80,6 +95,10 @@ class DeviceBiology:
+     T B sampled, NaN constant 0x7FC00000 until sampled and after a TS4 failure-state step; None only without the
+     column. (Changed 2026-12-17, P6-T1d2, reason D-273 M2; was "float64 (OPEN-P6-21 T1 / T2: + 8 B) or float32 (T1':
+     + 4 B)".) Authoritative between the sync points of HD2; downloaded at output and checkpoint times (HD2 (vi)).
++    Written by the biology kernel (option B, BS6; note 2026-12-18, P6-T1m, reason D-291 P1). TS4's failure-state
++    counter is not a field of this object: it is a separate int64 (1,) device array allocated through ``device_alloc``
++    with tag LEDGER_TAG_BIOLOGY and listed in the plan's static_bytes as "bio_nan_counter" (8 B), so the ledger equals
++    the plan (MERGE_SPEC v1.83 BS10, v1.95 IF5 (1); note 2026-12-18, P6-T1m, reason D-291 P4).
+     """
+ 
+     bio_stage: DevArray
+@@ -198,8 +217,12 @@ def load_kz_record(slot: DeviceKzSlot, kz_record: KzRecord, stream: CudaStream)
+ @dataclass
+ class BioCapture:
+     """Test capture of one step's pre-biology state (MERGE_SPEC v1.93 VG7, G6.7 per-step replay; D-270 F1). Device
+-    arrays of length capacity, written by the hooked variant for every evaluated slot, before B and the death-record
+-    block run; not used on a production run.
++    arrays of length capacity, written by the biology kernel (option B, BS6) for every slot evaluated in the step
++    (under BS6 (3)'s invariant exactly the slots where B or the death-record block applies), at the start of its
++    thread, before B and the death-record block run; status_before is ALIVE for each of them (the step kernel turns no
++    slot ALIVE; BS6 (3)'s invariant); not used on a production run. (Changed 2026-12-18, P6-T1m, reason D-291 P1;
++    was "written by the hooked variant for every evaluated slot, before B and the death-record block run".) Fields
++    unchanged.
+ 
+     lon, lat, z : float64        post-kinematic position (B's input).
+     status_before, status_after, reason_after : int8   kelp_status before the step, kelp_status / failure_reason after
+@@ -219,17 +242,29 @@ class BioCapture:
+ 
+ 
+ def allocate_bio_capture(capacity: int, temperature_dtype: object | None) -> BioCapture:
+-    """A BioCapture of ``capacity`` slots (test only; ledger tag "biology"). ValueError if capacity < 1."""
++    """A BioCapture of ``capacity`` slots (test only; ledger tag "probe", a probe allocation outside the device plan,
++    MERGE_SPEC v1.51 AS4 (1) note, v1.83 BS10; changed 2026-12-18, P6-T1m, reason D-291 P4, was 'ledger tag
++    "biology"'). ValueError if capacity < 1."""
+     raise NotImplementedError
+ 
+ 
+ @dataclass
+ class BiologyLaunch:
+-    """The biology argument block of the hooked kernel variant (MERGE_SPEC v1.83 BS6, v1.82 PI7, PI9), passed as
+-    ``device_step(..., bio_hook=<BiologyLaunch>)``. ``device_step`` then launches the hooked variant (cached), which
+-    runs per listed slot: the kinematic step, B (BS8) iff the slot was evaluated and is ALIVE after it, the
++    """The biology argument block of the biology kernel (MERGE_SPEC v1.83 BS6, v1.82 PI7, PI9), passed as
++    ``device_step(..., bio_hook=<BiologyLaunch>)``. ``device_step`` then launches (option B, D-291 P1) the production
++    step kernel unchanged (the kinematic step and ``derive_parcels_state`` per listed slot) and, right after it on the
++    same stream and over the same launch list, the biology kernel, which runs per listed slot: B (BS8) iff
++    kelp_status == ALIVE and slot_state != RETIRED (evaluated in this step and ALIVE after the kinematic step); the
++    death-record block (BS6 (3)) in its invariant form: iff kelp_status == OUTSIDE and 1 <= bio_stage <= 3, bio_stage
++    = 0 and bio_cause = 3; then ``derive_parcels_state`` again for B's slots (BS6 (4)). The invariant form is valid
++    only if the kinematic step is the only writer of OUTSIDE: the engineer verifies that in code before building and,
++    if anything else can set OUTSIDE, stops and reports before building (the human's condition, D-291 P1). A run
++    without biology passes ``bio_hook=None`` and launches the production kernel alone, unchanged (BS14). Not frozen:
++    ``scalars`` is replaced each step. Fields unchanged. (Changed 2026-12-18, P6-T1m, reason D-291 P1; was "The
++    biology argument block of the hooked kernel variant ... ``device_step`` then launches the hooked variant (cached),
++    which runs per listed slot: the kinematic step, B (BS8) iff the slot was evaluated and is ALIVE after it, the
+     death-record block (BS6 (3)), then ``derive_parcels_state``. A run without biology passes ``bio_hook=None`` and
+-    launches the production kernel unchanged (BS14). Not frozen: ``scalars`` is replaced each step.
++    launches the production kernel unchanged (BS14).")
+ 
+     biology : DeviceBiology
+     tables : DeviceBioTables
 diff --git a/src/parcels/gpu/cuda/interfaces.py b/src/parcels/gpu/cuda/interfaces.py
-index c6b6586b..bff0cd5b 100644
+index c6b6586b..8622e224 100644
 --- a/src/parcels/gpu/cuda/interfaces.py
 +++ b/src/parcels/gpu/cuda/interfaces.py
-@@ -38,6 +38,10 @@ Change log
+@@ -38,6 +38,15 @@ Change log
    block). Not in force until applied with its implementation (D-205 practice). The Phase 6 GPU names live in the new
    package ``parcels.gpu.cuda.bio`` (``DeviceSoA`` and ``DeviceRecordSlot`` keep their fields, BS3, KZ7). Docstring
    only; no signature, field, default, ``_CONTRACT_NAMES`` entry or binding-block statement changed.
@@ -10,10 +113,15 @@ index c6b6586b..bff0cd5b 100644
 +  practice: applied in the commit that adds the implementation; D-289): the ``device_step`` docstring's "pending
 +  amendment" paragraph is now in force (``bio_hook`` may be a ``BiologyLaunch``). Docstring only; signature unchanged;
 +  no field, default, ``_CONTRACT_NAMES`` entry or binding-block statement changed.
++- 2026-12-18 P6-T1m architect, reason D-291 P1 (option B; MERGE_SPEC v1.99, v1.83 BS6, v1.95 IF5 (2)): the
++  ``device_step`` docstring's biology paragraph states option B: with a ``BiologyLaunch`` the unchanged production
++  kernel is launched and, right after it on the same stream, the biology kernel (no hooked variant), with BS6 (3)'s
++  invariant form and the human's condition. Docstring only; signature unchanged; no field, default,
++  ``_CONTRACT_NAMES`` entry or binding-block statement changed.
  
  Import rule (v1.47 DM6, v1.53 CX1, CX2): this file imports neither ``numba`` nor ``numba.cuda`` nor another package's
  implementation module (cross-references only under ``typing.TYPE_CHECKING``). ``parcels.gpu.cuda._step`` may import
-@@ -460,10 +464,11 @@ def device_step(dsoa: DeviceSoA, mesh: StepMesh, slot_a: DeviceRecordSlot, slot_
+@@ -460,13 +469,25 @@ def device_step(dsoa: DeviceSoA, mesh: StepMesh, slot_a: DeviceRecordSlot, slot_
      ``(z_new, status_new, reason_new) = bio_hook(slot, particle_id, step_i, lon, lat, z, kelp_status,
      failure_reason)``. A no-op hook returning (z, kelp_status, failure_reason) leaves every result bitwise unchanged
      (P4.G4.1 bio_hook_noop). Biology random numbers use component_id 16..31 (v1.62 BH5).
@@ -21,19 +129,36 @@ index c6b6586b..bff0cd5b 100644
 -    DRAFT r2, pending the human's final OK; NOT in force until applied with its implementation, D-205): ``bio_hook``
 -    may also be a ``parcels.gpu.cuda.bio.interfaces.BiologyLaunch``; then the hooked biology variant is launched
 -    (kinematic step, B iff evaluated and ALIVE after, the death-record block of BS6 (3), then
+-    ``derive_parcels_state``), its argument list being the block's arrays and scalars (BS6), with step_i =
+-    launch.scalars.step_i (PI9); it is listed by ``device_kernels()`` and scanned (MB1, MB2). ``bio_hook=None`` stays
+-    the production kernel, launched by every run without biology (BS14). The signature is unchanged."""
 +    Biology launch (Phase 6, MERGE_SPEC v1.83 BS6, v1.82 PI7, PI9, v1.95; written 2026-12-16, P6-T1b, reason D-270;
 +    in force since 2026-12-18, MERGE_SPEC v1.98 IF5 (2), applied for BUILD tasks 1+2 (P6-IF12); was "Pending
 +    amendment (...; DRAFT r2, pending the human's final OK; NOT in force until applied with its implementation,
-+    D-205)"): ``bio_hook`` may also be a ``parcels.gpu.cuda.bio.interfaces.BiologyLaunch``; then the hooked biology
-+    variant is launched (kinematic step, B iff evaluated and ALIVE after, the death-record block of BS6 (3), then
-     ``derive_parcels_state``), its argument list being the block's arrays and scalars (BS6), with step_i =
-     launch.scalars.step_i (PI9); it is listed by ``device_kernels()`` and scanned (MB1, MB2). ``bio_hook=None`` stays
-     the production kernel, launched by every run without biology (BS14). The signature is unchanged."""
++    D-205)"): ``bio_hook`` may also be a ``parcels.gpu.cuda.bio.interfaces.BiologyLaunch``; then (option B, MERGE_SPEC
++    v1.83 BS6, v1.95 IF5 (2), v1.99; changed 2026-12-18, P6-T1m, reason D-291 P1) ``device_step`` launches the
++    production kernel exactly as with ``bio_hook=None`` (its arguments and arithmetic unchanged: the kinematic step and
++    ``derive_parcels_state`` per listed slot), and right after it, on the same ``stream`` and over the same launch
++    list, the biology kernel, which per listed slot runs B iff kelp_status == ALIVE and slot_state != RETIRED (i.e.
++    evaluated in this step and ALIVE after it), the death-record block of BS6 (3) in its invariant form (OUTSIDE and
++    1 <= bio_stage <= 3: bio_stage 0, bio_cause 3; valid only if the kinematic step is the only writer of OUTSIDE,
++    which the engineer verifies in code before building, else stops and reports, D-291 P1), and the state
++    re-derivation for B's slots (BS6 (4)); its argument list is the block's arrays and scalars plus the device SoA
++    columns and launch list (BS6), with step_i = launch.scalars.step_i (PI9); it is listed by ``device_kernels()`` and
++    scanned (MB1, MB2; its scan twin declares libdevice fmod external, MB4). One more launch per step. Was: "then the
++    hooked biology variant is launched (kinematic step, B iff evaluated and ALIVE after, the death-record block of BS6
++    (3), then ``derive_parcels_state``), its argument list being the block's arrays and scalars (BS6), with step_i =
++    launch.scalars.step_i (PI9); it is listed by ``device_kernels()`` and scanned (MB1, MB2)." ``bio_hook=None``
++    stays the production kernel alone, launched by every run without biology (BS14); a ``cuda.jit(device=True)``
++    hook keeps the Phase 4 form above (P4.G4.1 bio_hook_noop). The signature is unchanged."""
+     raise NotImplementedError
+ 
+ 
 diff --git a/src/parcels/gpu/device/interfaces.py b/src/parcels/gpu/device/interfaces.py
-index 2182a03f..418313ca 100644
+index 2182a03f..e1822ef5 100644
 --- a/src/parcels/gpu/device/interfaces.py
 +++ b/src/parcels/gpu/device/interfaces.py
-@@ -50,6 +50,13 @@ Change log
+@@ -50,6 +50,20 @@ Change log
    tracer "kz"). The amendment itself (signature, fields) is applied with its implementation (D-205 practice: the
    implementation module exists, so a changed bound signature would fail the v1.8 binding at import). No signature,
    field, default, existing constant, ``_CONTRACT_NAMES`` entry or binding-block statement changed.
@@ -44,16 +169,24 @@ index 2182a03f..418313ca 100644
 +  "bio_temperature": 4 (sum 24) and its comment states T1'; the ``plan_device_memory`` docstring line on
 +  ``bio_temperature`` is replaced by IF4's text. ``DeviceMemoryPlan`` unchanged; no other signature, field, default,
 +  existing constant, ``_CONTRACT_NAMES`` entry or binding-block statement changed.
++- 2026-12-18 P6-T1m architect, reason D-291 P4 (ledger and plan with biology) and P5 (IF12 Q3); MERGE_SPEC v1.99,
++  v1.95 IF5 (1), v1.83 BS10, v1.51 AS1 / AS4 (1) notes. The ``plan_device_memory`` docstring states the plan of a
++  biology run (soa_bytes 67 * capacity; the named biology entries of static_bytes; ring_bytes with temp / kz; total
++  AS1's sum; ledger == plan; BioCapture a "probe" allocation outside the plan); the ``DeviceMemoryPlan`` docstring
++  points to it; the ``BIOLOGY_SLOT_BYTES`` comment's "DRAFT r2 pending the human's final OK" reads "approved
++  2026-12-17 (D-273)". Docstrings and comments only; no signature, field, default, constant value,
++  ``_CONTRACT_NAMES`` entry or binding-block statement changed.
  
  Import rule (v1.47 DM6, v1.53 CX1): neither this file nor ``parcels.gpu.device._device`` imports ``numba.cuda`` or
  ``parcels.gpu.cuda`` at module level; ``_device`` imports them lazily, inside functions that run only on the GPU path.
-@@ -83,10 +90,14 @@ READER_JOIN_TIMEOUT_S: float = 120.0
+@@ -83,10 +97,15 @@ READER_JOIN_TIMEOUT_S: float = 120.0
  #: Exit status of a process that ends with a stuck reader thread (MERGE_SPEC v1.80 RL6; D-213). Not bound.
  READER_EXIT_STATUS: int = 70
  #: Bytes per slot of the biology columns, field -> B (MERGE_SPEC v1.83 BS10, OPEN-P6-6 (a); added 2026-12-16, P6-T1b,
 -#: reason D-270, DRAFT r2 pending the human's final OK): 20 B, inside BH7's 24 B biology reservation. The temperature
 -#: column of BO8 is not listed: +8 B (OPEN-P6-21 T1 / T2) or +4 B (T1'), by the human's choice. Not bound.
-+#: reason D-270, DRAFT r2 pending the human's final OK): the temperature column of BO8, bio_temperature float32 4 B,
++#: reason D-270, approved 2026-12-17 (D-273); changed 2026-12-18, P6-T1m, reason D-291 P5 (IF12 Q3), was "DRAFT r2
++#: pending the human's final OK"): the temperature column of BO8, bio_temperature float32 4 B,
 +#: is included: 24 B per slot, the whole biology reservation (OPEN-P6-21 T1', D-273 M2). Not bound.
 +#: (Changed 2026-12-18, MERGE_SPEC v1.98 IF4, applied for BUILD tasks 1+2 (P6-IF12): entry "bio_temperature": 4
 +#: added, sum 20 -> 24; was "20 B, inside BH7's 24 B biology reservation. The temperature column of BO8 is not
@@ -64,7 +197,17 @@ index 2182a03f..418313ca 100644
  }
  
  
-@@ -153,7 +164,8 @@ class DeviceMemoryPlan:
+@@ -130,6 +149,9 @@ class DeviceMemoryPlan:
+                                        "biology": 24} (v1.62 BH7, D-103 (3), OPEN-62 (a)); the plan refuses unless
+                                        sum(bytes_per_slot) + sum(reserved_per_slot) <= 140 (B2) and <= 150 (input 7)
+                                        (added 2026-11-29, P4-T1b).
++    A plan with biology (``plan_device_memory(..., biology=True)``) fills the same fields as that function's
++    docstring states (soa_bytes 67 * capacity, the named biology entries of static_bytes, ring_bytes with temp / kz);
++    no field is added (note 2026-12-18, P6-T1m, reason D-291 P4; MERGE_SPEC v1.95 IF5 (1)).
+     """
+ 
+     capacity: int
+@@ -153,7 +175,8 @@ class DeviceMemoryPlan:
  
  def plan_device_memory(capacity_request: int | None, record_shape: tuple[int, int, int],
                         static_bytes: Mapping[str, int], w_source: WSource, budget: int = BUDGET_BYTES,
@@ -74,7 +217,7 @@ index 2182a03f..418313ca 100644
      """Plan the device memory of a GPU set without allocating (MERGE_SPEC v1.51 AS1-AS3, v1.49 DS7, v1.33 SL5,
      v1.54 RD2). record_shape (K, ny, nx); static_bytes array name -> bytes (computed from the host step mesh before
      upload); w_source the run's WSource; budget bytes.
-@@ -176,11 +188,15 @@ def plan_device_memory(capacity_request: int | None, record_shape: tuple[int, in
+@@ -176,11 +199,26 @@ def plan_device_memory(capacity_request: int | None, record_shape: tuple[int, in
      record 146,633,760, ring 586,535,040 at depth 4); the run path passes () in Phase 4. ``reserved_per_slot`` is
      {"output_staging": 68, "biology": 24}; ValueError naming the fields if sum(bytes_per_slot) +
      sum(reserved_per_slot) exceeds 140 (B2) or 150 (input 7) (Phase 4: 47 + 92 = 139).
@@ -91,15 +234,50 @@ index 2182a03f..418313ca 100644
 +    included, 24 B; OPEN-P6-21 T1', D-273 M2) and reserved_per_slot["biology"] becomes 0; ``tracers`` may also hold
 +    "kz" (+ 4*K*ny*nx + 4*ny*nx B per ring slot, KZ7). With the default (no biology) every result equals today's
 +    (BS14). (IF4 text applied 2026-12-18, MERGE_SPEC v1.98 IF4, applied for BUILD tasks 1+2 (P6-IF12); was "(and
-+    ``bio_temperature`` per OPEN-P6-21)".)"""
++    ``bio_temperature`` per OPEN-P6-21)".)
++    Plan of a biology run (MERGE_SPEC v1.95 IF5 (1), v1.83 BS10, v1.51 AS1 / AS4 (1) notes; added 2026-12-18, P6-T1m,
++    reason D-291 P4): with ``biology=True``, soa_bytes = 67 * capacity (43 + the 24 B of BIOLOGY_SLOT_BYTES);
++    static_bytes holds, beside FK5's arrays, the named biology entries "bio_nan_counter" 8 (TS4's failure-state
++    counter, an int64 (1,) device array allocated through ``device_alloc`` with tag "biology"), the setting tables
++    of ``DeviceBioTables`` as allocated (padding included), "bio_sunrise" and "bio_sunset" 24*ny*nx each (float64
++    (3, ny, nx), SN2) and, in constant Kz mode only, "bio_kz_nsub_const" 4*ny*nx (int32 (ny, nx), RW4); these
++    entries reach the plan through the ``static_bytes`` argument (the table lengths are known to the caller only);
++    ring_bytes includes the "temp" tracer and, in Kz file mode ("kz" in ``tracers``), the Kz ring slots of KZ7;
++    total_bytes is AS1's sum (soa + index + staging + ring + sum(static)). ``DeviceMemoryPlan`` is unchanged and the
++    ledger equals the plan (P4.G4.4 ledger_equals_plan). The G6.7 test capture ``BioCapture`` is a "probe"
++    allocation outside the plan."""
      raise NotImplementedError
  
  
+diff --git a/src/parcels/gpu/rng/interfaces.py b/src/parcels/gpu/rng/interfaces.py
+index fcab1f5e..129004d1 100644
+--- a/src/parcels/gpu/rng/interfaces.py
++++ b/src/parcels/gpu/rng/interfaces.py
+@@ -27,6 +27,9 @@ Change log
+   MERGE_SPEC v1.83 BS13, v1.89 RW5, OPEN-P6-11 (a)): unbound constant ``COMP_BIO_RANDOM_WALK`` = 16 (the vertical
+   random walk's component inside BH5's 16..31) and a note on RW5's sub-step round. No signature, existing constant,
+   ``_CONTRACT_NAMES`` entry or binding-block statement changed.
++- 2026-12-18 P6-T1m architect, reason D-291 P5 (IF12 Q3; MERGE_SPEC v1.99): the ``COMP_BIO_RANDOM_WALK`` comment's
++  "DRAFT r2 pending the human's final OK" reads "approved 2026-12-17 (D-273)". Comment only; no signature, constant
++  value, ``_CONTRACT_NAMES`` entry or binding-block statement changed.
+ 
+ Import rule (v1.47 DM6, v1.53 CX1): neither this file nor ``parcels.gpu.rng._cpu`` imports ``numba.cuda`` or
+ ``parcels.gpu.cuda``; Numba ``@njit`` (CPU) with fastmath off and without ``parallel`` is allowed.
+@@ -58,7 +61,8 @@ COMP_VERTICAL: int = 1
+ COMP_BIO_FIRST: int = 16
+ COMP_BIO_LAST: int = 31
+ #: component_id of the biology vertical random walk (MERGE_SPEC v1.83 BS13, v1.89 RW5; added 2026-12-16, P6-T1b, reason
+-#: D-270, DRAFT r2 pending the human's final OK). Per sub-step j the walk applies one further SplitMix round to the
++#: D-270, approved 2026-12-17 (D-273); changed 2026-12-18, P6-T1m, reason D-291 P5 (IF12 Q3), was "DRAFT r2 pending
++#: the human's final OK"). Per sub-step j the walk applies one further SplitMix round to the
+ #: chain's h: h_j = sm(h ^ uint64(j)) (RW5, OPEN-P6-11 (a)); 17..31 stay reserved. Not bound.
+ COMP_BIO_RANDOM_WALK: int = 16
+ 
 diff --git a/src/parcels/kelp/io/interfaces.py b/src/parcels/kelp/io/interfaces.py
-index 07301c52..db455445 100644
+index 07301c52..abf53fff 100644
 --- a/src/parcels/kelp/io/interfaces.py
 +++ b/src/parcels/kelp/io/interfaces.py
-@@ -34,6 +34,12 @@ Change log
+@@ -34,6 +34,21 @@ Change log
    ``OUTPUT_METADATA_KEYS``, ...) is unchanged and stays what a run without biology writes (BS14, D-270 F5). The
    biology values of a write come from ``parcels.gpu.bio.interfaces.kelp_output_biology``. No signature, existing
    constant, ``_CONTRACT_NAMES`` entry or binding-block statement changed.
@@ -109,12 +287,89 @@ index 07301c52..db455445 100644
 +  ``OUTPUT_BIOLOGY_COLUMNS`` and ``OUTPUT_BIOLOGY_ATTRS`` state T1'. IF5 (4): the biology-output block states that
 +  the KELP-path writer and the checkpoint use these constants on biology runs only (BO1-BO4, BS12). No signature,
 +  other constant value, ``_CONTRACT_NAMES`` entry or binding-block statement changed.
++- 2026-12-18 P6-T1m architect, reason D-291 P5 (the human's answers to the P6-IF12 questions Q1, Q3, Q4; MERGE_SPEC
++  v1.99, v1.95 IF5 (4)). Q1: ``OUTPUT_BIOLOGY_ATTRS["bio_temperature"]`` gains BO2's long_name "temperature used by the
++  larva's last biology step" (was ``{"units": "degC"}`` only). Q3: the biology-output block's "DRAFT r2, pending the
++  human's final OK" reads "approved 2026-12-17 (D-273)". Q4: ``KelpCheckpoint`` gains the field ``biology:
++  Mapping[str, np.ndarray] | None = None`` at the END, and the ``KelpCheckpoint``, ``write_checkpoint``,
++  ``read_checkpoint`` and ``resume_from_checkpoint`` docstrings name the ``bio__<column>`` members (BS12). The new
++  field changes a bound dataclass: by design ``import parcels`` raises ImportError until ``parcels.kelp.io._io``'s
++  ``KelpCheckpoint`` gains the same field (D-205 practice: applied with the implementation). No signature, other
++  field, other constant value, ``_CONTRACT_NAMES`` entry or binding-block statement changed.
  
  Never imports the ``kelp`` package (MERGE_SPEC v1.18 PK3). Names from other interfaces files are imported for type
  checking only (the stubs import no implementation module). Units: every time in s since the clock origin (MERGE_SPEC
-@@ -263,20 +269,29 @@ OUTPUT_METADATA_KEYS: tuple[str, ...] = (
- # Added 2026-12-16 (P6-T1b architect, reason D-270; MERGE_SPEC v1.91 BO1-BO8, v1.83 BS5, BS12, BS14; DRAFT r2, pending
- # the human's final OK). Used ONLY by a run whose run config has a ``[biology]`` table; a run without biology writes
+@@ -127,6 +142,14 @@ class KelpCheckpoint:
+     particle_data : Mapping[str, np.ndarray]   every array of Parcels' particle data by name, dtype and shape kept
+                                         (CK6).
+     pos64 : Mapping[str, F64]           the float64 release values "x", "y", "z" of the set (v1.24 K8), (N,) each.
++    biology : Mapping[str, np.ndarray] or None   the biology columns of a set with ``[biology]`` (MERGE_SPEC v1.83
++                                        BS12, BS3), from the members ``bio__<column>`` (CHECKPOINT_BIOLOGY_PREFIX),
++                                        keyed by column name without the prefix (as ``particle_data`` and ``pos64``):
++                                        bio_stage, bio_cause, bio_age_steps, bio_stage_steps, bio_length,
++                                        bio_out_steps, bio_temperature, every slot 0..capacity-1, bytes as written;
++                                        None for a checkpoint without biology, whose members are exactly today's
++                                        (BS14). (Field added at the END 2026-12-18, P6-T1m, reason D-291 P5 (IF12 Q4);
++                                        MERGE_SPEC v1.95 IF5 (4), v1.99.)
+     """
+ 
+     meta: Mapping[str, object]
+@@ -136,6 +159,7 @@ class KelpCheckpoint:
+     queue: ReleaseQueue
+     particle_data: Mapping[str, np.ndarray]
+     pos64: Mapping[str, F64]
++    biology: Mapping[str, np.ndarray] | None = None    # added 2026-12-18, P6-T1m, D-291 P5 (IF12 Q4) (at the END)
+ 
+ 
+ def resolve_capacity(n_known: int, environ: Mapping[str, str] | None = None) -> int:
+@@ -195,14 +219,24 @@ def write_checkpoint(pset, path: str | PathLike, *, overwrite: bool = False) ->
+     ``queue__t_release``, ``pdata__<name>``, ``pos64__x``, ``pos64__y``, ``pos64__z``; written to a temporary file in
+     the target directory, flushed and fsync'ed, then ``os.replace``d onto ``path``. ValueError: the set has not run on
+     the KELP path; the suffix is not ".npz"; ``path`` exists and ``overwrite`` is False; an array of Parcels' data has
+-    object dtype. Returns the path written (str)."""
++    object dtype. Returns the path written (str).
++    Biology (MERGE_SPEC v1.83 BS12, v1.95 IF5 (4); added 2026-12-18, P6-T1m, reason D-291 P5 (IF12 Q4)): for a set
++    with ``[biology]`` the file also holds one member ``bio__<column>`` (CHECKPOINT_BIOLOGY_PREFIX) per biology column
++    of BS3 (``bio__bio_stage``, ``bio__bio_cause``, ``bio__bio_age_steps``, ``bio__bio_stage_steps``,
++    ``bio__bio_length``, ``bio__bio_out_steps``, ``bio__bio_temperature``), every slot, bytes as held (on the GPU build
++    after the checkpoint download, HD2 (vi)), and the resolved ``[biology]`` table is part of the stored run config
++    (CK7). A set without biology writes exactly the members above, no ``bio__`` member (BS14)."""
+     raise NotImplementedError
+ 
+ 
+ def read_checkpoint(path: str | PathLike) -> KelpCheckpoint:
+     """Read a checkpoint file (MERGE_SPEC v1.34 CK10) with ``numpy.load(..., allow_pickle=False)``. ValueError if
+     ``meta["format"]`` is not CHECKPOINT_FORMAT, ``meta["version"]`` is not CHECKPOINT_VERSION, or a member of CK10
+-    is missing or has the wrong dtype or length (naming it). Arrays are returned as read (bytes unchanged)."""
++    is missing or has the wrong dtype or length (naming it). Arrays are returned as read (bytes unchanged).
++    Biology (MERGE_SPEC v1.83 BS12, v1.95 IF5 (4); added 2026-12-18, P6-T1m, reason D-291 P5 (IF12 Q4)): the
++    ``bio__<column>`` members, present only in the checkpoint of a set with biology, are returned in
++    ``KelpCheckpoint.biology`` keyed by column name without the prefix (bytes unchanged); a file without them gives
++    ``biology = None``."""
+     raise NotImplementedError
+ 
+ 
+@@ -220,7 +254,10 @@ def resume_from_checkpoint(fieldset, pclass, path: str | PathLike, *, mesh_path:
+     (its next execute does not run K3 (1)-(8) again). Each failed check raises ValueError naming its item. The next
+     ``execute`` must pass the stored dt exactly and ``AdvectionRK4_3D_KELP`` first (v1.24 K2); user kernels are code
+     and not stored (the caller passes the same ones). Logs the v1.25 C6 line with the stored config and one INFO line
+-    ``KELP path: resumed from checkpoint <path> at step <step_next>`` on the ``parcels`` logger."""
++    ``KELP path: resumed from checkpoint <path> at step <step_next>`` on the ``parcels`` logger.
++    Biology (MERGE_SPEC v1.83 BS12, BS4; added 2026-12-18, P6-T1m, reason D-291 P5 (IF12 Q4)): for a checkpoint with
++    ``bio__<column>`` members the returned set also has its biology columns restored from them byte for byte (slot p
++    as stored), under the stored ``[biology]`` table and dt (BS12, BS4's fixed dt)."""
+     raise NotImplementedError
+ 
+ 
+@@ -260,23 +297,35 @@ OUTPUT_METADATA_KEYS: tuple[str, ...] = (
+ )
+ 
+ # ------------------------------------------------------------------------------------------- biology output (Phase 6)
+-# Added 2026-12-16 (P6-T1b architect, reason D-270; MERGE_SPEC v1.91 BO1-BO8, v1.83 BS5, BS12, BS14; DRAFT r2, pending
+-# the human's final OK). Used ONLY by a run whose run config has a ``[biology]`` table; a run without biology writes
++# Added 2026-12-16 (P6-T1b architect, reason D-270; MERGE_SPEC v1.91 BO1-BO8, v1.83 BS5, BS12, BS14; approved
++# 2026-12-17 (D-273); changed 2026-12-18, P6-T1m, reason D-291 P5 (IF12 Q3), was "DRAFT r2, pending the human's final
++# OK"). Used ONLY by a run whose run config has a ``[biology]`` table; a run without biology writes
  # exactly the constants above (BS14, D-270 F5). Not bound.
 -
 -#: The biology output columns, appended after ``failure_reason`` in this order, with their Arrow types (BO1). The
@@ -144,9 +399,30 @@ index 07301c52..db455445 100644
 +#: "temperature used by the larva's last biology step" (OPEN-P6-21 T1', D-273 M2).
 +#: (Changed 2026-12-18, MERGE_SPEC v1.98 IF4, applied for BUILD tasks 1+2 (P6-IF12); was "``bio_temperature``'s
 +#: long_name follows the chosen way (BO2).")
++#: (Changed 2026-12-18, P6-T1m, reason D-291 P5 (IF12 Q1; MERGE_SPEC v1.91 BO2, v1.99): the mapping's
++#: "bio_temperature" entry gains BO2's long_name, copied exactly from MERGE_SPEC BO2; was ``{"units": "degC"}``.)
  OUTPUT_BIOLOGY_ATTRS: Mapping[str, Mapping[str, str]] = {
      "bio_stage": {"long_name": "larval stage", "flag_values": "0 1 2 3",
                    "flag_meanings": "dead egg yolk_sac_larva feeding_larva"},
+@@ -285,7 +334,7 @@ OUTPUT_BIOLOGY_ATTRS: Mapping[str, Mapping[str, str]] = {
+     "bio_age_s": {"long_name": "age since release", "units": "s"},
+     "bio_length_mm": {"long_name": "larval length", "units": "mm"},
+     "bio_death_t": {"long_name": "time of death"},
+-    "bio_temperature": {"units": "degC"},
++    "bio_temperature": {"long_name": "temperature used by the larva's last biology step", "units": "degC"},
+ }
+ 
+ #: ``kelp_status`` field metadata of a run WITH biology (BS5, O9 (2) extended on approval); without biology
+@@ -301,7 +350,8 @@ OUTPUT_STATUS_ATTRS_BIOLOGY: Mapping[str, str] = {
+ OUTPUT_BIOLOGY_METADATA_KEY: str = "kelp_biology"
+ 
+ #: Prefix of the checkpoint members of the biology columns (BS12: ``bio__<column>``), written only for a set with
+-#: biology; a checkpoint without biology has exactly today's members (BS14).
++#: biology; a checkpoint without biology has exactly today's members (BS14). Read back into
++#: ``KelpCheckpoint.biology`` keyed by column name (added 2026-12-18, P6-T1m, reason D-291 P5 (IF12 Q4)).
+ CHECKPOINT_BIOLOGY_PREFIX: str = "bio__"
+ 
+ 
 diff --git a/src/parcels/kelp/run/interfaces.py b/src/parcels/kelp/run/interfaces.py
 index 82bfbfb6..6be86f4e 100644
 --- a/src/parcels/kelp/run/interfaces.py
