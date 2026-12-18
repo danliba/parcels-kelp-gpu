@@ -32,7 +32,21 @@ and you approved under that number. The number 708 then went into the contract a
 - Process note: the error is mine. A number in your approved wording differed from the evidence, and I recorded the
   change as a "correction" instead of asking you. From now on any such mismatch goes to you as a question.
 
-## UPDATE 2026-12-18 (D-286): CP2 APPROVED. Golden NOT complete yet; commands 2-3 below WAIT.
+## COMMANDS FOR THE HUMAN — UPDATED 2026-12-18 after P6-O1b (these replace commands 2-3 of the older block below)
+Golden is complete: F-SUN and F-KZ now have PROVENANCE.json / .md, and rebuilding both from cef57ead gives
+byte-identical files. golden/p6 holds 71 files (sun 5, kz 14, temperature_r2 4, biology_off_r2 47, the index).
+Golden = staging; checked by the conductor.
+1. ORCHESTRA.md update (unchanged; skip if already done):
+   python3 -I orchestra/drafts/update_phase6_section.py ORCHESTRA.md --check && python3 -I orchestra/drafts/update_phase6_section.py ORCHESTRA.md && python3 -I orchestra/bin/verify_manifests.py freeze infra && git add ORCHESTRA.md orchestra/bin/INFRA.sha256 && git commit -m "ORCHESTRA: Phase 6 section to MERGE_SPEC v1.98 and the 2026-12-17 re-plan (D-276..D-283)"
+2. Golden freeze:
+   python3 -I orchestra/bin/verify_manifests.py freeze golden && git add tests/golden/MANIFEST.sha256 && git commit -m "golden: Phase 6 fixtures F-SUN, F-KZ, F-T r2, F-OFF r2 approved (D-276 Q7, D-286)"
+3. Lock the four fixture folders and the index, and leave ~/data/golden/p6/ itself writable for F-PROTO (task 6) and
+   F-ICH (CP3). Later fixtures then get their own index file, because this index is locked.
+   sudo chattr +i -R ~/data/golden/p6/sun ~/data/golden/p6/kz ~/data/golden/p6/temperature_r2 ~/data/golden/p6/biology_off_r2 ~/data/golden/p6/PROVENANCE.md && lsattr -d ~/data/golden/p6/*
+   (To lock all of p6/ instead: sudo chattr +i -R ~/data/golden/p6. Each later fixture then needs chattr -i first.)
+4. Push (skip if done): git push backup p6-spline-parked
+
+## UPDATE 2026-12-18 (D-286): CP2 APPROVED. (Golden completed by P6-O1b; see the updated commands above.)
 - Golden is not complete: F-SUN and F-KZ have no PROVENANCE.json / .md. RUNNING: P6-O1b oracle-keeper adds them, with a
   reproduction check, in golden + staging, and appends them to the p6 index.
 - Lock scope: F-PROTO (task 6) and F-ICH (CP3) also go under ~/data/golden/p6/. Locking p6/ itself would block them.
