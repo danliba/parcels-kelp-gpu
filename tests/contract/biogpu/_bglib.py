@@ -19,6 +19,7 @@ import dataclasses
 import json
 import math
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -720,11 +721,21 @@ def checkpoint_problems(got: Path, ref: Path) -> list[str]:
     return out
 
 
+_RESUMED_RE = re.compile(r"^(KELP path: resumed from checkpoint ).+?( at step \d+ device=.*)$")
+
+
+def norm_info_line(line: str) -> str:
+    """D-291 P6 (MERGE_SPEC v1.99 BS14, P6.G6.10): only the checkpoint <path> of
+    'KELP path: resumed from checkpoint <path> at step <step_next> device=<d>' is ignored; all else exact."""
+    m = _RESUMED_RE.match(line)
+    return f"{m.group(1)}<path>{m.group(2)}" if m else line
+
+
 def info_problems(got: dict, ref: dict, device: str) -> list[str]:
     out = []
     for key in ("KELP path:", "KELP device plan:"):
-        lg = [x for x in got["log_lines"] if x.startswith(key)]
-        lr = [x for x in ref["log_lines"] if x.startswith(key)]
+        lg = [norm_info_line(x) for x in got["log_lines"] if x.startswith(key)]
+        lr = [norm_info_line(x) for x in ref["log_lines"] if x.startswith(key)]
         if (key == "KELP path:" or device == "cuda") and lg != lr:
             out.append(f"INFO line '{key}' differs: {lg} vs {lr}")
     if any("KELP biology" in x for x in got["log_lines"]):
