@@ -351,15 +351,41 @@ def segments(device: str, out: Path, release: Path, biology_json: Path | None = 
     return res
 
 
+def resume_segment(device: str, out: Path, ckpt_in: Path, biology_json: Path | None = None, total: int = 72) -> subprocess.CompletedProcess:
+    """One resume segment (tag C: steps total/2 -> total) in a NEW process from the checkpoint file `ckpt_in` (any path; VG7 G-2's
+    original and permuted copies), outputs in `out`."""
+    args = ["--device", device, "--out", out, "--tag", "C", "--from-step", total // 2, "--to-step", total, "--ckpt-in", ckpt_in]
+    if biology_json is not None:
+        args += ["--biology-json", biology_json]
+    return run_child(args)
+
+
+def permute_checkpoint(src: Path, dst: Path, seed: int) -> np.ndarray:
+    """VG7 G-2 (v1.97): copy the checkpoint `src` to `dst` with ONE seeded permutation pi of the slot index applied to every `soa__<field>`
+    member and every `bio__<column>` member alike (FREE and RETIRED slots included): copy[member] = original[member][pi], so slot p of the
+    copy holds the particle of slot pi[p] of the original with its id. Every other member (queue, Parcels' data, `_pos64`, clock,
+    next_id, meta) is unchanged. Returns pi (int64)."""
+    d = load_npz(src)
+    slot_members = [k for k in d if k.startswith("soa__") or k.startswith("bio__")]
+    n = {len(d[k]) for k in slot_members}
+    pi = np.random.default_rng(seed).permutation(max(n)).astype(np.int64) if len(n) == 1 else np.arange(0)
+    out = dict(d)
+    if len(n) == 1:
+        for k in slot_members:
+            out[k] = d[k][pi]
+    np.savez(str(dst), **out)
+    return pi
+
+
 # ---------------------------------------------------------------------------------------------- F-OFF (G6.10)
 KELP_ID_FILES = ("A_call0.parquet", "A_s72.npz", "A_info.json", "B_call0.parquet", "B_s36.npz", "B_ckpt.npz", "B_info.json",
                  "C_call0.parquet", "C_s72.npz", "C_info.json")
 
 
 def foff_problems() -> list[str]:
-    """What is missing of the REBUILT F-OFF (VG5a (c), (e)); [] when complete. Layout: the P6-O2b layout (<device>_run1/{A,B,C}_*)
-    plus release.npz (lon, lat, z, t_release_s of the whole starting set in id order) and PROVENANCE.json with n_w10, n_fe,
-    n_arrivals and the counts of VG5a (d)."""
+    """What is missing of the REBUILT F-OFF (VG5a (c), (e), (f)); [] when complete. Layout (f): the P6-O2b layout
+    (<device>_run1/{A,B,C}_*) plus release.npz (the keys of RELEASE_KEYS, in id order) and PROVENANCE.json (the keys of
+    PROV_KEYS, and per device PROV_DEVICE_KEYS)."""
     out = []
     for f in ("release.npz", "PROVENANCE.json"):
         if not (FOFF_ROOT / f).is_file():
@@ -368,7 +394,122 @@ def foff_problems() -> list[str]:
         for f in KELP_ID_FILES:
             if not (FOFF_ROOT / f"{dev}_run1" / f).is_file():
                 out.append(f"{FOFF_ROOT / f'{dev}_run1' / f} missing")
+    if out:
+        return out
+    try:
+        rel, prov = foff_release(), foff_provenance()
+    except Exception as exc:                                       # unreadable fixture: reported, not raised
+        return [f"F-OFF release.npz / PROVENANCE.json unreadable: {exc!r}"]
+    out += [f"release.npz lacks {k}" for k in RELEASE_KEYS if k not in rel]
+    out += [f"PROVENANCE.json lacks {k}" for k in PROV_KEYS if k not in prov]
+    for dev in ("cpu", "cuda"):
+        out += [f"PROVENANCE.json[{dev}] lacks {k}" for k in PROV_DEVICE_KEYS if k not in prov.get(dev, {})]
+        if not ring_count_method(prov, dev):
+            out.append(f"PROVENANCE.json lacks ring_count_method (top level or [{dev}])")
     return out
+
+
+#: VG5a (f) layout (v1.97): release.npz members and their dtypes; PROVENANCE.json keys.
+RELEASE_KEYS = {"particle_id": "int64", "lon": "float64", "lat": "float64", "z": "float64", "t_release_s": "float64", "group": "int8",
+                "subgroup": "unicode", "elem_start": "int64", "ring_start": "bool"}
+PROV_KEYS = ("n_total", "n_w10", "n_fe", "n_coastal_adjacent", "n_coastal_adjacent_elements", "n_dry_ring_starts",
+             "n_dry_ring_elements", "id_ranges")
+PROV_DEVICE_KEYS = ("n_dry_ring_starts_in_ring_t0", "n_dry_ring_starts_in_ring_s72", "n_s7_in_dry_ring_s72",
+                    "n_coastal_adjacent_in_ring_any", "n_outside_by_edge", "n_out_of_bounds", "n_beached", "n_dead")
+
+
+def ring_count_method(prov: dict, device: str):
+    """`ring_count_method` (VG5a (f)): the text is ambiguous whether it sits per build or at the top level; the fixture holds it at the top
+    level, so either place is read (reported as a question)."""
+    return prov.get("ring_count_method") or prov.get(device, {}).get("ring_count_method")
+GROUP_W10, GROUP_FE, GROUP_COASTAL, GROUP_RING = 1, 2, 3, 4
+
+
+def find_in_ring(lon, lat) -> tuple[np.ndarray, np.ndarray]:
+    """VG5a (d): the CPU `find_elements` (TS6) on float64 lon / lat, NEVER soa__elem (which is -1 for occupied slots on both builds).
+    Returns (element, in_dry_ring); a dry-ring element is an element of KELP's ring, index >= n_wet (nlev = 0 at its T point, S7)."""
+    sm = BL.smesh()
+    e = np.asarray(BL.sm_find(np.asarray(lon, np.float64), np.asarray(lat, np.float64)), np.int64)
+    return e, e >= int(sm.n_wet)
+
+
+def release_layout_problems(rel: dict, prov: dict) -> list[str]:
+    """VG5a (c), (d), (f) on the fixture itself (device independent): dtypes, id order, group counts and ranges, release times,
+    elem_start / ring_start by CPU find_elements, the group-(4) rule (>= 50, in the ring at t = 0, S7's elements excluded)."""
+    out = []
+    n = int(prov["n_total"])
+    for k, dt in RELEASE_KEYS.items():
+        a = rel[k]
+        if len(a) != n:
+            out.append(f"release.npz[{k}] has {len(a)} rows, n_total {n}")
+        if (dt == "unicode" and a.dtype.kind != "U") or (dt != "unicode" and a.dtype != np.dtype(dt)):
+            out.append(f"release.npz[{k}] dtype {a.dtype}, expected {dt}")
+    if out:
+        return out
+    if not np.array_equal(rel["particle_id"], np.arange(n)):
+        out.append("particle_id is not arange(n_total)")
+    grp = rel["group"]
+    counts = {g: int((grp == g).sum()) for g in (1, 2, 3, 4)}
+    want = {1: prov["n_w10"], 2: prov["n_fe"], 3: prov["n_coastal_adjacent"], 4: prov["n_dry_ring_starts"]}
+    if counts != {g: int(v) for g, v in want.items()} or sum(counts.values()) != n:
+        out.append(f"group counts {counts} != provenance {want} (n_total {n})")
+    rng = prov["id_ranges"]
+    for g, name in ((1, "w10"), (2, "fe"), (3, "coastal_adjacent"), (4, "dry_ring")):
+        ids = np.nonzero(grp == g)[0]
+        if len(ids) and [int(ids[0]), int(ids[-1])] != list(rng[name]):
+            out.append(f"id_ranges[{name}] {rng[name]} != [{ids[0]}, {ids[-1]}]")
+        if len(ids) and len(ids) != ids[-1] - ids[0] + 1:
+            out.append(f"group {g} ids are not contiguous")
+    if prov["n_w10"] != 10000 or prov["n_fe"] != 108:
+        out.append(f"n_w10 {prov['n_w10']} / n_fe {prov['n_fe']} must be 10000 / 108")
+    if not (rel["t_release_s"][grp >= 3] == 0.0).all():
+        out.append("group 3 / 4 starts must be released at t = 0")
+    if not (set(rel["subgroup"][grp == 3].tolist()) <= {"tpoint", "edge"} and set(rel["subgroup"][grp == 4].tolist()) == {"ring"}
+            and set(rel["subgroup"][grp == 1].tolist()) <= {""}):
+        out.append("subgroup labels do not follow VG5a (f)")
+    e, ring = find_in_ring(rel["lon"], rel["lat"])
+    if not np.array_equal(e, rel["elem_start"]):
+        out.append(f"elem_start differs from find_elements at {int((e != rel['elem_start']).sum())} starts")
+    if not np.array_equal(ring, rel["ring_start"]):
+        out.append("ring_start is not (elem_start is a dry-ring element)")
+    g4 = grp == 4
+    if int(g4.sum()) < 50 or not ring[g4].all():
+        out.append(f"group 4: {int(g4.sum())} starts, {int(ring[g4].sum())} in a dry-ring element at t = 0 (need all, >= 50)")
+    if not np.allclose(rel["z"][g4], 5.0, rtol=0.0, atol=0.0):
+        out.append("group 4 starts must be at z = 5 m")
+    s7 = (grp == 2) & (rel["subgroup"] == "S7") & ring
+    if int(s7.sum()) < 3:
+        out.append(f"S7 ring starts {int(s7.sum())} < 3")
+    if set(e[g4].tolist()) & set(e[s7].tolist()):
+        out.append("group 4 holds an element of S7's ring starts (the list excludes them, D-281 F2)")
+    if len(set(e[g4].tolist())) != int(g4.sum()):
+        out.append("group 4 starts do not sit in distinct elements")
+    n_ring_all = len(BL.smesh().elem_ji) - int(BL.smesh().n_wet)
+    if int(prov["n_dry_ring_elements"]) != n_ring_all - len(set(e[s7].tolist())):
+        out.append(f"n_dry_ring_elements {prov['n_dry_ring_elements']} != {n_ring_all} ring elements - {len(set(e[s7].tolist()))} S7 elements")
+    g3 = grp == 3
+    if not ((rel["elem_start"][g3] >= 0) & (rel["elem_start"][g3] < int(BL.smesh().n_wet))).all():
+        out.append("a group 3 start is not in a wet element at t = 0")
+    return out
+
+
+def ring_report(dump: dict, rel: dict) -> dict:
+    """VG5a (d) counts at one dump of a run (ring membership by find_elements on the dumped float64 lon / lat): over the occupied slots, by
+    particle_id (rows of the release table)."""
+    occ = occupied(dump)
+    pid = dump["soa__particle_id"][occ]
+    lon, lat = dump["soa__lon"][occ], dump["soa__lat"][occ]
+    status, reason = dump["soa__kelp_status"][occ], dump["soa__failure_reason"][occ]
+    _, ring = find_in_ring(lon, lat)
+    grp = rel["group"][pid]
+    s7 = (rel["subgroup"][pid] == "S7") & rel["ring_start"][pid]
+    return {"n_occupied": int(len(pid)),
+            "n_dry_ring_starts_in_ring_alive": int(((grp == GROUP_RING) & ring & (status == ALIVE)).sum()),
+            "n_s7_in_ring_alive": int((s7 & ring & (status == ALIVE)).sum()),
+            "n_coastal_adjacent_in_ring": int(((grp == GROUP_COASTAL) & ring).sum()),
+            "n_outside_fe": int(((grp == GROUP_FE) & (status == OUTSIDE)).sum()),
+            "n_out_of_bounds": int((reason == 2).sum()),
+            "n_beached": int((status == BEACHED).sum()), "n_dead": int((status == DEAD).sum())}
 
 
 def foff_provenance() -> dict:
@@ -381,11 +522,12 @@ def foff_release() -> dict:
 
 
 def id_ranges(n_total: int, prov: dict) -> dict:
-    """Subsets of ids: all, edges (the F-E starts, ids n_w10 .. n_w10 + n_fe - 1) and coast (the coastal arrivals, ids from
-    n_w10 + n_fe)."""
-    a, b = int(prov["n_w10"]), int(prov["n_w10"]) + int(prov["n_fe"])
+    """Subsets of ids from PROVENANCE id_ranges (VG5a (f)): all, edges (group 2, the F-E starts), coast (group 3, the coastal-adjacent
+    starts) and ring (group 4, the dry-ring starts)."""
+    r = prov["id_ranges"]
     ids = np.arange(n_total)
-    return {"all": ids, "edges": ids[(ids >= a) & (ids < b)], "coast": ids[ids >= b]}
+    sub = lambda k: ids[(ids >= r[k][0]) & (ids <= r[k][1])]       # noqa: E731
+    return {"all": ids, "edges": sub("fe"), "coast": sub("coastal_adjacent"), "ring": sub("dry_ring")}
 
 
 def load_npz(path) -> dict:
@@ -427,9 +569,90 @@ def dump_problems(got: dict, ref: dict, subsets: dict | None = None) -> tuple[li
             for c in PER_ID_COLUMNS:
                 counts[name][c] = n_bits(got[c][og][sg][pos], ref[c][orf][sr][pos])
     for k in sorted(set(got) & set(ref)):
+        if k in DIAGNOSTIC_MEMBERS:                  # the `builds` member is held to the lookahead rule, see builds_problems (D-281 F1)
+            continue
         if not same_bytes(got[k], ref[k]):
             problems.append(f"member {k} differs")
     return problems, counts
+
+
+#: Diagnostic members of the step dumps, out of the bit-identity of reruns and of the comparison with F-OFF (VG5a (b), D-281 F1).
+DIAGNOSTIC_MEMBERS = ("builds",)
+
+
+def builds_problems(got: dict, ref: dict) -> list[str]:
+    """VG5a (b) / D-281 F1: the diagnostic `builds` member (a JSON string, record -> build count) is held to RT8's rule: the two dumps
+    carry the same records with the same counts, except that ONE trailing lookahead record (the highest record number, RT3) may be
+    present in one and absent in the other."""
+    if ("builds" in got) != ("builds" in ref):
+        return ["builds member present in only one of the dumps"]
+    if "builds" not in got:
+        return []
+    g, r = json.loads(str(got["builds"])), json.loads(str(ref["builds"]))
+    union = set(g) | set(r)
+    diff = set(g) ^ set(r)
+    out = []
+    if len(diff) > 1 or (diff and max(union, key=int) not in diff):
+        out.append(f"builds records differ by more than one trailing lookahead record: {sorted(diff, key=int)}")
+    out += [f"builds[{k}] {g[k]} vs {r[k]}" for k in sorted(set(g) & set(r), key=int) if g[k] != r[k]]
+    return out
+
+
+def f1_rule_problems() -> list[str]:
+    """The F1 comparators tested on planted cases (a test of the test): returns the cases they get wrong."""
+    bad = []
+    base = {"launch_kernel_names_in_order_of_first_launch": ["a", "_w_record_kernel", "_kelp_step_kernel"],
+            "launch_counts_by_kernel": {"a": 3, "_w_record_kernel": 3, "_kelp_step_kernel": 72}}
+
+    def variant(**counts):
+        v = json.loads(json.dumps(base))
+        v["launch_counts_by_kernel"].update(counts)
+        return v
+
+    for counts, ok in (({}, True), ({"_w_record_kernel": 2}, True), ({"_w_record_kernel": 4}, True), ({"_w_record_kernel": 1}, False),
+                       ({"_w_record_kernel": 5}, False), ({"_kelp_step_kernel": 71}, False), ({"a": 4}, False)):
+        if bool(not launch_problems(variant(**counts), base)) != ok:
+            bad.append(f"launch counts {counts}: expected {'accepted' if ok else 'refused'}")
+    names = variant()
+    names["launch_kernel_names_in_order_of_first_launch"] = ["_w_record_kernel", "a", "_kelp_step_kernel"]
+    if not launch_problems(names, base):
+        bad.append("a different kernel order must be refused")
+    mk = lambda d: {"builds": json.dumps(d)}                       # noqa: E731
+    for g, r, ok in (({"0": 1, "1": 1, "2": 1}, {"0": 1, "1": 1, "2": 1}, True), ({"0": 1, "1": 1}, {"0": 1, "1": 1, "2": 1}, True),
+                     ({"0": 1, "1": 1, "2": 1}, {"0": 1, "1": 1}, True), ({"0": 1, "2": 1}, {"0": 1, "1": 1, "2": 1}, False),
+                     ({"0": 1}, {"0": 1, "1": 1, "2": 1}, False), ({"0": 1, "1": 2}, {"0": 1, "1": 1}, False)):
+        if bool(not builds_problems(mk(g), mk(r))) != ok:
+            bad.append(f"builds {g} vs {r}: expected {'accepted' if ok else 'refused'}")
+    a = {"builds": np.array("{}"), "x": np.array([1, 2])}
+    b = {"builds": np.array('{"0": 1}'), "x": np.array([1, 2])}
+    if dump_bits_only_builds_differ(a, b):
+        bad.append("a differing builds member must not count in the bitwise dump comparison")
+    return bad
+
+
+def dump_bits_only_builds_differ(a: dict, b: dict) -> list[str]:
+    """Members other than the diagnostic ones that differ bit for bit (helper of the test of the test)."""
+    return [k for k in sorted(set(a) & set(b)) if k not in DIAGNOSTIC_MEMBERS and not same_bytes(a[k], b[k])]
+
+
+def launch_problems(got: dict, ref: dict) -> list[str]:
+    """VG5a (b) / D-281 F1 on one segment's info record (GPU): kernel names (in order of first launch) exact; the launch counts of
+    `_kelp_step_kernel` and `_soa_scatter_kernel` exact; `_w_record_kernel` equal to F-OFF's or differing by exactly 1 (RT8's
+    trailing lookahead record)."""
+    out = []
+    gn, rn = got.get("launch_kernel_names_in_order_of_first_launch"), ref.get("launch_kernel_names_in_order_of_first_launch")
+    if gn != rn:
+        out.append(f"kernel names {gn} vs F-OFF {rn}")
+    gc, rc = got.get("launch_counts_by_kernel") or {}, ref.get("launch_counts_by_kernel") or {}
+    if sorted(gc) != sorted(rc):
+        out.append(f"launched kernels {sorted(gc)} vs F-OFF {sorted(rc)}")
+    for k in sorted(set(gc) & set(rc)):
+        if k == "_w_record_kernel":
+            if abs(int(gc[k]) - int(rc[k])) > 1:
+                out.append(f"{k}: {gc[k]} launches vs F-OFF {rc[k]} (allowed: equal or one trailing lookahead record)")
+        elif gc[k] != rc[k]:
+            out.append(f"{k}: {gc[k]} launches vs F-OFF {rc[k]} (exact)")
+    return out
 
 
 def n_bits(a, b) -> int:
@@ -510,9 +733,7 @@ def info_problems(got: dict, ref: dict, device: str) -> list[str]:
         for k, v in got["plan"].items():
             if ref["plan"].get(k) != v and k != "device_free_bytes":
                 out.append(f"plan[{k}]: {v} vs F-OFF {ref['plan'].get(k)}")
-        for k in ("launch_counts_by_kernel", "launch_kernel_names_in_order_of_first_launch"):
-            if got[k] != ref[k]:
-                out.append(f"{k}: {got[k]} vs F-OFF {ref[k]}")
+        out += launch_problems(got, ref)             # D-281 F1: `_w_record_kernel` up to one trailing lookahead record, the rest exact
     if not got.get("biology_state_is_none", False) or not got.get("biology_settings_is_none", False):
         out.append("a biology object exists in a biology-off set (BS14 (3))")
     return out

@@ -5,9 +5,10 @@ CPU twin `bio_apply` (function level; no horizontal motion) against the independ
 (SplitMix64 chain and uniforms of RW5, the Visser step of RW1 / RW2, the fold of RW6, the sub-step counts of RW4).
 Growth, lethal, migration off (C1 = C2 = 0, no limits, vmax 0, stage 1 eggs unless said), constant Kz mode.
 
-Fold reading (contract gap G-1, _biolib.py): comparisons after a draw accept the literal formula or the in-range
-shortcut UNIFORMLY (one reading for the whole array); test_rw3_kc_zero_identity_arbitrary_z states the contract's
-identity for arbitrary z and fails on a literal-fold implementation.
+Fold reading (decided, D-276 Q3, MERGE_SPEC v1.97 RW6, aligned P6-T2f): fold(z) = z, bitwise and with no arithmetic, for
+0 <= z <= H_e; outside that range the literal formula. ONE reading (_biolib.FOLD_VARIANTS); the earlier "either reading
+uniformly" tolerance is gone. test_rw3_kc_zero_identity_arbitrary_z and test_rw6_in_range_z_is_returned_bitwise_unchanged
+state the identity for arbitrary in-range z.
 
 TEST INPUTS (recorded): dt 1200 s; columns deep / shelf / partial of the derived mesh (_biolib.columns()); Kc values
 1.0e-3 (72 steps), 3.0e4 (reflection: displacement ~ 1.5e4 m per step), 2.0e-3 (RNG keys); sub-step counts 1, 2, 3 per
@@ -76,8 +77,8 @@ def test_rw3_kc_zero_no_mixing_z_bitwise_unchanged_72_steps():
 
 def test_rw3_kc_zero_identity_arbitrary_z():
     """RW3 text "Kc = 0 gives s = 0 and z_new = fold(z) = z (no mixing)" / test idea "Kc = 0: z bitwise unchanged", for
-    ARBITRARY float64 z in [0, H]. Fails on an implementation that evaluates RW6's fold literally for in-range z
-    (H - (H - z) is not z when z < H / 2 and z is not on the grid of ulp(H)): contract gap G-1 for the conductor."""
+    ARBITRARY float64 z in [0, H]. RW6 (D-276 Q3) makes the fold the identity in range; an implementation that evaluates the
+    literal formula for in-range z (H - (H - z) is not z when z is off the grid of ulp(H)) fails here."""
     rng = np.random.default_rng(6207)
     lv, tracer, nsub, hh, grp, _ = _three(2000, rng, dyadic=False)
     z0 = lv.z.copy()
@@ -137,6 +138,28 @@ def test_rw6_reflection_fold_of_large_displacements(record_property):
     record_property("fraction_outside", float(outside.mean()))
     assert ok, f"mismatches by fold reading: {res}"
     assert (lv.z >= 0.0).all() and (lv.z <= hh).all()
+
+
+def test_rw6_in_range_z_is_returned_bitwise_unchanged(record_property):
+    """P6.G6.4 rw_reflection, added row text (RW6 / D-276 Q3): every in-range z (0, H, the floats next to H and 0 and 10^6 random z in
+    [0, H] off H's ulp grid) is returned bitwise unchanged. Observed through the CPU twin with Kc = 0 (s = 0, so z_new = fold(z + 0.0)
+    must be z; z = -0.0 is left out because z + 0.0 turns it into +0.0 before the fold). Out-of-range z keeps the old formula (the
+    large-displacement test above)."""
+    assert B.entry_is_exact("rw_reflection")
+    rng = np.random.default_rng(6291)
+    lv, tracer, nsub, hh, grp, _ = _three(333334, rng, nsub=(1, 1, 1))
+    for g in range(3):
+        idx = np.nonzero(grp == g)[0]
+        H = float(hh[idx[0]])
+        special = np.array([0.0, H, np.nextafter(H, 0.0), np.nextafter(0.0, 1.0), 0.5 * H, np.nextafter(0.5 * H, 0.0)])
+        lv.z[idx[: len(special)]] = special
+    z0 = lv.z.copy()
+    assert ((z0 >= 0.0) & (z0 <= hh)).all()
+    off_grid = int(np.count_nonzero((hh - (hh - z0)) != z0))
+    assert off_grid > 1000, "the sample must contain z that the literal formula would change"
+    B.Run(_st(0.0), DT, lv, tracer=tracer, nsub=nsub).step(3)
+    record_property("in_range_z_not_reproduced_by_the_literal_formula", off_grid)
+    assert B.same_bits(lv.z, z0), f"{int(np.count_nonzero(B.bits(lv.z) != B.bits(z0)))} in-range z values changed"
 
 
 def _fold_by_group(w, hh, grp, variant):
@@ -241,6 +264,55 @@ def test_rw4_substeps_curved_records_exact_integers(record_property):
         assert capped2 > 0 and int(n2.max()) == 3
         record_property(f"rec{rec}_capped_columns_nmax3", capped2)
         assert (n2[B.mesh().nlev == 0] == 1).all()
+
+
+def _scalar_n(zwc, kc, abs_dt, c_curv, c_jump, n_max):
+    """RW4 read literally, one column, plain Python floats (float64, each operation rounded once in the order written, no fused
+    multiply-add): zwc the W depths z_w[0..nlev] (z_w[nlev] = H_e), kc the K_k at them (K_nlev = 0.0)."""
+    import math
+    nl = len(zwc) - 1
+    dz = [zwc[k + 1] - zwc[k] for k in range(nl)]
+    s = [(kc[k + 1] - kc[k]) / dz[k] for k in range(nl)]
+    kpp = [(s[k] - s[k - 1]) / (0.5 * (dz[k - 1] + dz[k])) for k in range(1, nl)]          # interior W points only
+    inf = math.inf
+    m = max((abs(x) for x in kpp), default=0.0)
+    t_curv = c_curv / m if m > 0.0 else inf
+    jumps = [(dz[k] * dz[k]) / max(kc[k], kc[k + 1]) if max(kc[k], kc[k + 1]) > 0.0 else inf for k in range(nl)]
+    t_jump = c_jump * min(jumps)
+    t = min(t_curv, t_jump)
+    if math.isinf(t):
+        return 1
+    return min(n_max, max(1, math.ceil(abs_dt / t)))
+
+
+def test_rw4_substeps_equal_the_literal_float64_scalar_reading(record_property):
+    """RW4 "read literally" (confirmed 2026-12-17, P6-T1g, D-276 Q5): the sub-step count of a sample of columns (shelf, deep, partial,
+    every nlev = 1 column up to 20, and 400 random wet columns) of the cleaned F-KZ curved records computed with plain Python float64
+    scalars (K'' at the interior W points only, K_nlev = 0.0, z_w[nlev] = H_e, no K'' at k = 0 or the floor point, n = 1 where
+    dt_max is +inf) equals `kz_substeps` exactly, for two settings (c_curv 0.025 / c_jump 0.5 / n_max 256 and c_curv 0.5 / c_jump 1e9 /
+    n_max 16)."""
+    m = B.mesh()
+    cols = B.columns()
+    wet = np.argwhere(m.nlev > 0)
+    one = np.argwhere(m.nlev == 1)[:20]
+    rng = np.random.default_rng(6292)
+    pick = wet[rng.choice(len(wet), 400, replace=False)]
+    sample = [tuple(int(v) for v in cols[n]) for n in ("deep", "shelf", "partial")] + [tuple(int(v) for v in x) for x in one] + \
+             [tuple(int(v) for v in x) for x in pick]
+    checked = 0
+    for rec, kz in enumerate(_kz_curved_cases()):
+        for c_curv, c_jump, n_max in ((0.025, 0.5, 256), (0.5, 1.0e9, 16)):
+            n, _ = bi.kz_substeps(kz, m, DT, c_curv, c_jump, n_max)
+            for j, i in sample:
+                nl = int(m.nlev[j, i])
+                H = float(m.zw[nl - 1] + m.e3b[j, i])
+                zwc = [float(m.zw[k]) for k in range(nl)] + [H]
+                kc = [float(np.float32(kz[k, j, i])) for k in range(nl)] + [0.0]
+                want = _scalar_n(zwc, kc, DT, c_curv, c_jump, n_max)
+                assert int(n[j, i]) == want, f"record {rec} column ({j}, {i}) nlev {nl}: kz_substeps {int(n[j, i])} != literal reading {want}"
+                checked += 1
+    assert len(one) >= 1, "the mesh has no nlev = 1 column"
+    record_property("columns_checked", checked)
 
 
 def test_rw4_substeps_synthetic_profiles_and_constant_mode(record_property):

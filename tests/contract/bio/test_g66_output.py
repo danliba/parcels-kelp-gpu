@@ -83,6 +83,15 @@ def test_bo1_columns_order_and_arrow_types(live):
     assert tuple(kio.OUTPUT_BIOLOGY_COLUMNS) == BIO_COLS
 
 
+def test_if4_interface_constants_state_bio_temperature_as_float32():
+    """IF4 (follow-up, D-273 M2 / D-276 Q5): `kio.OUTPUT_BIOLOGY_COLUMNS["bio_temperature"]` reads "float" (the Arrow name of float32;
+    it reads "double" until the integration-engineer's edit) and `parcels.gpu.device.interfaces.BIOLOGY_SLOT_BYTES` lists
+    "bio_temperature": 4, the seven fields summing to 24 B (BS10). No run needed."""
+    import parcels.gpu.device.interfaces as dev
+    assert kio.OUTPUT_BIOLOGY_COLUMNS["bio_temperature"] == "float", kio.OUTPUT_BIOLOGY_COLUMNS["bio_temperature"]
+    assert dev.BIOLOGY_SLOT_BYTES.get("bio_temperature") == 4 and sum(dev.BIOLOGY_SLOT_BYTES.values()) == 24, dict(dev.BIOLOGY_SLOT_BYTES)
+
+
 def test_bo2_field_metadata_strings(live):
     """BO2 (output_schema): the exact field-metadata strings of the six biology columns and of kelp_status with biology
     (flag_values "1 2 3 4 5", flag_meanings "alive beached outside not_released dead"); bio_death_t carries t's units and

@@ -308,7 +308,10 @@ def sub_draw(h: np.ndarray, j: int) -> np.ndarray:
 
 
 # ---------------------------------------------------------------------------------------------- fold and walk reference
-FOLD_VARIANTS = ("shortcut", "literal")
+#: RW6 (decided, D-276 Q3, v1.97): fold(z) = z unchanged (no arithmetic) if 0 <= z <= H_e, else the literal formula. ONE reading now;
+#: the "literal for every z" reading is no longer accepted (it is not the identity in range). `fold_literal` stays as the
+#: out-of-range reference.
+FOLD_VARIANTS = ("shortcut",)
 
 
 def fold_literal(z: np.ndarray, H: float) -> np.ndarray:

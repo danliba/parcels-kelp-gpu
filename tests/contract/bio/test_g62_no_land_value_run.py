@@ -111,7 +111,17 @@ def test_no_land_value_run_coast_bottom(runs):
         nan = np.isnan(cols["bio_temperature"])
         assert (B.bits32(cols["bio_temperature"][nan]) == B.NAN32_BITS).all(), f"run {tag}: a NaN other than 0x7FC00000"
     for tag, cols, pset in (("A", ca, pa), ("B", cb, pb)):
-        after = (cols["t"] > cols["t"].min()) & (cols["kelp_status"] == B.ALIVE)
-        n_nan = int(np.isnan(cols["bio_temperature"][after]).sum())
+        # TS4 reading (i) (confirmed 2026-12-17, P6-T1g, D-276 Q5): failure-state steps are the rows of a larva with t > ITS release
+        # time, kelp_status ALIVE 1 and bio_temperature bits 0x7FC00000 (outputdt = dt: one row per step, so the number equals
+        # n_nan_t_steps); a row at t_release holds the release value NaN of BS11 and is not a failure step
+        pid = cols["particle_id"]
+        t_rel = np.empty(len(pid), np.float64)
+        for p in np.unique(pid):
+            rows = pid == p
+            t_rel[rows] = cols["t"][rows].min()
+        stepped = (cols["t"] > t_rel) & (cols["kelp_status"] == B.ALIVE)
+        is_const = B.bits32(cols["bio_temperature"]) == B.NAN32_BITS
+        assert (np.isnan(cols["bio_temperature"][stepped]) == is_const[stepped]).all(), "a NaN other than 0x7FC00000 after release"
+        n_nan = int((stepped & is_const).sum())
         counts = bi.kelp_biology_counts(pset)
         assert n_nan == counts.n_nan_t_steps, f"run {tag}: {n_nan} NaN rows vs n_nan_t_steps {counts.n_nan_t_steps}"

@@ -121,16 +121,62 @@ def test_kz2_refusals_name_kz_file(tmp_path):
         assert "kz_file" in str(ei.value), f"{key}: message does not name kz_file: {ei.value}"
 
 
+def test_kz3_the_three_counts_are_disjoint():
+    """KZ3 (precision 2026-12-17, P6-T1g, D-276 Q5): each raw value is classified once, in the order land (fill / missing_value
+    compared as float32, or NaN) -> negative -> outside valid_*; a land or negative value never counts in n_outside_valid whatever
+    its relation to the valid attributes. Values: 1e20 (fill, above valid_max), NaN, -5.0 (below valid_min, negative), -1e-3
+    (negative), 0.5 (kept, inside), 7.0 (kept, above valid_max) -> (2, 2, 1); a fill equal to a value that is also below valid_min
+    counts as land only."""
+    fill = np.float32(1.0e20)
+    raw = np.array([[[1.0e20, np.nan, -5.0, -1.0e-3, 0.5, 7.0]]], np.float32)
+    out, cnt = bi.clean_kz(raw, {"_FillValue": fill, "valid_min": np.float32(0.0), "valid_max": np.float32(1.0)})
+    assert (cnt.n_land, cnt.n_negative, cnt.n_outside_valid) == (2, 2, 1)
+    want = np.array([[[0.0, 0.0, 0.0, 0.0, 0.5, 7.0]]], np.float32)
+    assert np.array_equal(out.view(np.uint32), want.view(np.uint32))
+    out2, cnt2 = bi.clean_kz(np.array([[[-9.0e9, 2.0]]], np.float32),
+                             {"_FillValue": fill, "missing_value": np.float32(-9.0e9), "valid_min": np.float32(0.0)})
+    assert (cnt2.n_land, cnt2.n_negative, cnt2.n_outside_valid) == (1, 0, 0), "missing_value below valid_min is land only"
+    assert float(out2[0, 0, 0]) == 0.0 and float(out2[0, 0, 1]) == 2.0
+
+
+def test_kz2_fkz_fixture_facts():
+    """KZ2 F-KZ facts (recorded 2026-12-17, P6-T1g, D-276 Q5, P6-O1; facts of the fixture, not rules): the three files hold the variable
+    `votkeavt` as float32 with dimensions named (time_counter, depthw, y, x) of sizes (2, 50, 390, 373), `_FillValue` float32 1.0e20,
+    no floor W point (50 = the mesh's K), and the reader accepts them (KZ2's "(time, depthw, y, x)" is the dimension ORDER: a file
+    with other dimension names in the same order is read too)."""
+    import netCDF4
+    _need()
+    m = B.mesh()
+    for name in NAMES:
+        with netCDF4.Dataset(str(B.KZ_DIR / f"kz_{name}.nc")) as ds:
+            v = ds[B.KZ_VARIABLE]
+            assert B.KZ_VARIABLE == "votkeavt" and v.dtype == np.float32
+            assert tuple(v.dimensions) == ("time_counter", "depthw", "y", "x") and tuple(v.shape) == (2, 50, 390, 373)
+            assert np.float32(v.getncattr("_FillValue")) == np.float32(1.0e20)
+            assert v.shape[1] == m.e3t.shape[0]
+    import tempfile
+    import pathlib
+    K, ny, nx = m.e3t.shape
+    with tempfile.TemporaryDirectory() as d:
+        path = pathlib.Path(d) / "renamed.nc"
+        with netCDF4.Dataset(str(path), "w") as ds:
+            for nme, ln in zip(("t", "lev", "a", "b"), (1, K, ny, nx)):
+                ds.createDimension(nme, ln)
+            ds.createVariable(B.KZ_VARIABLE, "f4", ("t", "lev", "a", "b"))[:] = np.zeros((1, K, ny, nx), np.float32)
+        raw, _ = bi.read_kz_raw(path, B.KZ_VARIABLE, 0, m)
+        assert raw.shape == (K, ny, nx) and raw.dtype == np.float32
+
+
 def test_kz3_a_larva_in_an_all_fill_wet_column_is_not_mixed():
     """KZ3 / KZ4 test idea: a larva in the all-fill wet column (195, 100) of every F-KZ file: the cleaned K is 0.0 at every
-    W point, so K' = 0, K* = 0, s = 0 and z is bitwise unchanged (z on the dyadic grid, both fold readings agree), for a
-    step in file mode with the cleaned records."""
+    W point, so K' = 0, K* = 0, s = 0 and z is bitwise unchanged for ANY in-range z (RW6 fold = identity in range, D-276 Q3; off-grid
+    values included), for a step in file mode with the cleaned records."""
     _need()
     m = B.mesh()
     with np.load(B.KZ_DIR / "kz_injected_curved.npz") as zz:
         j, i = (int(x) for x in zz["allfill_col"])
     assert m.nlev[j, i] > 0
-    z = np.array([0.25, 3.5, 10.0, 30.5, 60.0])
+    z = np.array([0.25, 3.5, 10.0, 30.5, 60.0, 0.1, 1.0 / 3.0, 17.123456789, 41.7, 0.0])
     z = z[z < float(B.column_depth(j, i))]
     for name in NAMES:
         st = _st_file(name)

@@ -8,14 +8,12 @@ the GPU build, each: an unbroken run (segment A, steps 0 - N), and a run to step
 (C); every biology column, z, lon, lat, codes, state per particle_id of C equals A bitwise (N = 720 in the contract's text: checkpoint at step
 360). Both through scripts/run_child.py (one process per segment); nothing is compared across builds.
 
-prototype_rerun_permuted: the GPU run with the release rows shuffled (seeded permutation; ids are assigned in creation order, I1, so new
-id k is the particle that the default run holds as id perm[k], as tests/contract/gpu/test_g42_rerun.py maps it) against the default GPU run,
-per particle: every biology column, lon, lat, z, codes bitwise. CONTRACT GAP G-2 (reported): the random-walk draws are keyed by
-particle_id (BS13, I5), so a creation-order shuffle changes the ids and with them the draws; the entry's reason ("G4.2's rule: slot and
-launch order cannot matter; draws keyed by particle_id") needs a shuffle of SLOTS that keeps the ids, and the contract names no way to make
-one through the public API (no id argument of ParticleSet, no slot control). The test states the contract's claim with the G4.2 mapping and
-will fail for any biology that draws, until the architect defines how slots are permuted with ids kept; Kz-constant-zero scenarios have no
-draw effect.
+prototype_rerun_permuted (VG7 "How the permuted rerun keeps the ids", precision 2026-12-17, P6-T1g, reason D-276 Q5, gap G-2; aligned
+P6-T2f): the GPU prototype's checkpoint B_ckpt.npz (written after its first execute call, CK1) is copied with ONE seeded permutation pi
+of the slot index applied to every soa__<field> and bio__<column> member alike (FREE and RETIRED slots included; every other member
+unchanged; copy[member] = original[member][pi]); the original and the copy are resumed (CK11) in NEW processes to the end, and per
+particle_id every biology column, lon, lat, z and the codes are bitwise equal. Slots, the launch list and later release slots differ,
+ids (so every draw, keyed by particle_id) are kept (MB5, I5). The original's resume is the C segment of the default GPU run.
 """
 import json
 
@@ -59,9 +57,15 @@ def proto_runs(tmp_path_factory):
         o = d / dev
         res = G.segments(dev, o, G.PROTO_ROOT / "release.npz", biology_json=bj, total=total)
         out[dev] = {"rc": [(t, p.returncode, G.child_tail(p)) for t, p in res], "dir": o}
+    # VG7 G-2: a permuted COPY of the GPU run's checkpoint, resumed in a new process (the original's resume is the C segment above)
     o = d / "cuda_perm"
-    res = G.segments("cuda", o, G.PROTO_ROOT / "release.npz", biology_json=bj, permutation=20131001, total=total, only="A")
-    out["perm"] = {"rc": [(t, p.returncode, G.child_tail(p)) for t, p in res], "dir": o}
+    o.mkdir()
+    ckpt = out["cuda"]["dir"] / "B_ckpt.npz"
+    out["perm"] = {"rc": [], "dir": o, "pi": np.arange(0)}
+    if ckpt.is_file():
+        out["perm"]["pi"] = G.permute_checkpoint(ckpt, o / "B_ckpt_perm.npz", 20131001)
+        p = G.resume_segment("cuda", o, o / "B_ckpt_perm.npz", biology_json=bj, total=total)
+        out["perm"]["rc"] = [("C", p.returncode, G.child_tail(p))]
     return out
 
 
@@ -85,13 +89,15 @@ def test_prototype_rerun_with_permuted_release_equals_default_run_bitwise_per_pa
     _skip_without_proto()
     assert G.tol("prototype_rerun_permuted")["abs"] == 0
     for run in (proto_runs["cuda"], proto_runs["perm"]):
+        assert run["rc"], "no segment was run (the checkpoint of the GPU prototype run is missing)"
         for tag, rc, tail in run["rc"]:
             assert rc == 0, f"segment {tag}: {tail}"
     total = proto_runs["total"]
-    default = _by_id(G.load_npz(proto_runs["cuda"]["dir"] / f"A_s{total}.npz"))
-    perm_dump = _by_id(G.load_npz(proto_runs["perm"]["dir"] / f"A_s{total}.npz"))
-    perm = np.array(json.loads((proto_runs["perm"]["dir"] / "A_info.json").read_text())["release_perm"], np.int64)
-    assert not np.array_equal(perm, np.arange(len(perm))), "the permutation must move the particles"
-    # new id k is the particle that the default run holds as id perm[k] (ids are assigned in creation order, I1)
-    bad = {k: G.n_bits(perm_dump[k], default[k][perm]) for k in COLS}
-    assert not any(bad.values()), f"slot-permuted rerun differs from the default run per particle: {bad} (see CONTRACT GAP G-2)"
+    pi = proto_runs["perm"]["pi"]
+    assert len(pi) > 1 and not np.array_equal(pi, np.arange(len(pi))), "the permutation must move the slots (soa__ / bio__ members of equal length)"
+    # the ids are kept, so the two resumed runs are compared per particle_id (not per row)
+    default = _by_id(G.load_npz(proto_runs["cuda"]["dir"] / f"C_s{total}.npz"))
+    perm_dump = _by_id(G.load_npz(proto_runs["perm"]["dir"] / f"C_s{total}.npz"))
+    assert np.array_equal(default["particle_id"], perm_dump["particle_id"])
+    bad = {k: G.n_bits(perm_dump[k], default[k]) for k in COLS}
+    assert not any(bad.values()), f"resume of the slot-permuted checkpoint differs from the resume of the original per particle_id: {bad}"

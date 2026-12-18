@@ -282,6 +282,18 @@ def test_ts4_dry_ring_and_rule_4_larvae_over_3_steps(ft, tmp_path):
     for pid in np.unique(cols["particle_id"]):
         rows = cols["particle_id"] == pid
         assert np.ptp(cols["bio_length_mm"][rows]) == 0.0, f"length of larva {pid} changed"
-        assert (cols["kelp_status"][rows] == B.ALIVE).all(), "a larva left the failure state or the domain"
+        # reading (ii) (TS4, confirmed 2026-12-17, P6-T1g, D-276 Q5): released at z = 0 in a dry-ring / rule-4 element with beaching
+        # false, the larva stays ALIVE 1 with failure_reason NONE, zero velocity (position unchanged) and z = 0 at every row
+        assert (cols["kelp_status"][rows] == B.ALIVE).all(), "a dry / rule-4 larva must stay ALIVE (TS4 reading ii), not leave or die"
+        assert (cols["failure_reason"][rows] == B.NONE_REASON).all(), "failure_reason must stay NONE"
+        for name in ("lon", "lat"):
+            if name in cols:
+                assert np.ptp(cols[name][rows]) == 0.0, f"{name} of larva {pid} moved (the kinematic step gives zero velocity, S7)"
+    # reading (i): failure-state steps = rows with t > the larva's release time, ALIVE, bits 0x7FC00000; one row per step here
+    # (outputdt = dt), so their number equals n_nan_t_steps
+    first_t = {int(p): cols["t"][cols["particle_id"] == p].min() for p in np.unique(cols["particle_id"])}
+    t_rel = np.array([first_t[int(p)] for p in cols["particle_id"]])
+    nan_rows = (cols["t"] > t_rel) & (cols["kelp_status"] == B.ALIVE) & (B.bits32(cols["bio_temperature"]) == B.NAN32_BITS)
+    assert int(nan_rows.sum()) == bi.kelp_biology_counts(pset).n_nan_t_steps == 6
     counts = bi.kelp_biology_counts(pset)
     assert counts.n_nan_t_steps == 6, f"n_nan_t_steps = {counts.n_nan_t_steps}, expected 3 per larva"

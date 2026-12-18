@@ -63,6 +63,26 @@ def test_sn1_host_times_vs_the_independent_reference(record_property):
         assert dmax <= float(tol["abs"]), f"{zname}: max abs difference {dmax:.1f} s > {tol['abs']} s"
 
 
+def test_sn1_fsun_points_and_dates_are_the_contract_ones():
+    """SN1 (precision 2026-12-17, P6-T1g, D-276 Q5): the reference points are the derived-mesh T points (0, 0), (0, nx - 1),
+    (ny - 1, 0), (ny - 1, nx - 1), (ny // 2, nx // 2), their coordinates are glamt / gphit of the derived mesh file, and the 12
+    dates are the first day of each month of 2013 (so the comparison above covers what the contract names)."""
+    r = _ref()
+    glamt, gphit = _t_cell_lonlat()
+    ny, nx = glamt.shape
+    want = [(0, 0), (0, nx - 1), (ny - 1, 0), (ny - 1, nx - 1), (ny // 2, nx // 2)]
+    got = [(int(j), int(i)) for j, i in zip(r["point_j"], r["point_i"])]
+    assert got == want, f"F-SUN points {got} are not the corners and centre {want}"
+    assert np.array_equal(r["point_lat"], gphit[r["point_j"], r["point_i"]]), "F-SUN latitudes are not gphit of the derived mesh"
+    assert np.array_equal(r["point_lon"], glamt[r["point_j"], r["point_i"]]), "F-SUN longitudes are not glamt of the derived mesh"
+    dates = [tuple(int(x) for x in ymd) for ymd in r["date_ymd"]]
+    assert dates == [(2013, m, 1) for m in range(1, 13)], f"F-SUN dates {dates} are not the first of each month of 2013"
+    # the host function is defined at exactly these points and dates: finite sunrise < sunset at each of the 12 dates
+    for ymd in dates:
+        sr, ss = bi.solar_event_times(r["point_lat"], r["point_lon"], datetime.date(*ymd), ZENITH)
+        assert sr.shape == ss.shape == (5,) and np.isfinite(sr).all() and np.isfinite(ss).all() and (ss > sr).all(), ymd
+
+
 def test_sn1_east_positive_longitude_and_nan_and_polar_refusal():
     """SN1: longitude degrees EAST positive on the UTC date (a point 90 deg further east has its sun events about 6 h
     earlier); NaN input -> NaN output at that point only; a finite point without sunrise or sunset (|arccos argument| > 1:
