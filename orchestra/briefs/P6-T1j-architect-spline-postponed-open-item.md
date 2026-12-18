@@ -19,8 +19,9 @@ add a setting, a row of the settings table, a tolerance or a stub change.
 
   The status is "postponed; decided by the human when the NEMO Kz file is in". Point to the parked work: branch
   p6-spline-parked, orchestra/parked/P6-T1h-spline-vs-b823e362.diff, report orchestra/reports/P6-T1h-architect.md.
-  Say which parts of that patch differ from the corrected design (the conductor's comparison is in D-282: end
-  conditions and K' at the clamp were left open there; no linear fallback for < 4 water W-levels).
+  Next to the corrected design, add ONE line (the human's request, 2026-12-17) listing where the parked patch differs
+  from it, in substance: "Parked patch differs: natural end conditions and gradient 0 at clipped Kz are not built,
+  only open there as OPEN-P6-24 / -25; no linear fallback below 4 water W-levels (it splines from 2 levels up)."
 - Add one pointer sentence at KZ5 / OPEN-P6-12: "linear" is the only mode in Phase 6; the spline is the new OPEN row.
 - If P6-T1i wrote "cancelled" or "withdrawn" about the spline anywhere (change log, IR7, D-280 note), change it to
   "postponed (D-282)".
