@@ -4425,3 +4425,35 @@ Recorded by: conductor, 2026-12-18. Decided by: human, 2026-12-18.
   identity test comparing the "KELP path:" INFO line, checkpoint path included (a frozen-test defect, verified); the
   P6-IF12 questions Q1-Q4.
 Recorded by: conductor, 2026-12-18.
+
+## D-291 2026-12-18 Decision round P1-P7 on the P6-T1l paper (human)
+Human's answers (verbatim):
+- "P1 B, on one condition: if the engineer finds that anything other than the movement step can set the out-of-domain
+  status, stop and report before building."
+- "P2 yes (align FK8 with the merged Phase 4 code)."
+- "P3 yes, as proposed, including the fallback if the GPU gives a different NaN pattern."
+- "P4–P7 yes."
+- "I'll run the golden freeze and chattr now."
+Meaning (per orchestra/reports/P6-T1l-architect.md):
+- P1: biology runs as a second kernel right after the unchanged step kernel, on the same stream. D-103 (1) reads
+  "in the same step" instead of "in the same pass". Rows to amend: BH1, BH4, BS6 (3) (invariant form), TS5, FK12,
+  MB1, MB2, VG7, IF3, IF5 (2).
+  - Condition: the engineer first checks in code that only the kinematic (movement) step sets OUTSIDE; otherwise stop
+    and report before building.
+- P2: biology uses libdevice.fmod; the bio scan twin declares fmod external (FK11 (1) note). FK8's wrapper list gains
+  fmod, to match _mathfn.py:48 / _twin.py:22-23.
+- P3:
+  - (i) bio_temperature's NaN = one cvt.rn.f32.f64 of NAN64; TS4 / BS8 (4) / MB3 reworded; MB3's test idea gains a
+    device probe for the bits 0x7FC00000 on sm_61.
+  - (ii) If the probe shows other bits: keep TS4 / BS8 (4), MB3 allows mov.f32 of 0f7FC00000 for this store only, and
+    the frozen scan test changes (logged).
+- P4: the counter goes through device_alloc (tag "biology"). With biology: soa_bytes = 67·capacity; the biology
+  statics are named static_bytes entries; ring_bytes adds temp / kz. Rows: AS1 / AS4 (1) notes, BS10, IF5 (1).
+- P5 (IF12):
+  - Q1: OUTPUT_BIOLOGY_ATTRS["bio_temperature"] gains BO2's long_name;
+  - Q3: "DRAFT r2 pending" comments → "approved 2026-12-17 (D-273)";
+  - Q4: the checkpoint docstrings name bio__ members; KelpCheckpoint.biology (Mapping or None) at the END.
+- P6: the G6.10 identity test ignores only the checkpoint path in the "KELP path: resumed from checkpoint" INFO line;
+  everything else is exact; tests refrozen.
+- P7: kernel-changing merges also run the `gpu` suite.
+Recorded by: conductor, 2026-12-18.
