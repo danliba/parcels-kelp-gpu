@@ -20,7 +20,17 @@ Phase: 6 (larval biology) · Step: 3 GOLDEN + TESTS (CP2 answered, D-276) -> app
   small set of sub-step settings (both interpolation options); human picks values once the NEMO Kz file is in.
 - Human confirmed (bc26abd1): ORCHESTRA insert, allow-list line, YAML parse done (True for both). verify check: infra OK;
   only the expected tests-manifest mismatches. Step 5 above reduces to the golden-freeze + chattr commands.
-- Blockers: none. Next action: on P6-T1g return -> save report, spawn P6-T1h; conductor checks after T1h -> commit.
+- P6-T1g DONE (report P6-T1g-architect.md; D-279): v1.97 committed b823e362 (texts only; new R gate G6.4b; F-OFF layout
+  VG5a (f)). Conductor checks: diff scope 5 files, stub docstring-only, imports 31 / 16, only G6.4b null numbers.
+  Guard log: conductor's read-only YAML parse refused (text names a contract file); NOT redone (no read exception covers
+  a parse); the parse is left to check.py in the suite run.
+- Note for the human: P6-T1g edited the ORCHESTRA draft (v1.82-v1.97, G6.4b row) after the insert; ORCHESTRA.md text
+  changes will be handed to the human as old -> new (collected with P6-T1h).
+- Open (not this phase step): IF4 comment edits in parcels/kelp/io and parcels/gpu/device interfaces -> with B2 latest.
+- RUNNING (parallel): P6-T1h architect (Kz cubic_spline, G6.4b sweep, v1.98); P6-O4b oracle-keeper (F-OFF r2 build,
+  worktree ~/bench-runs/p6-o4b/wt at b823e362, staging biology_off_r2/).
+- Blockers: none. Next action: on T1h return -> checks + commit; then P6-T2f test-engineer alignment (G6.10 layout,
+  RW6 identity, G6.4b sweep driver, spline tests, Q5 readings); on O4b return -> review -> golden move.
 
 ## (answered by D-276) CHECKPOINT 2 (golden approval + contract questions; freeze after the answers).
 State: approved contract committed 882cb7fd (v1.96 + D-275). Draft tests committed b4780e69 (NOT frozen): bio 213,
