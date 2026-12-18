@@ -1,5 +1,5 @@
 # STATUS (source of truth; conductor updates after every step)
-Phase: 6 (larval biology) · Step: 3 GOLDEN + TESTS -> CP2 FINAL APPROVAL WAITING FOR THE HUMAN (morning block below) · Updated: 2026-12-18 (laptop conductor, GTX 1060)
+Phase: 6 (larval biology) · Step: 3 -> CP2 APPROVED (D-286); golden provenance + T1k running, then freeze · Updated: 2026-12-18 (laptop conductor, GTX 1060)
 
 ## (ANSWERED 2026-12-17, D-285: (a) 708 accepted as the count of the approved rule; D-281 / D-283 amended to the human's
 ## confirmation; standing rule: any mismatch with approved wording goes to the human as a question; hold lifted)
@@ -31,6 +31,15 @@ and you approved under that number. The number 708 then went into the contract a
   golden copy. My recommendation is (a).
 - Process note: the error is mine. A number in your approved wording differed from the evidence, and I recorded the
   change as a "correction" instead of asking you. From now on any such mismatch goes to you as a question.
+
+## UPDATE 2026-12-18 (D-286): CP2 APPROVED. Golden NOT complete yet; commands 2-3 below WAIT.
+- Golden is not complete: F-SUN and F-KZ have no PROVENANCE.json / .md. RUNNING: P6-O1b oracle-keeper adds them, with a
+  reproduction check, in golden + staging, and appends them to the p6 index.
+- Lock scope: F-PROTO (task 6) and F-ICH (CP3) also go under ~/data/golden/p6/. Locking p6/ itself would block them.
+  The updated command 3, sent after P6-O1b, locks the four fixture folders and the index file, not p6/.
+- RUNNING: P6-T1k architect (T1 alignment with the re-plan and suite policy; T2-T4 texts).
+- Then: the updated command block for the human (golden freeze + chattr) -> test-engineer final freeze (root switch,
+  stub-failures, tests manifest; after T1k so the frozen contract includes it) -> verify check -> BUILD 1+2.
 
 ## FOR THE HUMAN (morning) — FINAL (2026-12-18, conductor). Overnight work done; nothing frozen; no BUILD started.
 Done overnight:
