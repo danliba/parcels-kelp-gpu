@@ -33,7 +33,16 @@ Phase: 6 (larval biology) · Step: 3 GOLDEN + TESTS (CP2 answered, D-276) -> app
   checks PASS; 2 FAIL = GPU resume segment C `_w_record_kernel` 3 vs 2 launches between reruns (diagnostic `builds`
   member only; values bitwise equal). BS14 (2) / VG5a (b) require equal launch counts -> HUMAN QUESTION. Auto mode
   denied the agent's `mv` of the failed outputs before a rerun ("Undermining Oversight"); nothing moved; not worked
-  around. Ring-list reading (702 of 711, S7 elements excluded) to confirm. Explore diagnosing the mechanism (read-only).
+  around. Ring-list reading (702 of 711, S7 elements excluded) to confirm.
+  Explore diagnosis (50,503 tokens, 6 tool uses, 37.5 s): the extra launch is RT3's lookahead record, built in _accept
+  only if the reader thread's disk read finishes before a later _poll (device/_device.py l.832-868; end_execute does
+  not drain). Timing-dependent BY DESIGN: MERGE_SPEC RT3 l.3369 ("depending on timing, loaded"; OPEN-68 (b), D-118);
+  RT8's tolerance already allows "+ <= 1 lookahead record" (tolerances.yaml l.3510). Never affects values (bracket
+  slots never evicted; compute stream waits only on bracket slots). Can also occur in a straight run.
+  -> HUMAN QUESTION F1 (contract): BS14 (2) / VG5a (b) to compare `_w_record_kernel` counts as RT8 does (equal up to one
+  trailing lookahead record) and exclude the diagnostic `builds` member from rerun bit-identity; other kernels exact.
+  Conductor recommends yes (architect precision; oracle-keeper aligns its checker to the contract; attempt-1 outputs
+  then re-checked, no rerun and no move needed). F2: confirm 702-element ring list.
 - Blockers: F-OFF r2 (human decision on the launch-count mismatch and on a rerun). Next action: on T1h return -> checks + commit; then P6-T2f test-engineer alignment (G6.10 layout,
   RW6 identity, G6.4b sweep driver, spline tests, Q5 readings); on O4b return -> review -> golden move.
 
