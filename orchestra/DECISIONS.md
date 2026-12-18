@@ -4186,7 +4186,7 @@ Conductor: VG1a's cb_edge "bitwise on the segment" requirement stands, and the t
 KD2 shortfall and the two added sub-groups are shown to the human at CP2.
 Recorded by: conductor (text proposed by the architect), 2026-12-17. Decided by: human (D-273 M4); precision only.
 
-## D-276 2026-12-17 Checkpoint 2 answers (human)
+## D-276 2026-12-17 Checkpoint 2 answers (human) [see also D-277: Kz interpolation addition + Ichthyop setup, same message; D-278: Q4 values]
 Human, 2026-12-17, answers to the STATUS checkpoint-2 block Q1-Q7, verbatim in substance:
 - Q1 (F-OFF starting set, VG5a): (a) and (b) together: coastal-adjacent starts without the ">= 50 arrivals" requirement,
   plus >= 50 starts inside dry-ring elements.
@@ -4204,4 +4204,40 @@ beaching cases). Q3 and Q1 are contract edits by the architect in P6-T1g togethe
 row for Q4; no tolerance number changes. The setting values that count as "production" for Q4 do not exist yet (no
 default for kz_substep_c_curv / c_jump / kz_substep_max); the architect proposes how the test gets them and any value
 question goes back to the human, not decided by the conductor.
+Recorded by: conductor, 2026-12-17. Decided by: human, 2026-12-17.
+
+## D-277 2026-12-17 Kz interpolation setting (targeted addition) and the Ichthyop comparison setup (human)
+Human, 2026-12-17, with the CP2 answers (D-276). The human also reports: ORCHESTRA insert, allow-list line and YAML check
+done (commit bc26abd1; conductor's verify check: infra OK, only the expected tests-manifest mismatches).
+1. Random walk, a TARGETED ADDITION, not a new draft: Ichthyop's vertical dispersion is Visser 1997 with a cubic spline
+   interpolation of Kz (Lett et al. 2008). Add a Kz interpolation setting, "linear" (current) or "cubic_spline"
+   (Ichthyop's choice); negative values after the spline are set to 0 under the existing rule. Run the well-mixed test
+   with both options.
+2. Ichthyop comparison setup (for later, NO ACTION NOW):
+   - Ichthyop supports forward Euler and RK4 (Lett et al. 2008). Check which scheme the installed 3.4.2 configuration
+     uses and record it. RK4 for the main comparison run, plus one extra Euler run, report-only, to show how much the
+     time scheme alone contributes.
+   - Main comparison with vertical mixing off in both models. Then a second comparison with mixing on in both, the
+     same Kz, and cubic_spline in the fork.
+   - Horizontal dispersion off in both models. Record Ichthyop's horizontal dispersion (Peliz et al. 2007) as a
+     possible later option, not now.
+   - The comparison report lists the known structural differences (time scheme, spatial interpolation, coastline
+     handling, dispersion schemes, the W source) next to the results.
+Conductor's reading (no new decision): item 1 goes to the architect as P6-T1h after P6-T1g (same file; not r3). The
+spline form details the papers do not fix (end conditions, what K' is where the clamp acts, interaction with the RW4
+sub-step criterion) are proposed by the architect and come back to the human as OPEN-P6 items; the conductor does not
+choose. Spline coefficients follow the D-267 host-compute rule if needed for bitwise CPU = GPU. Item 2 is recorded for
+the Ichthyop task (I1); the Ichthyop configuration check is done then, not now.
+Recorded by: conductor, 2026-12-17. Decided by: human, 2026-12-17.
+
+## D-278 2026-12-17 Q4 production sub-step values: none now; report-only sweep (human)
+Human, 2026-12-17: "Q4 production sub-step values: no numbers now. The default is constant Kz, where they hardly matter.
+For the report-only entry, run the well-mixed test over a small set of sub-step settings and report the error for each.
+I'll choose the production values from that evidence when the real NEMO Kz file is in." Also confirmed: ORCHESTRA
+insert, allow-list line and YAML parse done (the YAML parse printed True for both files), so the golden freeze can follow
+directly after the golden move.
+Conductor's reading: the report-only entry (P6-T1g, extended in P6-T1h) becomes a sweep over a small set of (c_curv,
+c_jump, kz_substep_max) settings, run for both Kz interpolation options (D-277), with one error value per setting; no
+production value is chosen and no OPEN-P6 value question is needed beyond "chosen by the human once the NEMO Kz file is in".
+The sweep values are test settings, not production values.
 Recorded by: conductor, 2026-12-17. Decided by: human, 2026-12-17.

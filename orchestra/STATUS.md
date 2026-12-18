@@ -14,8 +14,13 @@ Phase: 6 (larval biology) · Step: 3 GOLDEN + TESTS (CP2 answered, D-276) -> app
   4. Oracle-keeper golden move: staging -> ~/data/golden/p6/ (F-SUN, F-KZ, F-T r2, F-OFF r2).
   5. Human: ORCHESTRA insert, allow-list line, YAML parse; then the golden-freeze + chattr commands (left by the conductor).
   6. Test-engineer freeze (tests manifest) -> verify check passes -> CP2 complete -> BUILD B1.
-- Open value question expected from P6-T1g: the "production" c_curv / c_jump / kz_substep_max / dt for the Q4 report.
-- Blockers: none.
+- Human also added (D-277): Kz interpolation setting linear | cubic_spline (Ichthyop / Lett 2008), well-mixed test with
+  both -> P6-T1h architect (brief P6-T1h-architect-kz-cubic-spline.md) right after P6-T1g; Ichthyop comparison setup
+  recorded for I1 (no action now). D-278: no production sub-step values; the report-only entry becomes a sweep over a
+  small set of sub-step settings (both interpolation options); human picks values once the NEMO Kz file is in.
+- Human confirmed (bc26abd1): ORCHESTRA insert, allow-list line, YAML parse done (True for both). verify check: infra OK;
+  only the expected tests-manifest mismatches. Step 5 above reduces to the golden-freeze + chattr commands.
+- Blockers: none. Next action: on P6-T1g return -> save report, spawn P6-T1h; conductor checks after T1h -> commit.
 
 ## (answered by D-276) CHECKPOINT 2 (golden approval + contract questions; freeze after the answers).
 State: approved contract committed 882cb7fd (v1.96 + D-275). Draft tests committed b4780e69 (NOT frozen): bio 213,
