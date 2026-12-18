@@ -38,6 +38,10 @@ Change log
   block). Not in force until applied with its implementation (D-205 practice). The Phase 6 GPU names live in the new
   package ``parcels.gpu.cuda.bio`` (``DeviceSoA`` and ``DeviceRecordSlot`` keep their fields, BS3, KZ7). Docstring
   only; no signature, field, default, ``_CONTRACT_NAMES`` entry or binding-block statement changed.
+- 2026-12-18 P6-IF12 architect, reason MERGE_SPEC v1.98 IF5 (2), applied for BUILD tasks 1+2 (P6-IF12) (D-205
+  practice: applied in the commit that adds the implementation; D-289): the ``device_step`` docstring's "pending
+  amendment" paragraph is now in force (``bio_hook`` may be a ``BiologyLaunch``). Docstring only; signature unchanged;
+  no field, default, ``_CONTRACT_NAMES`` entry or binding-block statement changed.
 
 Import rule (v1.47 DM6, v1.53 CX1, CX2): this file imports neither ``numba`` nor ``numba.cuda`` nor another package's
 implementation module (cross-references only under ``typing.TYPE_CHECKING``). ``parcels.gpu.cuda._step`` may import
@@ -460,10 +464,11 @@ def device_step(dsoa: DeviceSoA, mesh: StepMesh, slot_a: DeviceRecordSlot, slot_
     ``(z_new, status_new, reason_new) = bio_hook(slot, particle_id, step_i, lon, lat, z, kelp_status,
     failure_reason)``. A no-op hook returning (z, kelp_status, failure_reason) leaves every result bitwise unchanged
     (P4.G4.1 bio_hook_noop). Biology random numbers use component_id 16..31 (v1.62 BH5).
-    Pending amendment (Phase 6, MERGE_SPEC v1.83 BS6, v1.82 PI7, PI9, v1.95; written 2026-12-16, P6-T1b, reason D-270;
-    DRAFT r2, pending the human's final OK; NOT in force until applied with its implementation, D-205): ``bio_hook``
-    may also be a ``parcels.gpu.cuda.bio.interfaces.BiologyLaunch``; then the hooked biology variant is launched
-    (kinematic step, B iff evaluated and ALIVE after, the death-record block of BS6 (3), then
+    Biology launch (Phase 6, MERGE_SPEC v1.83 BS6, v1.82 PI7, PI9, v1.95; written 2026-12-16, P6-T1b, reason D-270;
+    in force since 2026-12-18, MERGE_SPEC v1.98 IF5 (2), applied for BUILD tasks 1+2 (P6-IF12); was "Pending
+    amendment (...; DRAFT r2, pending the human's final OK; NOT in force until applied with its implementation,
+    D-205)"): ``bio_hook`` may also be a ``parcels.gpu.cuda.bio.interfaces.BiologyLaunch``; then the hooked biology
+    variant is launched (kinematic step, B iff evaluated and ALIVE after, the death-record block of BS6 (3), then
     ``derive_parcels_state``), its argument list being the block's arrays and scalars (BS6), with step_i =
     launch.scalars.step_i (PI9); it is listed by ``device_kernels()`` and scanned (MB1, MB2). ``bio_hook=None`` stays
     the production kernel, launched by every run without biology (BS14). The signature is unchanged."""

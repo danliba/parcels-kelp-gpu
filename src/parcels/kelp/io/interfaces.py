@@ -34,6 +34,12 @@ Change log
   ``OUTPUT_METADATA_KEYS``, ...) is unchanged and stays what a run without biology writes (BS14, D-270 F5). The
   biology values of a write come from ``parcels.gpu.bio.interfaces.kelp_output_biology``. No signature, existing
   constant, ``_CONTRACT_NAMES`` entry or binding-block statement changed.
+- 2026-12-18 P6-IF12 architect, reason MERGE_SPEC v1.98 IF4 / IF5 (4), applied for BUILD tasks 1+2 (P6-IF12) (D-205
+  practice: applied in the commit that adds the implementation; D-273 M2 (OPEN-P6-21 T1'), D-289). IF4 follow-up:
+  ``OUTPUT_BIOLOGY_COLUMNS["bio_temperature"]`` "double" -> "float" (float32), and the comments of
+  ``OUTPUT_BIOLOGY_COLUMNS`` and ``OUTPUT_BIOLOGY_ATTRS`` state T1'. IF5 (4): the biology-output block states that
+  the KELP-path writer and the checkpoint use these constants on biology runs only (BO1-BO4, BS12). No signature,
+  other constant value, ``_CONTRACT_NAMES`` entry or binding-block statement changed.
 
 Never imports the ``kelp`` package (MERGE_SPEC v1.18 PK3). Names from other interfaces files are imported for type
 checking only (the stubs import no implementation module). Units: every time in s since the clock origin (MERGE_SPEC
@@ -263,20 +269,29 @@ OUTPUT_METADATA_KEYS: tuple[str, ...] = (
 # Added 2026-12-16 (P6-T1b architect, reason D-270; MERGE_SPEC v1.91 BO1-BO8, v1.83 BS5, BS12, BS14; DRAFT r2, pending
 # the human's final OK). Used ONLY by a run whose run config has a ``[biology]`` table; a run without biology writes
 # exactly the constants above (BS14, D-270 F5). Not bound.
+# In force since 2026-12-18 (MERGE_SPEC v1.98 IF5 (4), applied for BUILD tasks 1+2 (P6-IF12)): the KELP-path output
+# writer and the checkpoint use these constants on biology runs only (BO1-BO4, BS12); a run without biology writes
+# exactly today's columns, field metadata, schema-metadata keys and checkpoint members (BS14).
 
-#: The biology output columns, appended after ``failure_reason`` in this order, with their Arrow types (BO1). The
-#: type of ``bio_temperature`` is "double" under OPEN-P6-21 ways T1 / T2 and "float" under T1' (the human's choice).
+#: The biology output columns, appended after ``failure_reason`` in this order, with their Arrow types (BO1); the
+#: Arrow type of ``bio_temperature`` is "float" (float32; OPEN-P6-21 T1', D-273 M2).
+#: (Changed 2026-12-18, MERGE_SPEC v1.98 IF4, applied for BUILD tasks 1+2 (P6-IF12): "bio_temperature" "double" ->
+#: "float"; comment was "The type of ``bio_temperature`` is "double" under OPEN-P6-21 ways T1 / T2 and "float" under
+#: T1' (the human's choice).")
 OUTPUT_BIOLOGY_COLUMNS: Mapping[str, str] = {
     "bio_stage": "int8",
     "bio_cause": "int8",
     "bio_age_s": "double",
     "bio_length_mm": "double",
     "bio_death_t": "double",
-    "bio_temperature": "double",
+    "bio_temperature": "float",
 }
 
 #: Field metadata of the biology columns (BO2), as strings; ``bio_death_t`` additionally carries t's ``units`` and
-#: ``calendar`` (written from the file's t field), ``bio_temperature``'s long_name follows the chosen way (BO2).
+#: ``calendar`` (written from the file's t field); ``bio_temperature``'s long_name is BO2's one long_name,
+#: "temperature used by the larva's last biology step" (OPEN-P6-21 T1', D-273 M2).
+#: (Changed 2026-12-18, MERGE_SPEC v1.98 IF4, applied for BUILD tasks 1+2 (P6-IF12); was "``bio_temperature``'s
+#: long_name follows the chosen way (BO2).")
 OUTPUT_BIOLOGY_ATTRS: Mapping[str, Mapping[str, str]] = {
     "bio_stage": {"long_name": "larval stage", "flag_values": "0 1 2 3",
                   "flag_meanings": "dead egg yolk_sac_larva feeding_larva"},

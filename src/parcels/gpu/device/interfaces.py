@@ -50,6 +50,13 @@ Change log
   tracer "kz"). The amendment itself (signature, fields) is applied with its implementation (D-205 practice: the
   implementation module exists, so a changed bound signature would fail the v1.8 binding at import). No signature,
   field, default, existing constant, ``_CONTRACT_NAMES`` entry or binding-block statement changed.
+- 2026-12-18 P6-IF12 architect, reason MERGE_SPEC v1.98 IF4 / IF5 (1), applied for BUILD tasks 1+2 (P6-IF12) (D-205
+  practice: applied in the commit that adds the implementation; D-273 M2 (OPEN-P6-21 T1'), D-289). IF5 (1):
+  ``plan_device_memory`` gains the keyword ``biology: bool = False`` at the END, and its docstring's "pending
+  amendment" paragraph is now in force. IF4 follow-up (D-273 M2, T1'): ``BIOLOGY_SLOT_BYTES`` gains the entry
+  "bio_temperature": 4 (sum 24) and its comment states T1'; the ``plan_device_memory`` docstring line on
+  ``bio_temperature`` is replaced by IF4's text. ``DeviceMemoryPlan`` unchanged; no other signature, field, default,
+  existing constant, ``_CONTRACT_NAMES`` entry or binding-block statement changed.
 
 Import rule (v1.47 DM6, v1.53 CX1): neither this file nor ``parcels.gpu.device._device`` imports ``numba.cuda`` or
 ``parcels.gpu.cuda`` at module level; ``_device`` imports them lazily, inside functions that run only on the GPU path.
@@ -83,10 +90,14 @@ READER_JOIN_TIMEOUT_S: float = 120.0
 #: Exit status of a process that ends with a stuck reader thread (MERGE_SPEC v1.80 RL6; D-213). Not bound.
 READER_EXIT_STATUS: int = 70
 #: Bytes per slot of the biology columns, field -> B (MERGE_SPEC v1.83 BS10, OPEN-P6-6 (a); added 2026-12-16, P6-T1b,
-#: reason D-270, DRAFT r2 pending the human's final OK): 20 B, inside BH7's 24 B biology reservation. The temperature
-#: column of BO8 is not listed: +8 B (OPEN-P6-21 T1 / T2) or +4 B (T1'), by the human's choice. Not bound.
+#: reason D-270, DRAFT r2 pending the human's final OK): the temperature column of BO8, bio_temperature float32 4 B,
+#: is included: 24 B per slot, the whole biology reservation (OPEN-P6-21 T1', D-273 M2). Not bound.
+#: (Changed 2026-12-18, MERGE_SPEC v1.98 IF4, applied for BUILD tasks 1+2 (P6-IF12): entry "bio_temperature": 4
+#: added, sum 20 -> 24; was "20 B, inside BH7's 24 B biology reservation. The temperature column of BO8 is not
+#: listed: +8 B (OPEN-P6-21 T1 / T2) or +4 B (T1'), by the human's choice.")
 BIOLOGY_SLOT_BYTES: Mapping[str, int] = {
     "bio_stage": 1, "bio_cause": 1, "bio_age_steps": 4, "bio_stage_steps": 4, "bio_length": 8, "bio_out_steps": 2,
+    "bio_temperature": 4,
 }
 
 
@@ -153,7 +164,8 @@ class DeviceMemoryPlan:
 
 def plan_device_memory(capacity_request: int | None, record_shape: tuple[int, int, int],
                        static_bytes: Mapping[str, int], w_source: WSource, budget: int = BUDGET_BYTES,
-                       device_free: int | None = None, tracers: Sequence[str] = ()) -> DeviceMemoryPlan:
+                       device_free: int | None = None, tracers: Sequence[str] = (),
+                       biology: bool = False) -> DeviceMemoryPlan:
     """Plan the device memory of a GPU set without allocating (MERGE_SPEC v1.51 AS1-AS3, v1.49 DS7, v1.33 SL5,
     v1.54 RD2). record_shape (K, ny, nx); static_bytes array name -> bytes (computed from the host step mesh before
     upload); w_source the run's WSource; budget bytes.
@@ -176,11 +188,15 @@ def plan_device_memory(capacity_request: int | None, record_shape: tuple[int, in
     record 146,633,760, ring 586,535,040 at depth 4); the run path passes () in Phase 4. ``reserved_per_slot`` is
     {"output_staging": 68, "biology": 24}; ValueError naming the fields if sum(bytes_per_slot) +
     sum(reserved_per_slot) exceeds 140 (B2) or 150 (input 7) (Phase 4: 47 + 92 = 139).
-    Pending amendment (Phase 6, MERGE_SPEC v1.83 BS10, BS14, v1.89 KZ7, v1.95; written 2026-12-16, P6-T1b, reason
-    D-270; DRAFT r2, pending the human's final OK; NOT in force until applied with its implementation, D-205): a
-    keyword ``biology: bool = False`` appended at the END; with True, bytes_per_slot also lists BIOLOGY_SLOT_BYTES (and
-    ``bio_temperature`` per OPEN-P6-21) and reserved_per_slot["biology"] becomes 0; ``tracers`` may also hold "kz"
-    (+ 4*K*ny*nx + 4*ny*nx B per ring slot, KZ7). With the default (no biology) every result equals today's (BS14)."""
+    Biology (Phase 6, MERGE_SPEC v1.83 BS10, BS14, v1.89 KZ7, v1.95; written 2026-12-16, P6-T1b, reason D-270; in
+    force since 2026-12-18, MERGE_SPEC v1.98 IF5 (1), applied for BUILD tasks 1+2 (P6-IF12); was "Pending amendment
+    (...; DRAFT r2, pending the human's final OK; NOT in force until applied with its implementation, D-205): a
+    keyword ``biology: bool = False`` appended at the END; ..."): the keyword ``biology: bool = False`` at the END;
+    with True, bytes_per_slot also lists BIOLOGY_SLOT_BYTES (the seven fields of BS10, bio_temperature float32 4 B
+    included, 24 B; OPEN-P6-21 T1', D-273 M2) and reserved_per_slot["biology"] becomes 0; ``tracers`` may also hold
+    "kz" (+ 4*K*ny*nx + 4*ny*nx B per ring slot, KZ7). With the default (no biology) every result equals today's
+    (BS14). (IF4 text applied 2026-12-18, MERGE_SPEC v1.98 IF4, applied for BUILD tasks 1+2 (P6-IF12); was "(and
+    ``bio_temperature`` per OPEN-P6-21)".)"""
     raise NotImplementedError
 
 
