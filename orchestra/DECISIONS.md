@@ -4206,7 +4206,7 @@ default for kz_substep_c_curv / c_jump / kz_substep_max); the architect proposes
 question goes back to the human, not decided by the conductor.
 Recorded by: conductor, 2026-12-17. Decided by: human, 2026-12-17.
 
-## D-277 2026-12-17 Kz interpolation setting (targeted addition) and the Ichthyop comparison setup (human)
+## D-277 2026-12-17 Kz interpolation setting (targeted addition) and the Ichthyop comparison setup (human) [item 1 CANCELLED by D-280]
 Human, 2026-12-17, with the CP2 answers (D-276). The human also reports: ORCHESTRA insert, allow-list line and YAML check
 done (commit bc26abd1; conductor's verify check: infra OK, only the expected tests-manifest mismatches).
 1. Random walk, a TARGETED ADDITION, not a new draft: Ichthyop's vertical dispersion is Visser 1997 with a cubic spline
@@ -4251,3 +4251,18 @@ KZ3, TS2, TS4 (T2d readings confirmed), IF4, VG7 (G-2 checkpoint-copy permutatio
 VG1a accepted. No tolerance number, P gate, kind, suite or gpu flag changed. Open: the IF4 comment edits in
 parcels/kelp/io and parcels/gpu/device interfaces (implementation files, assigned with B2 at the latest).
 Recorded by: conductor (text proposed by the architect as "D-277", renumbered), 2026-12-17. Decided by: human (D-276).
+
+## D-280 2026-12-17 Kz interpolation: cubic_spline cancelled for Phase 6; linear only (human)
+Human, 2026-12-17: "Change of plan for the Kz interpolation: cancel P6-T1h. No cubic_spline in the Phase 6 build; linear
+stays the only mode." This supersedes D-277 item 1 (and the "for both interpolation options" part of D-278).
+Recorded for later (no action in Phase 6):
+- A smooth Kz interpolation will be decided when the real NEMO Kz file is in: a true natural cubic spline, gradient 0
+  where clipped, water levels only, host-computed coefficients.
+- For the Ichthyop comparison report: Ichthyop's vertical dispersion differs from the fork's (local curvature
+  approximation, gradient not zeroed where clipped, all levels, no sub-steps).
+- The Ichthyop comparison runs with vertical mixing off first, as planned (D-277 item 2 otherwise stands).
+Conductor's reading (no new decision): D-278 stands for the "linear" mode only: G6.4b becomes a report-only sweep over a
+small set of sub-step settings, OPEN-P6-23 closed. P6-T1h could not be stopped from the conductor's tools once running;
+its edits (uncommitted) are not committed and are removed by a short architect pass (P6-T1i) that keeps only the D-278
+sweep. The fork mode for the later mixing-on Ichthyop comparison is "linear" unless the human decides otherwise then.
+Recorded by: conductor, 2026-12-17. Decided by: human, 2026-12-17.

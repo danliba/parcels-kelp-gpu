@@ -43,6 +43,10 @@ Phase: 6 (larval biology) · Step: 3 GOLDEN + TESTS (CP2 answered, D-276) -> app
   trailing lookahead record) and exclude the diagnostic `builds` member from rerun bit-identity; other kernels exact.
   Conductor recommends yes (architect precision; oracle-keeper aligns its checker to the contract; attempt-1 outputs
   then re-checked, no rerun and no move needed). F2: confirm 702-element ring list.
+- D-280 (human): P6-T1h CANCELLED, no cubic_spline in Phase 6, linear only; smooth Kz + Ichthyop dispersion
+  differences recorded for later. P6-T1h was already running and cannot be stopped with the conductor's tools; its
+  edits stay UNCOMMITTED. On its return: save its diff to the scratchpad, then P6-T1i architect (brief
+  P6-T1i-architect-cancel-spline-g64b-sweep.md) removes them and does the D-278 sweep (linear only) + F1/F2 if approved.
 - Blockers: F-OFF r2 (human decision on the launch-count mismatch and on a rerun). Next action: on T1h return -> checks + commit; then P6-T2f test-engineer alignment (G6.10 layout,
   RW6 identity, G6.4b sweep driver, spline tests, Q5 readings); on O4b return -> review -> golden move.
 
