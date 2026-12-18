@@ -404,6 +404,16 @@
 #               with all suites at gate P6). No gate, kind, suite, suite flag, heavy flag, gpu flag, test prefix, test
 #               id or report path changed; no gate added or removed. Decision record: DECISIONS D-281, D-286 (human);
 #               the entry for this pass is proposed in the P6-T1k report.
+#   2026-12-18  Decision round P1-P7 by P6-T1m (architect), reason D-291 (the human: P1 option B with the OUTSIDE
+#               condition, P2 fmod, P3 the NaN store with its probe and fallback, P4-P7 yes); MERGE_SPEC v1.99; brief
+#               orchestra/briefs/P6-T1m-architect-v199-option-b.md. Group P6 only, notes: G6.5 (the biology kernel of
+#               option B instead of the hooked variant; fmod external in the scan twin; fallback (ii) of the NaN
+#               store), G6.10 (the INFO-line rule: only the checkpoint path of "KELP path: resumed from checkpoint
+#               <path>" is ignored, D-291 P6). The `gpu` suite on kernel-changing merges (D-291 P7) is MERGE_SPEC v1.93
+#               VG10's suite policy; this file's P6 block comment is not changed (P6-T1m report). No gate, kind,
+#               suite, suite flag, heavy flag, gpu flag, test prefix, test id or report path changed; no gate added or
+#               removed. Decision record: DECISIONS D-291 (human); the entry for this pass is proposed in the P6-T1m
+#               report.
 #
 # Memory policy and check.py evidence task (added 2026-11-22, P3-T1a, approved 2026-11-22 (D-073); MERGE_SPEC v1.37; the
 # test-engineer implements it in tests/check.py and tests/contract/conftest.py as the first Phase 3 task):
@@ -1969,7 +1979,12 @@ P6:
       OPEN-P6-21; total <= 140, or <= 150 under its ways T1 / T2, and <= 150)"); the neutral-settings identity
       (biology on, every process neutral, leaves the kinematics bitwise equal to the production kernel; biology
       off is G6.10). Each BUILD task adds its process's file (ORCHESTRA Phase 6 section: a CPU vs GPU bitwise test
-      in every task suite).
+      in every task suite). (Sentences added 2026-12-18, P6-T1m, reason D-291 P1-P3; MERGE_SPEC v1.99:) Option B:
+      the scanned kernel is the biology kernel, launched right after the unchanged production step kernel on the
+      same stream ("the hooked biology kernel" above reads so); its scan twin declares libdevice fmod external. The
+      bio_temperature NaN of the failure state is one cvt.rn.f32.f64 of the float64 NaN constant (bits 0x7FC00000,
+      shown by a device NaN-bits probe on the sm_61 card); if the probe shows other bits, mov.f32 of 0f7FC00000 is
+      allowed for that store only, a logged frozen-test change (MERGE_SPEC v1.82 MB3, fallback (ii)).
 
   G6.6:
     kind: P
@@ -2093,4 +2108,7 @@ P6:
       MERGE_SPEC v1.93 VG10), and run once with all suites at gate P6, where, together with the unchanged P2-P5c
       gates, it shows that KELP parity and the existing gates are untouched (changed 2026-12-18, P6-T1k, reason
       D-281 / D-286; was "In the merge set of every Phase 6 BUILD task from task 1 on; together with the unchanged
-      P2-P5c gates it shows that KELP parity and the existing gates are untouched.").
+      P2-P5c gates it shows that KELP parity and the existing gates are untouched."). INFO lines (the C6 line and
+      the "KELP path: ..." lines) are compared exactly, except that the identity ignores only the checkpoint path
+      <path> in "KELP path: resumed from checkpoint <path> at step <step_next>"; everything else is exact (sentence
+      added 2026-12-18, P6-T1m, reason D-291 P6; MERGE_SPEC v1.83 BS14 test idea, v1.99; the test is refrozen).

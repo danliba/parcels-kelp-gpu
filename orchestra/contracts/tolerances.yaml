@@ -556,6 +556,14 @@
 #               human has defined it; the Exp B values are run settings and are not copied here). No entry added or
 #               removed; no entry of any group other than P6 changed. Decision record: DECISIONS D-281, D-286
 #               (human); the entry for this pass is proposed in the P6-T1k report.
+#   2026-12-18  Decision round P1-P7 by P6-T1m (architect), reason D-291; MERGE_SPEC v1.99; brief
+#               orchestra/briefs/P6-T1m-architect-v199-option-b.md. Group P6 only. Texts changed (no abs, rel or
+#               horizon number): G6.5 bio_kernel_scan quantity (the biology kernel of option B, D-291 P1; fmod external
+#               in the scan twin, P2; the fallback (ii) of the NaN store, P3) and horizon text (option-B reading);
+#               G6.10 biology_off_identity quantity and metric (the INFO-line rule: only the checkpoint path of "KELP
+#               path: resumed from checkpoint <path>" is ignored, P6). No entry added or removed; no entry of any group
+#               other than P6 changed. Decision record: DECISIONS D-291 (human); the entry for this pass is proposed in
+#               the P6-T1m report.
 #
 # Comparison rule (all entries unless stated otherwise):
 #   a = value under test, b = reference. Both widened to float64 (exact for float32 -> float64).
@@ -5499,13 +5507,20 @@ P6:
         fastmath, no float atomics). FK9's one allowed exception (MERGE_SPEC v1.82 MB3, OPEN-P6-21 T1'): the
         float64 -> float32 conversion of bio_temperature, only as cvt.rn.f32.f64 (no .ftz, no .sat, no other
         rounding modifier, no other f32 arithmetic); any other f32 operation or another cvt form is a finding
-        (sentence added 2026-12-17, P6-T1d, reason D-273 M2).
+        (sentence added 2026-12-17, P6-T1d, reason D-273 M2). (Sentences added 2026-12-18, P6-T1m, reason D-291
+        P1-P3; MERGE_SPEC v1.99:) Option B: the scanned kernel is the biology kernel (MERGE_SPEC v1.83 BS6),
+        launched right after the unchanged production step kernel; "the hooked biology kernel" reads so. Its scan
+        twin declares libdevice fmod external (no __nv_fmod body in the scanned PTX; MB4, FK11 (1) note). Under
+        (i) the bio_temperature stores are float32(T) and, in TS4's failure state, float32 of the float64 NaN
+        constant, both as cvt.rn.f32.f64. Fallback (ii), only if MB3's device NaN-bits probe shows bits other
+        than 0x7FC00000: mov.f32 of 0f7FC00000 for the bio_temperature store is also allowed (no other .f32 move),
+        a logged frozen-test change.
       reference: 0 findings
       dataset: the build
       subsets: [all]
       abs: 0
       rel: 0
-      horizon: the hooked biology kernel x its signatures, one build
+      horizon: the hooked biology kernel x its signatures, one build (reads "the biology kernel x its signatures", option B, D-291 P1; note 2026-12-18, P6-T1m)
       metric: count of findings
       exact_expected: true
       nan_rule: n/a
@@ -5811,7 +5826,10 @@ P6:
         records built may differ only by RT3's next record after the segment's last bracket); the diagnostic `builds`
         member of the step dumps (record -> build count) is left out of the bitwise comparison, with F-OFF and between
         reruns, and held to the same rule; every particle value, output value and checkpoint member stays bitwise.
-        (Was "the launched kernel names and launch counts, equal to F-OFF's", every count exact.)
+        (Was "the launched kernel names and launch counts, equal to F-OFF's", every count exact.) INFO lines (the C6
+        line and the "KELP path: ..." lines) exact, except that the identity ignores only the checkpoint path <path>
+        in "KELP path: resumed from checkpoint <path> at step <step_next>"; everything else is exact (sentence added
+        2026-12-18, P6-T1m, reason D-291 P6; MERGE_SPEC v1.83 BS14 test idea, v1.99).
       reference: >-
         F-OFF (oracle-keeper: the same scripts run on main at the commit of the human's final OK, before the first
         Phase 6 BUILD merge, CPU and GPU builds; frozen at CP2); rebuilt per MERGE_SPEC v1.93 VG5a (e) with the
@@ -5826,7 +5844,8 @@ P6:
       metric: >-
         bitwise per particle_id (float64 as uint64, integers by value), exact schema, members, plan, kernel names
         and launch counts (_w_record_kernel equal up to one trailing lookahead record and the diagnostic `builds`
-        member as VG5a (b), added 2026-12-17, P6-T1i, reason D-281 F1); mismatch count 0; kelp_status values over every occupied slot a subset of {1, 3, 4}
+        member as VG5a (b), added 2026-12-17, P6-T1i, reason D-281 F1); INFO lines exact except the checkpoint
+        path of "KELP path: resumed from checkpoint <path>" (D-291 P6, added 2026-12-18, P6-T1m); mismatch count 0; kelp_status values over every occupied slot a subset of {1, 3, 4}
         (BEACHED 2 and DEAD 5 never set; a dry-ring start stays ALIVE 1 in the dry ring; "a coastal arrival" changed
         to "a dry-ring start" 2026-12-17, P6-T1g, reason D-276 Q1) (changed 2026-12-17,
         P6-T1d, reason D-273 M7; was "exact schema, members, plan and names; mismatch count 0; kelp_status values a
