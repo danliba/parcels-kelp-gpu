@@ -13,7 +13,8 @@ VG5a (b), (c)(4), (d), (f), as written by P6-T1i.
      - `_w_record_kernel` launch counts equal up to one trailing lookahead record (as RT8);
      - the diagnostic `builds` member is excluded from the rerun bit-identity;
      - all particle values stay bitwise, and every other kernel count stays exact;
-     - the ring list is the 702-element list (F2).
+     - the ring list excludes the elements holding S7's ring starts (F2): 711 − 3 = 708 on this mesh (the "702" in
+       earlier texts was a slip, D-283); confirm 708 from release.npz / PROVENANCE.json.
    - Change nothing else in the checks. Run it and write its log as a NEW file `selfcheck_v198.txt`; keep the old
      selfcheck.txt. Then update PROVENANCE.json (`selfchecks_all_pass`, plus a `selfcheck_history` entry naming both
      logs and the reason D-281 F1) and write PROVENANCE.md.
