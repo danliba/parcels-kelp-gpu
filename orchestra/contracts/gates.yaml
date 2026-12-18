@@ -394,6 +394,16 @@
 #               diagnostic `builds` member). No gate, kind, suite, suite flag, heavy flag, gpu flag, test prefix, test
 #               id or report path changed; no gate added or removed. Decision record: DECISIONS D-278, D-280, D-281
 #               (human); the entry for this pass is proposed in the P6-T1i report.
+#   2026-12-18  Re-plan and suite-policy alignment by P6-T1k (architect), reasons D-281 (Milestones 1 and 2, Exp B
+#               only in Milestone 1; each merge runs only the suites the task touches, all suites once at gate P6)
+#               and D-286 T1 (G6.10 touched by every task that changes the run path or the kernels); MERGE_SPEC v1.98
+#               item 9 (still v1.98); brief orchestra/briefs/P6-T1k-architect-replan-alignment.md. Group P6 only,
+#               texts: the P6 block comment (P2-P5c gates PASS when all suites run once at gate P6; per-merge
+#               suites), G6.7 note (F-PROTO: Exp B in Milestone 1, Exp A once defined), G6.8 note (the prototype
+#               report: Exp B in Milestone 1, Exp A once defined), G6.10 note (merge sets per the suite policy; once
+#               with all suites at gate P6). No gate, kind, suite, suite flag, heavy flag, gpu flag, test prefix, test
+#               id or report path changed; no gate added or removed. Decision record: DECISIONS D-281, D-286 (human);
+#               the entry for this pass is proposed in the P6-T1k report.
 #
 # Memory policy and check.py evidence task (added 2026-11-22, P3-T1a, approved 2026-11-22 (D-073); MERGE_SPEC v1.37; the
 # test-engineer implements it in tests/check.py and tests/contract/conftest.py as the first Phase 3 task):
@@ -1799,7 +1809,11 @@ P5c:
 # orchestra/drafts/ORCHESTRA-phase6-section.md).
 # Rule: the Phase 6 gate passes iff `check.py gates P6` PASSes its P gates (G6.1-G6.7, G6.10) and the
 # conductor and the human accept the R gates G6.8 and G6.9; `check.py gates P5c` must still PASS at the phase head
-# (OPEN-119 (a)), and every existing P2-P5c gate PASSes unchanged at every Phase 6 merge (BS14 (6), D-270 F5).
+# (OPEN-119 (a)), and every existing P2-P5c gate PASSes unchanged when all suites run once, at gate P6 (BS14 (6),
+# D-270 F5). Suite policy (D-281): each Phase 6 merge runs only the suites its task touches; G6.10 counts as touched by
+# every task that changes the run path or the kernels (D-286 T1); MERGE_SPEC v1.93 VG10. No test or tolerance changes
+# with this policy, only when the tests run. (Changed 2026-12-18, P6-T1k architect, reason D-281 / D-286; was "and
+# every existing P2-P5c gate PASSes unchanged at every Phase 6 merge (BS14 (6), D-270 F5).")
 # G6.4b (kind R) is report only: check.py lists it as REPORT, it never gates and it is not part of this rule (the
 # human, D-276 Q4: "report its value, report-only"; sentence added 2026-12-17, P6-T1g; MERGE_SPEC v1.93 VG4, v1.97);
 # since D-278 it is a sweep over test sub-step settings, linear Kz interpolation only (D-280) (sentence part added
@@ -1996,7 +2010,9 @@ P6:
       step as a replay (the CPU-vs-GPU rule, D-270 F1): the CPU twin on the GPU's captured pre-biology state gives
       the GPU's biology outputs bitwise at every step (mismatch count 0); checkpoint / resume and a slot-permuted
       GPU rerun bitwise per id. Whole CPU and GPU runs are compared statistically in G6.8, never bit for bit.
-      Release set F-PROTO follows the human's Exp A/B (parked until BUILD task 6, D-268 (2)).
+      Release set F-PROTO follows the prototype's settings: Exp B in Milestone 1 (the human's Exp B settings,
+      D-281), Exp A once the human has defined it (changed 2026-12-18, P6-T1k, reason D-281 / D-286; was "Release
+      set F-PROTO follows the human's Exp A/B (parked until BUILD task 6, D-268 (2)).").
 
   G6.8:
     kind: R
@@ -2006,9 +2022,12 @@ P6:
       Contract v1, approved 2026-12-17 (D-273; changed 2026-12-17, P6-T1d, was "DRAFT r2, CP1 answered (D-270),
       pending the human's final OK") (P6-T1 r1, P6-T1b2 r2, 2026-12-16; MERGE_SPEC
       v1.93 VG8; D-270 F1; OPEN-P6-17 parked; was "DRAFT r1, pending human (P6-T1, 2026-12-16; ...; OPEN-P6-17)" and
-      "and full CPU vs GPU position differences against P4.G4.1"). The Exp A/B prototype report: survival by cause,
+      "and full CPU vs GPU position differences against P4.G4.1"). The prototype report, for Exp B in Milestone 1
+      (the human's Exp B settings, D-281) and for Exp A once the human has defined it: survival by cause,
       stage and length distributions, depth distributions by day / night and stage, dispersal, whether Exp A vs B
-      depends on behaviour (passive vs migrating, PD3), and whole CPU and GPU runs compared statistically (D-270
+      depends on behaviour (passive vs migrating, PD3) once both are run (changed 2026-12-18, P6-T1k, reason D-281 /
+      D-286; was "The Exp A/B prototype report: ..., whether Exp A vs B depends on behaviour (passive vs migrating,
+      PD3), ..."), and whole CPU and GPU runs compared statistically (D-270
       F1): both builds' values and a distance per quantity (Kolmogorov-Smirnov, Hellinger), plus per-particle_id
       position differences at day 10 against P4.G4.1 day10 and the count of larvae whose stage or cause differs,
       for information; no threshold, no bitwise claim. Also stated: device bytes per slot and, recorded separately,
@@ -2068,6 +2087,10 @@ P6:
       2026-12-17, P6-T1i, reason D-281 F1): _kelp_step_kernel and _soa_scatter_kernel exact; _w_record_kernel as RT8
       compares record loads, equal up to one trailing lookahead record (RT3's timing); the diagnostic `builds` member
       of the step dumps left out of the bitwise comparison and held to the same rule; every particle value bitwise
-      (was "launched kernel names and counts as F-OFF's" with every count exact). In the merge set of
-      every Phase 6 BUILD task from task 1 on; together with the unchanged P2-P5c gates it shows that KELP parity
-      and the existing gates are untouched.
+      (was "launched kernel names and counts as F-OFF's" with every count exact). In the merge set of every
+      Phase 6 BUILD task that changes the run path or the kernels, from the merged tasks 1 and 2 on (suite policy,
+      D-281: each merge runs only the suites the task touches; G6.10 counts as touched by such a task, D-286 T1;
+      MERGE_SPEC v1.93 VG10), and run once with all suites at gate P6, where, together with the unchanged P2-P5c
+      gates, it shows that KELP parity and the existing gates are untouched (changed 2026-12-18, P6-T1k, reason
+      D-281 / D-286; was "In the merge set of every Phase 6 BUILD task from task 1 on; together with the unchanged
+      P2-P5c gates it shows that KELP parity and the existing gates are untouched.").

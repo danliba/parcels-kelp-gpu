@@ -548,6 +548,14 @@
 #               null as before; no production value). No entry added or removed; no entry of any group other than P6
 #               changed. Decision record: DECISIONS D-278, D-280, D-281 (human); the entry for this pass is proposed in
 #               the P6-T1i report.
+#   2026-12-18  Re-plan alignment by P6-T1k (architect), reasons D-281 (Milestones 1 and 2, Exp B only in Milestone
+#               1; suite policy) and D-286 T1; MERGE_SPEC v1.98 item 9 (still v1.98); brief
+#               orchestra/briefs/P6-T1k-architect-replan-alignment.md. Group P6 only. Texts changed (no abs, rel or
+#               horizon number): G6.7 prototype_replay horizon text and G6.8 prototype_report quantity, horizon text
+#               and reason ("Exp A/B" -> Exp B in Milestone 1 with the human's Exp B settings, D-281, Exp A once the
+#               human has defined it; the Exp B values are run settings and are not copied here). No entry added or
+#               removed; no entry of any group other than P6 changed. Decision record: DECISIONS D-281, D-286
+#               (human); the entry for this pass is proposed in the P6-T1k report.
 #
 # Comparison rule (all entries unless stated otherwise):
 #   a = value under test, b = reference. Both widened to float64 (exact for float32 -> float64).
@@ -5667,8 +5675,11 @@ P6:
       abs: 0
       rel: 0
       horizon: >-
-        every step of the prototype run (length set with Exp A/B, defined by the human before BUILD task 6, D-268
-        (2); at least 3 simulated days) (r2 2026-12-16, P6-T1b2, reason D-270; was "length set at CP1 with Exp A/B")
+        every step of the prototype run (length set with the prototype's settings: the human's Exp B settings
+        (D-281) before the prototype step of Milestone 1, Exp A once the human has defined it; at least 3 simulated
+        days) (r2 2026-12-16, P6-T1b2, reason D-270; was "length set at CP1 with Exp A/B") (changed 2026-12-18,
+        P6-T1k, reason D-281 / D-286; was "length set with Exp A/B, defined by the human before BUILD task 6, D-268
+        (2)"; no number changed)
       metric: mismatch count == 0
       exact_expected: true
       nan_rule: >-
@@ -5715,11 +5726,13 @@ P6:
     prototype_report:
       report: orchestra/reports/P6-G6.8-exp-ab-prototype.md
       quantity: >-
-        MERGE_SPEC v1.93 VG8: for the human's Exp A/B (OPEN-P6-17), passive (vmax = 0) and migrating scenarios:
-        survival by cause, stage and length distributions over time, depth distributions by day / night and stage,
-        dispersal statistics, recruitment by tools/recruitment.py when available, whether Exp A vs B depends on
-        behaviour (PD3); whole CPU and GPU runs of the same scenario compared statistically (D-270 F1): for each
-        quantity above both builds' values and a distance (two-sample Kolmogorov-Smirnov statistic for
+        MERGE_SPEC v1.93 VG8: for Exp B in Milestone 1 (the human's Exp B settings, D-281) and for Exp A once the
+        human has defined it (OPEN-P6-17), passive (vmax = 0) and migrating scenarios: survival by cause, stage
+        and length distributions over time, depth distributions by day / night and stage, dispersal statistics,
+        recruitment by tools/recruitment.py when available, whether Exp A vs B depends on behaviour (PD3) once
+        both are run (changed 2026-12-18, P6-T1k, reason D-281 / D-286; was "for the human's Exp A/B (OPEN-P6-17),
+        ..., whether Exp A vs B depends on behaviour (PD3)"); whole CPU and GPU runs of the same scenario compared
+        statistically (D-270 F1): for each quantity above both builds' values and a distance (two-sample Kolmogorov-Smirnov statistic for
         distributions, Hellinger distance for histograms, as G6.9), plus, for information, position differences per
         particle_id at day 10 (median, p95, max in m) against P4.G4.1 day10's thresholds and the count of larvae
         whose stage or cause differs between the builds. (r2 2026-12-16, P6-T1b2, reason D-270 F1; was "full CPU vs
@@ -5730,11 +5743,16 @@ P6:
       abs: null
       rel: null
       horizon: >-
-        the prototype runs, whole CPU and GPU runs (length set with Exp A/B before BUILD task 6, D-268 (2); r2
-        2026-12-16, P6-T1b2; was "the prototype runs (length set at CP1)")
+        the prototype runs, whole CPU and GPU runs (length set with the prototype's settings: the human's Exp B
+        settings (D-281) before the prototype step of Milestone 1, Exp A once the human has defined it; r2
+        2026-12-16, P6-T1b2; was "the prototype runs (length set at CP1)"; changed 2026-12-18, P6-T1k, reason D-281 /
+        D-286; was "length set with Exp A/B before BUILD task 6, D-268 (2)")
       metric: report (judged by the conductor and the human); no threshold, no bitwise claim for whole runs (MB5)
       exact_expected: n/a
-      reason: the first science view of the biology; Exp A/B is the human's (D-267 (e)).
+      reason: >-
+        the first science view of the biology (Milestone 1, "first view", D-281); Exp B and Exp A are the human's
+        (D-267 (e), D-281) (changed 2026-12-18, P6-T1k, reason D-281 / D-286; was "the first science view of the
+        biology; Exp A/B is the human's (D-267 (e)).")
       status: contract v1, approved 2026-12-17 (D-273; changed 2026-12-17, P6-T1d, was "DRAFT r2, CP1 answered (D-270), pending the human's final OK") (P6-T1 r1, P6-T1b2 r2, 2026-12-16; D-270 F1; OPEN-P6-17 parked until BUILD task 6; was DRAFT r1, pending human (P6-T1, 2026-12-16; OPEN-P6-17))
 
   G6.9:

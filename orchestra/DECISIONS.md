@@ -4366,3 +4366,12 @@ Conductor's answer to the golden question (for the human to confirm with the com
   itself would block them. Recommended: lock the four fixture folders and the index file, and leave p6/ writable for
   the later fixtures. The human chooses.
 Recorded by: conductor, 2026-12-18. Decided by: human, 2026-12-18.
+
+## D-287 2026-12-18 MERGE_SPEC v1.98 amended (P6-T1k, architect; not r3): re-plan and suite policy, D-286 T1-T4
+VG10 states Milestones 1 and 2. Tasks 1+2 are merged together, then task 3, then the prototype with Exp B only (the
+human's Exp B settings, D-281; values not copied into the contract); Exp A waits. Suite policy: touched suites per merge,
+all suites once at gate P6; G6.10 touched by every task that changes the run path or the kernels. VG5a, the BS14 test
+idea, VG7, VG8, the test map, tolerance-table G6.7 / G6.8 and gates.yaml / tolerances.yaml texts follow. T2 top-level
+ring_count_method; T3 driver path; T4 S, N, W each ≥ 1; T5 none. No number, entry, gate, kind, suite, gpu flag, test,
+report path or stub changed. Eight questions from the architect go to the human (report P6-T1k-architect.md).
+Recorded by: conductor (text proposed by the architect), 2026-12-18. Decided by: human (D-281, D-286).
