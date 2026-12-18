@@ -381,6 +381,17 @@
 #               suite, suite flag, heavy flag, gpu flag, test prefix or report path of an existing gate changed; no
 #               gate removed; nothing outside group P6 changed. Decision record: DECISIONS D-276 (human); the entry for
 #               this pass is proposed in the P6-T1g report.
+#   2026-12-17  G6.4b sweep, Ichthyop setup plan and F-OFF launch-count precision, by P6-T1i (architect), reasons
+#               D-278 (no production sub-step values; G6.4b a report-only sweep over test settings), D-280 (no
+#               cubic_spline in Phase 6, linear the only Kz interpolation; the cancelled P6-T1h edits were never
+#               committed and are not part of this file), D-277 item 2 (the Ichthyop comparison setup, a plan) and
+#               D-281 F1 (F-OFF's `_w_record_kernel` count compared as RT8 does); MERGE_SPEC v1.98; brief
+#               orchestra/briefs/P6-T1i-architect-cancel-spline-g64b-sweep.md. Group P6 only, notes and the block
+#               comment: G6.4 (the sweep pointer), G6.4b (the sweep over test settings, linear only; OPEN-P6-23 closed),
+#               G6.9 (the setup plan, fork mode "linear", mixing off first), G6.10 (launch counts as RT8, the
+#               diagnostic `builds` member). No gate, kind, suite, suite flag, heavy flag, gpu flag, test prefix, test
+#               id or report path changed; no gate added or removed. Decision record: DECISIONS D-278, D-280, D-281
+#               (human); the entry for this pass is proposed in the P6-T1i report.
 #
 # Memory policy and check.py evidence task (added 2026-11-22, P3-T1a, approved 2026-11-22 (D-073); MERGE_SPEC v1.37; the
 # test-engineer implements it in tests/check.py and tests/contract/conftest.py as the first Phase 3 task):
@@ -1788,7 +1799,10 @@ P5c:
 # conductor and the human accept the R gates G6.8 and G6.9; `check.py gates P5c` must still PASS at the phase head
 # (OPEN-119 (a)), and every existing P2-P5c gate PASSes unchanged at every Phase 6 merge (BS14 (6), D-270 F5).
 # G6.4b (kind R) is report only: check.py lists it as REPORT, it never gates and it is not part of this rule (the
-# human, D-276 Q4: "report its value, report-only"; sentence added 2026-12-17, P6-T1g; MERGE_SPEC v1.93 VG4, v1.97).
+# human, D-276 Q4: "report its value, report-only"; sentence added 2026-12-17, P6-T1g; MERGE_SPEC v1.93 VG4, v1.97);
+# since D-278 it is a sweep over test sub-step settings, linear Kz interpolation only (D-280) (sentence part added
+# 2026-12-17, P6-T1i, reasons D-278, D-280; MERGE_SPEC v1.98). Contract rows: MERGE_SPEC v1.82-v1.98 (added
+# 2026-12-17, P6-T1i, reasons D-278, D-280, D-281; the range "v1.82-v1.96" above is kept as written then).
 # Tolerances: tolerances.yaml P6 (approved 2026-12-17, D-273). The tests do not exist yet; until they are written and
 # frozen at CP2, `gates P6` FAILs as "missing" (intended). Every test that advances larvae with biology runs on
 # continuity + fixw (MERGE_SPEC v1.90 WB1, WB2; no parity test in Phase 6); G6.10 runs without `[biology]` on the
@@ -1882,7 +1896,9 @@ P6:
       reason D-276 Q3, Q4:) The fold applies only to an out-of-range depth and is the identity in [0, H_e] (MERGE_SPEC
       v1.89 RW6, D-276 Q3). Known risk, kept by the human (D-276 Q4): on the strong-curvature profile the reference
       scheme reaches about 0.07 at n about 160-180 sub-steps; the tests use c_curv 0.025; 0.07 is unchanged. The
-      error at the production sub-step settings is reported, never gated, by G6.4b.
+      error over a small sweep of sub-step settings (test settings, linear Kz interpolation) is reported, never
+      gated, by G6.4b (changed 2026-12-17, P6-T1i, reason D-278 / D-280; was "The error at the production sub-step
+      settings is reported, never gated, by G6.4b.").
 
   G6.4b:
     kind: R
@@ -1892,15 +1908,24 @@ P6:
       Report only, never gates; not part of the Phase 6 gate rule (gate added 2026-12-17, P6-T1g architect, reason
       D-276 Q4: "run the well-mixed test with the production sub-step rule (host criteria and cap) and report its
       value, report-only"; MERGE_SPEC v1.93 VG4 and test map, v1.94 OPEN-P6-23, v1.97; tolerances.yaml P6 G6.4b
-      rw_well_mixed_production, abs and rel null, no threshold). Visser's well-mixed run of rw_well_mixed (N 100,000
-      uniform on [0, H], deep, shelf and partial-bottom columns, the F-KZ file profiles with fill and negatives, 20
-      bins, 2 simulated days) with the sub-step counts of kz_substeps (RW4) from the production kz_substep_c_curv,
-      kz_substep_c_jump, kz_substep_max and the production dt, read from the production run-config TOML's [biology]
-      table (path and values: OPEN-P6-23, the human's; no default exists). Reported per case: the max relative bin
-      deviation, the chi-square p-value, the sub-step counts (and how many reached the cap), the settings and their
-      source, and rw_well_mixed's value beside it. Made by a driver outside the pytest collection (suite bio and the
-      P gates are unaffected), through orchestra/bin/run. Until OPEN-P6-23 is answered the report states "not run:
-      production values not set (OPEN-P6-23)". gpu false: the run is CPU, function level.
+      rw_well_mixed_production, abs and rel null, no threshold). (Changed 2026-12-17, P6-T1i, reason D-278 / D-280:
+      "no numbers now ... run the well-mixed test over a small set of sub-step settings and report the error for
+      each. I'll choose the production values from that evidence when the real NEMO Kz file is in" (D-278); linear
+      stays the only Kz interpolation (D-280); OPEN-P6-23 closed; MERGE_SPEC v1.93 VG4, v1.98.) A sweep: Visser's
+      well-mixed run of rw_well_mixed (N 100,000 uniform on [0, H], deep, shelf and partial-bottom columns, the F-KZ
+      file profiles with fill and negatives, 20 bins, 2 simulated days, steps of 1200 s, linear Kz interpolation,
+      MERGE_SPEC v1.89 KZ5) repeated for each TEST sub-step setting (c_curv, c_jump, kz_substep_max) listed in
+      tolerances.yaml P6 G6.4b rw_well_mixed_production `sweep`, with the sub-step counts of kz_substeps (RW4) from
+      that setting. Reported: one error value per (setting, profile, column), the max relative bin deviation, with
+      the chi-square p-value and the sub-step counts (and how many reached the cap). The sweep values are test
+      settings, not production values; no production value is chosen. Made by a driver outside the pytest collection
+      (suite bio and the P gates are unaffected), through orchestra/bin/run. gpu false: the run is CPU, function
+      level. (Was "... with the sub-step
+      counts of kz_substeps (RW4) from the production kz_substep_c_curv, kz_substep_c_jump, kz_substep_max and the
+      production dt, read from the production run-config TOML's [biology] table (path and values: OPEN-P6-23, the
+      human's; no default exists). Reported per case: ..., the settings and their source, and rw_well_mixed's value
+      beside it. ... Until OPEN-P6-23 is answered the report states "not run: production values not set
+      (OPEN-P6-23)".")
 
   G6.5:
     kind: P
@@ -2002,7 +2027,15 @@ P6:
       as shown by a probe) and the statistical comparison on October 2013: dispersal, survival, depth
       distributions, connectivity, recruitment by the same script; values and distances reported, no thresholds in
       Phase 6. The Ichthyop outputs are approved as golden at CP3 with this report (OPEN-P6-19 (b)). Plan
-      inconsistency 4 of ORCHESTRA section 6 closes with this report.
+      inconsistency 4 of ORCHESTRA section 6 closes with this report. Setup (D-277 item 2 with D-280, a plan for the
+      Ichthyop task; MERGE_SPEC v1.92 IR7; sentence added 2026-12-17, P6-T1i, reasons D-277 item 2, D-280): the setup
+      task checks and records which time scheme the installed 3.4.2 configuration uses (forward Euler or RK4); the
+      main comparison uses RK4, plus one Euler run, report only; vertical mixing off in both models first, then a
+      second comparison with mixing on in both, the same Kz, and the fork's only Kz interpolation, linear (MERGE_SPEC
+      v1.89 KZ5; D-280); horizontal dispersion off in both (Ichthyop's Peliz et al. 2007 dispersion a possible later
+      option); the report lists the known structural differences (time scheme, spatial interpolation, coastline
+      handling, dispersion schemes incl. Ichthyop's different vertical dispersion (D-280), the W source) next to the
+      results.
 
   G6.10:
     kind: P
@@ -2029,6 +2062,10 @@ P6:
       kernel, plus today's helper kernels _w_record_kernel and _soa_scatter_kernel; no biology kernel or hooked
       variant). (Changed 2026-12-17, P6-T1d, reason D-273 M7; was "W10 10k set plus F-E coastal / edge starts",
       "status values only ALIVE 1, OUTSIDE 3, NOT_RELEASED 4 (beaching unchanged: BEACHED 2 and DEAD 5 never set);
-      plan bytes and launched kernel names as today".) In the merge set of
+      plan bytes and launched kernel names as today".) Launch counts compared per MERGE_SPEC v1.93 VG5a (b) (precision
+      2026-12-17, P6-T1i, reason D-281 F1): _kelp_step_kernel and _soa_scatter_kernel exact; _w_record_kernel as RT8
+      compares record loads, equal up to one trailing lookahead record (RT3's timing); the diagnostic `builds` member
+      of the step dumps left out of the bitwise comparison and held to the same rule; every particle value bitwise
+      (was "launched kernel names and counts as F-OFF's" with every count exact). In the merge set of
       every Phase 6 BUILD task from task 1 on; together with the unchanged P2-P5c gates it shows that KELP parity
       and the existing gates are untouched.

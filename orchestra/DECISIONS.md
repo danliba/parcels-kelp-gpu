@@ -4309,3 +4309,16 @@ K' = 0 at the clamp were only recommended (left open as OPEN-P6-24 / -25); no li
 than 4 water W-levels (it splines from 2 levels up).
 D-280 is corrected accordingly ("cancelled" -> "postponed"); D-280's for-later record stands.
 Recorded by: conductor, 2026-12-17. Decided by: human, 2026-12-17.
+
+## D-283 2026-12-17 MERGE_SPEC v1.98 (P6-T1i, architect; not r3) and the ring-list count correction
+P6-T1i removed the uncommitted P6-T1h spline text (stubs back to b823e362), wrote G6.4b as the report-only sweep (linear
+only; TEST settings S1-S6, dt 1200 s; OPEN-P6-23 closed per D-278), IR7 (Ichthyop setup plan, D-277 item 2 + D-280),
+D-281 F1 (`_w_record_kernel` up to one trailing lookahead record as RT8; `builds` out of the bit-identity) and F2.
+No tolerance number, gate, kind, suite or gpu flag changed.
+Factual correction (conductor; no new decision): the ring list without S7's elements has 708 elements (711 − 3), per
+F-OFF r2 PROVENANCE.json (n_dry_ring_elements 708). "702" in P6-O4b's report, D-281, STATUS and the P6-O4c / P6-T1i
+briefs was a slip; the human approved the rule "the list excludes the elements holding S7's ring starts", which the
+fixture applies. Shown to the human at the morning checkpoint.
+Open for the human (P6-T1i): contract wording that predates the D-281 re-plan / suite policy (VG10 merge order,
+"every P2-P5c gate at every Phase 6 merge", G6.10 "at every BUILD merge", "Exp A/B" in VG7 / VG8).
+Recorded by: conductor, 2026-12-17. Decided by: human (D-278, D-280, D-281).

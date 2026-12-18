@@ -532,6 +532,20 @@
 #               null, rel null, no threshold, never gates; D-276 Q4; values OPEN-P6-23). No entry of any group other
 #               than P6 changed; no entry removed. Decision record: DECISIONS D-276 (human); the entry for this pass
 #               is proposed in the P6-T1g report.
+#   2026-12-17  G6.4b sweep, Ichthyop setup plan and F-OFF launch-count precision, by P6-T1i (architect), reasons
+#               D-278 (no production sub-step values; a report-only sweep over test settings; OPEN-P6-23 closed),
+#               D-280 (no cubic_spline in Phase 6, linear the only Kz interpolation; the cancelled P6-T1h edits were
+#               never committed and are not part of this file), D-277 item 2 (the Ichthyop comparison setup, a plan)
+#               and D-281 F1 (F-OFF's `_w_record_kernel` count compared as RT8 does); MERGE_SPEC v1.98; brief
+#               orchestra/briefs/P6-T1i-architect-cancel-spline-g64b-sweep.md. Group P6 only. Texts changed (no abs,
+#               rel or horizon number of an approved entry): rw_well_mixed reason (the sweep pointer), ichthyop_report
+#               quantity and horizon text (the IR7 setup), biology_off_identity quantity and metric (the
+#               `_w_record_kernel` count up to one trailing lookahead record, the diagnostic `builds` member; D-281
+#               F1), the P6 block comment; G6.4b rw_well_mixed_production rewritten as the sweep (NEW field `sweep`:
+#               dt 1200 s and six TEST settings (c_curv, c_jump, kz_substep_max), linear interpolation; abs and rel
+#               null as before; no production value). No entry added or removed; no entry of any group other than P6
+#               changed. Decision record: DECISIONS D-278, D-280, D-281 (human); the entry for this pass is proposed in
+#               the P6-T1i report.
 #
 # Comparison rule (all entries unless stated otherwise):
 #   a = value under test, b = reference. Both widened to float64 (exact for float32 -> float64).
@@ -4928,7 +4942,9 @@ P5c:
 # temperature_no_land_value (G6.1) and no_land_value_run (G6.2) were added for it (2026-12-17, P6-T1d). Approved numbers (D-270 F4, set before data: never changed
 # to make a result pass): sun_times abs 120 s, growth_closed_form rel 1.0e-12, rw_well_mixed rel 0.07 with
 # rw_well_mixed_detects_naive. G6.4b rw_well_mixed_production is report only (no threshold, never gates; D-276 Q4;
-# sentence added 2026-12-17, P6-T1g). The options are in MERGE_SPEC v1.94. Every biology number of a test (growth
+# sentence added 2026-12-17, P6-T1g); since D-278 it is a sweep over the TEST settings of its field `sweep`, linear Kz
+# interpolation only (D-280) (sentence part added 2026-12-17, P6-T1i, reasons D-278, D-280; MERGE_SPEC v1.82-v1.98).
+# The options are in MERGE_SPEC v1.94. Every biology number of a test (growth
 # coefficients, limits, depths, v_max, Kz) is a test input chosen by the test-engineer, not a contract value. Units:
 # T degC; L mm; z, H m positive down; K m2/s; times s since the clock origin (UTC). "abs 0, rel 0" = bit-identical in
 # float64 (compared as uint64), integers by value; CPU vs GPU entries compare NaN == NaN (MERGE_SPEC v1.82 MB3, r2).
@@ -5351,8 +5367,10 @@ P6:
         kept by the human (D-276 Q4, "keep the 0.07 limit and record the risk"; sentence added 2026-12-17, P6-T1g):
         on the strong-curvature profile at the shelf column a NumPy reference of the scheme reaches about 0.07 at n
         about 160-180 sub-steps (P6-T2a2), i.e. at this limit; the test runs c_curv 0.025, c_jump 0.5,
-        kz_substep_max 256. The value at the production sub-step settings is reported by G6.4b
-        rw_well_mixed_production, never gated.
+        kz_substep_max 256. The error over a small sweep of sub-step settings (test settings, linear Kz
+        interpolation) is reported by G6.4b rw_well_mixed_production, never gated (changed 2026-12-17, P6-T1i, reason
+        D-278 / D-280; was "The value at the production sub-step settings is reported by G6.4b
+        rw_well_mixed_production, never gated.").
       status: contract v1, approved 2026-12-17 (D-273; changed 2026-12-17, P6-T1d, was "DRAFT r2, CP1 answered (D-270), ..., pending the human's final OK of the part"), rel 0.07 approved by the human (D-270 F4, with the naive-scheme negative test, set before data) (P6-T1 r1, P6-T1b2 r2, 2026-12-16; OPEN-P6-10 (a)..OPEN-P6-13 (a) decided, D-270; was DRAFT r1, pending human (P6-T1, 2026-12-16; OPEN-P6-10 (a)..OPEN-P6-13 (a))); risk recorded, 0.07 kept (D-276 Q4)
     rw_well_mixed_detects_naive:
       tests: tests/contract/bio/test_g64_well_mixed.py
@@ -5380,37 +5398,59 @@ P6:
     rw_well_mixed_production:
       report: orchestra/reports/P6-G6.4b-well-mixed-production.md
       quantity: >-
-        MERGE_SPEC v1.93 VG4 (D-276 Q4: "run the well-mixed test with the production sub-step rule (host criteria
-        and cap) and report its value, report-only"): the well-mixed run of rw_well_mixed (N = 100,000 particles
-        uniform on [0, H] at t = 0 in the deep, shelf and partial-bottom Peru mesh columns, horizontal motion off,
-        function level, the F-KZ file profiles constant, linear and strong curvature, each with fill and negatives,
-        20 equal depth bins, the same seed and ids as test_g64_well_mixed.py) with ONE difference: the sub-step
-        counts are those of the host kz_substeps (MERGE_SPEC v1.89 RW4) from the production kz_substep_c_curv,
-        kz_substep_c_jump and kz_substep_max, and the steps are of the production dt. The values come from the
-        [biology] table of the production run-config TOML (read through resolve_biology_table; path and values:
-        MERGE_SPEC v1.94 OPEN-P6-23, the human's; no default exists, BC1) and the production dt (OPEN-P6-23).
-        Reported per (profile, column): max over bins and days of abs(n_b - N/20) / (N/20), the chi-square p-value,
-        the sub-step counts n used (per column and record; the number of columns at the cap), the settings, the
-        source file's path and sha256, and rw_well_mixed's value of the same case beside it. Until OPEN-P6-23 is
-        answered the report states "not run: production values not set (OPEN-P6-23)".
+        MERGE_SPEC v1.93 VG4, a sweep (D-278, the human: "no numbers now ... For the report-only entry, run the
+        well-mixed test over a small set of sub-step settings and report the error for each. I'll choose the
+        production values from that evidence when the real NEMO Kz file is in"; first asked by D-276 Q4 at
+        "production settings"; linear Kz interpolation only, the one mode of Phase 6, D-280): the well-mixed run of
+        rw_well_mixed (N = 100,000 particles uniform on [0, H] at t = 0 in the deep, shelf and partial-bottom Peru
+        mesh columns, horizontal motion off, function level, the F-KZ file profiles constant, linear and strong
+        curvature, each with fill and negatives, 20 equal depth bins, MERGE_SPEC v1.89 KZ5's linear interpolation,
+        the same seed and ids as test_g64_well_mixed.py), repeated for every setting of `sweep.settings`, with the
+        sub-step counts of the host kz_substeps (MERGE_SPEC v1.89 RW4) from that setting and steps of `sweep.dt_s`.
+        Reported: one error value per (setting, profile, column), the max over bins and days of abs(n_b - N/20) /
+        (N/20), with the chi-square p-value and the sub-step counts n used (per column and record; the number of
+        columns at the cap). The sweep values are TEST settings chosen for this report, not production values; no
+        production value, dt or path is set (OPEN-P6-23 closed by D-278). (Changed 2026-12-17, P6-T1i, reason D-278 /
+        D-280; was "... with ONE difference: the sub-step counts are those of the host kz_substeps (MERGE_SPEC
+        v1.89 RW4) from the production kz_substep_c_curv, kz_substep_c_jump and kz_substep_max, and the steps are of
+        the production dt. The values come from the [biology] table of the production run-config TOML (...; path and
+        values: MERGE_SPEC v1.94 OPEN-P6-23, ...) and the production dt (OPEN-P6-23). Reported per (profile, column):
+        ..., the settings, the source file's path and sha256, and rw_well_mixed's value of the same case beside it.
+        Until OPEN-P6-23 is answered the report states "not run: production values not set (OPEN-P6-23)".")
+      sweep:            # TEST settings (D-278), not production values; linear Kz only (D-280); added 2026-12-17, P6-T1i
+        dt_s: 1200      # s, the step of rw_well_mixed and of PD6's 20-minute advection step
+        settings:       # c_curv, c_jump dimensionless; kz_substep_max an integer (MERGE_SPEC v1.84 BC1 validity)
+          - {id: S1, c_curv: 1.0, c_jump: 0.5, kz_substep_max: 16}
+          - {id: S2, c_curv: 0.25, c_jump: 0.5, kz_substep_max: 64}
+          - {id: S3, c_curv: 0.1, c_jump: 0.5, kz_substep_max: 256}
+          - {id: S4, c_curv: 0.025, c_jump: 0.5, kz_substep_max: 256}    # = test_g64_well_mixed.py's settings
+          - {id: S5, c_curv: 0.025, c_jump: 0.125, kz_substep_max: 256}  # a tighter jump term
+          - {id: S6, c_curv: 0.01, c_jump: 0.5, kz_substep_max: 1024}    # about 2.5 times the test's sub-steps
       reference: N/20 per bin (uniform)
       dataset: F-KZ on the peru mesh
       subsets: [all, partial_bottom]
       abs: null
       rel: null
       horizon: >-
-        2 simulated days at the production dt (day-1 and day-2 counts at the first step boundaries at or after
-        86400 s and 172800 s)
+        2 simulated days at sweep.dt_s = 1200 s (day-1 and day-2 counts at the first step boundaries at or after
+        86400 s and 172800 s) per (setting, profile, column) (changed 2026-12-17, P6-T1i, reason D-278 / D-280; was
+        "2 simulated days at the production dt (...)")
       metric: report only, no threshold (0.07 is shown for orientation, never applied); never gates
       exact_expected: false (statistical)
       nan_rule: a NaN depth is counted and reported
       reason: >-
-        The human wants the well-mixed error at production settings known (D-276 Q4), while the approved P entry
-        rw_well_mixed runs at test settings (c_curv 0.025, about 160-200 sub-steps on the curved profile, where the
-        reference sits at about 0.07, the recorded known risk). This entry reports and does not judge: abs and rel
-        are null, it is outside the Phase 6 gate rule, and it is made by a driver outside the pytest collection
-        (suite bio and every P gate are unaffected).
-      status: contract v1 (entry added 2026-12-17, P6-T1g architect, reason D-276 Q4, the human's decision; MERGE_SPEC v1.93 tolerance table row P6.G6.4b rw_well_mixed_production, v1.97); report only; values pending OPEN-P6-23
+        The human chooses the production sub-step values later, from this evidence, once the real NEMO Kz file is in
+        (D-278); the approved P entry rw_well_mixed runs at one test setting (S4: c_curv 0.025, about 160-200
+        sub-steps on the curved profile, where the reference sits at about 0.07, the recorded known risk). The six
+        settings bracket the points P6-T2a2 measured on the linear scheme (about 0.6 at n about 10, 0.24 at n 40,
+        0.07 at n 160-180): S1-S4 step c_curv down with a cap that does not bind first, S5 tightens the jump term,
+        S6 takes about 2.5 times the test's sub-steps (n about 450-500 there, cap 1024). Linear interpolation only,
+        the one Kz mode of Phase 6 (D-280). This entry reports and does not judge: abs and rel are null, it is
+        outside the Phase 6 gate rule, and it is made by a driver outside the pytest collection (suite bio and every
+        P gate are unaffected). (Changed 2026-12-17, P6-T1i, reason D-278 / D-280; was "The human wants the
+        well-mixed error at production settings known (D-276 Q4), while the approved P entry rw_well_mixed runs at
+        test settings (...). This entry reports and does not judge: ...".)
+      status: contract v1 (entry added 2026-12-17, P6-T1g architect, reason D-276 Q4, the human's decision; MERGE_SPEC v1.93 tolerance table row P6.G6.4b rw_well_mixed_production, v1.97); report only; a sweep over TEST settings, linear Kz only, since 2026-12-17 (P6-T1i, reasons D-278, D-280, OPEN-P6-23 closed; MERGE_SPEC v1.98; was "values pending OPEN-P6-23")
 
   G6.5:
     cpu_gpu_bitwise:
@@ -5704,10 +5744,17 @@ P6:
         Wc, both codes: dispersal (displacement and spread by release day), survival curves by cause, depth
         distributions by stage and day / night, connectivity matrices (release area -> nursery area), recruitment by
         RC2 on both outputs; per quantity both codes' values and a distance (two-sample Kolmogorov-Smirnov statistic
-        for distributions, Hellinger distance for histograms and matrices).
+        for distributions, Hellinger distance for histograms and matrices). Setup per MERGE_SPEC v1.92 IR7 (D-277 item
+        2 with D-280, a plan for the Ichthyop task; sentence added 2026-12-17, P6-T1i, reasons D-277 item 2, D-280):
+        the installed 3.4.2 time scheme checked and recorded; main comparison Ichthyop RK4 vs the fork with vertical
+        mixing off in both, first; one Ichthyop forward-Euler run, report only, for the time scheme's own
+        contribution; then a second comparison with mixing on in both, the same Kz, the fork's linear Kz
+        interpolation (its only mode, D-280); horizontal dispersion off in both (Peliz et al. 2007 a later option);
+        the known structural differences (time scheme, spatial interpolation, coastline handling, dispersion schemes
+        incl. Ichthyop's different vertical dispersion (D-280), the W source) listed next to the results.
       abs: null
       rel: null
-      horizon: the October 2013 comparison runs
+      horizon: the October 2013 comparison runs (IR7's runs; added 2026-12-17, P6-T1i, reason D-277 item 2; was "the October 2013 comparison runs")
       metric: report only; no thresholds in Phase 6
       exact_expected: n/a
       reason: >-
@@ -5738,7 +5785,13 @@ P6:
         every occupied slot (FREE slots, status 0 by design, are the only slots excluded; the number of slots checked
         equals the number of particles released). (Changed 2026-12-17, P6-T1d, reason D-273 M7; was "(W10 10k set
         plus F-E coastal / edge starts, 72 steps ...)" and "the launched kernel names (the production step kernel
-        only)".)
+        only)".) Launch counts per MERGE_SPEC v1.93 VG5a (b) (precision 2026-12-17, P6-T1i, reason D-281 F1): kernel
+        names and the counts of _kelp_step_kernel and _soa_scatter_kernel exact; the count of _w_record_kernel per
+        process segment as RT8 compares record loads, i.e. equal to F-OFF's up to one trailing lookahead record (the
+        records built may differ only by RT3's next record after the segment's last bracket); the diagnostic `builds`
+        member of the step dumps (record -> build count) is left out of the bitwise comparison, with F-OFF and between
+        reruns, and held to the same rule; every particle value, output value and checkpoint member stays bitwise.
+        (Was "the launched kernel names and launch counts, equal to F-OFF's", every count exact.)
       reference: >-
         F-OFF (oracle-keeper: the same scripts run on main at the commit of the human's final OK, before the first
         Phase 6 BUILD merge, CPU and GPU builds; frozen at CP2); rebuilt per MERGE_SPEC v1.93 VG5a (e) with the
@@ -5752,7 +5805,8 @@ P6:
       horizon: 72 steps of 1200 s (3 days), outputs every 4 h, checkpoint at step 36 and resume to step 72
       metric: >-
         bitwise per particle_id (float64 as uint64, integers by value), exact schema, members, plan, kernel names
-        and launch counts; mismatch count 0; kelp_status values over every occupied slot a subset of {1, 3, 4}
+        and launch counts (_w_record_kernel equal up to one trailing lookahead record and the diagnostic `builds`
+        member as VG5a (b), added 2026-12-17, P6-T1i, reason D-281 F1); mismatch count 0; kelp_status values over every occupied slot a subset of {1, 3, 4}
         (BEACHED 2 and DEAD 5 never set; a dry-ring start stays ALIVE 1 in the dry ring; "a coastal arrival" changed
         to "a dry-ring start" 2026-12-17, P6-T1g, reason D-276 Q1) (changed 2026-12-17,
         P6-T1d, reason D-273 M7; was "exact schema, members, plan and names; mismatch count 0; kelp_status values a
