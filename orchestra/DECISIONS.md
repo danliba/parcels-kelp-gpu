@@ -4266,3 +4266,27 @@ small set of sub-step settings, OPEN-P6-23 closed. P6-T1h could not be stopped f
 its edits (uncommitted) are not committed and are removed by a short architect pass (P6-T1i) that keeps only the D-278
 sweep. The fork mode for the later mixing-on Ichthyop comparison is "linear" unless the human decides otherwise then.
 Recorded by: conductor, 2026-12-17. Decided by: human, 2026-12-17.
+
+## D-281 2026-12-17 F-OFF F1/F2, P6-T1h cancel scope, Milestone re-plan, suite policy (human)
+Human, 2026-12-17:
+- F1: yes. BS14 (2) / VG5a (b) compare `_w_record_kernel` launch counts as RT8 does (equal up to one trailing
+  lookahead record, RT3 timing); all particle values bitwise and every other kernel count exact. The architect adds
+  the precision note; the oracle-keeper re-checks the current F-OFF r2 outputs WITHOUT rerunning (no move needed).
+- F2: yes, the 702-element ring list (VG5a (c)(4) excludes the elements holding S7's ring starts).
+- P6-T1h cancel (D-280): keep its other two parts: G6.4b becomes the sub-step sweep, linear interpolation only,
+  report-only; OPEN-P6-23 closed per D-278. Any spline text already written is removed in the same wording pass (P6-T1i).
+- Re-plan (80/20):
+  - Milestone 1 ("first view"): finish CP2; then BUILD tasks 1+2 merged together; task 3; then a prototype run for
+    October 2013 with Exp B only: fixed release polygon 14-18.5°S, 100-150 nm offshore, 0-50 m, 20k larvae per day,
+    vertical mixing off. Exp A follows when the human has defined it.
+  - Milestone 2: random walk (task 4), Wc everywhere (task 5), the recruitment script, the Ichthyop comparison, then
+    gate P6.
+- Suite policy: when merging a task, run only the suites that task touches; all suites run once, at gate P6. No tests
+  or tolerances change, only when they run.
+- ORCHESTRA.md update (version range, G6.4b row): the conductor gives the human one ready command.
+Conductor's reading (no new decision): the ORCHESTRA.md Phase 6 section's BUILD order text ("(1) ... (7)", "Exp A/B
+prototype") and "one task merged before the next starts" differ from this re-plan in wording; the ready command may
+also carry the re-plan sentences if the human wants it (asked, not assumed). Exp B is now partly defined (polygon,
+rate, depth range, mixing off); the remaining run settings of the prototype (biology parameter values, larval
+lifetime, release hours, "offshore" distance reference line, spawning days) are the human's, asked before task 6.
+Recorded by: conductor, 2026-12-17. Decided by: human, 2026-12-17.
