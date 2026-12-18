@@ -4347,3 +4347,22 @@ approved wording comes to me as a question. The freeze and chattr can go back in
   the evidence goes to the human as a question. It is never recorded as a conductor or agent "correction".
 - The golden freeze and chattr return to the morning command block.
 Recorded by: conductor, 2026-12-17. Decided by: human, 2026-12-17.
+
+## D-286 2026-12-17/18 Checkpoint 2 approved; T1 contract alignment pass; T2-T6 as recommended (human)
+Human, 2026-12-18: "Checkpoint 2 approved. Before I lock anything: does anything still need to go into ~/data/golden/p6
+(for example provenance files for F-SUN and F-KZ)? Once I run chattr nothing can be added, so if yes, add it now and give
+me an updated command block. T1: yes, one short architect pass to align the contract with Milestones 1/2 and the
+per-merge suite policy, before tasks 1+2. T2-T6: your recommendations are fine. The Exp B settings come from me before
+the prototype step; I'll send them while tasks 1-3 run."
+- T2: ring_count_method at the top level of PROVENANCE.json. T3: the G6.4b driver is tests/contract/bio/scripts/g64b_sweep.py
+  (named in the contract). T4: "≥ 1 OUTSIDE per open edge where F-E has a case" = S, N and W each ≥ 1. T5: the
+  n_outside_fe sum is a test-side check of PROVENANCE. T6: noted.
+Conductor's answer to the golden question (for the human to confirm with the command block):
+- Yes: F-SUN and F-KZ have no PROVENANCE.json / .md (only SELFCHECK.txt "all PASS", sun_reference.json and summary.json).
+  -> P6-O1b oracle-keeper writes them (builder commit cef57ead, scripts and their sha256, every file's sha256 and size,
+  method facts from the P6-O1 report, and a reproduction check: regenerate into the scratchpad and compare sha256), in
+  golden and staging alike, and adds them to the p6 index.
+- The lock: F-PROTO (task 6) and the Ichthyop references (CP3) also go under ~/data/golden/p6/. A chattr +i -R on p6/
+  itself would block them. Recommended: lock the four fixture folders and the index file, and leave p6/ writable for
+  the later fixtures. The human chooses.
+Recorded by: conductor, 2026-12-18. Decided by: human, 2026-12-18.
