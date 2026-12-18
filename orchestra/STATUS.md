@@ -58,6 +58,11 @@ Phase: 6 (larval biology) · Step: 3 GOLDEN + TESTS (CP2 answered, D-276) -> app
 - P6-T1h returned (report P6-T1h-architect.md, 70,886 tokens): edits uncommitted, diff saved to the scratchpad.
   RUNNING: P6-T1i architect (remove spline, keep G6.4b linear sweep S1-S6 + OPEN-P6-23 closure + IR7, F1/F2 precision,
   v1.98).
+- D-282 (human): spline POSTPONED, not cancelled. Parked branch p6-spline-parked (9df43fa6, worktree
+  ~/bench-runs/p6-spline-parked): P6-T1h patch vs b823e362 + report. PUSH NOT DONE (denied to agents; conductor never
+  pushes) -> the human pushes. After T1i: P6-T1j architect (brief P6-T1j-architect-spline-postponed-open-item.md) adds
+  the postponed OPEN item with the corrected design. The ORCHESTRA command was prepared (orchestra/drafts/
+  update_phase6_section.py; targets checked by grep, each found once); it is sent after T1i / T1j confirm v1.98.
 - Blockers: none. Next action: on T1i return -> conductor checks (stubs byte-identical to b823e362, no tolerance
   number) + commit -> ORCHESTRA ready command for the human -> P6-O4c (F-OFF re-check under F1 + PROVENANCE.md + golden
   move) || P6-T2f test-engineer alignment (G6.10 layout + find_elements + W-record allowance, RW6 identity, G6.4b sweep

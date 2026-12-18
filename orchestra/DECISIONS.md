@@ -4252,7 +4252,7 @@ VG1a accepted. No tolerance number, P gate, kind, suite or gpu flag changed. Ope
 parcels/kelp/io and parcels/gpu/device interfaces (implementation files, assigned with B2 at the latest).
 Recorded by: conductor (text proposed by the architect as "D-277", renumbered), 2026-12-17. Decided by: human (D-276).
 
-## D-280 2026-12-17 Kz interpolation: cubic_spline cancelled for Phase 6; linear only (human)
+## D-280 2026-12-17 Kz interpolation: cubic_spline cancelled for Phase 6; linear only (human) [CORRECTED by D-282: postponed, not cancelled]
 Human, 2026-12-17: "Change of plan for the Kz interpolation: cancel P6-T1h. No cubic_spline in the Phase 6 build; linear
 stays the only mode." This supersedes D-277 item 1 (and the "for both interpolation options" part of D-278).
 Recorded for later (no action in Phase 6):
@@ -4289,4 +4289,23 @@ prototype") and "one task merged before the next starts" differ from this re-pla
 also carry the re-plan sentences if the human wants it (asked, not assumed). Exp B is now partly defined (polygon,
 rate, depth range, mixing off); the remaining run settings of the prototype (biology parameter values, larval
 lifetime, release hours, "offshore" distance reference line, spawning days) are the human's, asked before task 6.
+Recorded by: conductor, 2026-12-17. Decided by: human, 2026-12-17.
+
+## D-282 2026-12-17 Cubic spline POSTPONED, not cancelled (human; corrects D-280)
+Human, 2026-12-17: "I postponed the cubic spline, I did not cancel it. Don't throw the work away." P6-T1h's saved
+spline edits go to a parked branch `p6-spline-parked` with its report. Main stays linear-only for Milestone 1; P6-T1i
+goes ahead with the stub files byte-identical to v1.97. In v1.98 the spline is kept as an OPEN item, not a removal:
+the cubic_spline setting is postponed until the real NEMO Kz file is in, with the corrected design of 2026-12-17:
+true natural spline; gradient 0 where Kz is clipped; analytic derivative in metres; linear for columns with fewer
+than 4 water W-levels; water W-levels only, including the seafloor W point; coefficients on the host per snapshot;
+linear in time.
+Done by the conductor: branch p6-spline-parked (commit 9df43fa6, worktree ~/bench-runs/p6-spline-parked) holds the
+P6-T1h edits as a patch against b823e362 (orchestra/parked/; the conductor may not write contracts or src/, so the
+patch is not applied) plus the report. NOT done: the push to backup. `git push` is denied to agents (deny list) and the
+conductor never pushes; the human runs it.
+Conductor's comparison of P6-T1h with the corrected design: host per-snapshot moments, water W-levels incl. the
+seafloor point (K = 0 there), analytic dS/dz in metres and linear time blending match; natural end conditions and
+K' = 0 at the clamp were only recommended (left open as OPEN-P6-24 / -25); no linear fallback for columns with fewer
+than 4 water W-levels (it splines from 2 levels up).
+D-280 is corrected accordingly ("cancelled" -> "postponed"); D-280's for-later record stands.
 Recorded by: conductor, 2026-12-17. Decided by: human, 2026-12-17.
