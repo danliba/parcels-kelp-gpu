@@ -330,11 +330,25 @@ def device_step(dsoa, mesh, slot_a, slot_b, scalars, stream=None, diagnostics=No
     recs = (slot_a.u.reshape(-1), slot_b.u.reshape(-1), slot_n.u.reshape(-1),
             slot_a.v.reshape(-1), slot_b.v.reshape(-1), slot_n.v.reshape(-1),
             slot_a.w.reshape(-1), slot_b.w.reshape(-1), slot_n.w.reshape(-1))
-    kernel = _K.step_kernel() if bio_hook is None else _K.hooked_kernel(bio_hook)
+    bio_launch = None
+    if bio_hook is None:
+        kernel = _K.step_kernel()
+    else:
+        from .bio import _biodev as _BD             # P6-B12a2: the BS6 biology variant (imported only with a hook)
+
+        if isinstance(bio_hook, _BD.BiologyLaunch):
+            kernel = _BD.bio_step_kernel()
+            bio_launch = bio_hook
+        else:
+            kernel = _K.hooked_kernel(bio_hook)
     # eval_all 0: evaluated iff ALIVE and slot_state != RETIRED (FK2); write_state 1; step_i 0 (no step index here)
-    args = _P.step_args(dev, tables, dsoa.launch_list, 0, 1, 0, cols, recs, scalars.outer_mode, scalars.alpha,
+    # unless a BiologyLaunch supplies its scalars.step_i (the argument block is appended after the diagnostics)
+    step_i = 0 if bio_launch is None else int(bio_launch.scalars.step_i)
+    args = _P.step_args(dev, tables, dsoa.launch_list, 0, 1, step_i, cols, recs, scalars.outer_mode, scalars.alpha,
                         scalars.beta, scalars.stage_mode, scalars.stage_alpha, scalars.stage_beta, scalars.dt,
                         scalars.time_dir, diag, want_diag)
+    if bio_launch is not None:
+        args = args + _BD.bio_launch_args(bio_launch, slot_a, slot_b, dsoa)
     if n > 0:
         _P.launch_step(kernel, n, args, block_size=block_size, max_chunk=max_chunk, stream=st, timings=timings)
     elif block_size is not None or max_chunk is not None:
