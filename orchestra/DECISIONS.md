@@ -4411,3 +4411,17 @@ Conductor's plan (no new decision): tasks 1+2 as two parts in sequence by direct
   the engineer applies uncommitted and the conductor commits to main just before the merge.
 Then task 3. Stop before the prototype (task 6) until the Exp B settings arrive.
 Recorded by: conductor, 2026-12-18. Decided by: human, 2026-12-18.
+
+## D-290 2026-12-18 P6-B12a scope extension and contract readings (conductor)
+- Approved (conductor, brief scope; no contract content): P6-B12a2 may edit cuda/_step.py device_kernels() and
+  cuda/_devrun.py device_step's bio_hook branch, to launch the BS6 hooked variant through device_step's existing
+  bio_hook argument. The production kernel and its arguments stay unchanged (BH4, BS14).
+- Readings (contract text, no mismatch with the human's wording):
+  - BH4 vs BS6: no conflict (BH4 freezes the production kernel's arguments; BS6 extends the hooked variant's).
+  - TS4's failure state skips growth and the lethal count, as TS4 states.
+  - Clock-mode migration and the constant-Kz walk inside B are accepted, because frozen tests need them; the rest of B3
+    / B4 comes with those tasks.
+- To the human (D-285): the n_nan_t_steps device counter outside the ledger (P4.G4.4 ledger_equals_plan); the G6.10
+  identity test comparing the "KELP path:" INFO line, checkpoint path included (a frozen-test defect, verified); the
+  P6-IF12 questions Q1-Q4.
+Recorded by: conductor, 2026-12-18.
