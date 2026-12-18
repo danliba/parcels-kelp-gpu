@@ -1,5 +1,5 @@
 # STATUS (source of truth; conductor updates after every step)
-Phase: 6 (larval biology) · Step: 4 BUILD 1+2 BLOCKED -> DECISION ROUND P1-P7 waiting for the human · Updated: 2026-12-18 (laptop conductor, GTX 1060)
+Phase: 6 (larval biology) · Step: 4 BUILD 1+2 — D-291 answered; P6-T1m architect (v1.99) running · Updated: 2026-12-18 (laptop conductor, GTX 1060)
 
 ## (ANSWERED 2026-12-17, D-285: (a) 708 accepted as the count of the approved rule; D-281 / D-283 amended to the human's
 ## confirmation; standing rule: any mismatch with approved wording goes to the human as a question; hold lifted)
@@ -32,7 +32,16 @@ and you approved under that number. The number 708 then went into the contract a
 - Process note: the error is mine. A number in your approved wording differed from the evidence, and I recorded the
   change as a "correction" instead of asking you. From now on any such mismatch goes to you as a question.
 
-## DECISION ROUND FOR THE HUMAN (2026-12-18; paper orchestra/reports/P6-T1l-architect.md). Reply per line:
+## NOW (2026-12-18): P1-P7 ANSWERED (D-291: P1 B with the OUTSIDE condition; P2 yes + align FK8; P3 yes incl. the
+## fallback; P4-P7 yes). The human runs the golden freeze + chattr. RUNNING: P6-T1m architect (v1.99 + interface diff
+## in ~/bench-runs/p6-if12/wt). NEXT:
+##  1. Check P6-T1m's diffs.
+##  2. Test-engineer: G6.10 path fix + refreeze.
+##  3. Numerics B12a3 (option B; step 0 = the OUTSIDE-writer check; stop if it fails).
+##  4. Integration B12b.
+##  5. Merge 1+2 (own tests + G6.10 + gpu).
+##  6. B3, then STOP before the prototype.
+## (answered) DECISION ROUND FOR THE HUMAN (2026-12-18; paper orchestra/reports/P6-T1l-architect.md). Reply per line:
 ##  P1 Parameter space: Option B (biology as a second kernel right after the UNCHANGED step kernel, same stream;
 ##     D-103 (1) "same pass" -> "same step"; rows BH1, BH4, BS6 (3) invariant form, TS5, FK12, MB1, MB2, VG7, IF3,
 ##     IF5 (2)). Rec.: B. (A arena: an unverified numba feature, margin ~500 B; C packing: fails at B4.)
