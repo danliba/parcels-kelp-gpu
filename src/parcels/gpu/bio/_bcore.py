@@ -117,9 +117,8 @@ def _bio_b(slot, pid, step_i, z, status, reason, e,
     if water == 1:
         failed = 0
         H = add(zw[nl - 1], e3b_f[elem_ji[e, 0] * nx + elem_ji[e, 1]])     # W6: the true floor of the column
-        bio_temp[slot] = f32(T)                        # BS8 (4): the one float64 -> float32 conversion (MB3)
-    else:
-        bio_temp[slot] = NAN32                         # a store of the float32 constant 0x7FC00000, no conversion
+    bio_temp[slot] = f32(T)                            # BS8 (4): the one float64 -> float32 conversion (MB3); the failure
+    #   state's T is NAN64, which converts to the float32 NaN 0x7FC00000 (a constant NaN32 store would be `mov.f32`, FK9)
     if failed == 0:
         cls = 0                                        # LT4: the class of the larva
         if lethal_mode == 1:

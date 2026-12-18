@@ -252,6 +252,9 @@ _DEVICE_SOURCES = _B_SOURCES + (("_derive_bio", _derive_bio),)
 _KERNEL_SOURCES = (("_bio_sample_kernel", _bio_sample_kernel), ("_bio_apply_kernel", _bio_apply_kernel),
                    ("_bio_exit_kernel", _bio_exit_kernel), ("_kelp_step_kernel_bio", _kelp_step_kernel_bio))
 _KERNEL_NAMES = tuple(n for n, _ in _KERNEL_SOURCES)
+# the plain sources are reachable only through ``_KERNEL_SOURCES``: the module attributes of the kernel names are the
+# dispatchers (module ``__getattr__``), as ``device_kernels()`` / ``kernel_overload_count`` / the PTX and IR scans read them
+del _bio_sample_kernel, _bio_apply_kernel, _bio_exit_kernel, _kelp_step_kernel_bio
 
 # ============================================================================================= the builder
 _BUILT: dict = {}
@@ -362,9 +365,32 @@ def scan_twin_ptx(kernel_name, argtypes):
         raise ValueError(f"scan_twin_ptx: {kernel_name!r} is not a kernel of {__name__}")
     nemo = _K.device_module()
     prod = _build()[kernel_name]
-    helpers = _twin.dispatcher_unit(sys.modules[__name__])
-    return _twin.twin_ptx(kernel_name, argtypes, prod,
-                          [_twin.dispatcher_unit(nemo), _K.skeleton_unit(), helpers, bio_unit()])
+    h_base, h_funcs = _twin.dispatcher_unit(sys.modules[__name__])
+    # FK11 (1): libdevice's fmod body (a plain ``mul.f64`` by 2**54, a NaN ``mov.f32``) must not enter the scanned text; as
+    # the FK8 wrappers are in the grid module's twin, ``fmod`` is an external declaration here (no body). Production
+    # still calls ``__nv_fmod`` (FK11 (2) lists it).
+    ext_fmod = cuda.declare_device("parcels_twin_ext_fmod", "float64(float64, float64)")
+    h_base["fmod"] = ext_fmod
+    helpers = (h_base, [f for f in h_funcs if f[0] != "fmod"])
+    b_base, b_funcs = bio_unit()
+    b_base["fmod"] = ext_fmod
+    from numba.cuda.cudadrv import nvvm as _nvvm_mod
+
+    cu_cls = _nvvm_mod.CompilationUnit
+    orig = cu_cls.compile
+
+    def compile_with_log(self):                      # the NVVM log is lost when compile_program raises
+        try:
+            return orig(self)
+        except Exception as e:
+            raise RuntimeError(f"NVVM failed for {kernel_name}: {self.get_log()}") from e
+
+    cu_cls.compile = compile_with_log
+    try:
+        return _twin.twin_ptx(kernel_name, argtypes, prod,
+                              [_twin.dispatcher_unit(nemo), _K.skeleton_unit(), helpers, (b_base, b_funcs)])
+    finally:
+        cu_cls.compile = orig
 
 
 # ============================================================================================= device columns (BS3)
