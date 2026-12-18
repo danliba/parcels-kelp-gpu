@@ -1,5 +1,5 @@
 # STATUS (source of truth; conductor updates after every step)
-Phase: 6 (larval biology) · Step: 3 -> tests FROZEN (bab8cf92); waiting for the human: golden freeze + chattr, answers Q1-Q8 · Updated: 2026-12-18 (laptop conductor, GTX 1060)
+Phase: 6 (larval biology) · Step: 4 BUILD (tasks 1+2: P6-B12a + P6-IF12 running) · Updated: 2026-12-18 (laptop conductor, GTX 1060)
 
 ## (ANSWERED 2026-12-17, D-285: (a) 708 accepted as the count of the approved rule; D-281 / D-283 amended to the human's
 ## confirmation; standing rule: any mismatch with approved wording goes to the human as a question; hold lifted)
@@ -32,7 +32,14 @@ and you approved under that number. The number 708 then went into the contract a
 - Process note: the error is mine. A number in your approved wording differed from the evidence, and I recorded the
   change as a "correction" instead of asking you. From now on any such mismatch goes to you as a question.
 
-## NOW (2026-12-18): P6-T1k DONE (af2b9ac8, D-287). RUNNING: P6-T2g test-engineer (fixture root -> golden, final stub
+## NOW (2026-12-18, later): STEP 4 BUILD STARTED (D-289). Tests frozen bab8cf92. Q1-Q8 answered (D-288; Q7 parked).
+## The human's front analysis decides Q7 and the Exp B settings. Build tasks 1-3, then STOP before the prototype.
+## RUNNING: P6-B12a numerics-engineer (worktree; _bio / _biodev) || P6-IF12 architect (interface amendments in
+## ~/bench-runs/p6-if12/wt, branch p6-if12-stubs; archived as a diff). NEXT: P6-B12b integration-engineer (run path,
+## read_tsw, plan, output, checkpoint, WB1) on top of B12a, with the IF12 diff applied uncommitted. Merge: verify
+## branch + check (needs the human's golden freeze) + task tests + G6.10 (D-288 Q2 confirmed; recommended extra: the
+## `gpu` suite on kernel merges, human's choice pending).
+## (older) P6-T1k DONE (af2b9ac8, D-287). RUNNING: P6-T2g test-engineer (fixture root -> golden, final stub
 ## check, tests freeze). Then the conductor runs verify check, after the human's golden freeze -> BUILD tasks 1+2.
 ## Questions Q1-Q8 from P6-T1k (D-285 rule) are listed in orchestra/reports/P6-T1k-architect.md. Recommendations:
 ##  Q1 keep the numbers out of VG10 (runs settings, D-281 holds them). Q2 "suite" = the task's own tests plus G6.10 at a
