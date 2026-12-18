@@ -36,8 +36,8 @@ import parcels.gpu.bio.interfaces as bi
 from p0lib import REPO
 
 # ---------------------------------------------------------------------------------------------- fixture roots (ONE line)
-#: Root of the Phase 6 fixtures F-SUN (sun/), F-KZ (kz/). Staging now; ~/data/golden/p6 at CP2 (one-line switch).
-P6_FIXTURE_ROOT = Path.home() / "data" / "staging" / "p6"
+#: Root of the Phase 6 fixtures F-SUN (sun/), F-KZ (kz/). Golden (switched at CP2, D-286).
+P6_FIXTURE_ROOT = Path.home() / "data" / "golden" / "p6"
 
 SUN_DIR = P6_FIXTURE_ROOT / "sun"
 KZ_DIR = P6_FIXTURE_ROOT / "kz"
