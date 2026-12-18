@@ -11,21 +11,21 @@ CPU's (MB1, MB5). No transcendental function (MB4); ``fabs`` and ``fmod`` are th
 contract allows; the one float64 -> float32 conversion is ``bio_temperature = float32(T)`` (``cvt.rn.f32.f64``, MB3).
 
 Kernels built here (listed by ``kernel_signatures()`` for ``device_kernels()`` and scanned, MB1, MB2):
-- ``_kelp_step_kernel_bio``: the hooked variant of the fused step kernel with the biology block of BS6: the very same
-  skeleton (``_step_slot``) followed by B, the death-record block (BS6 (3)) and ``derive_parcels_state`` (with the
-  DEAD rows of BS5);
+- ``_kelp_bio_kernel``: the biology kernel of BS6 (option B, D-291 P1), launched by ``device_step`` right after the
+  UNCHANGED production step kernel on the same stream and launch list: per listed slot B (ALIVE and not RETIRED), the
+  death record in its invariant form (OUTSIDE and 1 <= bio_stage <= 3 -> stage 0, cause 3), the test capture (VG7) and
+  ``derive_parcels_state`` of B's slots (with the DEAD rows of BS5);
 - ``_bio_sample_kernel``, ``_bio_apply_kernel``, ``_bio_exit_kernel``: the test kernels behind the GPU twins.
 They are built lazily (``__getattr__``) over the grid device module bound in ``_kernels``; importing this module
 compiles nothing and creates no CUDA context (v1.53 CX2).
 
-Run path hook for the integration part (P6-B12b): ``bio_step_kernel()`` and ``bio_launch_args(launch, slot_a, slot_b,
-dsoa)``; ``device_step`` with a ``BiologyLaunch`` passes ``launch.scalars.step_i`` as the kernel's ``step_i`` and appends
-``bio_launch_args(...)`` to the argument tuple of ``_parity.step_args``.
+Run path hook for the integration part (P6-B12b): ``device_step`` with a ``BiologyLaunch`` as ``bio_hook`` launches
+``bio_kernel()`` with ``bio_kernel_args(launch, dev, tables, slot_a, slot_b, dsoa)`` through ``_parity.launch_step``
+(the same launch list, chunks and stream as the step kernel).
 """
 from __future__ import annotations
 
 import hashlib
-import math
 import sys
 import types
 from collections.abc import Sequence
@@ -52,6 +52,7 @@ from .. import _twin
 add, sub, mul, div, sqrt = _rn.add, _rn.sub, _rn.mul, _rn.div, _rn.sqrt
 
 LEDGER_TAG_BIOLOGY: str = "biology"
+LEDGER_TAG_PROBE: str = "probe"
 LEDGER_TAG_KZ: str = "ring"
 
 F64 = np.ndarray
@@ -81,8 +82,9 @@ def fabs(a):
 
 @cuda.jit(device=True, fastmath=False, lto=False, cache=True)
 def fmod(a, b):
-    """C fmod of two float64 (exact): libdevice ``__nv_fmod``."""
-    return math.fmod(a, b)
+    """C fmod of two float64 (exact): libdevice ``__nv_fmod`` called directly (MB4, D-291 P2), not ``math.fmod`` and not
+    the ``_mathfn`` wrapper; the scan twin declares it external."""
+    return libdevice.fmod(a, b)
 
 
 @cuda.jit(device=True, fastmath=False, lto=False, cache=True)
@@ -170,91 +172,88 @@ def _bio_exit_kernel(slots, status_before, status_after, bio_stage, bio_cause):
             bio_cause[p] = 3
 
 
-def _kelp_step_kernel_bio(launch_list, list_offset, n_launch, eval_all, write_state, step_i,
-                          particle_id, lon, lat, z, kelp_status, failure_reason, slot_state, elem, state,
-                          gh_offsets, gh_node_ids, cell_size, lon_min, lat_min, gnx, gny, wrap_lon, far_rows,
-                          nodes_lon, nodes_lat, node_xyz, node_to_elems, node_to_elems_count, elem_nodes,
-                          node_sc, elem_geom, elem_n,
-                          corners, elem_ji, nlev_e, nx, e2u_f, e1v_f, area_f, zw, e3b_f, kbu_f, e3u_f, kbv_f,
-                          e3v_f, nlev_raster, uA, uB, uN, vA, vB, vN, wA, wB, wN, outer, alpha, beta,
-                          sm0, sm1, sm2, sm3, sa0, sa1, sa2, sa3, sb0, sb1, sb2, sb3, dt, time_dir,
-                          want_diag, du, dv, dw,
-                          bio_stage, bio_cause, bio_age, bio_ssteps, bio_length, bio_out, bio_temp,
-                          lethal_bounds, lethal_cold, lethal_warm, mig_bounds, day_depth, night_depth, kz_nsub,
-                          temp_a, temp_b, n_nan_counter, mode_end, alpha_end, beta_end, day_flag,
-                          dt_days, d_steps, dz_max, c1, c2, tthres, hatch, feeding, beaching, lethal_mode, mig_mode,
-                          kz_mode, kz_const, abs_dt, seed, nlb, nmb,
-                          cap_on, cap_lon, cap_lat, cap_z, cap_sb, cap_sa, cap_ra, cap_elem,
-                          cap_stage, cap_cause, cap_age, cap_ssteps, cap_length, cap_out, cap_temp):
-    """The biology variant of the fused step kernel (BS6): the skeleton step, then B iff the slot was evaluated and is
-    ALIVE after it, the death-record block, ``derive_parcels_state``."""
+def _kelp_bio_kernel(launch_list, list_offset, n_launch, write_state, step_i,
+                     particle_id, lon, lat, z, kelp_status, failure_reason, slot_state, state,
+                     gh_offsets, gh_node_ids, cell_size, lon_min, lat_min, gnx, gny, wrap_lon, far_rows,
+                     nodes_lon, nodes_lat, node_xyz, node_to_elems, node_to_elems_count, elem_nodes,
+                     node_sc, elem_geom, elem_n,
+                     elem_ji, nlev_e, nx, zw, e3b_f,
+                     bio_stage, bio_cause, bio_age, bio_ssteps, bio_length, bio_out, bio_temp,
+                     lethal_bounds, lethal_cold, lethal_warm, mig_bounds, day_depth, night_depth, kz_nsub,
+                     temp_a, temp_b, n_nan_counter, mode_end, alpha_end, beta_end, day_flag,
+                     dt_days, d_steps, dz_max, c1, c2, tthres, hatch, feeding, beaching, lethal_mode, mig_mode,
+                     kz_mode, kz_const, abs_dt, seed, nlb, nmb,
+                     cap_on, cap_lon, cap_lat, cap_z, cap_sb, cap_sa, cap_ra, cap_elem,
+                     cap_stage, cap_cause, cap_age, cap_ssteps, cap_length, cap_out, cap_temp):
+    """The biology kernel of BS6 (option B), run right after the unchanged step kernel over the same launch list. Per
+    listed slot that is not RETIRED: (2) iff ALIVE (as the step kernel left it): B; (3) iff OUTSIDE and 1 <= bio_stage <= 3:
+    bio_stage = 0, bio_cause = 3 (the invariant form: the kinematic step is the only writer of OUTSIDE); (4) for the slots
+    where (2) ran: ``state = derive_parcels_state(ALIVE, kelp_status, failure_reason)``. The capture (VG7) is written at
+    the start, before B and the death record, for the slots where (2) or (3) applies; status_before is ALIVE for each."""
     t = cuda.grid(1)
     if t >= n_launch:
         return
     p = launch_list[list_offset + t]
-    before = kelp_status[p]
-    evaluated = _step_slot(p, eval_all, lon, lat, z, kelp_status, failure_reason, slot_state, elem,
-                           gh_offsets, gh_node_ids, cell_size, lon_min, lat_min, gnx, gny, wrap_lon, far_rows,
-                           nodes_lon, nodes_lat, node_xyz, node_to_elems, node_to_elems_count, elem_nodes,
-                           node_sc, elem_geom, elem_n,
-                           corners, elem_ji, nlev_e, nx, e2u_f, e1v_f, area_f, zw, e3b_f, kbu_f, e3u_f, kbv_f,
-                           e3v_f, nlev_raster, uA, uB, uN, vA, vB, vN, wA, wB, wN, outer, alpha, beta,
-                           sm0, sm1, sm2, sm3, sa0, sa1, sa2, sa3, sb0, sb1, sb2, sb3, dt, time_dir,
-                           want_diag, du, dv, dw)
-    if evaluated:
-        alive = kelp_status[p] == ALIVE
-        e_end = -1
-        if alive:                                   # TS6: the end element, found at the post-kinematic position
-            nn_e, e_f, ok_f = _find(lon[p], lat[p], gh_offsets, gh_node_ids, cell_size, lon_min, lat_min, gnx, gny,
-                                    wrap_lon, far_rows, nodes_lon, nodes_lat, node_xyz, node_to_elems,
-                                    node_to_elems_count, elem_nodes, node_sc, elem_geom, elem_n)
-            if ok_f:
-                e_end = e_f
-        if cap_on != 0:                             # G6.7's capture: B's input, before B and the death-record block
-            cap_lon[p] = lon[p]
-            cap_lat[p] = lat[p]
-            cap_z[p] = z[p]
-            cap_sb[p] = before
-            cap_sa[p] = kelp_status[p]
-            cap_ra[p] = failure_reason[p]
-            cap_elem[p] = e_end
-            cap_stage[p] = bio_stage[p]
-            cap_cause[p] = bio_cause[p]
-            cap_age[p] = bio_age[p]
-            cap_ssteps[p] = bio_ssteps[p]
-            cap_length[p] = bio_length[p]
-            cap_out[p] = bio_out[p]
-            cap_temp[p] = bio_temp[p]
-        if alive:
-            z_new, status_new, reason_new, failed = _bio_b(
-                p, particle_id[p], step_i, z[p], kelp_status[p], failure_reason[p], e_end,
-                elem_ji, nlev_e, nx, zw, e3b_f, temp_a, temp_b, mode_end, alpha_end, beta_end,
-                bio_stage, bio_cause, bio_age, bio_ssteps, bio_length, bio_out, bio_temp,
-                lethal_bounds, lethal_cold, lethal_warm, mig_bounds, day_depth, night_depth, kz_nsub,
-                dt_days, d_steps, dz_max, c1, c2, tthres, hatch, feeding, beaching, lethal_mode, mig_mode,
-                day_flag, kz_mode, kz_const, abs_dt, seed, nlb, nmb)
-            z[p] = z_new
-            kelp_status[p] = status_new
-            failure_reason[p] = reason_new
-            if failed != 0:
-                cuda.atomic.add(n_nan_counter, 0, 1)
-        if before == ALIVE and kelp_status[p] == OUTSIDE:           # BS6 (3): left the domain
-            st = bio_stage[p]
-            if st >= 1 and st <= 3:
-                bio_stage[p] = 0
-                bio_cause[p] = 3
-    if write_state != 0 and (slot_state[p] == PENDING or slot_state[p] == ACTIVE):
-        state[p] = _derive_bio(before, kelp_status[p], failure_reason[p])
+    if slot_state[p] == RETIRED:
+        return
+    status = kelp_status[p]
+    alive = status == ALIVE
+    st0 = bio_stage[p]
+    exiting = status == OUTSIDE and st0 >= 1 and st0 <= 3
+    if not (alive or exiting):
+        return
+    e_end = -1
+    if alive:                                       # TS6: the end element, found at the post-kinematic position
+        nn_e, e_f, ok_f = _find(lon[p], lat[p], gh_offsets, gh_node_ids, cell_size, lon_min, lat_min, gnx, gny,
+                                wrap_lon, far_rows, nodes_lon, nodes_lat, node_xyz, node_to_elems,
+                                node_to_elems_count, elem_nodes, node_sc, elem_geom, elem_n)
+        if ok_f:
+            e_end = e_f
+    if cap_on != 0:                                 # G6.7's capture: B's input, before B and the death record
+        cap_lon[p] = lon[p]
+        cap_lat[p] = lat[p]
+        cap_z[p] = z[p]
+        cap_sb[p] = ALIVE
+        cap_sa[p] = status
+        cap_ra[p] = failure_reason[p]
+        cap_elem[p] = e_end
+        cap_stage[p] = st0
+        cap_cause[p] = bio_cause[p]
+        cap_age[p] = bio_age[p]
+        cap_ssteps[p] = bio_ssteps[p]
+        cap_length[p] = bio_length[p]
+        cap_out[p] = bio_out[p]
+        cap_temp[p] = bio_temp[p]
+    if alive:
+        z_new, status_new, reason_new, failed = _bio_b(
+            p, particle_id[p], step_i, z[p], status, failure_reason[p], e_end,
+            elem_ji, nlev_e, nx, zw, e3b_f, temp_a, temp_b, mode_end, alpha_end, beta_end,
+            bio_stage, bio_cause, bio_age, bio_ssteps, bio_length, bio_out, bio_temp,
+            lethal_bounds, lethal_cold, lethal_warm, mig_bounds, day_depth, night_depth, kz_nsub,
+            dt_days, d_steps, dz_max, c1, c2, tthres, hatch, feeding, beaching, lethal_mode, mig_mode,
+            day_flag, kz_mode, kz_const, abs_dt, seed, nlb, nmb)
+        z[p] = z_new
+        kelp_status[p] = status_new
+        failure_reason[p] = reason_new
+        if failed != 0:
+            cuda.atomic.add(n_nan_counter, 0, 1)
+    if kelp_status[p] == OUTSIDE:                   # BS6 (3), invariant form
+        st = bio_stage[p]
+        if st >= 1 and st <= 3:
+            bio_stage[p] = 0
+            bio_cause[p] = 3
+    if alive and write_state != 0 and (slot_state[p] == PENDING or slot_state[p] == ACTIVE):
+        state[p] = _derive_bio(ALIVE, kelp_status[p], failure_reason[p])
 
 
 _B_SOURCES = (("_fold", _bcore._fold), ("_sample_t", _bcore._sample_t), ("_bio_b", _bcore._bio_b))
 _DEVICE_SOURCES = _B_SOURCES + (("_derive_bio", _derive_bio),)
 _KERNEL_SOURCES = (("_bio_sample_kernel", _bio_sample_kernel), ("_bio_apply_kernel", _bio_apply_kernel),
-                   ("_bio_exit_kernel", _bio_exit_kernel), ("_kelp_step_kernel_bio", _kelp_step_kernel_bio))
+                   ("_bio_exit_kernel", _bio_exit_kernel), ("_kelp_bio_kernel", _kelp_bio_kernel))
 _KERNEL_NAMES = tuple(n for n, _ in _KERNEL_SOURCES)
 # the plain sources are reachable only through ``_KERNEL_SOURCES``: the module attributes of the kernel names are the
 # dispatchers (module ``__getattr__``), as ``device_kernels()`` / ``kernel_overload_count`` / the PTX and IR scans read them
-del _bio_sample_kernel, _bio_apply_kernel, _bio_exit_kernel, _kelp_step_kernel_bio
+del _bio_sample_kernel, _bio_apply_kernel, _bio_exit_kernel, _kelp_bio_kernel
 
 # ============================================================================================= the builder
 _BUILT: dict = {}
@@ -306,9 +305,9 @@ def __getattr__(name):
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
-def bio_step_kernel(nemo=None):
-    """The biology variant of the step kernel (a dispatcher; compiles at its first launch)."""
-    return _build()["_kelp_step_kernel_bio"]
+def bio_kernel(nemo=None):
+    """The biology kernel of BS6 (a dispatcher; compiles at its first launch)."""
+    return _build()["_kelp_bio_kernel"]
 
 
 # ============================================================================================= signatures and scan twin
@@ -333,7 +332,12 @@ def kernel_signatures():
     from numba import types as nt
     nemo = _K.device_module()
     i1, i4, i8, f4, f8 = nt.int8, nt.int32, nt.int64, nt.float32, nt.float64
-    step = tuple(_K.step_kernel_signature(rec, nemo) + _bio_block_types() for rec in ("float32", "float64"))
+    search, cgrid = nemo.static_types()
+    # launch_list, list_offset, n_launch, write_state, step_i; particle_id, lon, lat, z, kelp_status, failure_reason,
+    # slot_state, state; the search statics and PW5 tables; elem_ji, nlev_e, nx, zw, e3b_f; the biology block
+    head = (_arr(i4), i8, i8, i8, i8, _arr(i8), _arr(f8), _arr(f8), _arr(f8), _arr(i1), _arr(i1), _arr(nt.uint8), _arr(i4))
+    grid = (cgrid[1], cgrid[2], cgrid[3], cgrid[7], cgrid[8])
+    step = (head + search + nemo.table_types() + grid + _bio_block_types(),)
     stat = (_arr(i8, 2), _arr(i4), i8, _arr(f8))
     rec3 = (_arr(f4, 3), _arr(f4, 3), i8, f8, f8)
     sample = ((_arr(i8), _arr(f8)) + stat + rec3[:2] + rec3[2:] + (_arr(f8),),)
@@ -345,7 +349,7 @@ def kernel_signatures():
              + (_arr(f8), _arr(i1), _arr(i1), _arr(i8)),)
     exit_ = ((_arr(i8), _arr(i1), _arr(i1), _arr(i1), _arr(i1)),)
     return {"_bio_sample_kernel": sample, "_bio_apply_kernel": apply, "_bio_exit_kernel": exit_,
-            "_kelp_step_kernel_bio": step}
+            "_kelp_bio_kernel": step}
 
 
 def bio_unit():
@@ -428,12 +432,17 @@ class DeviceBiology:
 
 def allocate_device_biology(capacity: int, temperature_dtype: object | None) -> DeviceBiology:
     """A DeviceBiology of ``capacity`` FREE slots (MERGE_SPEC v1.83 BS3, BS10), ledger tag "biology"."""
+    return _allocate_biology(capacity, temperature_dtype, LEDGER_TAG_BIOLOGY, "allocate_device_biology")
+
+
+def _allocate_biology(capacity, temperature_dtype, tag: str, who: str) -> DeviceBiology:
+    """``allocate_device_biology`` with a ledger tag ("probe" only for the test capture, D-291 P4)."""
     if isinstance(capacity, bool) or not isinstance(capacity, (int, np.integer)) or int(capacity) < 1:
-        raise ValueError(f"allocate_device_biology: capacity must be an integer >= 1, got {capacity!r}")
-    _check_temperature_dtype(temperature_dtype, "allocate_device_biology")
+        raise ValueError(f"{who}: capacity must be an integer >= 1, got {capacity!r}")
+    _check_temperature_dtype(temperature_dtype, who)
     n = int(capacity)
-    cols = {c: _upload(np.zeros(n, _DTYPES[c])) for c in _COLUMNS[:-1]}
-    temp = None if temperature_dtype is None else _upload(np.full(n, _NAN32, np.float32))
+    cols = {c: _upload(np.zeros(n, _DTYPES[c]), tag) for c in _COLUMNS[:-1]}
+    temp = None if temperature_dtype is None else _upload(np.full(n, _NAN32, np.float32), tag)
     return DeviceBiology(cols["bio_stage"], cols["bio_cause"], cols["bio_age_steps"], cols["bio_stage_steps"],
                          cols["bio_length"], cols["bio_out_steps"], temp)
 
@@ -578,23 +587,25 @@ class BioCapture:
 
 
 def allocate_bio_capture(capacity: int, temperature_dtype: object | None) -> BioCapture:
-    """A BioCapture of ``capacity`` slots (test only; ledger tag "biology")."""
+    """A BioCapture of ``capacity`` slots (test only; ledger tag "probe": outside the plan, D-291 P4)."""
     if isinstance(capacity, bool) or not isinstance(capacity, (int, np.integer)) or int(capacity) < 1:
         raise ValueError(f"allocate_bio_capture: capacity must be an integer >= 1, got {capacity!r}")
     _check_temperature_dtype(temperature_dtype, "allocate_bio_capture")
-    n = int(capacity)
-    return BioCapture(_upload(np.zeros(n, np.float64)), _upload(np.zeros(n, np.float64)), _upload(np.zeros(n, np.float64)),
-                      _upload(np.zeros(n, np.int8)), _upload(np.zeros(n, np.int8)), _upload(np.zeros(n, np.int8)),
-                      _upload(np.full(n, -1, np.int32)), allocate_device_biology(n, temperature_dtype))
+    n, tg = int(capacity), LEDGER_TAG_PROBE
+    return BioCapture(_upload(np.zeros(n, np.float64), tg), _upload(np.zeros(n, np.float64), tg),
+                      _upload(np.zeros(n, np.float64), tg),
+                      _upload(np.zeros(n, np.int8), tg), _upload(np.zeros(n, np.int8), tg), _upload(np.zeros(n, np.int8), tg),
+                      _upload(np.full(n, -1, np.int32), tg),
+                      _allocate_biology(n, temperature_dtype, tg, "allocate_bio_capture"))
 
 
 @dataclass
 class BiologyLaunch:
-    """The biology argument block of the hooked kernel variant (MERGE_SPEC v1.83 BS6); fields as the contract stub.
+    """The biology argument block of the biology kernel (MERGE_SPEC v1.83 BS6); fields as the contract stub.
 
     Beyond the fields: ``nan_counter()`` / ``take_nan_count()``, an int64 device counter of the larva-steps in TS4's
-    failure state (BiologyCounts.n_nan_t_steps). It is a single 8 B array allocated outside the ledger (not a plan
-    quantity; a field would break the binding)."""
+    failure state (BiologyCounts.n_nan_t_steps). It is a single 8 B array allocated through ``device_alloc`` with the
+    ledger tag "biology" (the plan's static entry ``bio_nan_counter`` 8, D-291 P4; a field would break the binding)."""
 
     biology: DeviceBiology
     tables: DeviceBioTables
@@ -610,8 +621,7 @@ class BiologyLaunch:
     def nan_counter(self):
         """The device int64 counter (1,) the kernel adds to; allocated on first use."""
         if self._nan_counter is None:
-            _context.ensure_live_context()
-            self._nan_counter = cuda.device_array((1,), dtype=np.int64)
+            self._nan_counter = _ledger.device_alloc((1,), np.int64, LEDGER_TAG_BIOLOGY)
             self._nan_counter.copy_to_device(np.zeros(1, np.int64))
         return self._nan_counter
 
@@ -624,25 +634,27 @@ class BiologyLaunch:
         return n
 
 
-def bio_launch_args(launch: BiologyLaunch, slot_a, slot_b, dsoa) -> tuple:
-    """The biology tail of the argument tuple of ``_kelp_step_kernel_bio`` (after ``want_diag, du, dv, dw``).
+def bio_kernel_args(launch: BiologyLaunch, dev, tables, slot_a, slot_b, dsoa, write_state: int = 1) -> tuple:
+    """The argument tuple of ``_kelp_bio_kernel`` (order of ``kernel_signatures()``), for ``_parity.launch_step``.
 
-    ``slot_a`` / ``slot_b`` are the bracket's DeviceRecordSlots (their ``temp`` arrays are read), ``dsoa`` the
-    DeviceSoA (its columns stand in for the capture arrays when no capture is attached)."""
+    ``dev`` / ``tables`` are the mesh's DeviceStatics and PW5Tables (as for ``_parity.step_args``), ``slot_a`` /
+    ``slot_b`` the bracket's DeviceRecordSlots (their ``temp`` arrays are read), ``dsoa`` the DeviceSoA (its columns and
+    launch list are read and written; its columns stand in for the capture arrays when no capture is attached).
+    ``launch.scalars.step_i`` is the kernel's ``step_i``."""
     c, s, bio, tab = launch.constants, launch.scalars, launch.biology, launch.tables
     if launch.kz_a is not None or launch.kz_b is not None or c.kz_mode == 1:
-        raise NotImplementedError(f"bio_launch_args: the Kz file mode is not built yet: {_B4}")
+        raise NotImplementedError(f"bio_kernel_args: the Kz file mode is not built yet: {_B4}")
     if c.daynight_mode == 0 and c.dz_max_m > 0.0:
-        raise NotImplementedError(f"bio_launch_args: the astronomical day / night is not built yet: {_B3}")
+        raise NotImplementedError(f"bio_kernel_args: the astronomical day / night is not built yet: {_B3}")
     if bio.bio_temperature is None:
-        raise ValueError("bio_launch_args: the biology run needs the bio_temperature column (BO8)")
+        raise ValueError("bio_kernel_args: the biology run needs the bio_temperature column (BO8)")
     if slot_a.temp is None or slot_b.temp is None:
-        raise ValueError("bio_launch_args: the bracket slots hold no `temp` (the plan's tracers must list 'temp', BH6)")
+        raise ValueError("bio_kernel_args: the bracket slots hold no `temp` (the plan's tracers must list 'temp', BH6)")
     if int(s.idx_a) != int(slot_a.record) or int(s.idx_b) != int(slot_b.record):
-        raise ValueError(f"bio_launch_args: the slots hold records ({slot_a.record}, {slot_b.record}), the step's "
+        raise ValueError(f"bio_kernel_args: the slots hold records ({slot_a.record}, {slot_b.record}), the step's "
                          f"bracket is ({s.idx_a}, {s.idx_b})")
     if tab.kz_nsub_const is None:
-        raise ValueError("bio_launch_args: constant Kz mode needs tables.kz_nsub_const (RW4)")
+        raise ValueError("bio_kernel_args: constant Kz mode needs tables.kz_nsub_const (RW4)")
     cap = launch.capture
     if cap is None:
         capt = (0, dsoa.lon, dsoa.lat, dsoa.z, dsoa.kelp_status, dsoa.kelp_status, dsoa.kelp_status, dsoa.elem,
@@ -653,7 +665,11 @@ def bio_launch_args(launch: BiologyLaunch, slot_a, slot_b, dsoa) -> tuple:
         capt = (1, cap.lon, cap.lat, cap.z, cap.status_before, cap.status_after, cap.reason_after, cap.elem_end,
                 cb.bio_stage, cb.bio_cause, cb.bio_age_steps, cb.bio_stage_steps, cb.bio_length, cb.bio_out_steps,
                 cb.bio_temperature)
-    return ((bio.bio_stage, bio.bio_cause, bio.bio_age_steps, bio.bio_stage_steps, bio.bio_length, bio.bio_out_steps,
+    ca = dev.cgrid_args()                    # corners, elem_ji, nlev_e, nx, e2u_f, e1v_f, area_f, zw, e3b_f, ...
+    return ((dsoa.launch_list, 0, 0, int(write_state), int(s.step_i), dsoa.particle_id, dsoa.lon, dsoa.lat, dsoa.z,
+             dsoa.kelp_status, dsoa.failure_reason, dsoa.slot_state, dsoa.state)
+            + dev.search_args() + tables.args() + (ca[1], ca[2], ca[3], ca[7], ca[8])
+            + (bio.bio_stage, bio.bio_cause, bio.bio_age_steps, bio.bio_stage_steps, bio.bio_length, bio.bio_out_steps,
              bio.bio_temperature, tab.lethal_bounds, tab.lethal_cold, tab.lethal_warm, tab.migration_bounds_steps,
              tab.day_depth_m, tab.night_depth_m, tab.kz_nsub_const, slot_a.temp, slot_b.temp, launch.nan_counter(),
              int(s.mode_end), float(s.alpha_end), float(s.beta_end), int(s.day_flag),
