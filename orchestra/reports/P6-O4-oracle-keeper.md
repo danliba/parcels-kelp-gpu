@@ -91,3 +91,37 @@ Brief: briefs/P6-O4b-oracle-keeper-f-off-r2-build.md · Worktree ~/bench-runs/p6
 - Process slip: one empty `python3 - <<'EOF'` heredoc (nothing executed).
 
 Cost: 74,547 tokens, 28 tool uses, 552.9 s (agent usage).
+
+# P6-O4c F-OFF r2 re-check under v1.98 (no rerun) + golden copy — oracle-keeper
+Brief: briefs/P6-O4c-oracle-keeper-f-off-recheck-golden-copy.md
+- **Re-check:** new checker oracle/p6/p6_off_r2_check_v198.py (the committed p6_off_r2_check.py is untouched).
+  ALL PASS, 78 checks, exit 0; log ~/data/staging/p6/biology_off_r2/selfcheck_v198.txt (the old selfcheck.txt is kept).
+  - F1:
+    - `_w_record_kernel` counts may be equal or differ by exactly 1; cuda C passes with 3 vs 2;
+    - names are equal and every other count is exact;
+    - the step dumps are compared bitwise without `builds`;
+    - `builds` has its own check: equal counts on the common records, at most one trailing record in one run only.
+  - F2: n_dry_ring_elements 708 (711 incl. S7, 3 S7 elements); no group-4 start lies in an S7 element.
+  - Recorded: group 3 in the ring 0; CPU = cuda final lon / lat / status bitwise.
+  - Runs: 2 of 2. The first used `python -I`, lost PYTHONPATH and stopped at import, before any check; its log was
+    overwritten by run 2.
+- **Staging updates:**
+  - PROVENANCE.json: selfchecks_all_pass true, selfcheck_history, checker_main_commit; commit stays b823e362.
+  - The attempt-1 file is kept as PROVENANCE_v197_attempt1.json.
+  - PROVENANCE.md was written.
+- **Golden:** ~/data/golden/p6/ was created with `cp -a --update=none` (no move, delete or overwrite):
+  - sun/: 3 files, 18,708 B;
+  - kz/: 12 files, 242,070,346 B;
+  - temperature_r2/: 4 files, 2,188,108 B;
+  - biology_off_r2/: 47 files, 1,057,391,428 B;
+  - plus the PROVENANCE.md index.
+
+  All 66 files have the same sha256 in staging and golden. The sha256 values listed in the PROVENANCE files match
+  (temperature_r2: the 2 outputs; its 5 script / input entries lie outside the folder).
+  No freeze, no chattr.
+- **Guard log:** a read-only `cat orchestra/bin/run | head` was refused (rule /orchestra/bin/). It was redone with the
+  Read tool (D-273 M5). The same refused call held a plain `python3 -c`; it never ran and was not repeated.
+- **Conductor checks:** an independent sha256 comparison of staging vs golden for all four folders is identical, and
+  selfcheck_v198.txt has 0 FAIL.
+
+Cost: 62,314 tokens, 24 tool uses, 205.0 s (agent usage).
