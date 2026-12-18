@@ -664,7 +664,7 @@ def _loop_apply_src(n, slots, pid, step_i, z_in, status_in, reason_in, elem,
                     bio_stage, bio_cause, bio_age, bio_ssteps, bio_length, bio_out, bio_temp,
                     lethal_bounds, lethal_cold, lethal_warm, mig_bounds, day_depth, night_depth, kz_nsub,
                     dt_days, d_steps, dz_max, c1, c2, tthres, hatch, feeding, beaching, lethal_mode, mig_mode,
-                    day_flag, kz_mode, kz_const, abs_dt, seed, z_out, status_out, reason_out):
+                    day_flag, kz_mode, kz_const, abs_dt, seed, nlb, nmb, z_out, status_out, reason_out):
     nfail = 0
     for i in range(n):
         zo, so, ro, f = _bio_b(slots[i], pid[i], step_i, z_in[i], status_in[i], reason_in[i], elem[i],  # noqa: F821
@@ -672,7 +672,7 @@ def _loop_apply_src(n, slots, pid, step_i, z_in, status_in, reason_in, elem,
                                bio_stage, bio_cause, bio_age, bio_ssteps, bio_length, bio_out, bio_temp,
                                lethal_bounds, lethal_cold, lethal_warm, mig_bounds, day_depth, night_depth, kz_nsub,
                                dt_days, d_steps, dz_max, c1, c2, tthres, hatch, feeding, beaching, lethal_mode,
-                               mig_mode, day_flag, kz_mode, kz_const, abs_dt, seed)
+                               mig_mode, day_flag, kz_mode, kz_const, abs_dt, seed, nlb, nmb)
         z_out[i] = zo
         status_out[i] = so
         reason_out[i] = ro
@@ -812,7 +812,8 @@ def bio_apply_counted(mesh, bsoa: BiologySoA, slots: I64, particle_id: I64, lon:
         float(c.dt_days), int(c.d_steps), float(c.dz_max_m), float(c.growth_c1), float(c.growth_c2),
         float(c.growth_t_thres), float(c.length_hatch_mm), float(c.length_feeding_mm), int(bool(c.beaching)),
         int(c.lethal_class_mode), int(c.migration_mode), int(scalars.day_flag), int(c.kz_mode), float(c.kz_constant),
-        float(c.abs_dt_s), np.uint64(c.seed), z_out, s_out, r_out)
+        float(c.abs_dt_s), np.uint64(c.seed), int(c.lethal_bounds.shape[0]), int(c.migration_bounds_steps.shape[0]),
+        z_out, s_out, r_out)
     return z_out, s_out, r_out, int(nfail)
 
 

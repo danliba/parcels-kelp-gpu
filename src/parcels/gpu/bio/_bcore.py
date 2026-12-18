@@ -91,7 +91,7 @@ def _bio_b(slot, pid, step_i, z, status, reason, e,
            bio_stage, bio_cause, bio_age, bio_ssteps, bio_length, bio_out, bio_temp,
            lethal_bounds, lethal_cold, lethal_warm, mig_bounds, day_depth, night_depth, kz_nsub,
            dt_days, d_steps, dz_max, c1, c2, tthres, hatch, feeding, beaching, lethal_mode, mig_mode, day_flag,
-           kz_mode, kz_const, abs_dt, seed):
+           kz_mode, kz_const, abs_dt, seed, nlb, nmb):
     """B for one particle (BS8): returns (z, kelp_status, failure_reason, failed) with failed 1 in TS4's failure state.
     Writes the biology columns of ``slot``. ``e`` is the end element (TS6; -1 none)."""
     stage = int(bio_stage[slot])
@@ -123,11 +123,11 @@ def _bio_b(slot, pid, step_i, z, status, reason, e,
     if failed == 0:
         cls = 0                                        # LT4: the class of the larva
         if lethal_mode == 1:
-            for q in range(lethal_bounds.shape[0]):
+            for q in range(nlb):
                 if float(age) >= lethal_bounds[q]:
                     cls += 1
         elif lethal_mode == 2:
-            for q in range(lethal_bounds.shape[0]):
+            for q in range(nlb):
                 if bio_length[slot] >= lethal_bounds[q]:
                     cls += 1
         outside = T < lethal_cold[cls] or T > lethal_warm[cls]       # LT1
@@ -156,7 +156,7 @@ def _bio_b(slot, pid, step_i, z, status, reason, e,
     if stage == 3:                                     # DV1: feeding larvae only
         cls = 0
         if mig_mode == 1:
-            for q in range(mig_bounds.shape[0]):
+            for q in range(nmb):
                 if age >= mig_bounds[q]:
                     cls += 1
         zt = night_depth[cls]
