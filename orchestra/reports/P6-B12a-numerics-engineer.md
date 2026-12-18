@@ -113,4 +113,4 @@ Brief: briefs/P6-B12a2-numerics-engineer-bio-kernel.md · Branch worktree-agent-
 5. Guard: a plain `python3 -c` read of an old results file was refused (rule .orchestra-results). Not worked around.
    The file was not needed.
 
-Cost: usage not yet returned at the time of saving (see the task notification).
+Cost: 130,780 tokens, 71 tool uses, 2,523.8 s (agent usage).
