@@ -4498,3 +4498,27 @@ Recorded by: conductor, 2026-12-26.
 - Read exception D-273 M5 used by the conductor: the guard refused a read-only Python read of ~/.orchestra-results
   ("conductor may not write"); redone with grep. Nothing was written there.
 Recorded by: conductor, 2026-12-26.
+
+## D-296 2026-12-26 M1-M3 on the P6-B12b report; the timing limit in the merge run (human)
+Human's answers (verbatim):
+- "M1 yes: the biology kernel writes 0 for already-dead larvae, the contract says so, and the movement kernel stays
+  unchanged."
+- "M2 yes: correct the six tests to match the contract, naming the clause for each in the log; no tolerance changes. For
+  the out-of-domain test, add the known edge starts, and the test must fail if no larva actually leaves the domain."
+- "M3 yes: the temperature file's size and checksum go into the resume check, as for the other forcing files."
+- "I'm running a separate front analysis on this laptop (downloads and CPU work, outside the repo). If the 0.5 s timing
+  limit fails in the merge run, stop and report it, mention whether the analysis was running, and don't change the
+  limit."
+LOGGED FROZEN-TEST CHANGE (M2), test -> clause:
+- bio/test_g66_output.py::test_bo3_live_rows_equal_the_formulas_and_the_accessors: t = 0 row -> v1.42 O3 / O4, BO3 "Rows: O4
+  unchanged" (NOT_RELEASED 4, NONE 0).
+- bio/test_g66_output.py::test_bo3_bo8_dead_larvae_are_written_at_every_write_with_frozen_values: t = 0 row -> O3 / O4, BO3.
+- bio/test_g61_temperature.py::test_ts4_dry_ring_and_rule_4_larvae_over_3_steps: t = 0 row -> O3 / O4; TS4 readings (i) / (ii)
+  keep ALIVE 1 for every row after release.
+- biogpu/test_g65_kernel.py::test_bytes_per_slot_of_the_biology_run_and_ledger_equals_plan: empty lists -> BC3.
+- biogpu/test_g65_kernel.py::test_neutral_biology_leaves_the_kinematics_bitwise_equal_to_the_production_kernel: -> BC3.
+- biogpu/test_g65_kernel.py::test_neutral_biology_columns_are_as_predicted: -> BC3; out-of-domain larvae -> BS6 (3), with
+  known edge starts; it must fail if no larva leaves the domain.
+Order: P6-T1n architect (texts + interface docstrings) -> P6-B12d numerics (M1), P6-B12e integration (M3), P6-T2k tests
+-> refreeze -> merge 1+2. LT1 failure in the merge run: stop, report, say whether the human's front analysis was running.
+Recorded by: conductor, 2026-12-26. Decided by: human, 2026-12-26.
