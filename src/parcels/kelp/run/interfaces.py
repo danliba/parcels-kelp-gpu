@@ -73,6 +73,16 @@ Change log
   E-W1, M6 Q2), ``resolve_run_config`` (WB1 is not raised here, M6 Q2), ``read_tsw`` (the annotation stays the
   Literal until BUILD task B1, M6 Q3). No signature, field, default, enum member, annotation, ``_CONTRACT_NAMES``
   entry, binding or stub body changed.
+- 2026-12-18 P6-IF12 architect, reason MERGE_SPEC v1.98 IF5 (3), applied for BUILD tasks 1+2 (P6-IF12) (D-205
+  practice: applied in the commit that adds the implementation; D-273 M6 Q3: the ``read_tsw`` widening with BUILD
+  task B1; D-289). The pending amendments written by P6-T1c are now in force: ``KelpStatus`` gains the member
+  ``DEAD = 5`` (BS5); ``KelpRunConfig`` gains the LAST field ``biology: BiologySettings | None = None`` (BC2; the
+  type imported for type checking only); ``read_tsw``'s ``variable`` annotation is widened from the Literal of three
+  names to ``str`` (TS1); the docstrings of ``KelpStatus``, ``KelpRunConfig``, ``resolve_run_config``,
+  ``load_run_config``, ``release_into_soa``, ``derive_parcels_state``, ``read_tsw``, ``build_record_velocity`` and
+  ``AdvectionRK4_3D_KELP`` state them as in force (each paragraph keeps its text; the sentences that said "not added
+  yet" / "until the amendment" are replaced, the old text kept as "was"). No other signature, field, default, enum
+  member, ``_CONTRACT_NAMES`` entry or binding-block statement changed.
 
 Never imports the ``kelp`` package (MERGE_SPEC v1.18 PK3). Names from the other interfaces files are imported for
 type checking only (the stubs import no implementation module).
@@ -89,6 +99,7 @@ import numpy as np
 import numpy.typing as npt
 
 if TYPE_CHECKING:                                  # stubs never import an implementation module
+    from parcels.gpu.bio.interfaces import BiologySettings   # added 2026-12-18, MERGE_SPEC v1.98 IF5 (3) (P6-IF12)
     from parcels.gpu.interfaces import WSource, WSurface
     from parcels.gpu.step.interfaces import RecordVelocity
     from parcels.kelp.interfaces import ConvertedMesh
@@ -115,21 +126,24 @@ MESH_ENV: str = "PARCELS_KELP_MESH"
 class KelpStatus(enum.IntEnum):
     """KELP ParticleStatus values (MERGE_SPEC v1.12; E/kelp/core/particles.py:18-31). Stored int8 (v1.13 ST5).
 
-    Pending amendment (added 2026-12-17, P6-T1c, reason MERGE_SPEC v1.95 IF5 (3), v1.83 BS5, D-270 F5; DRAFT r2,
-    pending the human's final OK): a member ``DEAD = 5``, after NOT_RELEASED. Set only on a run whose run config has
+    DEAD (added 2026-12-17, P6-T1c, reason MERGE_SPEC v1.95 IF5 (3), v1.83 BS5, D-270 F5; approved D-273; in force
+    since 2026-12-18, MERGE_SPEC v1.98 IF5 (3), applied for BUILD tasks 1+2 (P6-IF12); was "Pending amendment
+    (...)"): the member ``DEAD = 5``, after NOT_RELEASED. Set only on a run whose run config has
     a ``[biology]`` table (v1.84 BC2), by a death inside the biology step (lethal temperature, LT5; beaching, BS9);
     failure_reason stays NONE. DEAD is sticky and never evaluated again (as OUTSIDE, v1.12 S4); the slot keeps its
     codes and last position and stays ACTIVE until the user's lifetime or Delete (BS4). "Left the domain" keeps the
     kinematic codes (OUTSIDE with INTERPOLATION_FAILED / OUT_OF_BOUNDS, S2 / S3). A run without ``[biology]`` never
-    sets DEAD, and BEACHED stays unused with and without biology (BS14, S11). Not added to this class yet: the v1.8
-    binding compares the members (name, value) with ``parcels.kelp.run._run.KelpStatus``, so adding it before the
-    implementation has it would raise ImportError at ``import parcels`` (D-205); it is added here in the commit that
-    adds it to ``_run.py``."""
+    sets DEAD, and BEACHED stays unused with and without biology (BS14, S11). The v1.8 binding compares the members
+    (name, value) with ``parcels.kelp.run._run.KelpStatus``, so ``_run.py`` has the same member (D-205) (sentence
+    changed 2026-12-18, P6-IF12; was "Not added to this class yet: the v1.8 binding compares ... so adding it before
+    the implementation has it would raise ImportError at ``import parcels`` (D-205); it is added here in the commit
+    that adds it to ``_run.py``.")."""
 
     ALIVE = 1
     BEACHED = 2
     OUTSIDE = 3
     NOT_RELEASED = 4
+    DEAD = 5                                       # added 2026-12-18, MERGE_SPEC v1.98 IF5 (3) (P6-IF12); BS5
 
 
 class FailureReason(enum.IntEnum):
@@ -168,18 +182,19 @@ class KelpRunConfig:
     lifetime_s : float | None  built-in lifetime T in s (a duration, > 0, <= 2**52), or None = off (default) (MERGE_SPEC
                            v1.79 BL1, OPEN-111 (a); key ``lifetime_s`` of v1.25 C2; added 2026-12-11, P5-T1v, D-202).
 
-    Pending amendment (added 2026-12-17, P6-T1c, reason MERGE_SPEC v1.95 IF5 (3), v1.84 BC2, OPEN-P6-18 (a) (D-270);
-    DRAFT r2, pending the human's final OK): a LAST field
     biology : BiologySettings | None = None   the resolved ``[biology]`` table
                            (``parcels.gpu.bio.interfaces.BiologySettings``, from ``resolve_biology_table``; BC2, BC3),
                            or None = biology off: no ``[biology]`` table, including every run without a run-config
                            file (BC2, BS14). Default None so that every existing construction stays unchanged (it
                            follows defaulted fields, as ``lifetime_s``). A set without biology has ``biology`` None in
-                           ``kelp_run_config(pset)`` (BC2's test). Not added to this class yet: the v1.8 binding
-                           compares the dataclass fields (names, order, defaults) with
-                           ``parcels.kelp.run._run.KelpRunConfig``, so adding it before the implementation has it
-                           would raise ImportError at ``import parcels`` (D-205, as ``lifetime_s``); it is added here
-                           in the commit that adds it to ``_run.py``.
+                           ``kelp_run_config(pset)`` (BC2's test). The v1.8 binding compares the dataclass fields
+                           (names, order, defaults) with ``parcels.kelp.run._run.KelpRunConfig``, so ``_run.py`` has
+                           the same LAST field (D-205, as ``lifetime_s``).
+    (Field added 2026-12-17 as a pending amendment, P6-T1c, reason MERGE_SPEC v1.95 IF5 (3), v1.84 BC2, OPEN-P6-18 (a)
+    (D-270), approved D-273; in force since 2026-12-18, MERGE_SPEC v1.98 IF5 (3), applied for BUILD tasks 1+2
+    (P6-IF12); was "Pending amendment (...): a LAST field biology ... Not added to this class yet: the v1.8 binding
+    compares ... so adding it before the implementation has it would raise ImportError at ``import parcels`` (D-205,
+    as ``lifetime_s``); it is added here in the commit that adds it to ``_run.py``.")
     """
 
     mesh_path: str
@@ -188,6 +203,7 @@ class KelpRunConfig:
     w_file: str | None = None
     on_exhausted: str = "stop"
     lifetime_s: float | None = None
+    biology: BiologySettings | None = None         # added 2026-12-18, MERGE_SPEC v1.98 IF5 (3) (P6-IF12); BC2
 
 
 def resolve_run_config(mapping: Mapping[str, object]) -> KelpRunConfig:
@@ -228,9 +244,10 @@ def resolve_run_config(mapping: Mapping[str, object]) -> KelpRunConfig:
     "residual" explicitly (v1.25 C5).').
     In case (a) MERGE_SPEC v1.24 K3 calls this function with {"mesh_path": <inferred path>} only.
 
-    Pending amendment (added 2026-12-17, P6-T1c, reason MERGE_SPEC v1.95 IF5 (3), v1.84 BC2, BC3, OPEN-P6-18 (a)
-    (D-270); approved 2026-12-17 (D-273), was "DRAFT r2, pending the human's final OK"; applied with the
-    implementation, D-205 practice): the key
+    Biology key (added 2026-12-17, P6-T1c, reason MERGE_SPEC v1.95 IF5 (3), v1.84 BC2, BC3, OPEN-P6-18 (a)
+    (D-270); approved 2026-12-17 (D-273), was "DRAFT r2, pending the human's final OK"; in force since 2026-12-18,
+    MERGE_SPEC v1.98 IF5 (3), applied for BUILD tasks 1+2 (P6-IF12); was "Pending amendment (...; applied with the
+    implementation, D-205 practice)"): the key
     "biology" (``parcels.gpu.bio.interfaces.BIOLOGY_TABLE``; the TOML table ``[biology]``, a mapping) becomes known.
     Absent -> ``KelpRunConfig.biology`` None (biology off; every documented default above unchanged, and a mapping
     without the key resolves exactly as today, BS14). Present -> ``resolve_biology_table(value)`` and the result is
@@ -238,9 +255,10 @@ def resolve_run_config(mapping: Mapping[str, object]) -> KelpRunConfig:
     naming the key, the value and "MERGE_SPEC v1.84 BC1", a key of the other mode) propagate unchanged; a value that
     is not a table is refused as C2 refuses a value outside a key's form (ValueError naming biology). WB1's refusal
     (``[biology]`` with ``parity = true``) sits in ``load_run_config`` (case 2), as E-W1 does (v1.90 WB1), not in
-    this function (confirmed by the human 2026-12-17, D-273 M6 Q2; sentence part added 2026-12-17, P6-T1d). Until the
+    this function (confirmed by the human 2026-12-17, D-273 M6 Q2; sentence part added 2026-12-17, P6-T1d).
+    (Sentence removed 2026-12-18, P6-IF12, MERGE_SPEC v1.98 IF5 (3): the amendment is applied; was "Until the
     amendment is applied, "biology" is an unknown key here (ValueError naming it, C2); that is the stated mode of
-    Phase 6 tests run on today's code."""
+    Phase 6 tests run on today's code.")"""
     raise NotImplementedError
 
 
@@ -294,9 +312,10 @@ def load_run_config(environ: Mapping[str, str] | None = None) -> KelpRunConfig:
     MERGE_SPEC v1.25 C6 INFO line as ``mesh_source=<source>``; KelpRunConfig has no field for it.
     Raised at MERGE_SPEC v1.24 K3 (1), before any step.
 
-    Pending amendment (added 2026-12-17, P6-T1c, reason MERGE_SPEC v1.95 IF5 (3), v1.84 BC2, v1.90 WB1, D-270
-    OPEN-P6-18 (a); approved 2026-12-17 (D-273), was "DRAFT r2, pending the human's final OK"; applied with the
-    implementation, D-205 practice):
+    Biology (added 2026-12-17, P6-T1c, reason MERGE_SPEC v1.95 IF5 (3), v1.84 BC2, v1.90 WB1, D-270
+    OPEN-P6-18 (a); approved 2026-12-17 (D-273), was "DRAFT r2, pending the human's final OK"; in force since
+    2026-12-18, MERGE_SPEC v1.98 IF5 (3), applied for BUILD tasks 1+2 (P6-IF12); was "Pending amendment (...; applied
+    with the implementation, D-205 practice)"):
     - Case 2 only: the file may hold a ``[biology]`` table; its top-level table, the ``[biology]`` table included,
       goes to ``resolve_run_config``, which resolves it through ``resolve_biology_table`` into
       ``KelpRunConfig.biology`` (BC2). Cases 1 (unset, incl. (a) and (b)) and 3 never give biology: no file, no
@@ -372,8 +391,10 @@ def release_into_soa(soa: KelpParticleSoA, lon: F64, lat: F64, z: F64, t_release
     no cast: ValueError on another dtype); kelp_status NOT_RELEASED, failure_reason NONE, slot_state PENDING, elem -1,
     state Success. Returns the slots used, (n,) int64, in array order. ValueError naming the counts if fewer FREE
     slots than particles remain (v1.19 B1: never a silent drop).
-    Pending amendment of the run path (added 2026-12-17, P6-T1c, reason MERGE_SPEC v1.95 IF5 (3), v1.83 BS11; DRAFT
-    r2, pending the human's final OK; applied with the implementation, D-205 practice): this function's signature
+    Run path with biology (added 2026-12-17, P6-T1c, reason MERGE_SPEC v1.95 IF5 (3), v1.83 BS11; approved D-273; in
+    force since 2026-12-18, MERGE_SPEC v1.98 IF5 (3), applied for BUILD tasks 1+2 (P6-IF12); was "Pending amendment of
+    the run path (...; DRAFT r2, pending the human's final OK; applied with the implementation, D-205 practice)"):
+    this function's signature
     and body are unchanged; on a run with ``[biology]`` the run path writes the biology release values in the same
     release write by calling ``parcels.gpu.bio.interfaces.release_biology(bsoa, slots, settings)`` with the slots
     returned here (BS11). A run without ``[biology]`` has no ``BiologySoA`` and makes no such call (BS3, BS14)."""
@@ -394,14 +415,17 @@ def derive_parcels_state(status_before: I8, status_after: I8, reason_after: I8) 
     (S4: the code is set once, in the step of the transition); (NOT_RELEASED -> NOT_RELEASED or ALIVE) -> Success 0
     (S10); (BEACHED, NONE) -> Success 0 (S11, never produced). Any other combination is a pair the KELP path never
     writes: ValueError naming the slot index and the codes. Never returns 52 or 61. Same shapes (P,), int8 in.
-    Pending amendment (added 2026-12-17, P6-T1c, reason MERGE_SPEC v1.95 IF5 (3), v1.83 BS5, D-270 F5; DRAFT r2,
-    pending the human's final OK; applied with the implementation and ``KelpStatus.DEAD``, D-205 practice): two more
-    pairs map to Success 0: (ALIVE -> DEAD, NONE) (a death in the biology step) and (DEAD -> DEAD, NONE) (DEAD is
-    sticky and not evaluated, as S4). Every pair above maps exactly as today. The DEAD pairs are formed only on runs
-    with ``[biology]`` (BS14). On those runs the run path calls this function after ``bio_apply`` and
-    ``bio_record_exit`` (BS6 (4), BS7), so the state reflects the biology step; a larva that left the domain keeps
-    its kinematic pair (ALIVE -> OUTSIDE, 1 / 2) -> 51 / 60. Until the amendment, 5 is a code this function refuses
-    (ValueError, as any other combination)."""
+    DEAD pairs (added 2026-12-17, P6-T1c, reason MERGE_SPEC v1.95 IF5 (3), v1.83 BS5, D-270 F5; approved D-273; in
+    force since 2026-12-18, MERGE_SPEC v1.98 IF5 (3), applied for BUILD tasks 1+2 (P6-IF12), with
+    ``KelpStatus.DEAD``; was "Pending amendment (...; DRAFT r2, pending the human's final OK; applied with the
+    implementation and ``KelpStatus.DEAD``, D-205 practice)"): two more pairs map to Success 0: (ALIVE -> DEAD,
+    NONE) (a death in the biology step) and (DEAD -> DEAD, NONE) (DEAD is sticky and not evaluated, as S4). Every
+    pair above maps exactly as today. The DEAD pairs are formed only on runs with ``[biology]`` (BS14). On those
+    runs the run path calls this function after ``bio_apply`` and ``bio_record_exit`` (BS6 (4), BS7), so the state
+    reflects the biology step; a larva that left the domain keeps its kinematic pair (ALIVE -> OUTSIDE, 1 / 2) ->
+    51 / 60.
+    (Sentence removed 2026-12-18, P6-IF12, MERGE_SPEC v1.98 IF5 (3): the amendment is applied; was "Until the
+    amendment, 5 is a code this function refuses (ValueError, as any other combination).")"""
     raise NotImplementedError
 
 
@@ -465,8 +489,7 @@ def velocity_payload(t: float, file_times: F64, on_exhausted: Literal["stop", "c
     raise NotImplementedError
 
 
-def read_tsw(path: str | PathLike, variable: Literal["votemper", "vosaline", "vovecrtz"], record: int,
-             mesh: ConvertedMesh) -> F32:
+def read_tsw(path: str | PathLike, variable: str, record: int, mesh: ConvertedMesh) -> F32:
     """The T/S/W reader of MERGE_SPEC v1.7 L2/L3/L5 "from Phase 2" (v1.26 R6): one record of a raw forcing file,
     (K, ny, nx) as stored (float32 or float64, never cast), land decoded to NaN.
 
@@ -479,15 +502,18 @@ def read_tsw(path: str | PathLike, variable: Literal["votemper", "vosaline", "vo
     level k) at k < mesh.nlev[j, i]. Finite raw values at derived land points (E_T, rule 4) pass and are returned
     as stored. W is returned in the file convention (m/s, positive UP); ``w_at_seam`` (FILE) flips and widens it.
     Units: votemper deg C, vosaline PSU, vovecrtz m/s. Tests: tolerances P2a.G1.1a tsw_wet_point_refusal.
-    Pending amendment (added 2026-12-17, P6-T1c, reason MERGE_SPEC v1.95 IF5 (3), v1.85 TS1, D-267 (d); approved
-    2026-12-17 (D-273), was "DRAFT r2, pending the human's final OK"; kept pending until BUILD task B1, which applies
-    it with the implementation, D-273 M6 Q3, D-205 practice): the annotation of ``variable``
+    Widened ``variable`` (added 2026-12-17, P6-T1c, reason MERGE_SPEC v1.95 IF5 (3), v1.85 TS1, D-267 (d); approved
+    2026-12-17 (D-273), was "DRAFT r2, pending the human's final OK"; kept pending until BUILD task B1, D-273 M6 Q3;
+    in force since 2026-12-18, MERGE_SPEC v1.98 IF5 (3), applied for BUILD tasks 1+2 (P6-IF12); was "Pending
+    amendment (...; kept pending until BUILD task B1, which applies it with the implementation, D-273 M6 Q3, D-205
+    practice)"): the annotation of ``variable``
     is widened from the Literal of three names to ``str``: "vosaline" (kind S) and "vovecrtz" (kind W) read as
     above, and any other name, "votemper" included, is read as a temperature (kind T of ``decode_land``, deg C,
     every rule above for T unchanged). The other name comes from the ``[biology]`` setting ``temperature_variable``
     (BC1) through ``parcels.gpu.bio.interfaces.build_record_tracer``, which only a run with ``[biology]`` calls
-    (BS14); every call with the three names is unchanged. The annotation stays the Literal until the
-    implementation, which today refuses a name outside the three (ValueError), is amended with it."""
+    (BS14); every call with the three names is unchanged. (Annotation changed 2026-12-18, P6-IF12, MERGE_SPEC v1.98
+    IF5 (3); was ``Literal["votemper", "vosaline", "vovecrtz"]``; sentence was "The annotation stays the Literal until
+    the implementation, which today refuses a name outside the three (ValueError), is amended with it.")"""
     raise NotImplementedError
 
 
@@ -503,8 +529,10 @@ def build_record_velocity(ds, record: int, mesh: ConvertedMesh, config: KelpRunC
     Tracer room (D-052 addition (2), MERGE_SPEC v1.31 TR3; added 2026-11-22, P2-T1c): the per-record cache (v1.26
     F5) is keyed by record index and must be able to hold a second per-record object (a Phase 6 tracer record from
     ``read_tsw``) built for the same records, without changing this function or ``RecordVelocity``.
-    Pending amendment of the run path (added 2026-12-17, P6-T1c, reason MERGE_SPEC v1.95 IF5 (3), v1.85 TS1, v1.89
-    KZ8; DRAFT r2, pending the human's final OK; applied with the implementation, D-205 practice): on a run with
+    Record cache with biology (added 2026-12-17, P6-T1c, reason MERGE_SPEC v1.95 IF5 (3), v1.85 TS1, v1.89 KZ8;
+    approved D-273; in force since 2026-12-18, MERGE_SPEC v1.98 IF5 (3), applied for BUILD tasks 1+2 (P6-IF12); was
+    "Pending amendment of the run path (...; DRAFT r2, pending the human's final OK; applied with the implementation,
+    D-205 practice)"): on a run with
     ``[biology]`` the record cache holds, per record index and beside its ``RecordVelocity``, a ``RecordTracer``
     (``build_record_tracer``; TS1) and, with ``kz_source = "file"``, a ``KzRecord`` (``build_kz_record``; KZ8),
     both from ``parcels.gpu.bio.interfaces``, built for the same records (TR3). This function and
@@ -525,11 +553,12 @@ def AdvectionRK4_3D_KELP(particles, fieldset) -> None:   # noqa: N802 (Parcels k
     evaluated by a later step: every SoA column of it keeps bit for bit its value from the end of the step in which
     it was retired (``kelp_rk4_step`` selects by kelp_status == ALIVE only, so the run path keeps a RETIRED ALIVE
     slot out of the call; how is implementation-defined).
-    Pending amendment of the run path (added 2026-12-17, P6-T1c, reason MERGE_SPEC v1.95 IF5 (3), v1.83 BS4, BS6,
-    BS7, BS11, BS12, PI9, D-270 F2; DRAFT r2, pending the human's final OK; applied with the implementation, D-205
-    practice). Each item is a branch on "biology on" (``KelpRunConfig.biology`` not None, a ``[biology]`` table,
-    BC2) that a run without biology never reaches: its steps, codes, columns, output, checkpoint and INFO line stay
-    exactly as today (BS14). Names from ``parcels.gpu.bio.interfaces``.
+    Run path with biology (added 2026-12-17, P6-T1c, reason MERGE_SPEC v1.95 IF5 (3), v1.83 BS4, BS6, BS7, BS11,
+    BS12, PI9, D-270 F2; approved D-273; in force since 2026-12-18, MERGE_SPEC v1.98 IF5 (3), applied for BUILD tasks
+    1+2 (P6-IF12); was "Pending amendment of the run path (...; DRAFT r2, pending the human's final OK; applied with
+    the implementation, D-205 practice)"). Each item is a branch on "biology on" (``KelpRunConfig.biology`` not
+    None, a ``[biology]`` table, BC2) that a run without biology never reaches: its steps, codes, columns, output,
+    checkpoint and INFO line stay exactly as today (BS14). Names from ``parcels.gpu.bio.interfaces``.
     - Fixed dt (BS4, BS12): the set's dt is that of its first KELP-path execute (saved in the checkpoint); every
       later execute of the set and every resume calls ``check_fixed_dt(set_dt, dt)`` before any step and before any
       output, so a refusal changes nothing.
