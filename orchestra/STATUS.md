@@ -55,6 +55,9 @@ Phase: 6 (larval biology) · Step: 4 BUILD 1+2 — B12b, B12c, B12d, B12e report
 ## - PUSH: refreeze committed 2026-12-26; the human may push main.
 ## - Open, not blocking: H2 (TS5 "per chunk"), H3 (BS6 RETIRED), P6-T1m Q1 / Q3 / Q4. Parked: Q7 (gate P6).
 ##   The Exp B settings wait for the human's front analysis (running on this laptop since 2026-12-26).
+## - RUNNING (conductor): merge checks on branch p6-b12-merge (3b740c1e, worktree ~/bench-runs/p6-b12-merge; NOT main) =
+##   main 709b537f + B12c + B12d + B12e (all on B12b) + the interface diff. No conflicts, manifests OK. Full gpu, then
+##   biogpu, then bio, --task P6-B12-merge.
 ## NEXT: merge checks on the combined code -> N1 -> merge 1+2 (own tests + G6.10 + gpu) -> B3 -> STOP before the
 ##   prototype.
 
