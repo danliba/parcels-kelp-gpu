@@ -330,13 +330,27 @@ def device_step(dsoa, mesh, slot_a, slot_b, scalars, stream=None, diagnostics=No
     recs = (slot_a.u.reshape(-1), slot_b.u.reshape(-1), slot_n.u.reshape(-1),
             slot_a.v.reshape(-1), slot_b.v.reshape(-1), slot_n.v.reshape(-1),
             slot_a.w.reshape(-1), slot_b.w.reshape(-1), slot_n.w.reshape(-1))
-    kernel = _K.step_kernel() if bio_hook is None else _K.hooked_kernel(bio_hook)
+    bio_args = None
+    if bio_hook is None:
+        kernel = _K.step_kernel()
+    else:
+        from .bio import _biodev as _BD             # imported only with a hook
+
+        if isinstance(bio_hook, _BD.BiologyLaunch):
+            # P6-B12a3, option B (BS6, IF5 (2)): the production kernel, unchanged, then the biology kernel on the same
+            # stream over the same launch list; the biology arguments are checked before anything is launched
+            kernel = _K.step_kernel()
+            bio_args = _BD.bio_kernel_args(bio_hook, dev, tables, slot_a, slot_b, dsoa)
+        else:
+            kernel = _K.hooked_kernel(bio_hook)
     # eval_all 0: evaluated iff ALIVE and slot_state != RETIRED (FK2); write_state 1; step_i 0 (no step index here)
     args = _P.step_args(dev, tables, dsoa.launch_list, 0, 1, 0, cols, recs, scalars.outer_mode, scalars.alpha,
                         scalars.beta, scalars.stage_mode, scalars.stage_alpha, scalars.stage_beta, scalars.dt,
                         scalars.time_dir, diag, want_diag)
     if n > 0:
         _P.launch_step(kernel, n, args, block_size=block_size, max_chunk=max_chunk, stream=st, timings=timings)
+        if bio_args is not None:                     # TS5: one biology launch per step (per chunk, as the step kernel)
+            _P.launch_step(_BD.bio_kernel(), n, bio_args, block_size=block_size, max_chunk=max_chunk, stream=st)
     elif block_size is not None or max_chunk is not None:
         _P.launch_step(kernel, 0, args, block_size=block_size, max_chunk=max_chunk, stream=st, timings=timings)
     slot_a.released.record(st)
