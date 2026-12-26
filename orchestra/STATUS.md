@@ -20,7 +20,7 @@ passes, merge 1+2 and build task 3; STOP before the prototype. If the 0.5 s limi
 4. Open, not blocking (P6-B12e Q1): a temperature file missing at resume raises FileNotFoundError, as for the other forcing
    files, not TS1's ValueError. Rec.: accept as is.
 
-Phase: 6 (larval biology) · Step: 4 BUILD 1+2 — B12b, B12c, B12d, B12e reported (not merged); contract v2.00; T2k running · Updated: 2026-12-26 (laptop conductor, GTX 1060)
+Phase: 6 (larval biology) · Step: 4 BUILD 1+2 — B12b, B12c, B12d, B12e reported (not merged); contract v2.00; T2k merged; refreeze P6-T2l running · Updated: 2026-12-26 (laptop conductor, GTX 1060)
 
 ## NOW (2026-12-26, resumed after the 2026-12-18 interruption):
 ## - State check: main clean; no code lost. P6-B12b attempt 1 hit the account's usage limit on 2026-12-18 after setup
@@ -33,8 +33,9 @@ Phase: 6 (larval biology) · Step: 4 BUILD 1+2 — B12b, B12c, B12d, B12e report
 ## - REPORTED, NOT MERGED: P6-B12d (b0be857a; dead larvae state 0). gpu g41 + g43 160/160, biogpu 44/56 (all 12 explained).
 ##   NOT yet verified on a GPU: T2k's "State after a death" test must pass on the combined code before the merge.
 ## - GUARD CHECK (from the agents' logs): B12b none; T2i none; B12c one refused read, redone with grep + awk (nothing
-##   written). B12d, B12e none. T2k: at its report.
-## - ANSWERED (D-296: M1, M2, M3 yes, as recommended). DONE: P6-T1n (contract v2.00 a84c6edd, D-297). RUNNING: P6-T2k tests (M2 + new M1 / M3 tests). Until the refreeze, `check` lists the
+##   written). B12d, B12e, T2k none. Guard check complete.
+## - ANSWERED (D-296: M1, M2, M3 yes, as recommended). DONE: P6-T1n (contract v2.00 a84c6edd, D-297). DONE: P6-T2k tests (M2 +
+##   new M1 / M3 tests; 93bd68b4, merge a8d3b47a, D-302). RUNNING: P6-T2l refreeze. Until the refreeze, `check` lists the
 ##   three contract files as changed.
 ##   (M1) dead larvae: `state` -1 on the GPU, 0 on the CPU. Rec.: the biology kernel writes 0 for DEAD slots (BS6 (4) text).
 ##   (M2) frozen-test errors: t = 0 rows expect status 1 (O3 / O4: 4) x3 tests; empty lists in g65_kernel `_table()` x3
@@ -53,7 +54,7 @@ Phase: 6 (larval biology) · Step: 4 BUILD 1+2 — B12b, B12c, B12d, B12e report
 ## - PUSH: on hold until the refreeze is committed; the conductor tells the human when.
 ## - Open, not blocking: H2 (TS5 "per chunk"), H3 (BS6 RETIRED), P6-T1m Q1 / Q3 / Q4. Parked: Q7 (gate P6).
 ##   The Exp B settings wait for the human's front analysis (running on this laptop since 2026-12-26).
-## NEXT: T2k report -> refreeze -> merge 1+2 (own tests + G6.10 + gpu) -> B3 -> STOP before the
+## NEXT: refreeze -> merge checks on the combined code -> N1 -> merge 1+2 (own tests + G6.10 + gpu) -> B3 -> STOP before the
 ##   prototype.
 
 ## (SUPERSEDED by the 2026-12-26 block above) NOW++ (2026-12-18):

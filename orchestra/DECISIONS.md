@@ -4581,3 +4581,15 @@ checks. If everything passes, merge tasks 1+2 and build task 3, then stop before
 keep working on whatever doesn't depend on it. If the 0.5 s timing limit fails, stop that merge and report; don't change
 the limit."
 Recorded by: conductor, 2026-12-26. Decided by: human, 2026-12-26.
+
+## D-302 2026-12-26 Frozen-test changes of P6-T2k, clause by clause (log for D-296 M2; no new decision)
+The human (D-296 M2) asked for the clause of each correction in the log. Commit 93bd68b4, merged as a8d3b47a; no tolerance
+changed; reviewed by the conductor.
+- bio/test_g66_output.py, both test_bo3_* tests: release row exactly (4, 0). Clauses O3 / O4, BO3 ("Rows: O4 unchanged").
+- bio/test_g61_temperature.py::test_ts4_dry_ring_...: release row (4, 0), later rows (1, 0). O3 / O4, TS4 (i), (ii).
+- biogpu/test_g65_kernel.py::test_bytes_per_slot_...: empty lists omitted from the table. BC3.
+- Same file, test_neutral_biology_leaves_the_kinematics_...: BC3; W10 10k plus the 27 F-E "S2" starts. BS6 test idea.
+- Same file, test_neutral_biology_columns_are_as_predicted: same set; fails if no larva is OUTSIDE at step 72 (the human's
+  condition; 27 are). BC3, BS6 (3) and test idea.
+- New tests: M1 "State after a death" (BS6 (4), BS5); M3 four test_ac12v_* tests (AC12 (v), BS12).
+Recorded by: conductor, 2026-12-26. Decided by: human (D-296).
