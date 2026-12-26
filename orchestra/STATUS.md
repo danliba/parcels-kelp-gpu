@@ -6,15 +6,15 @@ Phase: 6 (larval biology) · Step: 4 BUILD 1+2 — P6-B12b restarted (attempt 2)
 ##   (merge of 2632096d + IF12 diff); it wrote no code. Its worktree agent-acab429b2c2d2a4a8 is left as it is.
 ## - Backup (human, 2026-12-26): main, p6-spline-parked, worktree-agent-aa1f063319e11bb3c (B12a-B12a3), p6-if12-stubs.
 ## - RUNNING: P6-B12b integration-engineer, attempt 2 (fresh worktree).
-## - RUNNING: P6-T2i test-engineer (H1, D-293: G4.3 exception for the biology kernels only + NaN-bits probe; own
-##   worktree, no freeze).
+## - DONE: P6-T2i (H1, D-293), merged 9316ee36; NaN bits 0x7FC00000. RUNNING: P6-T2j test-engineer, tests manifest refreeze
+##   (until then `check` lists the two changed test files).
 ## - CORRECTION: ~/data/golden/p5 is NOT locked on this laptop (lsattr 2026-12-26), most likely lost in the USB restore
-##   (human). Older entries below that call it immutable are out of date. Its files match the manifest. Re-lock: in the block.
-## - WAITING ON THE HUMAN: the command block of 2026-12-26 (ORCHESTRA.md update to v1.99, golden freeze, lock p6 fixtures,
-##   re-lock p5, check). It replaces every older block below. Not run as of this update.
+##   (human). RE-LOCKED by the human 2026-12-26 (lsattr checked by the conductor).
+## - DONE (human, 2026-12-26): the command block (ORCHESTRA.md v1.99 7744e01e, golden freeze 2c3ca978, p6 fixtures and
+##   p5 locked, manifests OK, pushed). Every older command block below is void.
 ## - Open, not blocking: H2 (TS5 "per chunk"), H3 (BS6 RETIRED), P6-T1m Q1 / Q3 / Q4. Parked: Q7 (gate P6).
 ##   The Exp B settings wait for the human's front analysis (not started).
-## NEXT: P6-T2i commit into main (after the human's block) -> tests refreeze -> B12b report -> merge 1+2 (own tests +
+## NEXT: commit the refrozen manifest -> B12b report -> merge 1+2 (own tests +
 ##   G6.10 + gpu) -> B3 -> STOP before the prototype.
 
 ## (SUPERSEDED by the 2026-12-26 block above) NOW++ (2026-12-18):
