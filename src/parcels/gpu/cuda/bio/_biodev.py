@@ -189,7 +189,9 @@ def _kelp_bio_kernel(launch_list, list_offset, n_launch, write_state, step_i,
     listed slot that is not RETIRED: (2) iff ALIVE (as the step kernel left it): B; (3) iff OUTSIDE and 1 <= bio_stage <= 3:
     bio_stage = 0, bio_cause = 3 (the invariant form: the kinematic step is the only writer of OUTSIDE); (4) for the slots
     where (2) ran: ``state = derive_parcels_state(ALIVE, kelp_status, failure_reason)``. The capture (VG7) is written at
-    the start, before B and the death record, for the slots where (2) or (3) applies; status_before is ALIVE for each."""
+    the start, before B and the death record, for the slots where (2) or (3) applies; status_before is ALIVE for each.
+    A slot already DEAD at the start (D-296 M1) gets only ``state`` of BS5's pair (DEAD -> DEAD, NONE) = 0, iff PENDING
+    or ACTIVE (the step kernel's table has no such pair): no B, no death record, no capture entry, nothing else."""
     t = cuda.grid(1)
     if t >= n_launch:
         return
@@ -197,6 +199,10 @@ def _kelp_bio_kernel(launch_list, list_offset, n_launch, write_state, step_i,
     if slot_state[p] == RETIRED:
         return
     status = kelp_status[p]
+    if status == DEAD:                              # BS6 (4) "Already-dead larvae": `state` only
+        if write_state != 0 and (slot_state[p] == PENDING or slot_state[p] == ACTIVE):
+            state[p] = _derive_bio(DEAD, DEAD, 0)
+        return
     alive = status == ALIVE
     st0 = bio_stage[p]
     exiting = status == OUTSIDE and st0 >= 1 and st0 <= 3
