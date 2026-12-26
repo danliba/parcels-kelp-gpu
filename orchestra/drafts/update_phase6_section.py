@@ -1,4 +1,4 @@
-"""Update the Phase 6 section of ORCHESTRA.md to MERGE_SPEC v1.98 and the 2026-12-17 re-plan (D-276..D-281); human only.
+"""Update the Phase 6 section of ORCHESTRA.md to MERGE_SPEC v1.99 and the 2026-12-17 re-plan (D-276..D-291); human only.
 
 Usage: python3 -I orchestra/drafts/update_phase6_section.py <ORCHESTRA.md> [--check]
 
@@ -8,7 +8,7 @@ With --check it only reports whether every OLD text is found exactly once and wr
 import sys
 
 V_OLD = "v1.82-v1.96"
-V_NEW = "v1.82-v1.98"
+V_NEW = "v1.82-v1.99"
 
 G64_ROW = (
     "| G6.4 | P | Vertical random walk (Visser, with the dKz/dz term): constant Kz with an exactly zero correction; Kz "
@@ -42,7 +42,8 @@ BUILD_NEW = """\
   runs and the comparison; then gate P6. A task may be split into an integration part and a numerics part; both are
   merged before the next task starts.
 - **Suite policy (D-281).** Each merge runs only the suites the task touches; all suites run once, at gate P6. No
-  test or tolerance changes because of this; only when they run.
+  test or tolerance changes because of this; only when they run. A merge that changes a kernel also runs the existing
+  `gpu` suite (D-291 P7).
 """
 
 REPLACEMENTS = [
@@ -58,6 +59,11 @@ REPLACEMENTS = [
     ("| G6.8 | R | Exp A/B prototype:",
      "| G6.8 | R | October 2013 prototype, Exp B (Milestone 1; Exp A once the human defines it):"),
     ("accept the report gates G6.8 and G6.9;", "accept the report gates G6.8 and G6.9 (G6.4b is report only and never gates);"),
+    ("their CPU twin, the hooked kernel variant),",
+     "their CPU twin, the biology kernel launched right after the unchanged step kernel, D-291 P1),"),
+    ("the hooked biology kernel scanned under the math mode;", "the biology kernel scanned under the math mode;"),
+    ("is in the merge set of every Phase 6 BUILD\n  task from task 1 on, next to the unchanged P2-P5c gates.",
+     "is in the merge set of every Phase 6 BUILD\n  task that changes the run path or the kernels (D-288); the P2-P5c gates stay unchanged."),
 ]
 
 

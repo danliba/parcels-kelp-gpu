@@ -82,3 +82,13 @@ it (the numerics-engineer owns it).
 - Commit on your branch, without co-author trailers; leave interfaces.py uncommitted.
 - Final message (section 8) for orchestra/reports/P6-B12b-integration-engineer.md: the branch and commit, the files,
   tests with results ids, the failures with reasons, the questions.
+
+## Restart note (attempt 2; conductor, 2026-12-26)
+- Attempt 1 (worktree agent-acab429b2c2d2a4a8) hit the account's usage limit on 2026-12-18 after the setup steps. It
+  wrote no code. Start fresh in your own worktree and leave the old one alone.
+- The G4.3 / G6.5 cvt conflict is DECIDED (H1, D-293): P6-T2i changes G4.3 for the biology kernels, in parallel. Your
+  branch still has the old test, so test_g43_ptx_scan's cvt finding in the bio kernels stays the one allowed gpu
+  failure. Do not touch the test.
+- P6-T2i shares the GPU. The locks serialise the suites, so wait for them (ORCHESTRA_LOCK_TIMEOUT=21600).
+- The human is committing to main meanwhile. Do not write in the main checkout.
+- Commit working steps on your branch as you go, so that another interruption loses little.

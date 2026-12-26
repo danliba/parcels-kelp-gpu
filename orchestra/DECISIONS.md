@@ -4468,3 +4468,22 @@ Recorded by: conductor, 2026-12-18.
 - To the human (D-285): P6-T1m Q1 (mov.b32), Q3 (Exp B "defined"), Q4 (BO8 wording). Q2 and points 5-8, 11 are
   recorded; P7's other texts are aligned at the next contract edit.
 Recorded by: conductor, 2026-12-18.
+
+## D-293 2026-12-26 H1: G4.3 allows MB3's one conversion in the biology kernels; dedicated NaN test (human)
+Human, 2026-12-26: "H1: approved, scoped to the biology kernels only, plus the dedicated NaN test, logged."
+- LOGGED FROZEN-TEST CHANGE: test_g43_ptx_scan accepts `cvt.rn.f32.f64` (MB3's one form) in the kernels of the biology
+  device module only. Every other kernel keeps zero findings. No tolerance, gate or test id changes.
+- MB3's device NaN-bits probe becomes a dedicated test in biogpu/test_g65_kernel.py (gate G6.5's existing path).
+- Reason: G4.3 forbade a conversion that G6.5 requires (P6-B12a3 question 1).
+- Task P6-T2i, then a refreeze of the tests manifest after the human's command block.
+Recorded by: conductor, 2026-12-26. Decided by: human, 2026-12-26.
+
+## D-294 2026-12-26 ORCHESTRA.md update script moved to v1.99; golden p5 found unlocked
+- The human asked for the script at v1.99 instead of v1.98. Besides the version, the draft now carries three texts from
+  decisions already made: the `gpu` suite on kernel-changing merges (D-291 P7); the biology kernel instead of the
+  "hooked" variant (D-291 P1); G6.10's merge set per D-288 instead of "next to the unchanged P2-P5c gates".
+  The human applies it by running the command block.
+- ~/data/golden/p5 was found without the immutable flag on this laptop (lsattr, 2026-12-26), although earlier STATUS
+  entries record it as locked. Human: "most likely lost in the USB restore". Its files match the golden manifest. The
+  re-lock is in the command block.
+Recorded by: conductor, 2026-12-26.

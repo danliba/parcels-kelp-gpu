@@ -1,7 +1,23 @@
 # STATUS (source of truth; conductor updates after every step)
-Phase: 6 (larval biology) · Step: 4 BUILD 1+2 — B12a3 done (option B built); P6-B12b integration running · Updated: 2026-12-18 (laptop conductor, GTX 1060)
+Phase: 6 (larval biology) · Step: 4 BUILD 1+2 — P6-B12b restarted (attempt 2); P6-T2i running · Updated: 2026-12-26 (laptop conductor, GTX 1060)
 
-## NOW++ (2026-12-18):
+## NOW (2026-12-26, resumed after the 2026-12-18 interruption):
+## - State check: main clean; no code lost. P6-B12b attempt 1 hit the account's usage limit on 2026-12-18 after setup
+##   (merge of 2632096d + IF12 diff); it wrote no code. Its worktree agent-acab429b2c2d2a4a8 is left as it is.
+## - Backup (human, 2026-12-26): main, p6-spline-parked, worktree-agent-aa1f063319e11bb3c (B12a-B12a3), p6-if12-stubs.
+## - RUNNING: P6-B12b integration-engineer, attempt 2 (fresh worktree).
+## - RUNNING: P6-T2i test-engineer (H1, D-293: G4.3 exception for the biology kernels only + NaN-bits probe; own
+##   worktree, no freeze).
+## - CORRECTION: ~/data/golden/p5 is NOT locked on this laptop (lsattr 2026-12-26), most likely lost in the USB restore
+##   (human). Older entries below that call it immutable are out of date. Its files match the manifest. Re-lock: in the block.
+## - WAITING ON THE HUMAN: the command block of 2026-12-26 (ORCHESTRA.md update to v1.99, golden freeze, lock p6 fixtures,
+##   re-lock p5, check). It replaces every older block below. Not run as of this update.
+## - Open, not blocking: H2 (TS5 "per chunk"), H3 (BS6 RETIRED), P6-T1m Q1 / Q3 / Q4. Parked: Q7 (gate P6).
+##   The Exp B settings wait for the human's front analysis (not started).
+## NEXT: P6-T2i commit into main (after the human's block) -> tests refreeze -> B12b report -> merge 1+2 (own tests +
+##   G6.10 + gpu) -> B3 -> STOP before the prototype.
+
+## (SUPERSEDED by the 2026-12-26 block above) NOW++ (2026-12-18):
 ## - P6-B12a3 DONE: branch 2632096d, report c919806c. Step 0 passed: OUTSIDE is written only by the movement step.
 ##   Biology kernel 3,528 B (margin 568). NaN bits 0x7FC00000 on sm_61 (outcome (i), via the bitwise test).
 ## - RUNNING: P6-B12b integration-engineer (from 2632096d + the IF12 diff uncommitted).
