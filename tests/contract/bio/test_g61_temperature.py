@@ -267,7 +267,8 @@ def test_ts4_dry_ring_and_rule_4_larvae_over_3_steps(ft, tmp_path):
     """temperature_land / TS4: one larva in a dry-ring element (KD4) and one in a rule-4 element (KD5, the raw file finite in
     the column's upper levels), beaching false, released at z = 0, 3 steps of 1200 s: length and bio_out_steps unchanged,
     z == 0.0, bio_temperature bits 0x7FC00000 at every step, `kelp_biology_counts(pset).n_nan_t_steps` == 3 per larva
-    (6). TEST INPUTS: the KD4 point is the first F-T dry-group point of class KD4 with its z set to 0, the KD5 point the
+    (6). The row at release is (kelp_status 4, failure_reason 0) (O3 / O4); every row after release is ALIVE 1, NONE
+    (TS4 readings (i), (ii)). TEST INPUTS: the KD4 point is the first F-T dry-group point of class KD4 with its z set to 0, the KD5 point the
     first cb_rule4 point of class KD5."""
     i4 = int(np.nonzero((ft["names"] == "KD4") & (ft["group_name"] == "dry"))[0][0])
     i5 = int(np.nonzero((ft["names"] == "KD5") & (ft["subgroup_name"] == "cb_rule4"))[0][0])
@@ -284,8 +285,15 @@ def test_ts4_dry_ring_and_rule_4_larvae_over_3_steps(ft, tmp_path):
         assert np.ptp(cols["bio_length_mm"][rows]) == 0.0, f"length of larva {pid} changed"
         # reading (ii) (TS4, confirmed 2026-12-17, P6-T1g, D-276 Q5): released at z = 0 in a dry-ring / rule-4 element with beaching
         # false, the larva stays ALIVE 1 with failure_reason NONE, zero velocity (position unchanged) and z = 0 at every row
-        assert (cols["kelp_status"][rows] == B.ALIVE).all(), "a dry / rule-4 larva must stay ALIVE (TS4 reading ii), not leave or die"
-        assert (cols["failure_reason"][rows] == B.NONE_REASON).all(), "failure_reason must stay NONE"
+        # D-296 M2; MERGE_SPEC v1.39 O3 / O4: the row at release (t = 0) is (NOT_RELEASED 4, NONE 0); TS4 readings (i) / (ii):
+        # every row after release stays ALIVE 1 with reason NONE
+        release = rows & (t == 0.0)
+        after = rows & (t > 0.0)
+        assert release.sum() == 1 and after.sum() == 3, (pid, int(release.sum()), int(after.sum()))
+        assert (cols["kelp_status"][release] == B.NOT_RELEASED).all() and (cols["failure_reason"][release] == B.NONE_REASON).all(), \
+            "the release row must be (NOT_RELEASED 4, NONE 0) (O3 / O4)"
+        assert (cols["kelp_status"][after] == B.ALIVE).all(), "a dry / rule-4 larva must stay ALIVE (TS4 reading ii), not leave or die"
+        assert (cols["failure_reason"][after] == B.NONE_REASON).all(), "failure_reason must stay NONE"
         for name in ("lon", "lat"):
             if name in cols:
                 assert np.ptp(cols[name][rows]) == 0.0, f"{name} of larva {pid} moved (the kinematic step gives zero velocity, S7)"

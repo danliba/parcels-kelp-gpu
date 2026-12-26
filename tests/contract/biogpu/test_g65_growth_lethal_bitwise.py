@@ -13,7 +13,21 @@ failure state, so no growth and no lethal check), z in [0, H_e] with 15 % exactl
 (dead but ALIVE: the BS2 early exit), 1, 2, 3 in proportions .03 / .30 / .30 / .37; lengths within 5e-4 mm of a threshold for a third
 of them; growth C1 0.1 mm/d, C2 0.02 mm/(d degC), T_thres 10 degC, hatch 2.5 mm, feeding 4.5 mm, init 1 mm; lethal age classes by
 2 and 4 days (cold 12 / 10 / 8, warm 26 / 28 / 30 degC), length classes by 2 and 4 mm, exposure D = 1 h (3 steps).
+
+"State after a death" (D-296 M1; BS6 (4) and its test idea, BS5; added by P6-T2k): one run per build (a child process each; this file
+is the child script) on the KELP path: the W10 10k set, biology on with cold limit 60 degC (above every water T), warm +inf,
+exposure 0 h, so that every evaluated larva dies in step 1; 4 steps of 1200 s, one execute per step, then a checkpoint.
 """
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+if __name__ == "__main__":                                  # the child run of "State after a death": pytest's conftest paths
+    _here = Path(__file__).resolve().parent
+    for _p in (_here.parent / "runloop", _here.parent / "bio", _here.parent, _here):
+        sys.path.insert(0, str(_p))
+
 import numpy as np
 
 import parcels.gpu.bio.interfaces as bi
@@ -134,3 +148,96 @@ def test_combined_all_processes_bitwise():
     r = G.twin_run(st, pop, STEPS, nsub=G.constant_nsub(1.0e-3, st, G.DT))
     assert r.total == 0, G.result_message(r)
     assert r.ts4_bad == 0
+
+
+# ------------------------------------------------------------------------- "State after a death" (D-296 M1; BS6 (4) test idea, BS5)
+DEATH_STEPS = 4                                            # step 1 kills; steps 2..4 are the "later steps"
+DEATH_COLD_DEGC = 60.0                                     # above every water T of the records
+FROZEN_AFTER_DEATH = ("soa__lon", "soa__lat", "soa__z", "soa__kelp_status", "soa__failure_reason",
+                      *(f"bio__{c}" for c in G.BIO_COLUMNS))
+
+
+def _death_child(device: str, out: Path) -> None:
+    """One build's run (child process): a dump after each step and a checkpoint after the last. Asserts only the import origin."""
+    import os
+
+    import _rl
+    import p2lib
+    import parcels
+    import parcels.kelp.io.interfaces as kio
+    import parcels.kelp.run.interfaces as ri
+
+    assert os.path.realpath(parcels.__file__).startswith(str(G.REPO.resolve()) + "/src/"), parcels.__file__
+    os.environ.pop("PARCELS_KELP_CAPACITY", None)
+    os.environ["PARCELS_KELP_DEVICE"] = device
+    cfg = BL.write_run_config(out / "run.toml", biology=BL.bio_table(
+        lethal_cold_degc=DEATH_COLD_DEGC, lethal_warm_degc=BL.INF, lethal_exposure_hours=0.0))
+    rel = p2lib.release_set()
+    pset = parcels.ParticleSet(fieldset=p2lib.make_fieldset(), x=rel[:, 0].copy(), y=rel[:, 1].copy(), z=rel[:, 2].copy())
+    with p2lib.kelp_env(config=cfg):
+        for k in range(1, DEATH_STEPS + 1):
+            _rl.run_steps(pset, [ri.AdvectionRK4_3D_KELP], 1)
+            dump = _rl.state_dump(pset)
+            state = bi.kelp_biology_state(pset)
+            for c in G.BIO_COLUMNS:
+                dump[f"bio__{c}"] = np.array(getattr(state, c))
+            np.savez(str(out / f"step{k}.npz"), **dump)
+        kio.write_checkpoint(pset, out / "ck.npz", overwrite=True)
+
+
+def _by_id(d: dict) -> dict:
+    """The occupied slots of a dump or checkpoint, every soa__ / bio__ member ordered by particle_id."""
+    occ = G.occupied(d)
+    order = occ[np.argsort(d["soa__particle_id"][occ], kind="stable")]
+    return {k: v[order] for k, v in d.items() if k.startswith(("soa__", "bio__"))}
+
+
+def test_state_after_a_death_is_zero_on_both_builds_and_the_dead_stay_frozen(tmp_path, record_property):
+    """BS6 (4) / BS5 (D-296 M1): at the end of the death step and of each later step, and in `soa__state` of a checkpoint written after
+    them, `state` per particle_id is equal CPU vs GPU and is 0 for every DEAD larva (integers, exact); the biology columns, codes and
+    positions of the dead larvae are bitwise unchanged on each build over the later steps. FAILS if no larva is DEAD."""
+    import p2lib
+    runs = {}
+    for device in ("cpu", "cuda"):
+        out = tmp_path / device
+        out.mkdir()
+        p = subprocess.run([str(G.REPO / "orchestra" / "bin" / "run"), "python", str(Path(__file__).resolve()), device, str(out)],
+                           cwd=str(G.REPO), env=G.child_env(), capture_output=True, text=True, timeout=1800)
+        assert p.returncode == 0, f"{device}: {G.child_tail(p)}"
+        runs[device] = {k: _by_id(G.load_npz(out / f"step{k}.npz")) for k in range(1, DEATH_STEPS + 1)}
+        runs[device]["ck"] = _by_id(G.load_npz(out / "ck.npz"))
+    n = len(p2lib.release_set())
+    n_dead = {dev: int((runs[dev][1]["soa__kelp_status"] == G.DEAD).sum()) for dev in runs}
+    record_property("n_dead_after_step_1", json.dumps(n_dead))
+    print(f"[G6.5 state after a death] DEAD after step 1: {n_dead} of {n}")
+    assert min(n_dead.values()) > 0, f"no larva is DEAD: {n_dead}"
+    problems = []
+    for at in (*range(1, DEATH_STEPS + 1), "ck"):
+        where = "checkpoint" if at == "ck" else f"step {at}"
+        c, g = runs["cpu"][at], runs["cuda"][at]
+        assert np.array_equal(c["soa__particle_id"], np.arange(n)) and np.array_equal(g["soa__particle_id"], np.arange(n)), where
+        dead_c, dead_g = c["soa__kelp_status"] == G.DEAD, g["soa__kelp_status"] == G.DEAD
+        if not np.array_equal(dead_c, dead_g):
+            problems.append(f"{where}: the DEAD sets differ ({int(dead_c.sum())} CPU, {int(dead_g.sum())} GPU)")
+        n_diff = int((c["soa__state"] != g["soa__state"]).sum())
+        if n_diff:
+            problems.append(f"{where}: state differs CPU vs GPU for {n_diff} particle_ids")
+        for dev, d, dead in (("cpu", c, dead_c), ("cuda", g, dead_g)):
+            if int(dead.sum()) != n_dead[dev]:
+                problems.append(f"{where} {dev}: {int(dead.sum())} DEAD, {n_dead[dev]} after step 1")
+            bad = d["soa__state"][dead] != 0
+            if bad.any():
+                problems.append(f"{where} {dev}: state != 0 for {int(bad.sum())} DEAD larvae, values "
+                                f"{sorted(set(d['soa__state'][dead][bad].tolist()))}")
+            if at not in (1, "ck"):
+                first = runs[dev][1]
+                dead1 = first["soa__kelp_status"] == G.DEAD
+                for col in FROZEN_AFTER_DEATH:
+                    k = G.n_bits(d[col][dead1], first[col][dead1])
+                    if k:
+                        problems.append(f"{where} {dev}: {col} of {k} dead larvae changed since step 1")
+    assert not problems, problems
+
+
+if __name__ == "__main__":
+    _death_child(sys.argv[1], Path(sys.argv[2]))
