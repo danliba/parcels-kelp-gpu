@@ -10,13 +10,13 @@
   its text names a protected path, and every file the command actually writes is one you may write, use the file-edit
   tools (Write / Edit) instead and log it in your task report (command, refusal message, files written). Any other
   guard refusal: stop and report.
-- STANDING RULE (human, 2026-12-26, D-299): "After a guard refusal, never retry the same action with a different command.
-  Use the file-edit tools under D-267, or stop and report. For a refused commit or git action, give me the command and
-  I'll run it." Agents give that command to the conductor in their report; the conductor passes it to the human. A shell
-  command rephrased so that the guard does not see the path is never allowed, even for a file you may write.
-- READ EXCEPTION (D-273 M5; limited by D-299 until the human confirms its scope): if the guard refuses a READ-ONLY
-  command only because its text names a protected path, redo the read with the Read tool only and log it in your
-  report. Tests may read orchestra/contracts/tolerances.yaml through a test helper (established practice).
+- STANDING RULE for anything that writes, commits or runs code (human, 2026-12-26, D-299, scope set by D-300): after a
+  guard refusal, never retry it with a different command. Use the file-edit tools under D-267, or stop and report. Give a
+  refused git action to the conductor in your report; the human runs it. A shell command rephrased so that the guard does
+  not see the path is never allowed, even for a file you may write.
+- READ EXCEPTION (D-273 M5, unchanged; confirmed D-300): if the guard refuses a READ-ONLY command only because its text
+  names a protected path, redo the read with the Read tool, `grep` or `sed -n` (never `sed -i`, never anything that
+  writes) and log it in your report. Tests may read orchestra/contracts/tolerances.yaml through a test helper (established practice).
 - Run every Python command through orchestra/bin/run (never python or pixi directly).
 - Engineers return their task report (ORCHESTRA.md section 8) as their final message; they do not write it to disk.
 - MISMATCH RULE (D-285): if the human's approved wording (numbers included) differs from what you find, do not

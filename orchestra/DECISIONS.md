@@ -4561,5 +4561,15 @@ report. For a refused commit or git action, give me the command and I'll run it.
 - Also redone after a refusal, writing nothing: the manifest check of the second refused command, run on its own; and
   earlier the same day the read of the results files with grep (D-273 M5, D-295).
 - Open question to the human: does D-273 M5 (redo a refused READ-ONLY command with the Read tool, grep or `sed -n`)
-  still stand? Until answered, only the Read tool is used after a refused read.
+  still stand? Until answered, only the Read tool is used after a refused read. (Answered: yes, D-300.)
+Recorded by: conductor, 2026-12-26. Decided by: human, 2026-12-26.
+
+## D-300 2026-12-26 Scope of D-299; D-273 M5 stands (human)
+Human, 2026-12-26: "Keep D-273 M5 as it was: a refused read-only command may be redone with the Read tool, grep or sed -n
+(never sed -i), logged. The new D-299 rule is about anything that writes, commits or runs code: after a refusal, never
+retry it with a different command; use the file-edit tools under D-267, or stop and report, and give me refused git
+actions to run."
+- STATUS (standing rules) and briefs/_phase6.md reworded so that the two rules do not conflict.
+- Before merging P6-B12c, B12d, B12e and T2k, the conductor checks how each agent handled guard refusals (human: fine).
+  They started before D-299.
 Recorded by: conductor, 2026-12-26. Decided by: human, 2026-12-26.
