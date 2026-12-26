@@ -47,3 +47,7 @@ No refusals.
   files the agent may write. Not after a refusal. The conductor reviewed the full diff.
 
 Cost: 177,955 tokens, 50 tool uses, 9,984.7 s (agent usage; most of it waiting for the test lock).
+
+## Refreeze, P6-T2l (test-engineer; brief P6-T2l-test-engineer-refreeze.md)
+Check before: exactly the eight expected changed files. `freeze tests`: 213 files. Check after: "manifests OK" (repeated by
+the conductor). No guard refusals. Cost: 11,711 tokens, 4 tool uses, 47.1 s.

@@ -11,7 +11,8 @@
 ## FOR THE HUMAN WHEN BACK (numbered; the conductor keeps this block current)
 (Human away since 2026-12-26, D-301: finish B12c / B12d / B12e / T2k, guard check, refreeze, merge checks; if everything
 passes, merge 1+2 and build task 3; STOP before the prototype. If the 0.5 s limit fails: stop that merge and report.)
-1. Push: not yet. Wait for "refreeze committed" here.
+1. REFREEZE COMMITTED (213 files, manifests OK). You can push: `git push backup main`. An N1 yes means one more small
+   refreeze later. The four unmerged code branches are only on this laptop; backing them up too is optional.
 2. DECISION N1, BLOCKS THE 1+2 MERGE (and so task 3): one more frozen-test error, report P6-B12c.
    test_bc2_the_stock_path_refuses_... compares the log lines of runs with different output file names, and the existing
    line "Output files are stored in <path>" holds the name, so no code can pass. The refusal code itself is right.
@@ -20,7 +21,7 @@ passes, merge 1+2 and build task 3; STOP before the prototype. If the 0.5 s limi
 4. Open, not blocking (P6-B12e Q1): a temperature file missing at resume raises FileNotFoundError, as for the other forcing
    files, not TS1's ValueError. Rec.: accept as is.
 
-Phase: 6 (larval biology) · Step: 4 BUILD 1+2 — B12b, B12c, B12d, B12e reported (not merged); contract v2.00; T2k merged; refreeze P6-T2l running · Updated: 2026-12-26 (laptop conductor, GTX 1060)
+Phase: 6 (larval biology) · Step: 4 BUILD 1+2 — B12b, B12c, B12d, B12e reported (not merged); contract v2.00; T2k merged; refreeze done; merge checks on branch p6-b12-merge · Updated: 2026-12-26 (laptop conductor, GTX 1060)
 
 ## NOW (2026-12-26, resumed after the 2026-12-18 interruption):
 ## - State check: main clean; no code lost. P6-B12b attempt 1 hit the account's usage limit on 2026-12-18 after setup
@@ -35,7 +36,7 @@ Phase: 6 (larval biology) · Step: 4 BUILD 1+2 — B12b, B12c, B12d, B12e report
 ## - GUARD CHECK (from the agents' logs): B12b none; T2i none; B12c one refused read, redone with grep + awk (nothing
 ##   written). B12d, B12e, T2k none. Guard check complete.
 ## - ANSWERED (D-296: M1, M2, M3 yes, as recommended). DONE: P6-T1n (contract v2.00 a84c6edd, D-297). DONE: P6-T2k tests (M2 +
-##   new M1 / M3 tests; 93bd68b4, merge a8d3b47a, D-302). RUNNING: P6-T2l refreeze. Until the refreeze, `check` lists the
+##   new M1 / M3 tests; 93bd68b4, merge a8d3b47a, D-302). DONE: P6-T2l refreeze (213 files). Until the refreeze, `check` lists the
 ##   three contract files as changed.
 ##   (M1) dead larvae: `state` -1 on the GPU, 0 on the CPU. Rec.: the biology kernel writes 0 for DEAD slots (BS6 (4) text).
 ##   (M2) frozen-test errors: t = 0 rows expect status 1 (O3 / O4: 4) x3 tests; empty lists in g65_kernel `_table()` x3
@@ -51,10 +52,10 @@ Phase: 6 (larval biology) · Step: 4 BUILD 1+2 — B12b, B12c, B12d, B12e report
 ##   p5 locked, manifests OK, pushed). Every older command block below is void.
 ## - ANSWERED (D-298): P6-T1n Q1-Q4 as recommended. TO DO: BS12 rewording at the next contract edit (Q4); kz_file identity
 ##   with task 4 (Q3); PL-6 (portable paths, after Phase 6) also covers a new temperature_file path at resume (Q1).
-## - PUSH: on hold until the refreeze is committed; the conductor tells the human when.
+## - PUSH: refreeze committed 2026-12-26; the human may push main.
 ## - Open, not blocking: H2 (TS5 "per chunk"), H3 (BS6 RETIRED), P6-T1m Q1 / Q3 / Q4. Parked: Q7 (gate P6).
 ##   The Exp B settings wait for the human's front analysis (running on this laptop since 2026-12-26).
-## NEXT: refreeze -> merge checks on the combined code -> N1 -> merge 1+2 (own tests + G6.10 + gpu) -> B3 -> STOP before the
+## NEXT: merge checks on the combined code -> N1 -> merge 1+2 (own tests + G6.10 + gpu) -> B3 -> STOP before the
 ##   prototype.
 
 ## (SUPERSEDED by the 2026-12-26 block above) NOW++ (2026-12-18):
