@@ -213,6 +213,27 @@ def resolve_run_config(mapping: Mapping[str, object]) -> KelpRunConfig:
                          on_exhausted=on_exhausted, lifetime_s=lifetime_s, biology=biology)
 
 
+def refuse_biology_on_stock_path(environ: Mapping[str, str] | None = None) -> None:
+    """MERGE_SPEC v1.84 BC2 (D-273 M6 Q1), BS14 (7): the stock path's read-only look at the run config.
+
+    ValueError iff PARCELS_KELP_CONFIG is non-empty, names an existing regular file that reads as UTF-8 TOML, and that file
+    has a top-level key `biology`. Every other case returns silently; no other key is read. A FIFO or device is never
+    opened. Standard library only.
+    """
+    env = os.environ if environ is None else environ
+    path = env.get(RUN_CONFIG_ENV, "")
+    if path == "" or not os.path.isfile(path):
+        return
+    try:
+        with open(path, "rb") as fh:
+            table = tomllib.loads(fh.read().decode("utf-8"))
+    except (OSError, ValueError, RecursionError):      # unreadable, not UTF-8, not TOML (too deeply nested included)
+        return
+    if "biology" in table:
+        raise ValueError(f"{RUN_CONFIG_ENV} = {path!r}: the run config has a `biology` key, and biology exists on the KELP "
+                         f"path only; this execute takes the stock path (MERGE_SPEC v1.84 BC2)")
+
+
 def load_run_config(environ: Mapping[str, str] | None = None) -> KelpRunConfig:
     """Run config of a KELP-path run started from a user script (MERGE_SPEC v1.25 C1, the three cases; v1.81 WD2).
 
