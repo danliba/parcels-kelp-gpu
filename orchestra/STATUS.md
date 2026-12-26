@@ -12,7 +12,11 @@
 (Human away since 2026-12-26, D-301: finish B12c / B12d / B12e / T2k, guard check, refreeze, merge checks; if everything
 passes, merge 1+2 and build task 3; STOP before the prototype. If the 0.5 s limit fails: stop that merge and report.)
 1. Push: not yet. Wait for "refreeze committed" here.
-2. Open, not blocking: H2 (TS5 "per chunk"), H3 (BS6 RETIRED), P6-T1m Q1 / Q3 / Q4. Recommendations are in the reports.
+2. DECISION N1, BLOCKS THE 1+2 MERGE (and so task 3): one more frozen-test error, report P6-B12c.
+   test_bc2_the_stock_path_refuses_... compares the log lines of runs with different output file names, and the existing
+   line "Output files are stored in <path>" holds the name, so no code can pass. The refusal code itself is right.
+   Rec.: mask only that run's own output path, everything else exact (as D-291 P6 for G6.10). Yes / no?
+3. Open, not blocking: H2 (TS5 "per chunk"), H3 (BS6 RETIRED), P6-T1m Q1 / Q3 / Q4. Recommendations are in the reports.
 
 Phase: 6 (larval biology) · Step: 4 BUILD 1+2 — P6-B12b reported (not merged); contract v2.00; B12c, B12d, B12e, T2k running · Updated: 2026-12-26 (laptop conductor, GTX 1060)
 
@@ -21,7 +25,9 @@ Phase: 6 (larval biology) · Step: 4 BUILD 1+2 — P6-B12b reported (not merged)
 ##   (merge of 2632096d + IF12 diff); it wrote no code. Its worktree agent-acab429b2c2d2a4a8 is left as it is.
 ## - Backup (human, 2026-12-26): main, p6-spline-parked, worktree-agent-aa1f063319e11bb3c (B12a-B12a3), p6-if12-stubs.
 ## - REPORTED, NOT MERGED: P6-B12b (3dcfe63c). G6.10 passes on both builds; bio 162/167, biogpu 39/43, gpu 272/274.
-## - RUNNING: P6-B12c integration-engineer (BC2 stock-path refusal in particleset.py; D-295).
+## - REPORTED, NOT MERGED: P6-B12c (8d51488c; stock-path refusal). bio g66_config 103/104 (N1), runloop 187/187, G6.10 8/8.
+## - GUARD CHECK (from the agents' logs): B12b none; T2i none; B12c one refused read, redone with grep + awk (nothing
+##   written). B12d, B12e, T2k: at their reports.
 ## - ANSWERED (D-296: M1, M2, M3 yes, as recommended). DONE: P6-T1n (contract v2.00 a84c6edd, D-297). RUNNING: P6-B12d
 ##   numerics (M1), P6-B12e integration (M3), P6-T2k tests (M2 + new M1 / M3 tests). Until the refreeze, `check` lists the
 ##   three contract files as changed.
