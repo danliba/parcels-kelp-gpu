@@ -17,8 +17,10 @@ passes, merge 1+2 and build task 3; STOP before the prototype. If the 0.5 s limi
    line "Output files are stored in <path>" holds the name, so no code can pass. The refusal code itself is right.
    Rec.: mask only that run's own output path, everything else exact (as D-291 P6 for G6.10). Yes / no?
 3. Open, not blocking: H2 (TS5 "per chunk"), H3 (BS6 RETIRED), P6-T1m Q1 / Q3 / Q4. Recommendations are in the reports.
+4. Open, not blocking (P6-B12e Q1): a temperature file missing at resume raises FileNotFoundError, as for the other forcing
+   files, not TS1's ValueError. Rec.: accept as is.
 
-Phase: 6 (larval biology) · Step: 4 BUILD 1+2 — P6-B12b reported (not merged); contract v2.00; B12c, B12d, B12e, T2k running · Updated: 2026-12-26 (laptop conductor, GTX 1060)
+Phase: 6 (larval biology) · Step: 4 BUILD 1+2 — B12b, B12c, B12e reported (not merged); contract v2.00; B12d, T2k running · Updated: 2026-12-26 (laptop conductor, GTX 1060)
 
 ## NOW (2026-12-26, resumed after the 2026-12-18 interruption):
 ## - State check: main clean; no code lost. P6-B12b attempt 1 hit the account's usage limit on 2026-12-18 after setup
@@ -26,10 +28,12 @@ Phase: 6 (larval biology) · Step: 4 BUILD 1+2 — P6-B12b reported (not merged)
 ## - Backup (human, 2026-12-26): main, p6-spline-parked, worktree-agent-aa1f063319e11bb3c (B12a-B12a3), p6-if12-stubs.
 ## - REPORTED, NOT MERGED: P6-B12b (3dcfe63c). G6.10 passes on both builds; bio 162/167, biogpu 39/43, gpu 272/274.
 ## - REPORTED, NOT MERGED: P6-B12c (8d51488c; stock-path refusal). bio g66_config 103/104 (N1), runloop 187/187, G6.10 8/8.
+## - REPORTED, NOT MERGED: P6-B12e (88bc3d5c; temperature file identity). bio 120/135 (all 15 explained), runloop 187/187,
+##   G6.10 8/8.
 ## - GUARD CHECK (from the agents' logs): B12b none; T2i none; B12c one refused read, redone with grep + awk (nothing
-##   written). B12d, B12e, T2k: at their reports.
+##   written). B12e none. B12d, T2k: at their reports.
 ## - ANSWERED (D-296: M1, M2, M3 yes, as recommended). DONE: P6-T1n (contract v2.00 a84c6edd, D-297). RUNNING: P6-B12d
-##   numerics (M1), P6-B12e integration (M3), P6-T2k tests (M2 + new M1 / M3 tests). Until the refreeze, `check` lists the
+##   numerics (M1), P6-T2k tests (M2 + new M1 / M3 tests). Until the refreeze, `check` lists the
 ##   three contract files as changed.
 ##   (M1) dead larvae: `state` -1 on the GPU, 0 on the CPU. Rec.: the biology kernel writes 0 for DEAD slots (BS6 (4) text).
 ##   (M2) frozen-test errors: t = 0 rows expect status 1 (O3 / O4: 4) x3 tests; empty lists in g65_kernel `_table()` x3
@@ -48,7 +52,7 @@ Phase: 6 (larval biology) · Step: 4 BUILD 1+2 — P6-B12b reported (not merged)
 ## - PUSH: on hold until the refreeze is committed; the conductor tells the human when.
 ## - Open, not blocking: H2 (TS5 "per chunk"), H3 (BS6 RETIRED), P6-T1m Q1 / Q3 / Q4. Parked: Q7 (gate P6).
 ##   The Exp B settings wait for the human's front analysis (running on this laptop since 2026-12-26).
-## NEXT: B12c, B12d, B12e, T2k reports -> refreeze -> merge 1+2 (own tests + G6.10 + gpu) -> B3 -> STOP before the
+## NEXT: B12d, T2k reports -> refreeze -> merge 1+2 (own tests + G6.10 + gpu) -> B3 -> STOP before the
 ##   prototype.
 
 ## (SUPERSEDED by the 2026-12-26 block above) NOW++ (2026-12-18):
