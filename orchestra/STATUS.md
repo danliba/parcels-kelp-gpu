@@ -22,8 +22,10 @@ Phase: 6 (larval biology) · Step: 4 BUILD 1+2 — P6-B12b reported (not merged)
 ##   (human). RE-LOCKED by the human 2026-12-26 (lsattr checked by the conductor).
 ## - DONE (human, 2026-12-26): the command block (ORCHESTRA.md v1.99 7744e01e, golden freeze 2c3ca978, p6 fixtures and
 ##   p5 locked, manifests OK, pushed). Every older command block below is void.
-## - Open, not blocking: P6-T1n Q1-Q4 (moved temperature file, two copies, kz_file, BS12 wording); H2 (TS5 "per chunk"),
-##   H3 (BS6 RETIRED), P6-T1m Q1 / Q3 / Q4. Parked: Q7 (gate P6).
+## - ANSWERED (D-298): P6-T1n Q1-Q4 as recommended. TO DO: BS12 rewording at the next contract edit (Q4); kz_file identity
+##   with task 4 (Q3); PL-6 (portable paths, after Phase 6) also covers a new temperature_file path at resume (Q1).
+## - PUSH: on hold until the refreeze is committed; the conductor tells the human when.
+## - Open, not blocking: H2 (TS5 "per chunk"), H3 (BS6 RETIRED), P6-T1m Q1 / Q3 / Q4. Parked: Q7 (gate P6).
 ##   The Exp B settings wait for the human's front analysis (running on this laptop since 2026-12-26).
 ## NEXT: B12c, B12d, B12e, T2k reports -> refreeze -> merge 1+2 (own tests + G6.10 + gpu) -> B3 -> STOP before the
 ##   prototype.
@@ -884,6 +886,9 @@ Finding: KELP cannot read the GLORYS mesh as is, so the mesh adapter is tools/ma
   path /home/danli/... used by P5b G4.2d; after-Phase 6 cleanup, D-264): test_g21_golden_content compares the golden KELP config /
   PROVENANCE mesh path as text; golden records /home/danliba/... (desktop user), so 2 tests fail on the laptop
   (/home/danli). Fix (e.g. compare resolved paths) needs a contract / frozen-test change. Known issue until then.
+  ADDED 2026-12-26 (human, D-298): portable temperature_file path at resume. A biology checkpoint looks for the file at its
+  saved path, so a moved file needs a link there; give resume a way to take a new path, as mesh_path does (signature
+  change; size and sha256 still compared).
 - PL-7 (human, 2026-12-16; roadmap, D-264): oracle/p5x/p5x_gpu_ref.py l. 121 and oracle/p5x/p5x_ck13_driver_fixw.py
   l. 12 assert p2lib.PARITY == {continuity, residual}; after P5X-T7 PARITY also has parity: True, so a rerun of those
   fixture scripts would fail. Fixtures frozen; fix before any rebuild.

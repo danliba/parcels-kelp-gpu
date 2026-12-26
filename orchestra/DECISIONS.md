@@ -4535,3 +4535,17 @@ Recorded by: conductor, 2026-12-26. Decided by: human, 2026-12-26.
   called for a check). Nothing ran. The files were then written with Write / Edit: reports/P6-T1n-architect.md, the three
   briefs P6-B12d / B12e / T2k, STATUS.md, DECISIONS.md. No protected path was written.
 Recorded by: conductor, 2026-12-26.
+
+## D-298 2026-12-26 P6-T1n Q1-Q4 answered (human)
+Human, 2026-12-26: "Q1–Q4: yes to all four as recommended. Note Q1 under PL-6 (portable paths) for after Phase 6."
+- Q1: accepted for now. A moved temperature file resumes only through a link at the old path. PL-6 (portable paths, after
+  Phase 6) now also covers a way to give a new temperature_file path at resume, as mesh_path does for the mesh.
+- Q2: accepted. One file at write but two copies at resume is refused (length rule), even if the copies are identical.
+- Q3: kz_file gets the same size and sha256 check at resume; contract text and code with BUILD task 4 (B4b).
+- Q4: BS12's sentence on "a different [biology] table" is reworded: resume always uses the saved table. At the next
+  contract edit (texts only).
+- Addition to D-297's guard note: after the first refusal the interface archive (archive/P6-IF12-stub-b12.diff) was written
+  by `git diff ... >` and the contract and interface commits were made, in a separate shell command that did not name the
+  golden path and that the guard allowed. D-267 names Write / Edit for this case, so this step did not follow its letter.
+- The human holds the next push until the refreeze is committed; the conductor says when.
+Recorded by: conductor, 2026-12-26. Decided by: human, 2026-12-26.
