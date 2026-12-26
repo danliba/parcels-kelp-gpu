@@ -315,9 +315,10 @@ def _sha256_of(path: str) -> str:
 
 def forcing_paths(ds, config) -> list[str]:
     """The forcing files a run reads, in the run's order (MERGE_SPEC v1.77 AC12): the recorded ``encoding["source"]`` of the
-    fieldset variables U, V, T, S, W that carry one, then ``config.w_file`` (FILE source: the file ``read_tsw`` reads), each
-    realpath once. A variable whose source was dropped (for example by ``DataArray.fillna``) is not listed: the path of an
-    in-memory array cannot be recovered."""
+    fieldset variables U, V, T, S, W that carry one, then ``config.w_file`` (FILE source: the file ``read_tsw`` reads), then,
+    with ``[biology]``, its ``temperature_file`` (AC12 (v), D-296 M3), each realpath once, at its first occurrence. A variable
+    whose source was dropped (for example by ``DataArray.fillna``) is not listed: the path of an in-memory array cannot be
+    recovered."""
     out: list[str] = []
     for name in ("U", "V", "T", "S", "W"):
         try:
@@ -328,6 +329,9 @@ def forcing_paths(ds, config) -> list[str]:
             out.append(src)
     if getattr(config, "w_file", None) is not None:
         out.append(str(config.w_file))
+    biology = getattr(config, "biology", None)
+    if biology is not None:                                                                    # AC12 (v): last, after w_file
+        out.append(str(biology.temperature_file))
     seen, uniq = set(), []
     for p in out:
         real = os.path.realpath(p)
