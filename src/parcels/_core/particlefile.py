@@ -34,9 +34,11 @@ def get_schema(
     file_metadata: dict[Any, Any],
     fset_time_interval: TimeInterval | None,
     kelp_extras: bool = False,
+    kelp_biology: bool = False,
 ) -> pa.Schema:
     """The Arrow schema of a particle file. ``kelp_extras`` (KELP path only, MERGE_SPEC v1.39 O2 (2), O9 (2)) appends the two
-    int8 columns kelp_status and failure_reason; the stock schema is unchanged without it."""
+    int8 columns kelp_status and failure_reason; ``kelp_biology`` (with it, a set with [biology], v1.91 BO1, BO2) the biology
+    columns after them; the stock schema is unchanged without them."""
     fields = []
     for v in _get_vars_to_write(particle):
         attrs = v.attrs.copy()
@@ -53,8 +55,16 @@ def get_schema(
     if kelp_extras:
         from parcels.kelp.io import interfaces as kio
 
-        fields.append(pa.field(kio.OUTPUT_STATUS_COLUMN, pa.int8(), metadata=dict(kio.OUTPUT_STATUS_ATTRS)))
+        status_attrs = kio.OUTPUT_STATUS_ATTRS_BIOLOGY if kelp_biology else kio.OUTPUT_STATUS_ATTRS
+        fields.append(pa.field(kio.OUTPUT_STATUS_COLUMN, pa.int8(), metadata=dict(status_attrs)))
         fields.append(pa.field(kio.OUTPUT_REASON_COLUMN, pa.int8(), metadata=dict(kio.OUTPUT_REASON_ATTRS)))
+        if kelp_biology:
+            types = {"int8": pa.int8(), "float": pa.float32(), "double": pa.float64()}
+            for name, type_name in kio.OUTPUT_BIOLOGY_COLUMNS.items():
+                attrs = dict(kio.OUTPUT_BIOLOGY_ATTRS[name])
+                if name == "bio_death_t" and fset_time_interval is not None:      # BO2: t's units and calendar
+                    attrs.update(fset_time_interval.get_cf_attrs())
+                fields.append(pa.field(name, types[type_name], metadata=attrs))
     return pa.schema(fields, metadata=file_metadata.copy())
 
 
@@ -168,6 +178,7 @@ class ParticleFile:
         particle_data = pset._data
         # a set on the KELP path (MERGE_SPEC v1.39): two extra int8 columns and the fork's schema metadata
         kelp = not isinstance(pset, ParticleSetView) and vars(pset).get("_kelp") is not None
+        bio = getattr(vars(pset)["_kelp"], "bio", None) if kelp else None     # biology columns (MERGE_SPEC v1.91 BO1)
 
         if self._writer is None:
             assert not self.path.exists(), "If the file exists, the writer should already be set"
@@ -176,9 +187,13 @@ class ParticleFile:
                 from parcels.kelp.io import interfaces as kio
 
                 metadata = {**self.metadata, **kio.kelp_output_metadata(pset)}
+                if bio is not None:                                            # BO4: after OUTPUT_METADATA_KEYS
+                    from parcels.gpu.bio import interfaces as bi
+
+                    metadata[kio.OUTPUT_BIOLOGY_METADATA_KEY] = bi.biology_settings_json(bio.settings)
             self._writer = pq.ParquetWriter(
                 self.path,
-                get_schema(pclass, metadata, self._time_interval, kelp_extras=kelp),
+                get_schema(pclass, metadata, self._time_interval, kelp_extras=kelp, kelp_biology=bio is not None),
                 compression=self._compression,
             )
 
@@ -212,6 +227,12 @@ class ParticleFile:
             cols = {v.name: (particle_data[v.name], idx) for v in vars_to_write}
             cols[kio.OUTPUT_STATUS_COLUMN] = (status, None)
             cols[kio.OUTPUT_REASON_COLUMN] = (reason, None)
+            if bio is not None:
+                from parcels.gpu.bio import interfaces as bi
+
+                values = bi.kelp_output_biology(pset, np.asarray(particle_data["particle_id"][idx]))
+                for name in kio.OUTPUT_BIOLOGY_COLUMNS:
+                    cols[name] = (values[name], None)
             _stream.kelp_write(self, pset, cols, t, len(pset))
             return
 

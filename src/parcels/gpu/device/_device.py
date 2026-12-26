@@ -45,6 +45,12 @@ RING_DEPTH_MIN = 3
 SLOT_BYTES_MAX = 140                    # B2
 SLOT_BYTES_TARGET = 150                 # input 7
 _TRACER_NAMES = ("temp", "salt")
+#: Bytes per slot of the biology columns (MERGE_SPEC v1.83 BS10; the interfaces constant, not bound).
+BIOLOGY_SLOT_BYTES: dict = {
+    "bio_stage": 1, "bio_cause": 1, "bio_age_steps": 4, "bio_stage_steps": 4, "bio_length": 8, "bio_out_steps": 2,
+    "bio_temperature": 4,
+}
+_BIOLOGY_BYTES_SUM = sum(BIOLOGY_SLOT_BYTES.values())
 
 #: Per-slot byte table of the device SoA and the launch list (DS7). A plain dict, read at every plan.
 SLOT_BYTE_TABLE: dict = {
@@ -110,19 +116,25 @@ def _plan_capacity(capacity_request):
 
 def plan_device_memory(capacity_request: int | None, record_shape: tuple[int, int, int],
                        static_bytes: Mapping[str, int], w_source, budget: int = BUDGET_BYTES,
-                       device_free: int | None = None, tracers: Sequence[str] = ()) -> DeviceMemoryPlan:
-    """Plan the device memory of a GPU set without allocating (MERGE_SPEC v1.51 AS1-AS3, v1.49 DS7, v1.62 BH6, BH7)."""
+                       device_free: int | None = None, tracers: Sequence[str] = (),
+                       biology: bool = False) -> DeviceMemoryPlan:
+    """Plan the device memory of a GPU set without allocating (MERGE_SPEC v1.51 AS1-AS3, v1.49 DS7, v1.62 BH6, BH7; with
+    ``biology`` v1.83 BS10, v1.89 KZ7, v1.95 IF5 (1))."""
     from parcels.gpu import interfaces as gi
 
     tracers = tuple(tracers)
-    if len(set(tracers)) != len(tracers) or any(t not in _TRACER_NAMES for t in tracers):
-        raise ValueError(f"plan_device_memory: tracers must be distinct names from {_TRACER_NAMES}, got {tracers!r} "
+    names = _TRACER_NAMES + ("kz",) if biology else _TRACER_NAMES
+    if len(set(tracers)) != len(tracers) or any(t not in names for t in tracers):
+        raise ValueError(f"plan_device_memory: tracers must be distinct names from {names}, got {tracers!r} "
                          f"(MERGE_SPEC v1.62 BH6)")
     capacity, source = _plan_capacity(capacity_request)
     K, ny, nx = (int(a) for a in record_shape)
 
     table = dict(SLOT_BYTE_TABLE)                                   # read at every call (v1.49 DS7)
     reserved = dict(SLOT_RESERVATIONS)                              # read at every call (v1.62 BH7)
+    if biology:                                                     # BS10: the reservation is the columns' own space
+        table.update(BIOLOGY_SLOT_BYTES)
+        reserved["biology"] = 0
     per_slot = int(sum(table.values()))
     reserved_sum = int(sum(reserved.values()))
     allocated_desc = ", ".join(f"{k} {v}" for k, v in table.items())
@@ -139,6 +151,8 @@ def plan_device_memory(capacity_request: int | None, record_shape: tuple[int, in
     staging_bytes = 0
     kny = K * ny * nx
     record_bytes = 4 * 2 * kny + 8 * (K + 1) * ny * nx + 4 * kny * len(tracers)
+    if "kz" in tracers:
+        record_bytes += 4 * ny * nx                                 # KZ7: kz_nsub of the ring slot
     file_w = 4 * kny if w_source is gi.WSource.FILE else 0
     static = {str(k): int(v) for k, v in dict(static_bytes).items()}
     static_sum = int(sum(static.values()))
@@ -291,6 +305,11 @@ def read_record_host(ds, record: int, mesh, config, staging: Mapping[str, np.nda
     staging["v"][...] = v
     if config.w_source is gi.WSource.FILE:
         staging["w_file"][...] = ri.read_tsw(config.w_file, "vovecrtz", int(record), mesh)
+    if "temp" in staging:                                       # TS1, BH6: the biology run's temperature record
+        from parcels.gpu.bio import interfaces as bi
+
+        st = config.biology
+        staging["temp"][...] = bi.build_record_tracer(st.temperature_file, st.temperature_variable, int(record), mesh).temp
     return None
 
 
@@ -509,12 +528,28 @@ def _register_reader(thread, state, req_q, set_no) -> "_ReaderEntry":
     return entry
 
 
+def _biology_static_bytes(constants, ny: int, nx: int) -> dict:
+    """The named biology entries of the plan's static_bytes (MERGE_SPEC v1.95 IF5 (1), BS10): the failure-state counter and
+    the DeviceBioTables arrays as allocated (an empty table holds one element)."""
+    tables = {"lethal_bounds": np.float64, "lethal_cold": np.float64, "lethal_warm": np.float64,
+              "migration_bounds_steps": np.int64, "day_depth_m": np.float64, "night_depth_m": np.float64}
+    out = {"bio_nan_counter": 8}
+    for name, dtype in tables.items():
+        out[f"bio_{name}"] = max(1, int(np.asarray(getattr(constants, name)).size)) * np.dtype(dtype).itemsize
+    out["bio_sunrise"] = 24 * ny * nx
+    out["bio_sunset"] = 24 * ny * nx
+    if constants.kz_mode == 0:
+        out["bio_kz_nsub_const"] = 4 * ny * nx
+    return out
+
+
 def setup_gpu_set(*, mesh, host_step_mesh, config, ds, file_times, capacity_request, build_counts, t_run_start: float,
-                  dt: float, backend=None) -> "_GpuSet":
+                  dt: float, backend=None, biology=None) -> "_GpuSet":
     """K3 / RD2 on the GPU (DM4): plan (before any allocation), the device SoA, the record ring, the GPU step mesh (statics) and the
     streams. The caller allocates the host mirror with ``plan.capacity`` and then calls ``upload_setup``. ValueError on a plan that
     does not fit. ``backend`` is the set's ``GridBackend`` (MERGE_SPEC v1.75 GB2; resolved here if None): the record shape and the
-    static byte counts of the plan come from it."""
+    static byte counts of the plan come from it. ``biology`` (a run with [biology]): (BiologyConstants, the constant-Kz
+    sub-step counts); adds the biology columns, tables, counter and the ring slots' ``temp``."""
     _refuse_if_stuck()                                                        # RL5: before any allocation; the refused set gets no serial
     set_no = _next_set_serial()
     import parcels.gpu.cuda  # noqa: F401  (NumPy compatibility shim, DM7)
@@ -531,13 +566,31 @@ def setup_gpu_set(*, mesh, host_step_mesh, config, ds, file_times, capacity_requ
     ensure_live_context()                                                     # D-134
     free = int(cuda.current_context().get_memory_info().free)                 # creates the context on this (the main) thread
     static = backend.static_bytes(host_step_mesh)
-    plan = plan_device_memory(capacity_request, (K, ny, nx), static, config.w_source, budget=BUDGET_BYTES, device_free=free)
+    if biology is None:
+        plan = plan_device_memory(capacity_request, (K, ny, nx), static, config.w_source, budget=BUDGET_BYTES,
+                                  device_free=free)
+    else:
+        static = {**static, **_biology_static_bytes(biology[0], ny, nx)}
+        plan = plan_device_memory(capacity_request, (K, ny, nx), static, config.w_source, budget=BUDGET_BYTES,
+                                  device_free=free, tracers=("temp",), biology=True)
     file_w = config.w_source is gi.WSource.FILE
     dsoa = ci.allocate_device_soa(plan.capacity)
     slots, w_staging = ci.allocate_record_slots(plan.ring_depth, K, ny, nx, file_w=file_w)
     step_mesh = ci.build_step_mesh(mesh)
+    bio_launch = None
+    if biology is not None:
+        from parcels.gpu.cuda.bio import interfaces as gbi
+
+        constants, kz_nsub = biology
+        for s in slots:
+            s.temp = ci.device_alloc((K, ny, nx), np.float32, "ring")
+        bio_launch = gbi.BiologyLaunch(biology=gbi.allocate_device_biology(plan.capacity, np.float32),
+                                       tables=gbi.upload_bio_tables(constants, kz_nsub, ny, nx), constants=constants,
+                                       scalars=None)
+        bio_launch.nan_counter()                                    # allocated now: ledger == plan from the start
     gpu = _GpuSet(ci, cuda, plan, dsoa, slots, w_staging, step_mesh, (K, ny, nx), file_w, config, ds, mesh, file_times,
                   build_counts, t_run_start, dt, set_no=set_no)
+    gpu.bio_launch = bio_launch
     gpu.backend = backend      # HOOK for P5-B1 (GB5): ``backend.device_module`` names the module of grid device functions that the
     return gpu                  # step-kernel factory takes (parcels.gpu.backend._registry.device_module_of imports it, GPU path only)
 
@@ -574,6 +627,11 @@ class _GpuSet:
         self.compute = cuda.stream()
         self.copy = cuda.stream()
         self.record_host_bytes = 4 * 2 * int(np.prod(self.shape)) + (4 * int(np.prod(self.shape)) if self.file_w else 0)
+        if "temp" in plan.tracers:
+            self.record_host_bytes += 4 * int(np.prod(self.shape))
+        self.bio_launch = None                                  # BiologyLaunch of a set with [biology] (setup_gpu_set)
+        self.bsoa = None                                        # the set's host BiologySoA (the mirror of its columns)
+        self._bio_stale = False                                 # device columns newer than the host mirror
         # prefetcher state
         self.pinned, self.bufs = self._alloc_staging()
         self.buf_state = ["free", "free"]                       # "free" | "reading" | ("up", event)
@@ -605,7 +663,7 @@ class _GpuSet:
 
     # ----------------------------------------------------------------------------------------------------- set-up helpers
     def _alloc_staging(self):
-        keys = ("u", "v") + (("w_file",) if self.file_w else ())
+        keys = ("u", "v") + (("w_file",) if self.file_w else ()) + (("temp",) if "temp" in self.plan.tracers else ())
         try:
             return True, [{k: self.cuda.pinned_array(self.shape, dtype=np.float32) for k in keys} for _ in range(2)]
         except Exception as exc:                                              # noqa: BLE001  (RT4: pageable fallback + WARNING)
@@ -721,6 +779,12 @@ class _GpuSet:
             for part in _transfer_chunks(slots):               # one timed launch per chunk (LT1: a 2 M-slot subset is not one launch)
                 self._timed_transfer("scatter", int(len(part)), lambda part=part: self.ci.soa_to_device(self.dsoa, soa, part, arg_cols))
         self._count(f"h2d:{point}", n * sum(COLUMN_BYTES[c] for c in cols))
+        if columns is None and self.bio_launch is not None:     # whole slots: their biology columns too
+            from parcels.gpu.cuda.bio import interfaces as gbi
+
+            self.compute.synchronize()
+            gbi.biology_to_device(self.bio_launch.biology, self.bsoa, slots)
+            self._count(f"h2d:{point}", n * _BIOLOGY_BYTES_SUM, 0)
 
     def count_launch_list(self) -> None:
         """The launch list was rebuilt and uploaded by the last ``h2d`` (its membership changed, DS3): counted (HD4)."""
@@ -742,7 +806,32 @@ class _GpuSet:
             for part in _transfer_chunks(slots):
                 self._timed_transfer("gather", int(len(part)), lambda part=part: self.ci.soa_to_host(self.dsoa, soa, part, arg_cols))
         self._count(f"d2h:{point}", n * sum(COLUMN_BYTES[c] for c in cols))
+        if columns is None and self.bio_launch is not None:     # whole slots: their biology columns too (HD2 (vi))
+            from parcels.gpu.cuda.bio import interfaces as gbi
+
+            self.compute.synchronize()
+            gbi.biology_to_host(self.bio_launch.biology, self.bsoa, slots)
+            self._count(f"d2h:{point}", n * _BIOLOGY_BYTES_SUM, 0)
+            if slots is None:
+                self._bio_stale = False
         self._resolve_launches(False)
+
+    def refresh_biology(self) -> None:
+        """Bring the host biology columns up to date for an accessor (BS3); nothing to do after a full download."""
+        if not self._bio_stale:
+            return
+        from parcels.gpu.cuda.bio import interfaces as gbi
+
+        self.check_thread()
+        self.compute.synchronize()
+        gbi.biology_to_host(self.bio_launch.biology, self.bsoa)
+        self._count("d2h:state", int(self.plan.capacity) * _BIOLOGY_BYTES_SUM)
+        self._bio_stale = False
+
+    def take_nan_count(self) -> int:
+        """The failure-state larva-steps since the last call (TS4; synchronises the device)."""
+        self.compute.synchronize()
+        return self.bio_launch.take_nan_count()
 
     def upload_setup(self, soa) -> None:
         """HD2 (i): H2D of every column of every slot of the host mirror."""
@@ -845,6 +934,9 @@ class _GpuSet:
         e0, e1 = self.cuda.event(timing=True), self.cuda.event(timing=True)
         t0 = time.perf_counter()
         e0.record(self.copy)
+        if "temp" in buf:                    # before load_record on the same stream: its ready and copy events cover it
+            slot.released.wait(self.copy)
+            slot.temp.copy_to_device(buf["temp"], stream=self.copy)
         done = self.ci.load_record(slot, record, buf["u"], buf["v"], self.step_mesh, self.config.w_source, self.config.w_surface,
                                    self.copy, w_file_up=buf.get("w_file"), w_staging=self.w_staging)
         e1.record(self.copy)
@@ -934,7 +1026,7 @@ class _GpuSet:
         return self.slots[found[0]], self.slots[found[-1]]
 
     # ------------------------------------------------------------------------------------------------------------- launch
-    def launch_step(self, step_i: int, slot_a, slot_b, scalars) -> None:
+    def launch_step(self, step_i: int, slot_a, slot_b, scalars, bio_hook=None) -> None:
         """One RK4 step of the listed slots on the compute stream (DM4); asynchronous, nothing is downloaded (HD2)."""
         self._step_i = step_i
         n_list = int(self.dsoa.n_list)
@@ -944,7 +1036,12 @@ class _GpuSet:
         before = self._overloads(name)
         timings: list = []
         t0 = time.perf_counter()
-        self.ci.device_step(self.dsoa, self.step_mesh, slot_a, slot_b, scalars, stream=self.compute, timings=timings)
+        if bio_hook is None:
+            self.ci.device_step(self.dsoa, self.step_mesh, slot_a, slot_b, scalars, stream=self.compute, timings=timings)
+        else:
+            self._bio_stale = True
+            self.ci.device_step(self.dsoa, self.step_mesh, slot_a, slot_b, scalars, stream=self.compute, timings=timings,
+                                bio_hook=bio_hook)
         t1 = time.perf_counter()
         compiled = self._overloads(name) != before
         for k, (e0, e1) in enumerate(timings):
