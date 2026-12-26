@@ -33,4 +33,5 @@ Cost: 126,389 tokens, 59 tool uses, 2,151.0 s (agent usage).
 Brief: briefs/P6-T2j-test-engineer-refreeze.md · Saved by the conductor.
 - check before: exactly the two expected mismatches (test_g65_kernel.py, test_g43_ptx_scan.py).
 - freeze tests: 213 files. check after: manifests OK (re-checked by the conductor).
-- Cost: not returned with the agent's completion notice.
+
+Cost: 12,447 tokens, 5 tool uses, 55.4 s (agent usage).
