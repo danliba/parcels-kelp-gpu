@@ -10,6 +10,12 @@ v1.48 FK9, FK11; D-273 M2, M3). DRAFT (P6-T2c), not frozen.
     module and the CPU twin module are scanned as sources (FK11 (3): cuda.jit with literal fastmath=False, lto=False, cache=True; no
     math.<f> outside the wrapper; no float atomics; a float32 cast only on a line that mentions the temperature store). A test of the
     test: a scratch float32 store is reported as exactly `cvt.rn.f32.f64`, a scratch float32 math kernel still has findings.
+    Added by P6-T2i (MERGE_SPEC v1.99 MB3, BS8 (4); D-291 P3; D-293, human 2026-12-26): (1b) the device NaN-bits probe: a probe kernel
+    with B's bio_temperature store expression float32(x) and the biology kernel's options (literal fastmath=False, lto=False) stores
+    float32(NAN64) (float64 bits 0x7FF8000000000000) on the card, as the constant and as a run-time operand (which forces the
+    cvt.rn.f32.f64); both bit patterns read back must be 0x7FC00000 = np.float32(NAN64)'s. Other bits fail the test; fallback (ii) is not
+    implemented here. (1c) The scope of G4.3's exception (../gpu/test_g43_ptx_scan.py `scoped_findings`): none for a kernel defined
+    outside parcels.gpu.cuda.bio.*, whatever its name; a biology kernel still has every other f64 -> f32 form reported.
 (2) bytes_per_slot: dry plan (Peru, capacity 2.5 M) with and without biology; the plan of the neutral biology run on the GPU; the ledger
     equals the plan. Host staging bytes (30 B per row, 120 B per slot double-buffered as MERGE_SPEC BS10 states them) are RECORDED
     (record_property, printed) and NOT checked against 140 / 150 (D-273 M3).
@@ -282,3 +288,79 @@ def test_neutral_biology_columns_are_as_predicted(runs):
     assert (g("bio_length") == LENGTH_INIT).all()
     assert (g("bio_stage")[out] == 0).all() and (g("bio_cause")[out] == 3).all() and (g("bio_age_steps")[out] <= STEPS).all()
     assert neu["bio__bio_temperature"].dtype == np.float32
+
+
+# ------------------------------------------------------------------------------------------------- (1b) device NaN-bits probe (MB3, D-291 P3, D-293)
+# (1b) and (1c) stay at the end of the file: the probe opens a context in this process, after the module's child runs (GS2).
+NAN64_BITS, NAN32_BITS = 0x7FF8000000000000, 0x7FC00000
+NAN64 = float(np.array([NAN64_BITS], np.uint64).view(np.float64)[0])
+
+
+def test_device_nan_bits_probe_float32_of_nan64_is_0x7fc00000(record_property):
+    assert _pairs(), "read together with the build's hooked kernel (MB1): no biology kernel is listed"
+    from numba import cuda, float32, float64
+
+    def nan_store(out32, x):
+        i = cuda.grid(1)
+        if i == 0:
+            out32[0] = float32(NAN64)       # BS8 (4), TS4's failure state: float32 of the float64 NaN constant
+        elif i == 1:
+            out32[1] = float32(x[0])        # the same store expression with a run-time operand: the card converts
+
+    sig = (float32[:], float64[:])
+    assert int(np.array([NAN64]).view(np.uint64)[0]) == NAN64_BITS
+    ptx, _ = cuda.compile_ptx(nan_store, sig, fastmath=False)
+    f32_ins = [m for _, m in S.ptx_instructions(ptx) if ".f32" in m]
+    record_property("probe_ptx_f32_instructions", f32_ins)
+    assert "cvt.rn.f32.f64" in f32_ins, f"the run-time store must convert on the card: {f32_ins}"
+    kernel = cuda.jit(sig, fastmath=False, lto=False)(nan_store)
+    out = cuda.to_device(np.ones(2, np.float32))        # 1.0: a store that did not happen is visible
+    kernel[1, 2](out, cuda.to_device(np.array([NAN64], np.float64)))
+    cuda.synchronize()
+    gpu = [int(b) for b in out.copy_to_host().view(np.uint32)]
+    host = int(np.array([np.float32(np.float64(NAN64))]).view(np.uint32)[0])
+    seen = {"gpu_constant": f"0x{gpu[0]:08X}", "gpu_runtime_cvt": f"0x{gpu[1]:08X}", "host_np_float32": f"0x{host:08X}"}
+    record_property("nan_bits_seen", seen)
+    card = str(cuda.get_current_device().name)
+    record_property("gpu_name", card)
+    print(f"[G6.5 NaN-bits probe] {seen} on {card}")
+    assert gpu == [NAN32_BITS, NAN32_BITS] and host == NAN32_BITS, \
+        f"float32(NAN64) bits differ from 0x{NAN32_BITS:08X}: {seen} (MB3: stop and report; fallback (ii) is a separate decision)"
+
+
+# ------------------------------------------------------------------------------------------------- (1c) scope of G4.3's exception (D-293)
+def test_the_g43_cvt_exception_is_scoped_to_the_biology_kernels_and_to_the_one_form(record_property):
+    import test_g43_ptx_scan as G43                     # tests/contract/gpu on sys.path (conftest): the scan's own scoping
+    from numba import cuda, float32, float64
+
+    infos = ci.device_kernels()
+    bio = [k for k in infos if G43.is_biology_kernel(k)]
+    other = [k for k in infos if not G43.is_biology_kernel(k)]
+    assert bio, "no kernel defined in parcels.gpu.cuda.bio.* is listed by device_kernels()"
+    assert "_kelp_step_kernel" in {k.name for k in other}, "the production step kernel is not a biology kernel"
+
+    def narrow(out32, a):
+        i = cuda.grid(1)
+        if i < out32.size:
+            out32[i] = float32(a[i])
+
+    sig = (float32[:], float64[:])
+    ptx_rn, _ = cuda.compile_ptx(narrow, sig, fastmath=False)
+    ptx_ftz, _ = cuda.compile_ptx(narrow, sig, fastmath=True)       # flush to zero: another f64 -> f32 form
+    assert [b.split()[0] for b in S.ptx_forbidden(ptx_rn)] == ["cvt.rn.f32.f64"], S.ptx_forbidden(ptx_rn)
+
+    # not for a non-biology kernel: the listed ones, and a scratch kernel whose NAME looks like biology
+    scratch = ci.KernelInfo(name="_kelp_bio_hook_scratch_kernel", py_func=narrow, signatures=(sig,))
+    for k in [*other, scratch]:
+        assert G43.scoped_findings(k, ptx_rn) == S.ptx_forbidden(ptx_rn) != [], f"{k.name}: the exception must not apply"
+
+    # for a biology kernel: the one form only
+    planted = [f"cvt.{m}.f32.f64" for m in ("rn.ftz", "rn.sat", "rz", "rm", "rp")]
+    for k in bio:
+        assert G43.scoped_findings(k, ptx_rn) == [], f"{k.name}: MB3's one form is allowed"
+        got = G43.scoped_findings(k, ptx_ftz)
+        assert [b.split()[0] for b in got] == ["cvt.rn.ftz.f32.f64"], f"{k.name}: {got}"
+        for m in [*planted, "add.rn.f32", "mov.f32"]:
+            assert G43.scoped_findings(k, f"\t{m} \t%f1, %fd1;"), f"{k.name}: {m} must stay a finding"
+    record_property("biology_kernels", sorted(k.name for k in bio))
+    record_property("n_other_kernels", len(other))

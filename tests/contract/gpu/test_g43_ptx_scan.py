@@ -8,14 +8,41 @@
 (3) RG3 / RG7: the RNG kernels are among device_kernels(); the PTX of a hash kernel has no shr.s64 and no floating-point arithmetic before the first cvt.rn.f64.u64.
 (4) FK11 (4): scratch kernels with a plain a * b + c, a float32 cast and fastmath=True are each reported (and a kernel written with the FK10 helpers is not), so the scan
     can fail. The typed-IR part of RG3 (inspect_types of the CPU / device hash) is not tested here.
+
+ONE EXCEPTION to (1), for the biology kernels only (MERGE_SPEC v1.99 MB3, BS8 (4); D-291 P3; D-293, human 2026-12-26: a logged frozen-test change): a kernel
+whose Python function is DEFINED in the biology device package (module parcels.gpu.cuda.bio.*) may hold the one conversion form `cvt.rn.f32.f64` (the store
+bio_temperature = float32(T)); no other modifier (.ftz, .sat, another rounding) and no other finding. The kernel is selected by its defining module, never by its
+name. Every other kernel, the production step kernel included, keeps zero findings of any kind. The scope is tested in ../biogpu/test_g65_kernel.py.
 """
 import importlib
+import re
 
 import numpy as np
 import pytest
 
 import parcels.gpu.cuda.interfaces as ci
 import _g43lib as S
+
+BIO_DEVICE_PACKAGE = "parcels.gpu.cuda.bio."
+BIO_ALLOWED_CVT = re.compile(r"^cvt\.rn\.f32\.f64 \(line \d+\)$")       # as ALLOWED_CVT of ../biogpu/test_g65_kernel.py
+
+
+def defining_module(info) -> str:
+    """The module that defines the kernel of a KernelInfo (py_func: the plain function or its Numba dispatcher, FK11)."""
+    f = info.py_func
+    return getattr(f, "py_func", f).__module__
+
+
+def is_biology_kernel(info) -> bool:
+    return defining_module(info).startswith(BIO_DEVICE_PACKAGE)
+
+
+def scoped_findings(info, ptx: str) -> list[str]:
+    """FK9 / FK11 (1) findings of the PTX of kernel `info`; MB3's one conversion form is removed for a biology kernel only (D-293)."""
+    bad = S.ptx_forbidden(ptx)
+    if is_biology_kernel(info):
+        bad = [b for b in bad if not BIO_ALLOWED_CVT.match(b)]
+    return bad
 
 
 def _pairs():
@@ -56,9 +83,12 @@ def test_fk9_fk11_1_scan_twin_ptx_of_every_kernel_and_signature_has_only_allowed
         ptx = ci.compile_scan_twin(k.name, sig)
         assert isinstance(ptx, str) and len(ptx) > 100, f"{k.name}: no PTX text"
         n_fp += len(S.ptx_fp_mnemonics(ptx))
-        bad = S.ptx_forbidden(ptx)
+        bad = scoped_findings(k, ptx)
         if bad:
             findings[f"{k.name} {sig}"] = bad[:5]
+    step = [k for k, _ in pairs if k.name == "_kelp_step_kernel"]
+    assert step and not any(is_biology_kernel(k) for k in step), "the production step kernel is listed and gets no exception (D-293)"
+    record_property("biology_kernels_with_the_cvt_exception", sorted({k.name for k, _ in pairs if is_biology_kernel(k)}))
     record_property("n_kernels", len({k.name for k, _ in pairs}))
     record_property("n_signatures", len(pairs))
     record_property("n_floating_point_instructions_read", n_fp)
