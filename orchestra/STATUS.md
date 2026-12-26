@@ -1,4 +1,10 @@
 # STATUS (source of truth; conductor updates after every step)
+
+## STANDING RULES (human; for the conductor and every brief)
+- GUARD (2026-12-26, D-299): "After a guard refusal, never retry the same action with a different command. Use the
+  file-edit tools under D-267, or stop and report. For a refused commit or git action, give me the command and I'll run
+  it." A shell command rephrased so that the guard does not see the path is never allowed, even for a file one may write.
+
 Phase: 6 (larval biology) · Step: 4 BUILD 1+2 — P6-B12b reported (not merged); contract v2.00; B12c, B12d, B12e, T2k running · Updated: 2026-12-26 (laptop conductor, GTX 1060)
 
 ## NOW (2026-12-26, resumed after the 2026-12-18 interruption):
