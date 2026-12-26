@@ -28,3 +28,9 @@ constant path at compile time, so only the run-time row exercises the card's con
 No expected_ids/biogpu.json (nor bio): `check.py freeze-ids` is needed before gate P6.
 
 Cost: 126,389 tokens, 59 tool uses, 2,151.0 s (agent usage).
+
+# P6-T2j test-engineer report: tests manifest refreeze
+Brief: briefs/P6-T2j-test-engineer-refreeze.md · Saved by the conductor.
+- check before: exactly the two expected mismatches (test_g65_kernel.py, test_g43_ptx_scan.py).
+- freeze tests: 213 files. check after: manifests OK (re-checked by the conductor).
+- Cost: not returned with the agent's completion notice.
