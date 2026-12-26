@@ -4573,3 +4573,11 @@ actions to run."
 - Before merging P6-B12c, B12d, B12e and T2k, the conductor checks how each agent handled guard refusals (human: fine).
   They started before D-299.
 Recorded by: conductor, 2026-12-26. Decided by: human, 2026-12-26.
+
+## D-301 2026-12-26 Work while the human is away (human)
+Human, 2026-12-26: "Carry on without me: finish the four tasks, the guard check, the refreeze and the tasks 1+2 merge
+checks. If everything passes, merge tasks 1+2 and build task 3, then stop before the prototype. Anything that needs me
+(pushes, sudo, guard refusals, decisions) goes into one numbered block at the top of STATUS for when I'm back; meanwhile
+keep working on whatever doesn't depend on it. If the 0.5 s timing limit fails, stop that merge and report; don't change
+the limit."
+Recorded by: conductor, 2026-12-26. Decided by: human, 2026-12-26.

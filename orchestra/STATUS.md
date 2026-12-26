@@ -8,6 +8,12 @@
 - GUARD, read-only commands (D-273 M5, unchanged): a refused read-only command may be redone with the Read tool, `grep`
   or `sed -n` (never `sed -i`), and is logged.
 
+## FOR THE HUMAN WHEN BACK (numbered; the conductor keeps this block current)
+(Human away since 2026-12-26, D-301: finish B12c / B12d / B12e / T2k, guard check, refreeze, merge checks; if everything
+passes, merge 1+2 and build task 3; STOP before the prototype. If the 0.5 s limit fails: stop that merge and report.)
+1. Push: not yet. Wait for "refreeze committed" here.
+2. Open, not blocking: H2 (TS5 "per chunk"), H3 (BS6 RETIRED), P6-T1m Q1 / Q3 / Q4. Recommendations are in the reports.
+
 Phase: 6 (larval biology) · Step: 4 BUILD 1+2 — P6-B12b reported (not merged); contract v2.00; B12c, B12d, B12e, T2k running · Updated: 2026-12-26 (laptop conductor, GTX 1060)
 
 ## NOW (2026-12-26, resumed after the 2026-12-18 interruption):
