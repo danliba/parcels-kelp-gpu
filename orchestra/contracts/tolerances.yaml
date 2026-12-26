@@ -564,6 +564,13 @@
 #               path: resumed from checkpoint <path>" is ignored, P6). No entry added or removed; no entry of any group
 #               other than P6 changed. Decision record: DECISIONS D-291 (human); the entry for this pass is proposed in
 #               the P6-T1m report.
+#   2026-12-26  M1-M3 on the P6-B12b report by P6-T1n (architect), reason D-296; MERGE_SPEC v2.00; brief
+#               orchestra/briefs/P6-T1n-architect-m1-m3-texts.md. Group P6 only. Texts changed (no abs, rel or horizon
+#               number): G6.1 temperature_config quantity (the temperature file's identity at resume, M3); G6.5
+#               cpu_gpu_bitwise quantity (state after a death, M1); G6.5 bio_neutral_identity quantity (release set: W10
+#               10k plus the 27 F-E "S2" starts; fails if no larva leaves the domain, M2). No entry added or removed; no
+#               tests field changed; no entry of any group other than P6 changed. Decision record: DECISIONS D-296
+#               (human); the entry for this pass is proposed in the P6-T1n report.
 #
 # Comparison rule (all entries unless stated otherwise):
 #   a = value under test, b = reference. Both widened to float64 (exact for float32 -> float64).
@@ -5052,7 +5059,12 @@ P6:
         MERGE_SPEC v1.84 BC1, v1.85 TS1: temperature_file missing / not existing / time axis shifted by one record /
         other (ny, nx); temperature_variable empty / absent from the file: each ValueError naming the key; a valid
         pair resolves; the variable name is read from the setting (a scratch file with the variable renamed works
-        with the new name).
+        with the new name). (Added 2026-12-26, P6-T1n, reason D-296 M3; MERGE_SPEC v1.77 AC12 (v), v1.83 BS12, v2.00:)
+        the temperature file's identity at resume: the checkpoint of a run with [biology] lists the resolved
+        temperature_file last in meta key forcing; a resume with a changed file of equal shape and time axis raises
+        ValueError naming the file and the differing item (size, sha256); an unchanged copy under another path
+        resumes; the same file as the fieldset's T gives one entry, at T's place (this case needs a short CPU run and
+        a checkpoint; the horizon field "static" is left as written).
       reference: rule
       dataset: tmp TOML files, scratch copies of the W10 grid_T crop
       subsets: [all]
@@ -5482,7 +5494,11 @@ P6:
         every output column and z. Count of mismatching (larva, step, column). The temperature inputs include F-T's
         coastal_bottom group and the poisoned records of temperature_no_land_value, so the GPU's water-only rule and
         failure state (bits 0x7FF8000000000000 / 0x7FC00000) are compared too (sentence added 2026-12-17, P6-T1d,
-        reason D-273 M4).
+        reason D-273 M4). State after a death (added 2026-12-26, P6-T1n, reason D-296 M1; MERGE_SPEC v1.83 BS6 (4),
+        BS5, v2.00; in test_g65_growth_lethal_bitwise.py): in a run designed so that every evaluated larva dies in the
+        first step on both builds, the Parcels state per particle_id at the end of that step and of later steps, and
+        the checkpoint member soa__state, are equal CPU vs GPU and 0 for every DEAD larva (integers by value); the test
+        fails if no larva is DEAD. Only state is compared between the two whole runs, not positions (MB5).
       reference: the CPU twin (an input builder on the same inputs, as v1.58 CR7)
       dataset: synthetic and peru (W10, F-T, F-KZ)
       subsets: [all]
@@ -5559,7 +5575,11 @@ P6:
         MERGE_SPEC v1.83 BS6: the W10 10k set over 72 steps with biology on and every process neutral (C1 = C2 = 0,
         limits -inf / +inf, vmax 0, Kz constant 0, beaching false) vs the production kernel without biology: lon,
         lat, z, kelp_status, failure_reason, state per particle_id; the biology columns as predicted (ages counted,
-        length constant, stage 1).
+        length constant, stage 1). (Added 2026-12-26, P6-T1n, reason D-296 M2; MERGE_SPEC v1.83 BS6 test idea, v2.00;
+        was the W10 10k set alone:) both runs are released with the W10 10k set (ids 0-9999) followed by the 27 F-E
+        starts with row "S2" (~/data/golden/p2/kelp_edge/cases.npz, fixture order, column 0 of lon, lat, z; ids
+        10000-10026) at t = 0; the identity covers every particle_id; larvae OUTSIDE at step 72 have stage 0, cause 3
+        and unchanged length (BS6 (3)); the test fails if no larva is OUTSIDE at step 72.
       reference: the production kernel's run
       dataset: peru, W10, continuity + fixw
       subsets: [all]

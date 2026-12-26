@@ -414,6 +414,12 @@
 #               suite, suite flag, heavy flag, gpu flag, test prefix, test id or report path changed; no gate added or
 #               removed. Decision record: DECISIONS D-291 (human); the entry for this pass is proposed in the P6-T1m
 #               report.
+#   2026-12-26  M1-M3 on the P6-B12b report by P6-T1n (architect), reason D-296; MERGE_SPEC v2.00; brief
+#               orchestra/briefs/P6-T1n-architect-m1-m3-texts.md. Group P6 only, notes: G6.1 (the temperature file's
+#               identity at resume, M3), G6.5 (state after a death, M1; the F-E "S2" starts in the neutral-settings
+#               run, M2). No gate, kind, suite, suite flag, heavy flag, gpu flag, test prefix or report path changed; no
+#               gate added or removed. Decision record: DECISIONS D-296 (human); the entry for this pass is proposed in
+#               the P6-T1n report.
 #
 # Memory policy and check.py evidence task (added 2026-11-22, P3-T1a, approved 2026-11-22 (D-073); MERGE_SPEC v1.37; the
 # test-engineer implements it in tests/check.py and tests/contract/conftest.py as the first Phase 3 task):
@@ -1860,7 +1866,9 @@ P6:
       test_no_land_value_coast_bottom (D-273 M4: larvae next to the coast and at / near the bottom, no land value
       ever appears, at any weight). (Changed 2026-12-17, P6-T1d, reason D-273 M4; was "on the CPU build: the spatial
       rule against the KELP oracle fixture F-T (T-cell value of the end element at the larva's level), the time
-      blend at the step end (FK4's form), land / NaN cases, ...".)
+      blend at the step end (FK4's form), land / NaN cases, ...".) (Added 2026-12-26, P6-T1n, reason D-296 M3;
+      MERGE_SPEC v1.77 AC12 (v), v2.00:) test_g61_temperature_config.py also holds the temperature file's identity at
+      resume (size and sha256 compared as for the other forcing files, the path not compared).
 
   G6.2:
     kind: P
@@ -1984,7 +1992,11 @@ P6:
       same stream ("the hooked biology kernel" above reads so); its scan twin declares libdevice fmod external. The
       bio_temperature NaN of the failure state is one cvt.rn.f32.f64 of the float64 NaN constant (bits 0x7FC00000,
       shown by a device NaN-bits probe on the sm_61 card); if the probe shows other bits, mov.f32 of 0f7FC00000 is
-      allowed for that store only, a logged frozen-test change (MERGE_SPEC v1.82 MB3, fallback (ii)).
+      allowed for that store only, a logged frozen-test change (MERGE_SPEC v1.82 MB3, fallback (ii)). (Added
+      2026-12-26, P6-T1n, reason D-296 M1, M2; MERGE_SPEC v1.83 BS6, v2.00:) test_g65_growth_lethal_bitwise.py also
+      compares the Parcels state of dead larvae CPU vs GPU at the steps after the death and in the checkpoint; the
+      neutral-settings runs are released with the W10 10k set plus the 27 F-E "S2" starts, and the test fails if no
+      larva leaves the domain.
 
   G6.6:
     kind: P
