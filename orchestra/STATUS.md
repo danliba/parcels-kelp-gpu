@@ -1,5 +1,5 @@
 # STATUS (source of truth; conductor updates after every step)
-Phase: 6 (larval biology) · Step: 4 BUILD 1+2 — P6-B12b reported (not merged); P6-B12c running; M1-M3 answered (D-296), P6-T1n running · Updated: 2026-12-26 (laptop conductor, GTX 1060)
+Phase: 6 (larval biology) · Step: 4 BUILD 1+2 — P6-B12b reported (not merged); contract v2.00; B12c, B12d, B12e, T2k running · Updated: 2026-12-26 (laptop conductor, GTX 1060)
 
 ## NOW (2026-12-26, resumed after the 2026-12-18 interruption):
 ## - State check: main clean; no code lost. P6-B12b attempt 1 hit the account's usage limit on 2026-12-18 after setup
@@ -7,7 +7,9 @@ Phase: 6 (larval biology) · Step: 4 BUILD 1+2 — P6-B12b reported (not merged)
 ## - Backup (human, 2026-12-26): main, p6-spline-parked, worktree-agent-aa1f063319e11bb3c (B12a-B12a3), p6-if12-stubs.
 ## - REPORTED, NOT MERGED: P6-B12b (3dcfe63c). G6.10 passes on both builds; bio 162/167, biogpu 39/43, gpu 272/274.
 ## - RUNNING: P6-B12c integration-engineer (BC2 stock-path refusal in particleset.py; D-295).
-## - ANSWERED (D-296: M1, M2, M3 yes, as recommended). RUNNING: P6-T1n architect (texts).
+## - ANSWERED (D-296: M1, M2, M3 yes, as recommended). DONE: P6-T1n (contract v2.00 a84c6edd, D-297). RUNNING: P6-B12d
+##   numerics (M1), P6-B12e integration (M3), P6-T2k tests (M2 + new M1 / M3 tests). Until the refreeze, `check` lists the
+##   three contract files as changed.
 ##   (M1) dead larvae: `state` -1 on the GPU, 0 on the CPU. Rec.: the biology kernel writes 0 for DEAD slots (BS6 (4) text).
 ##   (M2) frozen-test errors: t = 0 rows expect status 1 (O3 / O4: 4) x3 tests; empty lists in g65_kernel `_table()` x3
 ##        tests; no OUTSIDE larvae in the W10 set. Rec.: fix the tests; add known edge starts for the last one.
@@ -20,10 +22,11 @@ Phase: 6 (larval biology) · Step: 4 BUILD 1+2 — P6-B12b reported (not merged)
 ##   (human). RE-LOCKED by the human 2026-12-26 (lsattr checked by the conductor).
 ## - DONE (human, 2026-12-26): the command block (ORCHESTRA.md v1.99 7744e01e, golden freeze 2c3ca978, p6 fixtures and
 ##   p5 locked, manifests OK, pushed). Every older command block below is void.
-## - Open, not blocking: H2 (TS5 "per chunk"), H3 (BS6 RETIRED), P6-T1m Q1 / Q3 / Q4. Parked: Q7 (gate P6).
-##   The Exp B settings wait for the human's front analysis (not started).
-## NEXT: P6-T1n -> B12d numerics (M1), B12e integration (M3), T2k tests (M2 + new) -> refreeze -> merge 1+2 (own tests +
-##   G6.10 + gpu) -> B3 -> STOP before the prototype.
+## - Open, not blocking: P6-T1n Q1-Q4 (moved temperature file, two copies, kz_file, BS12 wording); H2 (TS5 "per chunk"),
+##   H3 (BS6 RETIRED), P6-T1m Q1 / Q3 / Q4. Parked: Q7 (gate P6).
+##   The Exp B settings wait for the human's front analysis (running on this laptop since 2026-12-26).
+## NEXT: B12c, B12d, B12e, T2k reports -> refreeze -> merge 1+2 (own tests + G6.10 + gpu) -> B3 -> STOP before the
+##   prototype.
 
 ## (SUPERSEDED by the 2026-12-26 block above) NOW++ (2026-12-18):
 ## - P6-B12a3 DONE: branch 2632096d, report c919806c. Step 0 passed: OUTSIDE is written only by the movement step.

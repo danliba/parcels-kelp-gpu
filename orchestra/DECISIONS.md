@@ -4522,3 +4522,16 @@ LOGGED FROZEN-TEST CHANGE (M2), test -> clause:
 Order: P6-T1n architect (texts + interface docstrings) -> P6-B12d numerics (M1), P6-B12e integration (M3), P6-T2k tests
 -> refreeze -> merge 1+2. LT1 failure in the merge run: stop, report, say whether the human's front analysis was running.
 Recorded by: conductor, 2026-12-26. Decided by: human, 2026-12-26.
+
+## D-297 2026-12-26 MERGE_SPEC v2.00 committed (P6-T1n, conductor)
+- Contract a84c6edd applies D-296: M1 (BS6 (4), BS5, IF3), M2 (BS6 test idea: W10 10k plus the 27 F-E "S2" starts; fails if
+  no larva is OUTSIDE at step 72) and M3 (AC12 (v), BS12, notes in CK9 / CK11). gates.yaml / tolerances.yaml: text only
+  (checked: same keys, five text fields). Interface docstrings 1bb55382; archive re-written.
+- Part of the M2 log: test_neutral_biology_leaves_the_kinematics_... also gets the enlarged release count, because both
+  runs share one release set (BS6 test idea). Its meaning is unchanged: bitwise, over every particle.
+- To the human (D-285), not blocking the build: P6-T1n Q1-Q4.
+- Guard exception D-267 used twice by the conductor. The guard refused two shell commands because their text named a
+  protected path ("conductor may not write ...": the F-E fixture file, quoted in the P6-T1n report; the manifest script,
+  called for a check). Nothing ran. The files were then written with Write / Edit: reports/P6-T1n-architect.md, the three
+  briefs P6-B12d / B12e / T2k, STATUS.md, DECISIONS.md. No protected path was written.
+Recorded by: conductor, 2026-12-26.
