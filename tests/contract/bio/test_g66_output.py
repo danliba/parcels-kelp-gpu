@@ -156,9 +156,9 @@ def test_bo1_the_file_of_a_run_without_biology_is_todays_file(tmp_path):
 def test_bo3_live_rows_equal_the_formulas_and_the_accessors(live):
     """BO3 (output_values): per row of the LIVE run: at the write t = n*dt after release the larva has bio_age_s n*dt
     (float64, exact), bio_length_mm equal to the GR1 recursion bitwise (C2 = 0), stage by length (GR4), cause 0, bio_death_t
-    NaN while stage > 0, kelp_status 1; the t = 0 write holds the release values (stage 1, length_init_mm, age 0, T NaN
-    bits 0x7FC00000); the queued larva (id 8, released at 2 dt) has its first row at 2 dt with status 4 and BO3's release
-    values; row count 8 x 4 + 2; and at the LAST write every biology value equals `kelp_output_biology` bitwise (and the
+    NaN while stage > 0, kelp_status 1 after release; the row at t = t_release is (kelp_status 4, failure_reason 0) (O3 /
+    O4; BO3 "Rows: O4 unchanged") and holds the release values (stage 1, length_init_mm, age 0, T NaN bits 0x7FC00000),
+    for the larvae released at 0 (t = 0 write) as for the queued larva (id 8, released at 2 dt, first row at 2 dt); row count 8 x 4 + 2; and at the LAST write every biology value equals `kelp_output_biology` bitwise (and the
     stored float32 of `kelp_biology_state`)."""
     _, c = _rows(live)
     ids = np.arange(9)
@@ -172,8 +172,10 @@ def test_bo3_live_rows_equal_the_formulas_and_the_accessors(live):
                 continue
             r = _row_of(c, pid, t)
             n = int(round((t - t_rel) / DT))
-            if n == 0 and pid == 8:                                          # the queued larva at its release row
-                assert c["kelp_status"][r] == 4
+            if n == 0:
+                # D-296 M2; MERGE_SPEC v1.39 O3 / O4, v1.91 BO3 ("Rows: O4 unchanged"): the row at t = t_release is
+                # (NOT_RELEASED 4, NONE 0), for every larva
+                assert c["kelp_status"][r] == 4 and c["failure_reason"][r] == 0, (pid, t)
             else:
                 assert c["kelp_status"][r] == 1 and c["failure_reason"][r] == 0
             length = L0 if n == 0 else float(ref[n - 1])
@@ -207,7 +209,7 @@ def test_bo3_live_rows_equal_the_formulas_and_the_accessors(live):
 
 def test_bo3_bo8_dead_larvae_are_written_at_every_write_with_frozen_values(dead):
     """BO3 / BO8 / BS4 / BS5 (output_values): in the DEAD run every larva has a row at each of the 4 writes (24 rows); at
-    t = 0 it is alive (stage 1, age 0, death_t NaN); at t >= dt: bio_stage 0, bio_cause 1, kelp_status 5, failure_reason 0,
+    t = 0, the release row, it is (kelp_status 4, failure_reason 0) (O3 / O4, BO3) with stage 1, age 0, death_t NaN; at t >= dt: bio_stage 0, bio_cause 1, kelp_status 5, failure_reason 0,
     bio_age_s dt (the death step counted, BS8 (2)), bio_length_mm 1.0 (no growth after the killing step), bio_death_t ==
     t_release + 1 x dt = 1200.0 exactly, position and every biology value bitwise equal across the three later writes;
     bio_temperature is the killing T: finite, equal bits at the three later writes."""
@@ -215,7 +217,9 @@ def test_bo3_bo8_dead_larvae_are_written_at_every_write_with_frozen_values(dead)
     assert len(c["t"]) == 6 * 4
     for pid in range(6):
         r0 = _row_of(c, pid, 0.0)
-        assert c["bio_stage"][r0] == 1 and c["bio_age_s"][r0] == 0.0 and np.isnan(c["bio_death_t"][r0]) and c["kelp_status"][r0] == 1
+        assert c["bio_stage"][r0] == 1 and c["bio_age_s"][r0] == 0.0 and np.isnan(c["bio_death_t"][r0])
+        # D-296 M2; MERGE_SPEC v1.39 O3 / O4, v1.91 BO3 ("Rows: O4 unchanged"): the release row is (NOT_RELEASED 4, NONE 0)
+        assert c["kelp_status"][r0] == 4 and c["failure_reason"][r0] == 0, pid
         r1 = _row_of(c, pid, DT)
         assert c["bio_stage"][r1] == 0 and c["bio_cause"][r1] == 1 and c["kelp_status"][r1] == 5 and c["failure_reason"][r1] == 0
         assert c["bio_age_s"][r1] == DT and c["bio_length_mm"][r1] == L0 and c["bio_death_t"][r1] == 0.0 + 1 * DT

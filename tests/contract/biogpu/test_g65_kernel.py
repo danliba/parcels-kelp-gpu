@@ -19,13 +19,15 @@ v1.48 FK9, FK11; D-273 M2, M3). DRAFT (P6-T2c), not frozen.
 (2) bytes_per_slot: dry plan (Peru, capacity 2.5 M) with and without biology; the plan of the neutral biology run on the GPU; the ledger
     equals the plan. Host staging bytes (30 B per row, 120 B per slot double-buffered as MERGE_SPEC BS10 states them) are RECORDED
     (record_property, printed) and NOT checked against 140 / 150 (D-273 M3).
-(3) bio_neutral_identity: W10 10k set, 72 steps of 1200 s, biology on with every process neutral vs the production kernel (biology off):
+(3) bio_neutral_identity: W10 10k set plus the 27 F-E "S2" starts (BS6 test idea; D-296 M2), 72 steps of 1200 s, biology on with every process neutral vs the production kernel (biology off):
     lon, lat, z, kelp_status, failure_reason, state per particle_id bitwise; the biology columns as predicted (alive: stage 1, cause 0,
-    age 72, length unchanged, out_steps 0; outside: stage 0 cause 3, length unchanged).
+    age 72, length unchanged, out_steps 0; outside: stage 0 cause 3, length unchanged). The test FAILS if no larva is OUTSIDE
+    at step 72.
 
 TEST INPUTS (recorded): neutral settings C1 = C2 = 0 (T_thres 10 degC), lethal none, limits -inf / +inf, D 0 h, beaching false, vmax 0, fixed
 depths 10 / 30 m, clock 06 / 18 UTC, Kz constant 0.0, seed 20131001, length 1.0 / 2.5 / 4.5 mm; temperature file the W10 T crop (votemper);
-release the W10 10k set (ids 0..9999) at t = 0; continuity + fixw (p2lib default config).
+release the W10 10k set (ids 0..9999) followed by the 27 F-E starts with row == "S2" (ids 10000..10026; golden p2
+kelp_edge/cases.npz, in fixture order, column 0 of lon, lat, z), all at t = 0, the same set in both runs; continuity + fixw (p2lib default config).
 """
 import importlib
 import inspect
@@ -46,6 +48,7 @@ HOOK = re.compile(r"bio|hook", re.I)
 ALLOWED_CVT = re.compile(r"^cvt\.rn\.f32\.f64 \(line \d+\)$")
 LENGTH_INIT = 1.0
 STEPS = 72
+N_EDGE_S2 = 27          # F-E starts with row == "S2" (v1.28 F-E), BS6's test idea
 
 
 # ------------------------------------------------------------------------------------------------- (1) bio_kernel_scan
@@ -168,18 +171,30 @@ NEUTRAL.update(temperature_file=str(p0lib.forcing_paths("w10")["T"]), temperatur
 def _table() -> dict:
     out = {}
     for k, v in NEUTRAL.items():
-        if v is None:
+        # D-296 M2; MERGE_SPEC v1.84 BC3 (a key the mode does not use is refused): empty lists are omitted, as _biolib.bio_table()
+        if v is None or (isinstance(v, tuple) and len(v) == 0):
             continue
         out[k] = list(v) if isinstance(v, tuple) else v
     return out
 
 
+def _release() -> np.ndarray:
+    """(n, 3) float64 lon, lat, z (D-296 M2; MERGE_SPEC v1.83 BS6 test idea): the W10 10k set (ids 0..9999) followed by the 27 F-E starts
+    with row == "S2" (fixture order, column 0 of lon, lat, z; ids 10000..10026); all released at t = 0."""
+    w10 = np.asarray(p2lib.release_set(), np.float64)
+    fe = p2lib.edge_cases()
+    s2 = fe["row"] == "S2"
+    edge = np.stack([np.asarray(fe[c], np.float64)[s2, 0] for c in ("lon", "lat", "z")], axis=1)
+    assert edge.shape == (N_EDGE_S2, 3), f"F-E S2 starts: {edge.shape}"
+    return np.concatenate([w10, edge])
+
+
 @pytest.fixture(scope="module")
 def runs(tmp_path_factory):
-    """Two GPU runs of the W10 10k set, 72 steps, one process each: biology off (production kernel) and biology on, neutral. Returns
+    """Two GPU runs of the W10 10k set plus the 27 F-E "S2" starts, 72 steps, one process each: biology off (production kernel) and biology on, neutral. Returns
     {name: (dir, CompletedProcess)}. The parent holds no context of its own while they run (GS2); nothing asserts here."""
     d = tmp_path_factory.mktemp("g65_kernel_runs")
-    rel = np.asarray(p2lib.release_set(), np.float64)
+    rel = _release()
     np.savez(d / "release.npz", lon=rel[:, 0], lat=rel[:, 1], z=rel[:, 2], t_release_s=np.zeros(len(rel)))
     (d / "neutral.json").write_text(json.dumps(_table()))
     out = {}
@@ -268,20 +283,26 @@ def test_neutral_biology_leaves_the_kinematics_bitwise_equal_to_the_production_k
     ro, rn = G.occupied(off), G.occupied(neu)
     io, inn = off["soa__particle_id"][ro], neu["soa__particle_id"][rn]
     so, sn = np.argsort(io, kind="stable"), np.argsort(inn, kind="stable")
-    assert len(io) == len(inn) == len(p2lib.release_set()) and np.array_equal(io[so], inn[sn])
+    # D-296 M2; BS6 test idea: the bitwise identity covers every particle_id of the enlarged release set
+    assert len(io) == len(inn) == len(_release()) == len(p2lib.release_set()) + N_EDGE_S2 and np.array_equal(io[so], inn[sn])
     bad = {c: G.n_bits(off[c][ro][so], neu[c][rn][sn]) for c in G.PER_ID_COLUMNS}
     assert not any(bad.values()), f"per-particle_id mismatches vs the production kernel: {bad}"
     assert set(np.unique(neu["soa__kelp_status"][rn]).tolist()) <= {G.ALIVE, G.OUTSIDE}
 
 
-def test_neutral_biology_columns_are_as_predicted(runs):
-    """Alive at the end: stage 1, cause 0, age == 72 steps (every step lived), length == length_init_mm, out_steps 0; left the domain: stage 0
+def test_neutral_biology_columns_are_as_predicted(runs, record_property):
+    """Release set: the W10 10k set plus the 27 F-E "S2" starts (BS6 test idea). FAILS if no larva is OUTSIDE at step 72. Alive at the end: stage 1, cause 0, age == 72 steps (every step lived), length == length_init_mm, out_steps 0; left the domain: stage 0
     and cause 3 (BS6 (3)), length unchanged, age <= 72. bio_temperature is float32."""
     neu, _ = _dump(runs, "neutral")
     occ = G.occupied(neu)
     status = neu["soa__kelp_status"][occ]
     alive, out = status == G.ALIVE, status == G.OUTSIDE
-    assert alive.sum() > 0 and out.sum() > 0, "the W10 set must have both alive and outside larvae at step 72"
+    n_out = int(out.sum())
+    record_property("n_outside_step72", n_out)
+    print(f"[G6.5 bio_neutral_identity] larvae OUTSIDE at step {STEPS}: {n_out}")
+    # D-296 M2 (the human's condition); MERGE_SPEC v1.83 BS6 (3) and test idea: with no larva OUTSIDE the (3) prediction is untested
+    assert n_out > 0, f"no larva is OUTSIDE at step {STEPS} (count {n_out}): the left-domain prediction is not exercised"
+    assert alive.sum() > 0, "no larva is alive at step 72"
     g = lambda c: neu[f"bio__{c}"][occ]          # noqa: E731
     assert (g("bio_stage")[alive] == 1).all() and (g("bio_cause")[alive] == 0).all()
     assert (g("bio_age_steps")[alive] == STEPS).all() and (g("bio_out_steps")[alive] == 0).all()
