@@ -4487,3 +4487,14 @@ Recorded by: conductor, 2026-12-26. Decided by: human, 2026-12-26.
   entries record it as locked. Human: "most likely lost in the USB restore". Its files match the golden manifest. The
   re-lock is in the command block.
 Recorded by: conductor, 2026-12-26.
+
+## D-295 2026-12-26 P6-B12b follow-ups (conductor)
+- Scope (as D-290): P6-B12c may edit _core/particleset.py for the stock-path refusal. The contract (BC2) and the human
+  (D-273 M6 Q1) already decided the behaviour; B12b's brief had missed the file.
+- Noted, no change: Kc > 0 raises NotImplementedError until B4 (Exp B runs with vertical mixing off, D-281); the static_bytes
+  names bio_<table>; whole-column biology transfers (performance, later).
+- To the human (D-285), before the tasks 1+2 merge: B12b Q1 (state of dead larvae), Q5 (temperature file identity), and
+  the frozen-test errors (t = 0 status, empty lists, the OUTSIDE premise).
+- Read exception D-273 M5 used by the conductor: the guard refused a read-only Python read of ~/.orchestra-results
+  ("conductor may not write"); redone with grep. Nothing was written there.
+Recorded by: conductor, 2026-12-26.
