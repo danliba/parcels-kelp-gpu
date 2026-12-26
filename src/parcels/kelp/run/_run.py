@@ -58,6 +58,7 @@ import numpy as np
 import numpy.typing as npt
 
 if TYPE_CHECKING:
+    from parcels.gpu.bio.interfaces import BiologySettings
     from parcels.gpu.interfaces import WSource, WSurface
     from parcels.gpu.step.interfaces import RecordVelocity
     from parcels.kelp.interfaces import ConvertedMesh
@@ -80,6 +81,7 @@ class KelpStatus(enum.IntEnum):
     BEACHED = 2
     OUTSIDE = 3
     NOT_RELEASED = 4
+    DEAD = 5                             # biology runs only (MERGE_SPEC v1.83 BS5)
 
 
 class FailureReason(enum.IntEnum):
@@ -112,9 +114,10 @@ class KelpRunConfig:
     w_file: str | None = None
     on_exhausted: str = "stop"
     lifetime_s: float | None = None
+    biology: BiologySettings | None = None
 
 
-_CONFIG_KEYS = ("mesh_path", "w_source", "w_surface", "w_file", "on_exhausted", "lifetime_s", "parity")
+_CONFIG_KEYS = ("mesh_path", "w_source", "w_surface", "w_file", "on_exhausted", "lifetime_s", "parity", "biology")
 _LIFETIME_MAX = 2.0 ** 52
 
 
@@ -198,8 +201,16 @@ def resolve_run_config(mapping: Mapping[str, object]) -> KelpRunConfig:
         raise ValueError(f"run config key 'on_exhausted': {on_exhausted!r} is not allowed; the allowed values are "
                          f"'stop' and 'cycle'")
     lifetime_s = _resolve_lifetime(mapping.get("lifetime_s"))
+    biology = None
+    if "biology" in mapping:                                                  # BC2: the [biology] table
+        table = mapping["biology"]
+        if not isinstance(table, Mapping):
+            raise ValueError(f"run config key 'biology': {table!r} is not allowed; expected a table ([biology])")
+        from parcels.gpu.bio import interfaces as bi
+
+        biology = bi.resolve_biology_table(table)
     return KelpRunConfig(mesh_path=mesh_path, w_source=w_source, w_surface=w_surface, w_file=w_file,
-                         on_exhausted=on_exhausted, lifetime_s=lifetime_s)
+                         on_exhausted=on_exhausted, lifetime_s=lifetime_s, biology=biology)
 
 
 def load_run_config(environ: Mapping[str, str] | None = None) -> KelpRunConfig:
@@ -241,6 +252,9 @@ def load_run_config(environ: Mapping[str, str] | None = None) -> KelpRunConfig:
         cfg = resolve_run_config(table)
     except ValueError as exc:
         raise ValueError(f"{RUN_CONFIG_ENV} = {path!r}: {exc}") from exc
+    if cfg.biology is not None and table.get("parity") is True:              # WB1: biology runs on Wc
+        raise ValueError(f"{RUN_CONFIG_ENV} = {path!r}: a [biology] table with parity = true is refused: biology runs use "
+                         f"the corrected W (MERGE_SPEC v1.90 WB1)")
     if cfg.w_surface.value == "residual":
         if table.get("parity") is not True:
             raise ValueError(f"{RUN_CONFIG_ENV} = {path!r}: w_surface = \"residual\" (uncorrected W) is refused for particle "
@@ -364,6 +378,8 @@ def derive_parcels_state(status_before: I8, status_after: I8, reason_after: I8) 
     out[(b == OUTSIDE) & (a == OUTSIDE) & ((r == INTERP) | (r == OOB))] = 0
     out[(b == NOT_REL) & ((a == NOT_REL) | (a == ALIVE)) & (r == NONE)] = 0
     out[(a == BEACHED) & (r == NONE)] = 0
+    DEAD = int(KelpStatus.DEAD)                                              # BS5: formed on biology runs only
+    out[((b == ALIVE) | (b == DEAD)) & (a == DEAD) & (r == NONE)] = 0
     bad = out < 0
     if bad.any():
         idx = np.flatnonzero(bad.ravel())[0]
@@ -477,17 +493,14 @@ def velocity_payload(t: float, file_times: F64, on_exhausted: Literal["stop", "c
 _TSW_KIND = {"votemper": "T", "vosaline": "S", "vovecrtz": "W"}
 
 
-def read_tsw(path: str | PathLike, variable: Literal["votemper", "vosaline", "vovecrtz"], record: int,
-             mesh: ConvertedMesh) -> F32:
+def read_tsw(path: str | PathLike, variable: str, record: int, mesh: ConvertedMesh) -> F32:
     """One record of a raw T / S / W forcing variable, land decoded to NaN, wet-point markers refused
     (MERGE_SPEC v1.7 L2 / L3 / L5, v1.26 R6)."""
     import netCDF4
 
     from parcels.kelp import interfaces as ki
 
-    if variable not in _TSW_KIND:
-        raise ValueError(f"read_tsw: variable must be one of {tuple(_TSW_KIND)}, got {variable!r}")
-    kind = _TSW_KIND[variable]
+    kind = _TSW_KIND.get(variable, "T")          # any other name is a temperature (MERGE_SPEC v1.85 TS1)
     with netCDF4.Dataset(str(path)) as ds:
         if variable not in ds.variables:
             raise ValueError(f"read_tsw: variable {variable!r} not found in {path}")
@@ -745,6 +758,11 @@ class _KelpRun:
         self.queued = np.zeros(0, dtype=bool)               # SB2 (2): queued[id] is True iff the particle is in the queue
         self.lifetime_k = None           # K_T of the built-in lifetime (BL2), None = off (BL8)
         self.schedule = _RetireSchedule()  # BL5: (n_del, slot, particle_id) in n_del order, filled at activation
+        self.bio = None                  # parcels.gpu.bio._bio.BiologyRunState of a set with [biology] (else None, BS14)
+        self.bio_nsub = None             # constant Kz: the RW4 sub-step counts (ny, nx)
+        self.bio_origin_s = 0.0          # SN5: the clock origin's seconds after its UTC midnight
+        self.tracers: dict = {}          # record -> RecordTracer, beside ``cache`` (TS1, TR3; CPU path)
+        self.exec_end = None             # end time of the running ParticleSet.execute (biology: TS4's INFO line)
         self.log_lines: list = []
         self.cache: dict = {}
         self.n_record_builds = 0
@@ -947,7 +965,160 @@ def _resolve_output_mode(device: str) -> str:
     return si.resolve_output_mode(os.environ, device)
 
 
-def _build_gpu(run: _KelpRun, host_step_mesh, capacity_request: int | None):
+# ============================================================================================ biology setup (Phase 6)
+def _check_temperature_file(settings, run: _KelpRun) -> None:
+    """TS1, BC1 at K3: the temperature file and variable; the time axis equals the fieldset's (F3's rule)."""
+    import xarray as xr
+
+    path, var = settings.temperature_file, settings.temperature_variable
+    if not os.path.isfile(path):
+        raise ValueError(f"[biology] temperature_file {path!r} does not exist (MERGE_SPEC v1.85 TS1)")
+    try:
+        nc = xr.open_dataset(path, decode_times=True, mask_and_scale=False)
+    except Exception as exc:                                                           # noqa: BLE001
+        raise ValueError(f"[biology] temperature_file {path!r} cannot be read: {type(exc).__name__}: {exc}") from exc
+    with nc:
+        if var not in nc.variables:
+            raise ValueError(f"[biology] temperature_variable {var!r} is not a variable of {path!r} (MERGE_SPEC v1.85 TS1)")
+        v = nc[var]
+        if v.ndim != 4:
+            raise ValueError(f"[biology] temperature_variable {var!r} has dims {v.dims}, expected (time, depth, y, x) "
+                             f"(MERGE_SPEC v1.84 BC1)")
+        if v.dtype != np.float32:
+            raise ValueError(f"[biology] temperature_variable {var!r} is {v.dtype.name}; the tracer holds stored float32 "
+                             f"values (MERGE_SPEC v1.85 TS1)")
+        tdim, shape = v.dims[0], tuple(v.shape[1:])
+        if tdim not in nc.variables:
+            raise ValueError(f"[biology] temperature_file {path!r}: no time coordinate {tdim!r} (MERGE_SPEC v1.85 TS1)")
+        t_times = np.asarray(nc[tdim].values)
+    f_times = np.asarray(run.ds["time"].values)
+    if t_times.shape[0] != f_times.shape[0]:
+        raise ValueError(f"[biology] temperature_file {path!r} has {t_times.shape[0]} records, the fieldset has "
+                         f"{f_times.shape[0]}: the time axes must be equal (MERGE_SPEC v1.85 TS1)")
+    try:
+        differ = np.flatnonzero(t_times != f_times)
+    except Exception as exc:                                                           # noqa: BLE001
+        raise ValueError(f"[biology] temperature_file {path!r}: the record times cannot be compared with the fieldset's "
+                         f"({type(exc).__name__}: {exc}; MERGE_SPEC v1.85 TS1)") from exc
+    if differ.shape[0]:
+        k = int(differ[0])
+        raise ValueError(f"[biology] temperature_file {path!r}: the time axis differs from the fieldset's at record {k} "
+                         f"({t_times[k]} vs {f_times[k]}; MERGE_SPEC v1.85 TS1)")
+    want = tuple(int(a) for a in run.backend.record_shape(run.mesh))
+    if shape != want:
+        raise ValueError(f"[biology] temperature_file {path!r} has (depth, y, x) = {shape}, the mesh has {want} "
+                         f"(MERGE_SPEC v1.85 TS1)")
+
+
+def _origin_offset_s(fieldset, ds, clock_mode: bool) -> float:
+    """SN5: seconds of the clock origin (record 0) after its UTC midnight."""
+    ti = fieldset.time_interval
+    origin = ti.left if ti is not None else np.asarray(ds["time"].values)[0]
+    if isinstance(origin, np.datetime64):
+        return float((origin - origin.astype("datetime64[D]")) / np.timedelta64(1, "s"))
+    if hasattr(origin, "hour"):                                       # cftime / datetime
+        return float(origin.hour * 3600 + origin.minute * 60 + origin.second) + origin.microsecond * 1e-6
+    if clock_mode:
+        raise ValueError("[biology] daynight_mode = 'clock' needs a fieldset with dates on its time axis (hours UTC, "
+                         "MERGE_SPEC v1.88 SN5)")
+    return 0.0
+
+
+def _prepare_biology(run: _KelpRun, fieldset):
+    """The K3 checks and host constants of a biology set (before any allocation); sets ``run.bio_nsub`` and
+    ``run.bio_origin_s`` and returns the BiologyConstants."""
+    from parcels.gpu.bio import interfaces as bi
+
+    settings = run.config.biology
+    constants = bi.biology_constants(settings, run.dt)
+    _check_temperature_file(settings, run)
+    run.bio_origin_s = _origin_offset_s(fieldset, run.ds, settings.daynight_mode == "clock")
+    if constants.kz_mode == 1:
+        raise NotImplementedError("[biology] kz_source = 'file' is not built yet: BUILD task B4 (KZ2-KZ6, RW4)")
+    if constants.daynight_mode == 0 and constants.dz_max_m > 0.0:
+        raise NotImplementedError("[biology] daynight_mode = 'astronomical' with vmax_m_per_s > 0 is not built yet: "
+                                  "BUILD task B3 (sun table, SN2)")
+    ny, nx = (int(a) for a in np.asarray(run.mesh.nlev).shape)
+    if constants.kz_constant > 0.0:                                   # RW4 sub-step counts (a task B4 function)
+        nsub, _ = bi.kz_substeps(constants.kz_constant, run.mesh, constants.abs_dt_s, settings.kz_substep_c_curv,
+                                 settings.kz_substep_c_jump, settings.kz_substep_max)
+    else:                                                             # RW4 with Kc = 0: both limits +inf, n = 1
+        nsub = np.ones((ny, nx), dtype=np.int32)
+    run.bio_nsub = nsub
+    return constants
+
+
+def _attach_biology(run: _KelpRun, constants, columns=None) -> None:
+    """``run.bio``: the host biology columns of ``run.soa.capacity`` slots, FREE, or the checkpoint's ``columns``."""
+    from parcels.gpu.bio import _bio
+    from parcels.gpu.bio import interfaces as bi
+
+    bsoa = bi.allocate_biology_soa(run.soa.capacity, np.float32)
+    if columns is not None:
+        for name, values in columns.items():
+            getattr(bsoa, name)[...] = values
+    run.bio = _bio.BiologyRunState(run.config.biology, constants, bsoa)
+
+
+def _free_biology(bsoa, slots: np.ndarray) -> None:
+    """The FREE values of the biology columns (BS3) at ``slots`` (the slots swept FREE)."""
+    for name in ("bio_stage", "bio_cause", "bio_age_steps", "bio_stage_steps", "bio_length", "bio_out_steps"):
+        getattr(bsoa, name)[slots] = 0
+    bsoa.bio_temperature[slots] = np.uint32(0x7FC00000).view(np.float32)
+
+
+def _bio_scalars(run: _KelpRun, bracket, t: float, step_i: int):
+    from parcels.gpu.bio import interfaces as bi
+
+    return bi.bio_step_scalars(bracket, t, run.dt, step_i, run.bio.constants, run.bio.settings, run.bio_origin_s)
+
+
+def _tracer(run: _KelpRun, idx: int):
+    rec = run.tracers.get(idx)
+    if rec is None:
+        from parcels.gpu.bio import interfaces as bi
+
+        st = run.bio.settings
+        rec = run.tracers[idx] = bi.build_record_tracer(st.temperature_file, st.temperature_variable, idx, run.mesh)
+    return rec
+
+
+def _biology_cpu_step(run: _KelpRun, step_i: int, t: float, bracket, before: np.ndarray) -> None:
+    """BS7: B for the slots ALIVE before and after the kinematic step, then the death record of the slots that left."""
+    from parcels.gpu.bio import _bio
+    from parcels.gpu.bio import interfaces as bi
+
+    bio, soa = run.bio, run.soa
+    for k in [k for k in run.tracers if k not in (bracket.idx_a, bracket.idx_b)]:
+        del run.tracers[k]
+    tracer_a, tracer_b = _tracer(run, bracket.idx_a), _tracer(run, bracket.idx_b)
+    scalars = _bio_scalars(run, bracket, t, step_i)
+    after = soa.kelp_status.copy()
+    slots = np.flatnonzero((before == KelpStatus.ALIVE) & (after == KelpStatus.ALIVE)).astype(np.int64)
+    left = np.flatnonzero((before == KelpStatus.ALIVE) & (after == KelpStatus.OUTSIDE)).astype(np.int64)
+    if slots.shape[0]:
+        z, status, reason, n_fail = _bio.bio_apply_counted(
+            run.step_mesh, bio.bsoa, slots, soa.particle_id[slots], soa.lon[slots], soa.lat[slots], soa.z[slots],
+            soa.kelp_status[slots], soa.failure_reason[slots], tracer_a, tracer_b, None, None, run.bio_nsub, None,
+            bio.constants, scalars)
+        soa.z[slots] = z
+        soa.kelp_status[slots] = status
+        soa.failure_reason[slots] = reason
+        bio.n_nan_t_steps += n_fail
+    if left.shape[0]:
+        bi.bio_record_exit(bio.bsoa, left, before[left], after[left])
+
+
+def _log_biology_counts(run: _KelpRun, pset, result) -> None:
+    """TS4 (b): one INFO record at the end of every execute of a biology set (not at each output interval of it)."""
+    from parcels._core.statuscodes import StatusCode
+
+    over = run.exec_end is None or (run.exec_end - run.t) * run.time_dir <= 0.0
+    if over or len(pset) == 0 or (isinstance(result, StatusCode) and result == StatusCode.StopAllExecution):
+        logging.getLogger("parcels.kelp.run").info(f"KELP biology: bio_nan_t_steps={int(run.bio.n_nan_t_steps)}")
+
+
+def _build_gpu(run: _KelpRun, host_step_mesh, capacity_request: int | None, constants=None):
     """DM4 / RD2: the plan (a refused plan raises before any allocation) and the device allocations of a GPU set; returns the
     ``_GpuSet``, not yet uploaded: ``run.soa`` is allocated with the plan's capacity, then ``_finish_gpu`` uploads it."""
     from parcels.gpu.cuda import _kernels
@@ -956,7 +1127,8 @@ def _build_gpu(run: _KelpRun, host_step_mesh, capacity_request: int | None):
     _kernels.bind_device_module(run.backend.device_module)                  # GB5: the step kernel is built over the backend's module
     return _device.setup_gpu_set(mesh=run.mesh, host_step_mesh=host_step_mesh, config=run.config, ds=run.ds,
                                  file_times=run.file_times, capacity_request=capacity_request, build_counts=run.build_counts,
-                                 t_run_start=run.t_run_start, dt=run.dt, backend=run.backend)
+                                 t_run_start=run.t_run_start, dt=run.dt, backend=run.backend,
+                                 biology=None if constants is None else (constants, run.bio_nsub))
 
 
 def _finish_gpu(run: _KelpRun, gpu) -> None:
@@ -967,6 +1139,9 @@ def _finish_gpu(run: _KelpRun, gpu) -> None:
     run._host_step = run.step_mesh                    # the host step mesh the plan was made from (GB8)
     run.step_mesh = gpu.step_mesh
     run.pending_slots, run.pending_steps = _pending_from_mirror(run)
+    if run.bio is not None:
+        gpu.bsoa = run.bio.bsoa
+        run.bio.refresh = gpu.refresh_biology
     gpu.upload_setup(run.soa)
     run.log_lines.append(_device.plan_info_line(gpu.plan))
 
@@ -989,6 +1164,8 @@ def _config_line(config, mesh_source: str, run: _KelpRun) -> str:
             f"device={run.device} output_mode={run.output_mode}")
     if config.lifetime_s is not None:
         line += f" lifetime_s={config.lifetime_s}"
+    if config.biology is not None:
+        line += " biology=on"
     return line
 
 
@@ -1048,13 +1225,22 @@ def _setup(kernel, pset) -> _KelpRun:
     run.t = t_run_start
     run.config, run.mesh_source = config, mesh_source
     run.mesh, run.step_mesh, run.d, run.H, run.ds, run.file_times = mesh, step_mesh, d, H, ds, file_times
+    constants = None
+    if config.biology is not None:                                           # BO5, TS1, BC1 (before any allocation)
+        bad = [v.name for v in pset._pclass.variables if v.name.startswith("bio_")]
+        if bad:
+            raise ValueError(f"a particle class Variable named {bad[0]!r} is refused on a run with [biology]: names "
+                             f"starting with 'bio_' are the biology output columns (MERGE_SPEC v1.91 BO5)")
+        constants = _prepare_biology(run, fieldset)
     gpu = None
     if run.device == "cuda":                                                 # DM4: the plan decides the capacity (AS2)
-        gpu = _build_gpu(run, step_mesh, None)
+        gpu = _build_gpu(run, step_mesh, None, constants)
         capacity = gpu.plan.capacity
     else:
         capacity = _io.resolve_capacity(n)                                   # SL5, read once here
     run.soa = allocate_soa(capacity)
+    if constants is not None:
+        _attach_biology(run, constants)
     run.queue = _sorted_queue(ids, np.asarray(pos64["x"], np.float64), np.asarray(pos64["y"], np.float64),
                               np.asarray(pos64["z"], np.float64), t_rel, steps)
     run.mark_queued(run.queue["id"], True)
@@ -1111,11 +1297,18 @@ def _resumed_run(fieldset, ck, config, mesh_source: str, path) -> _KelpRun:
     if config.lifetime_s is not None:                                         # BL7: the schedule is rebuilt from the stored items
         run.lifetime_k = lifetime_steps(config.lifetime_s, run.dt)
         _schedule_from_soa(run)
+    constants = None
+    if config.biology is not None:                                            # BS12: the columns byte for byte
+        if ck.biology is None:
+            raise ValueError("resume_from_checkpoint: the stored run config has [biology] but the checkpoint holds no "
+                             "bio__ members (MERGE_SPEC v1.83 BS12)")
+        constants = _prepare_biology(run, fieldset)
+        _attach_biology(run, constants, ck.biology)
     gpu = None
     if run.device == "cuda":                                                  # RD2: plan with the stored capacity, no env read
         cap = int(run.soa.capacity)
         try:
-            gpu = _build_gpu(run, step_mesh, cap)
+            gpu = _build_gpu(run, step_mesh, cap, constants)
         except ValueError as exc:
             raise ValueError(f"{exc}; resume of a checkpoint with capacity {cap} on the 'cuda' device (MERGE_SPEC v1.54 RD2)") from exc
     run.log_lines.append(_config_line(config, mesh_source, run))
@@ -1190,6 +1383,10 @@ def kelp_prepare(pset, kernel, start_time: float, end_time: float, runtime, sign
         run.gpu.check_thread()                        # CX3: a GPU set's later execute calls come from the thread that set it up
     dt = run.dt
     cur = float(pset._data["dt"][0])
+    if run.bio is not None:                          # BS4: fixed dt for the set's life, before any step and output
+        from parcels.gpu.bio import interfaces as bi
+
+        bi.check_fixed_dt(dt, cur)
     if cur != dt:
         raise ValueError(f"dt changed from {dt!r} s to {cur!r} s between execute calls on the KELP path")
     if not fresh and start_time != run.t:
@@ -1200,6 +1397,7 @@ def kelp_prepare(pset, kernel, start_time: float, end_time: float, runtime, sign
         raise ValueError(f"outputdt = {outputdt!r} s is not a whole multiple of abs(dt) = {abs(dt)!r} s on the KELP path "
                          f"(MERGE_SPEC v1.39 O6 (2)): a kernel call would end inside a step")
     _check_window(run, end_time)
+    run.exec_end = end_time
     if fresh:
         pset._kelp = run
     if run.log_lines:                                # a fresh set, or a resumed set's first execute (CK11)
@@ -1315,6 +1513,11 @@ def _release_write(run: _KelpRun, step_i: int):
         swept = np.empty(0, dtype=np.int64)
     slots = release_into_soa(soa, q["lon"][:k], q["lat"][:k], q["z"][:k], q["t"][:k], first_id=0)
     soa.particle_id[slots] = q["id"][:k]
+    if run.bio is not None:                                                   # BS3 (swept), BS11 (released)
+        from parcels.gpu.bio import interfaces as bi
+
+        _free_biology(run.bio.bsoa, swept)
+        bi.release_biology(run.bio.bsoa, slots, run.bio.settings)
     run._row_pending.append((np.array(q["id"][:k], dtype=np.int64), np.array(slots, dtype=np.int64)))
     rel_steps = np.array(steps_q[:k], dtype=np.int64)
     run.mark_queued(q["id"][:k], False)                                       # SB2 (2): popped from the queue
@@ -1366,7 +1569,9 @@ def _one_step(run: _KelpRun, step_i: int) -> None:
                              vel, vel_next, payload.dt_to_next, abs(run.dt), run.time_dir)
     finally:
         soa.kelp_status[held] = KelpStatus.ALIVE
-    live = (soa.slot_state == SlotState.PENDING) | (soa.slot_state == SlotState.ACTIVE)
+    if run.bio is not None:
+        _biology_cpu_step(run, step_i, t, bracket, before)
+    live =(soa.slot_state == SlotState.PENDING) | (soa.slot_state == SlotState.ACTIVE)
     soa.state[live] = derive_parcels_state(before[live], soa.kelp_status[live], soa.failure_reason[live])
 
 
@@ -1404,7 +1609,12 @@ def _one_step_gpu(run: _KelpRun, step_i: int) -> None:
     payload = _payload_of(bracket, direction)
     scalars = gpu.ci.step_scalars(bracket, payload, abs(run.dt), run.time_dir)
     slot_a, slot_b = gpu.prepare_step(step_i, bracket.idx_a, bracket.idx_b)
-    gpu.launch_step(step_i, slot_a, slot_b, scalars)
+    if run.bio is None:
+        gpu.launch_step(step_i, slot_a, slot_b, scalars)
+    else:                                              # option B: the step kernel, then the biology kernel (BS6)
+        gpu.bio_launch.scalars = _bio_scalars(run, bracket, t, step_i)
+        gpu.launch_step(step_i, slot_a, slot_b, scalars, bio_hook=gpu.bio_launch)
+        run.bio.n_nan_t_steps += gpu.take_nan_count()
 
 
 def _finish_plain_call(run: _KelpRun, pset, step0: int, n_done: int) -> None:
@@ -1469,12 +1679,16 @@ def execute_kelp(kernel, pset, endtime: float):
         pset._kelp = run
     gpu = run.gpu
     if gpu is None:
-        return _execute_kelp(kernel, pset, endtime, run)
-    gpu.begin_execute()                              # CX3: raises RuntimeError from a thread other than the set's
-    try:
-        return _execute_kelp(kernel, pset, endtime, run)
-    finally:
-        gpu.end_execute()
+        result = _execute_kelp(kernel, pset, endtime, run)
+    else:
+        gpu.begin_execute()                          # CX3: raises RuntimeError from a thread other than the set's
+        try:
+            result = _execute_kelp(kernel, pset, endtime, run)
+        finally:
+            gpu.end_execute()
+    if run.bio is not None:
+        _log_biology_counts(run, pset, result)
+    return result
 
 
 _USER_D2H_COLUMNS = ["lon", "lat", "z", "kelp_status", "failure_reason", "state"]       # HD2 (iv)
