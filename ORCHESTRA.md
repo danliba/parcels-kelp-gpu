@@ -266,14 +266,14 @@ Numerics-engineer's fused-kernel task runs on `opus`.
 | G5.5 | R | Plan's done-criterion: one full 223-day season end to end. Needs ~24 GB of real cropped data → human checkpoint; may be deferred to Phase 8 by a recorded decision |
 
 ### Phase 6 — Larval biology
-Agents: architect (Phase 6 contract rows v1.82-v1.96, gates and tolerances group P6, interface stubs in
+Agents: architect (Phase 6 contract rows v1.82-v1.99, gates and tolerances group P6, interface stubs in
 `parcels.gpu.bio` and `parcels.gpu.cuda.bio`), oracle-keeper (fixtures F-T temperature sampling with KELP's values and
 the contract's water-only values (VG1a), F-SUN
 sunrise / sunset reference, F-KZ synthetic Kz files with fill and negative values, F-OFF the outputs of the build
 before Phase 6 for the biology-off gate, F-PROTO prototype release set, F-ICH Ichthyop reference outputs),
 test-engineer (suites `bio` on the CPU and `biogpu` on the GPU), integration-engineer (settings, readers, ring
 members, host tables, output columns, checkpoint, the recruitment script `tools/recruitment.py`, the Ichthyop
-configurations and runs), numerics-engineer (biology device functions, their CPU twin, the hooked kernel variant),
+configurations and runs), numerics-engineer (biology device functions, their CPU twin, the biology kernel launched right after the unchanged step kernel, D-291 P1),
 data-clerk (October 2013 forcing on Wc; the real NEMO Kz file only when the human downloads it), gate-auditor.
 Decision input: `orchestra/PHASE6-DECISIONS.md` with D-267, D-268, the CP1 answers D-270 and the final OK D-273 (binding; the contract
 holds equation forms only, every biology number is a run setting, D-267). General rule (D-267): when a formula would
@@ -281,9 +281,9 @@ break bitwise CPU = GPU, it is computed on the host and the result is passed to 
 the science.
 
 **How the loop applies in Phase 6.**
-- Step 2 is the Phase 6 contract (MERGE_SPEC v1.82-v1.96). The human answered the OPEN-P6 items at CP1 (D-270); at
+- Step 2 is the Phase 6 contract (MERGE_SPEC v1.82-v1.99). The human answered the OPEN-P6 items at CP1 (D-270); at
   most two versions per contract item, then the item returns to the human as a decision; questions are parked, never
-  chosen by an agent (D-267). Exp A/B (OPEN-P6-17) is the human's and is parked until BUILD task 6. With the final
+  chosen by an agent (D-267). Exp B is defined for the Milestone 1 prototype (D-281); Exp A (OPEN-P6-17) is the human's and waits until the human has defined it. With the final
   OK (D-273) the human answered OPEN-P6-21 and OPEN-P6-22: the temperature column is stored as float32 (T1'), and the
   host staging bytes of the biology columns are recorded separately, not counted against the 150 B device cap. No checkpoint-2 work (fixtures,
   tests) started before the human had answered CP1 (D-268 (3)).
@@ -294,13 +294,18 @@ the science.
 - The tolerances the human approved at CP1 (sun times abs 120 s, the closed-form growth check rel 1e-12, Visser's
   well-mixed test rel 0.07 together with the test that the naive scheme fails) were set before any data: they are
   never changed later to make a result pass (D-270 F4). A failing result goes to the human as a contract question.
-- Step 4 (BUILD) is incremental, in this order, **one task merged before the next starts**: (1) temperature
-  sampling; (2) stage, age, length, growth, lethal temperature, death records, output columns and checkpoint;
-  (3) sunrise / sunset table and diel vertical migration; (4) vertical random walk with constant Kz, then the Kz file
-  option on synthetic files; (5) corrected W (Wc: continuity + fixw) everywhere; (6) the October 2013 Exp A/B
-  prototype (Exp A/B defined by the human before this task, D-268 (2)); (7) the recruitment script, the Ichthyop
-  runs and the comparison. A task may be split into an integration part and a numerics part; both are merged before
-  the next task starts.
+- Step 4 (BUILD) is incremental, in two milestones (re-plan 2026-12-17, D-281); each task (or merged pair) is merged
+  before the next starts. **Milestone 1 ("first view"):** finish CP2; then tasks (1) temperature sampling and
+  (2) stage, age, length, growth, lethal temperature, death records, output columns and checkpoint, merged together;
+  then (3) sunrise / sunset table and diel vertical migration; then (6) an October 2013 prototype with Exp B only
+  (release polygon 14–18.5°S, 100–150 nm offshore, 0–50 m, 20k larvae per day, vertical mixing off). Exp A waits
+  until the human has defined it. **Milestone 2:** (4) vertical random walk with constant Kz, then the Kz file option
+  on synthetic files; (5) corrected W (Wc: continuity + fixw) everywhere; (7) the recruitment script, the Ichthyop
+  runs and the comparison; then gate P6. A task may be split into an integration part and a numerics part; both are
+  merged before the next task starts.
+- **Suite policy (D-281).** Each merge runs only the suites the task touches; all suites run once, at gate P6. No
+  test or tolerance changes because of this; only when they run. A merge that changes a kernel also runs the existing
+  `gpu` suite (D-291 P7).
 - **Every task suite contains a CPU vs GPU bitwise test** for the process it adds (gate G6.5's file of that process,
   G6.7 for task 6): the CPU twin and the GPU device function on identical inputs give bit-identical outputs (NaN
   compared as NaN). Biology uses no transcendental function on the device (sunrise / sunset and every other such
@@ -313,13 +318,13 @@ the science.
   `[biology]` table gives every status code, position, output file and checkpoint exactly as the build before
   Phase 6, beaching included (BEACHED and DEAD are never set); KELP parity and every existing gate, test, tolerance
   and golden file stay untouched. Gate G6.10 checks it on both builds and is in the merge set of every Phase 6 BUILD
-  task from task 1 on, next to the unchanged P2-P5c gates.
+  task that changes the run path or the kernels (D-288); the P2-P5c gates stay unchanged.
 - The death time is derived from the age (t_death = t_release + age_steps · dt), which requires a fixed dt: a
   biology run or resume with another dt is refused (D-270 F2).
 - Every run, test and fixture that advances larvae with biology uses Wc (continuity + fixw); a biology run with
   `parity = true` is refused (D-248, D-249).
 - Steps 5-8 run unchanged. The phase gate rule: `check.py gates P6` PASS (G6.1-G6.7, G6.10), and the conductor and
-  the human accept the report gates G6.8 and G6.9; `check.py gates P5c` still PASSes at the phase head.
+  the human accept the report gates G6.8 and G6.9 (G6.4b is report only and never gates); `check.py gates P5c` still PASSes at the phase head.
 
 | Gate | Kind | Check |
 |---|---|---|
@@ -327,10 +332,11 @@ the science.
 | G6.2 | P | Stage, age, length and linear growth (food off; closed form within rel 1e-12); lethal temperature after D consecutive hours (D = 0 instant); death records (cause, frozen position, time derived from the age with a fixed dt) and their KELP codes (DEAD 5; left the domain OUTSIDE with cause 3) |
 | G6.3 | P | Sunrise / sunset from latitude, longitude and the UTC date against an independent reference (abs 120 s); diel migration without overshoot, the floor rule, v_max = 0 and the instant move |
 | G6.4 | P | Vertical random walk (Visser, with the dKz/dz term): constant Kz with an exactly zero correction; Kz file cleaning (fill = land, negatives → 0), interpolation, sub-steps, RNG keys, the boundary rule (perfect reflection); Visser's well-mixed test with synthetic Kz files (rel 0.07), including a test that the naive scheme fails |
-| G6.5 | P | CPU vs GPU bitwise per process on identical inputs; the hooked biology kernel scanned under the math mode; bytes per slot with biology; biology on with neutral settings leaves the kinematics bit-identical |
+| G6.4b | R | Report only, never gates: Visser's well-mixed test over a small sweep of sub-step settings (test settings, linear Kz interpolation), one error value per setting; evidence for the human's production values once the real NEMO Kz file is in (D-276 Q4, D-278, D-280) |
+| G6.5 | P | CPU vs GPU bitwise per process on identical inputs; the biology kernel scanned under the math mode; bytes per slot with biology; biology on with neutral settings leaves the kinematics bit-identical |
 | G6.6 | P | Biology settings and refusals; Wc everywhere; biology output columns (stage, age, length, cause and time of death, temperature at the particle) readable by stock tooling; the recruitment script on synthetic fork and Ichthyop tables |
 | G6.7 | P | October 2013 prototype: CPU vs GPU at every step as a replay (bitwise), checkpoint / resume and slot-permuted reruns bit-identical per particle ID |
-| G6.8 | R | Exp A/B prototype: survival by cause, stages and lengths, depth by day / night and stage, dispersal, whether Exp A vs B depends on behaviour; whole CPU and GPU runs compared statistically (values and distances, no threshold) |
+| G6.8 | R | October 2013 prototype, Exp B (Milestone 1; Exp A once the human defines it): survival by cause, stages and lengths, depth by day / night and stage, dispersal, whether Exp A vs B depends on behaviour; whole CPU and GPU runs compared statistically (values and distances, no threshold) |
 | G6.9 | R | Ichthyop comparison on Wc (October 2013): setup facts, dispersal, survival, depth distributions, connectivity, recruitment by the same script; values and distances, no thresholds in Phase 6 |
 | G6.10 | P | Biology off changes nothing: without `[biology]`, the CPU and GPU builds reproduce F-OFF (the build before Phase 6) bit for bit: statuses (BEACHED and DEAD never set), positions, output files, checkpoints, the device plan and the launched kernels |
 
@@ -356,7 +362,7 @@ the science.
   `~/data/golden/p6/ichthyop/` with PROVENANCE (oracle-keeper), approved by the human at CP3 with the G6.9 report
   (OPEN-P6-19 (b), D-270).
 
-**Checkpoints.** CP1: the Phase 6 contract (MERGE_SPEC v1.82-v1.96, gates and tolerances group P6, this section, the
+**Checkpoints.** CP1: the Phase 6 contract (MERGE_SPEC v1.82-v1.99, gates and tolerances group P6, this section, the
 OPEN-P6 answers; answered 2026-12-16, D-270), then the human's final OK on the second version (2026-12-17, D-273);
 with it the
 conductor's one command inserts this section before "### Benchmark", makes the three related edits of sections 6
