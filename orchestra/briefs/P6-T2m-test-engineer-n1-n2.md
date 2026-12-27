@@ -1,6 +1,6 @@
 # P6-T2m — test-engineer — two frozen-test errors (N1, N2)
 
-**DRAFT, NOT TO BE SPAWNED before the human answers N1 (and N2). Drop the part that is not approved.**
+Both fixes approved by the human (D-303 in orchestra/DECISIONS.md).
 
 Read orchestra/briefs/_phase6.md first (incl. the D-285 mismatch rule), then orchestra/reports/P6-B12-merge-checks.md and
 the failure section of orchestra/reports/P6-B12c-integration-engineer.md.

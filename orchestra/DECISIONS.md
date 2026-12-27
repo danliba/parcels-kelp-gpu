@@ -4593,3 +4593,18 @@ changed; reviewed by the conductor.
   condition; 27 are). BC3, BS6 (3) and test idea.
 - New tests: M1 "State after a death" (BS6 (4), BS5); M3 four test_ac12v_* tests (AC12 (v), BS12).
 Recorded by: conductor, 2026-12-26. Decided by: human (D-296).
+
+## D-303 2026-12-27 N1 and N2 approved; overnight work order (human)
+Human: "N1 yes: mask only each run's own output path, everything else exact." "N2 yes: start lengths 1.0, 2.5 and 5.0 mm in
+that test only, expected values unchanged, as long as 1.0 and 2.5 mm fall inside the egg and yolk-sac ranges in that test's
+settings."
+- N2's condition checked by the conductor: `_neutral()` has length_hatch_mm 2.0 and length_feeding_mm 3.0; GR4 gives stage 1
+  for L < 2.0 (1.0 mm) and stage 2 for 2.0 <= L < 3.0 (2.5 mm). It holds.
+- LOGGED FROZEN-TEST CHANGES: bio/test_g66_config.py `_stock_run` (BC2); bio/test_g63_migration.py
+  test_dv1_only_feeding_larvae_migrate (GR4, BS8 (6), (7), DV1). Task P6-T2m, then a refreeze.
+Overnight order (human away): "Refreeze, rerun, merge tasks 1+2. Build and merge task 3. Then start task 4 (random walk:
+constant Kz and the synthetic Kz file option) while the prototype waits for my Exp B settings. Build and test it, but don't
+merge it without me. If a decision comes up, park it at the top of STATUS and carry on with any work that doesn't depend on
+it, instead of waiting. Guard refusals and failing tolerances: stop that item, log it, and go on with the rest. Put
+everything for me (decisions, pushes, sudo) in one numbered block at the top of STATUS for the morning."
+Recorded by: conductor, 2026-12-27. Decided by: human, 2026-12-27.
