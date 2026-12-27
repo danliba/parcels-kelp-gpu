@@ -4648,4 +4648,20 @@ the rest of the earlier comparison plan (Euler run, mixing on/off, recruitment c
 - The contract, gates.yaml and ORCHESTRA.md texts are NOT edited now (D-305: no contract round). They are aligned at the start
   of Phase 6b.
 - For Phase 6b, from the human: the fixed ages, and the grid of the density maps.
+- [Corrected by D-307, 2026-12-27: biology on in both models, not passive particles.]
+Recorded by: conductor, 2026-12-27. Decided by: human, 2026-12-27.
+
+## D-307 2026-12-27 Exp B lethal limits; Ichthyop comparison with biology on (human; corrects D-306)
+Human: "Use these as the Exp B values from now on (all run settings): lethal range for eggs and larvae: cold 12 °C, warm 24 °C
+(same for all stages for now); D = 24 h; sensitivity runs later: warm 22 °C and 26 °C; D = 0 for the Ichthyop comparison."
+"Correction to my earlier Ichthyop message: the dispersion maps are compared with biology on in both models, not passive
+particles. The fork uses Ichthyop-compatible settings there (D = 0, clock-hour day/night, very large v_max, same growth law and
+limits)."
+"Then the real test: as soon as the remaining Exp B values are set, run the real October 2013 Exp B prototype, not a one-day
+placeholder run."
+- Settings keys: lethal_class_by "none", lethal_cold_degc 12.0, lethal_warm_degc 24.0, lethal_exposure_hours 24.0. Run settings, not
+  contract numbers. File: /home/danli/bench-runs/p6-expb/expb.toml (outside the repository).
+- The rest of D-306 stands: density maps at fixed ages, wall-clock time, same forcing (Wc) and releases, mixing and horizontal
+  dispersion off, RK4 in Ichthyop, Phase 6b. Contract texts are aligned at the start of Phase 6b.
+- Confirmed on the human's question, no change: only feeding larvae (stage 3) swim (PHASE6-DECISIONS 3, DV1).
 Recorded by: conductor, 2026-12-27. Decided by: human, 2026-12-27.
