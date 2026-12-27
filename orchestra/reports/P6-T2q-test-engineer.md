@@ -18,8 +18,8 @@ Two earlier trial runs (0128, 0130) each failed one A test through faults in the
 assertion. The final files ran once on the trial branch. B has never run past "not built": expect test faults when task 4 lands.
 
 ## Decisions for the human
-- T1. VG7 says "no production or test run through the run path captures". Three of the tests read the step's state during such a run
-  (two sun / Kz kernel comparisons and the table checks use the same wrapper around `device_step`). No source is changed, and
+- T1. VG7 says "no production or test run through the run path captures". Four of the test functions (two sun, two Kz: the kernel
+  comparisons and the device-table checks) read the step's state during such a run, through a wrapper around `device_step`. No source is changed, and
   production runs still never capture. The conductor's brief asked for this without noticing the sentence. Rec.: allow it for
   these tests, and reword the sentence at the next contract edit. The resume and ledger tests do not use it.
 - T2. G6.5 in gates.yaml names its test files one by one; the two new files are in no gate. Rec.: add them at the same edit, before
