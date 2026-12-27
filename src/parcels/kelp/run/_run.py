@@ -43,6 +43,7 @@ Parts: run config (C1-C6), SoA and slot states (ST1-ST8), derived Parcels state 
 """
 from __future__ import annotations
 
+import datetime
 import enum
 import logging
 import math
@@ -782,6 +783,8 @@ class _KelpRun:
         self.bio = None                  # parcels.gpu.bio._bio.BiologyRunState of a set with [biology] (else None, BS14)
         self.bio_nsub = None             # constant Kz: the RW4 sub-step counts (ny, nx)
         self.bio_origin_s = 0.0          # SN5: the clock origin's seconds after its UTC midnight
+        self.sun_origin = None           # SN2: the clock origin's date (astronomical, v_max > 0), else None: no sun table
+        self.sun = None                  # SN2: (days after the origin's date, SunTable) of the last step's UTC date
         self.tracers: dict = {}          # record -> RecordTracer, beside ``cache`` (TS1, TR3; CPU path)
         self.exec_end = None             # end time of the running ParticleSet.execute (biology: TS4's INFO line)
         self.log_lines: list = []
@@ -1031,10 +1034,15 @@ def _check_temperature_file(settings, run: _KelpRun) -> None:
                          f"(MERGE_SPEC v1.85 TS1)")
 
 
+def _clock_origin(fieldset, ds):
+    """The clock origin (record 0) as the fieldset holds it."""
+    ti = fieldset.time_interval
+    return ti.left if ti is not None else np.asarray(ds["time"].values)[0]
+
+
 def _origin_offset_s(fieldset, ds, clock_mode: bool) -> float:
     """SN5: seconds of the clock origin (record 0) after its UTC midnight."""
-    ti = fieldset.time_interval
-    origin = ti.left if ti is not None else np.asarray(ds["time"].values)[0]
+    origin = _clock_origin(fieldset, ds)
     if isinstance(origin, np.datetime64):
         return float((origin - origin.astype("datetime64[D]")) / np.timedelta64(1, "s"))
     if hasattr(origin, "hour"):                                       # cftime / datetime
@@ -1045,9 +1053,40 @@ def _origin_offset_s(fieldset, ds, clock_mode: bool) -> float:
     return 0.0
 
 
+def _sun_origin(fieldset, ds):
+    """SN2: the clock origin as a value that whole days can be added to; ValueError if the time axis has no dates."""
+    origin = _clock_origin(fieldset, ds)
+    if isinstance(origin, np.datetime64):
+        return origin.astype("datetime64[D]")
+    if hasattr(origin, "year"):                                       # cftime / datetime (the file's own calendar)
+        return origin
+    raise ValueError("[biology] daynight_mode = 'astronomical' with vmax_m_per_s > 0 needs a fieldset with dates on its "
+                     "time axis (UTC, MERGE_SPEC v1.88 SN2)")
+
+
+def _sun_table_at(run: _KelpRun, t_end: float):
+    """SN2: the SunTable of the UTC date of ``t_end``, built on the host when the date differs from the last one asked for
+    (O(cells) once per date); None if B reads no table (clock mode, v_max = 0)."""
+    if run.sun_origin is None:
+        return None
+    n = math.floor((t_end + run.bio_origin_s) / 86400.0)
+    if run.sun is None or run.sun[0] != n:
+        from parcels.gpu.bio import interfaces as bi
+
+        if isinstance(run.sun_origin, np.datetime64):
+            day = (run.sun_origin + np.timedelta64(n, "D")).item()
+        else:
+            d = run.sun_origin + datetime.timedelta(days=n)
+            day = datetime.date(d.year, d.month, d.day)
+        table = bi.sun_table(run.mesh, day, run.config.biology.sun_zenith_deg, n * 86400.0 - run.bio_origin_s)
+        run.sun = (n, table)
+    return run.sun[1]
+
+
 def _prepare_biology(run: _KelpRun, fieldset):
-    """The K3 checks and host constants of a biology set (before any allocation); sets ``run.bio_nsub`` and
-    ``run.bio_origin_s`` and returns the BiologyConstants."""
+    """The K3 checks and host constants of a biology set (before any allocation); sets ``run.bio_nsub``,
+    ``run.bio_origin_s`` and, where B reads a sun table, ``run.sun_origin`` and the first table, and returns the
+    BiologyConstants."""
     from parcels.gpu.bio import interfaces as bi
 
     settings = run.config.biology
@@ -1056,9 +1095,9 @@ def _prepare_biology(run: _KelpRun, fieldset):
     run.bio_origin_s = _origin_offset_s(fieldset, run.ds, settings.daynight_mode == "clock")
     if constants.kz_mode == 1:
         raise NotImplementedError("[biology] kz_source = 'file' is not built yet: BUILD task B4 (KZ2-KZ6, RW4)")
-    if constants.daynight_mode == 0 and constants.dz_max_m > 0.0:
-        raise NotImplementedError("[biology] daynight_mode = 'astronomical' with vmax_m_per_s > 0 is not built yet: "
-                                  "BUILD task B3 (sun table, SN2)")
+    if constants.daynight_mode == 0 and constants.dz_max_m > 0.0:     # SN2: the table of the first step's date, at setup
+        run.sun_origin = _sun_origin(fieldset, run.ds)
+        _sun_table_at(run, run.t + run.dt)
     ny, nx = (int(a) for a in np.asarray(run.mesh.nlev).shape)
     if constants.kz_constant > 0.0:                                   # RW4 sub-step counts (a task B4 function)
         nsub, _ = bi.kz_substeps(constants.kz_constant, run.mesh, constants.abs_dt_s, settings.kz_substep_c_curv,
@@ -1114,13 +1153,14 @@ def _biology_cpu_step(run: _KelpRun, step_i: int, t: float, bracket, before: np.
         del run.tracers[k]
     tracer_a, tracer_b = _tracer(run, bracket.idx_a), _tracer(run, bracket.idx_b)
     scalars = _bio_scalars(run, bracket, t, step_i)
+    sun = _sun_table_at(run, scalars.t_end)
     after = soa.kelp_status.copy()
     slots = np.flatnonzero((before == KelpStatus.ALIVE) & (after == KelpStatus.ALIVE)).astype(np.int64)
     left = np.flatnonzero((before == KelpStatus.ALIVE) & (after == KelpStatus.OUTSIDE)).astype(np.int64)
     if slots.shape[0]:
         z, status, reason, n_fail = _bio.bio_apply_counted(
             run.step_mesh, bio.bsoa, slots, soa.particle_id[slots], soa.lon[slots], soa.lat[slots], soa.z[slots],
-            soa.kelp_status[slots], soa.failure_reason[slots], tracer_a, tracer_b, None, None, run.bio_nsub, None,
+            soa.kelp_status[slots], soa.failure_reason[slots], tracer_a, tracer_b, None, None, run.bio_nsub, sun,
             bio.constants, scalars)
         soa.z[slots] = z
         soa.kelp_status[slots] = status
@@ -1634,6 +1674,11 @@ def _one_step_gpu(run: _KelpRun, step_i: int) -> None:
         gpu.launch_step(step_i, slot_a, slot_b, scalars)
     else:                                              # option B: the step kernel, then the biology kernel (BS6)
         gpu.bio_launch.scalars = _bio_scalars(run, bracket, t, step_i)
+        sun = _sun_table_at(run, gpu.bio_launch.scalars.t_end)
+        if sun is not None and gpu.bio_launch.tables.sun_date != sun.date_utc:       # SN2: one upload per date, on the
+            from parcels.gpu.cuda.bio import interfaces as gbi                       # step stream: after the last step's
+                                                                                     # kernel, before this one's
+            gbi.upload_sun_table(gpu.bio_launch.tables, sun, stream=gpu.compute)
         gpu.launch_step(step_i, slot_a, slot_b, scalars, bio_hook=gpu.bio_launch)
         run.bio.n_nan_t_steps += gpu.take_nan_count()
 
