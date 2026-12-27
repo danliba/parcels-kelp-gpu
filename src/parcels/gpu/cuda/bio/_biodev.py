@@ -66,7 +66,6 @@ _DTYPES = {"bio_stage": np.int8, "bio_cause": np.int8, "bio_age_steps": np.int32
            "bio_length": np.float64, "bio_out_steps": np.uint16, "bio_temperature": np.float32}
 _NAN32 = _B._NAN32
 
-_B3 = "BUILD task B3 (sun table, SN2)"
 _B4 = "BUILD task B4 (Kz ring, KZ7)"
 
 # the constants of B's source (``_bcore``) that the device build and the scan twin read as globals
@@ -139,8 +138,9 @@ def _bio_apply_kernel(slots, pid, step_i, z_in, status_in, reason_in, elem,
                       elem_ji, nlev_e, nx, zw, e3b_f, temp_a, temp_b, mode_end, alpha_end, beta_end,
                       bio_stage, bio_cause, bio_age, bio_ssteps, bio_length, bio_out, bio_temp,
                       lethal_bounds, lethal_cold, lethal_warm, mig_bounds, day_depth, night_depth, kz_nsub,
+                      sunrise, sunset,
                       dt_days, d_steps, dz_max, c1, c2, tthres, hatch, feeding, beaching, lethal_mode, mig_mode,
-                      day_flag, kz_mode, kz_const, abs_dt, seed, nlb, nmb, z_out, status_out, reason_out,
+                      day_flag, t_end, kz_mode, kz_const, abs_dt, seed, nlb, nmb, z_out, status_out, reason_out,
                       n_nan_counter):
     """The test kernel of the ``bio_apply`` twin: B for each entry (slot, particle_id, end element given)."""
     i = cuda.grid(1)
@@ -150,8 +150,9 @@ def _bio_apply_kernel(slots, pid, step_i, z_in, status_in, reason_in, elem,
                            elem_ji, nlev_e, nx, zw, e3b_f, temp_a, temp_b, mode_end, alpha_end, beta_end,
                            bio_stage, bio_cause, bio_age, bio_ssteps, bio_length, bio_out, bio_temp,
                            lethal_bounds, lethal_cold, lethal_warm, mig_bounds, day_depth, night_depth, kz_nsub,
+                           sunrise, sunset,
                            dt_days, d_steps, dz_max, c1, c2, tthres, hatch, feeding, beaching, lethal_mode, mig_mode,
-                           day_flag, kz_mode, kz_const, abs_dt, seed, nlb, nmb)
+                           day_flag, t_end, kz_mode, kz_const, abs_dt, seed, nlb, nmb)
     z_out[i] = zo
     status_out[i] = so
     reason_out[i] = ro
@@ -180,7 +181,7 @@ def _kelp_bio_kernel(launch_list, list_offset, n_launch, write_state, step_i,
                      elem_ji, nlev_e, nx, zw, e3b_f,
                      bio_stage, bio_cause, bio_age, bio_ssteps, bio_length, bio_out, bio_temp,
                      lethal_bounds, lethal_cold, lethal_warm, mig_bounds, day_depth, night_depth, kz_nsub,
-                     temp_a, temp_b, n_nan_counter, mode_end, alpha_end, beta_end, day_flag,
+                     sunrise, sunset, temp_a, temp_b, n_nan_counter, mode_end, alpha_end, beta_end, day_flag, t_end,
                      dt_days, d_steps, dz_max, c1, c2, tthres, hatch, feeding, beaching, lethal_mode, mig_mode,
                      kz_mode, kz_const, abs_dt, seed, nlb, nmb,
                      cap_on, cap_lon, cap_lat, cap_z, cap_sb, cap_sa, cap_ra, cap_elem,
@@ -235,9 +236,9 @@ def _kelp_bio_kernel(launch_list, list_offset, n_launch, write_state, step_i,
             p, particle_id[p], step_i, z[p], status, failure_reason[p], e_end,
             elem_ji, nlev_e, nx, zw, e3b_f, temp_a, temp_b, mode_end, alpha_end, beta_end,
             bio_stage, bio_cause, bio_age, bio_ssteps, bio_length, bio_out, bio_temp,
-            lethal_bounds, lethal_cold, lethal_warm, mig_bounds, day_depth, night_depth, kz_nsub,
+            lethal_bounds, lethal_cold, lethal_warm, mig_bounds, day_depth, night_depth, kz_nsub, sunrise, sunset,
             dt_days, d_steps, dz_max, c1, c2, tthres, hatch, feeding, beaching, lethal_mode, mig_mode,
-            day_flag, kz_mode, kz_const, abs_dt, seed, nlb, nmb)
+            day_flag, t_end, kz_mode, kz_const, abs_dt, seed, nlb, nmb)
         z[p] = z_new
         kelp_status[p] = status_new
         failure_reason[p] = reason_new
@@ -252,7 +253,8 @@ def _kelp_bio_kernel(launch_list, list_offset, n_launch, write_state, step_i,
         state[p] = _derive_bio(ALIVE, kelp_status[p], failure_reason[p])
 
 
-_B_SOURCES = (("_fold", _bcore._fold), ("_sample_t", _bcore._sample_t), ("_bio_b", _bcore._bio_b))
+_B_SOURCES = (("_fold", _bcore._fold), ("_sample_t", _bcore._sample_t), ("_is_day", _bcore._is_day),
+              ("_bio_b", _bcore._bio_b))
 _DEVICE_SOURCES = _B_SOURCES + (("_derive_bio", _derive_bio),)
 _KERNEL_SOURCES = (("_bio_sample_kernel", _bio_sample_kernel), ("_bio_apply_kernel", _bio_apply_kernel),
                    ("_bio_exit_kernel", _bio_exit_kernel), ("_kelp_bio_kernel", _kelp_bio_kernel))
@@ -326,9 +328,9 @@ def _bio_block_types():
     from numba import types as nt
     i1, u2, i4, i8, f4, f8, u8 = nt.int8, nt.uint16, nt.int32, nt.int64, nt.float32, nt.float64, nt.uint64
     cols = (_arr(i1), _arr(i1), _arr(i4), _arr(i4), _arr(f8), _arr(u2), _arr(f4))
-    tabs = (_arr(f8), _arr(f8), _arr(f8), _arr(i8), _arr(f8), _arr(f8), _arr(i4, 2))
+    tabs = (_arr(f8), _arr(f8), _arr(f8), _arr(i8), _arr(f8), _arr(f8), _arr(i4, 2), _arr(f8), _arr(f8))
     rec = (_arr(f4, 3), _arr(f4, 3), _arr(i8))
-    scal = (i8, f8, f8, i8) + (f8, i8, f8, f8, f8, f8, f8, f8, i8, i8, i8, i8, f8, f8, u8, i8, i8)
+    scal = (i8, f8, f8, i8, f8) + (f8, i8, f8, f8, f8, f8, f8, f8, i8, i8, i8, i8, f8, f8, u8, i8, i8)
     cap = (i8, _arr(f8), _arr(f8), _arr(f8), _arr(i1), _arr(i1), _arr(i1), _arr(i4)) + cols[:-1] + (_arr(f4),)
     return cols + tabs + rec + scal + cap
 
@@ -348,10 +350,10 @@ def kernel_signatures():
     rec3 = (_arr(f4, 3), _arr(f4, 3), i8, f8, f8)
     sample = ((_arr(i8), _arr(f8)) + stat + rec3[:2] + rec3[2:] + (_arr(f8),),)
     cols = (_arr(i1), _arr(i1), _arr(i4), _arr(i4), _arr(f8), _arr(nt.uint16), _arr(f4))
-    tabs = (_arr(f8), _arr(f8), _arr(f8), _arr(i8), _arr(f8), _arr(f8), _arr(i4, 2))
+    tabs = (_arr(f8), _arr(f8), _arr(f8), _arr(i8), _arr(f8), _arr(f8), _arr(i4, 2), _arr(f8), _arr(f8))
     apply = ((_arr(i8), _arr(i8), i8, _arr(f8), _arr(i1), _arr(i1), _arr(i8), _arr(i8, 2), _arr(i4), i8, _arr(f8),
               _arr(f8), _arr(f4, 3), _arr(f4, 3), i8, f8, f8) + cols + tabs
-             + (f8, i8, f8, f8, f8, f8, f8, f8, i8, i8, i8, i8, i8, f8, f8, nt.uint64, i8, i8)
+             + (f8, i8, f8, f8, f8, f8, f8, f8, i8, i8, i8, i8, f8, i8, f8, f8, nt.uint64, i8, i8)
              + (_arr(f8), _arr(i1), _arr(i1), _arr(i8)),)
     exit_ = ((_arr(i8), _arr(i1), _arr(i1), _arr(i1), _arr(i1)),)
     return {"_bio_sample_kernel": sample, "_bio_apply_kernel": apply, "_bio_exit_kernel": exit_,
@@ -551,8 +553,16 @@ def upload_bio_tables(constants, kz_nsub_const: I32 | None, ny: int, nx: int) ->
 
 
 def upload_sun_table(tables: DeviceBioTables, sun, stream=None) -> None:
-    """Upload one SunTable (MERGE_SPEC v1.88 SN2). NOT YET IMPLEMENTED: placeholder of BUILD task B3."""
-    raise NotImplementedError(f"upload_sun_table: {_B3}")
+    """Upload one SunTable into ``tables`` bit for bit (MERGE_SPEC v1.88 SN2), ordered on ``stream`` (None: the
+    synchronous copy), and set tables.sun_date. The host arrays may be reused on return."""
+    pairs = (("sunrise", tables.sunrise, sun.sunrise), ("sunset", tables.sunset, sun.sunset))
+    for name, d, h in pairs:                       # both are checked before either is copied
+        if not isinstance(h, np.ndarray) or h.dtype != np.float64 or h.shape != tuple(d.shape):
+            raise ValueError(f"upload_sun_table: SunTable.{name} must be float64 {tuple(d.shape)}, got "
+                             f"{getattr(h, 'dtype', type(h).__name__)} {getattr(h, 'shape', '')} (MERGE_SPEC v1.88 SN2)")
+    for _, d, h in pairs:
+        d.copy_to_device(np.ascontiguousarray(h), stream=0 if stream is None else stream)
+    tables.sun_date = sun.date_utc
 
 
 # ============================================================================================= Kz ring (KZ7): task B4
@@ -650,8 +660,9 @@ def bio_kernel_args(launch: BiologyLaunch, dev, tables, slot_a, slot_b, dsoa, wr
     c, s, bio, tab = launch.constants, launch.scalars, launch.biology, launch.tables
     if launch.kz_a is not None or launch.kz_b is not None or c.kz_mode == 1:
         raise NotImplementedError(f"bio_kernel_args: the Kz file mode is not built yet: {_B4}")
-    if c.daynight_mode == 0 and c.dz_max_m > 0.0:
-        raise NotImplementedError(f"bio_kernel_args: the astronomical day / night is not built yet: {_B3}")
+    if c.daynight_mode == 0 and c.dz_max_m > 0.0 and tab.sun_date is None:
+        raise ValueError("bio_kernel_args: the astronomical day / night with v_max > 0 needs an uploaded SunTable "
+                         "(upload_sun_table, MERGE_SPEC v1.88 SN2, SN3)")
     if bio.bio_temperature is None:
         raise ValueError("bio_kernel_args: the biology run needs the bio_temperature column (BO8)")
     if slot_a.temp is None or slot_b.temp is None:
@@ -677,8 +688,9 @@ def bio_kernel_args(launch: BiologyLaunch, dev, tables, slot_a, slot_b, dsoa, wr
             + dev.search_args() + tables.args() + (ca[1], ca[2], ca[3], ca[7], ca[8])
             + (bio.bio_stage, bio.bio_cause, bio.bio_age_steps, bio.bio_stage_steps, bio.bio_length, bio.bio_out_steps,
              bio.bio_temperature, tab.lethal_bounds, tab.lethal_cold, tab.lethal_warm, tab.migration_bounds_steps,
-             tab.day_depth_m, tab.night_depth_m, tab.kz_nsub_const, slot_a.temp, slot_b.temp, launch.nan_counter(),
-             int(s.mode_end), float(s.alpha_end), float(s.beta_end), int(s.day_flag),
+             tab.day_depth_m, tab.night_depth_m, tab.kz_nsub_const, tab.sunrise.ravel(), tab.sunset.ravel(),
+             slot_a.temp, slot_b.temp, launch.nan_counter(),     # ravel(): views of the (3, ny, nx) arrays, no copy
+             int(s.mode_end), float(s.alpha_end), float(s.beta_end), int(s.day_flag), float(s.t_end),
              float(c.dt_days), int(c.d_steps), float(c.dz_max_m), float(c.growth_c1), float(c.growth_c2),
              float(c.growth_t_thres), float(c.length_hatch_mm), float(c.length_feeding_mm), int(bool(c.beaching)),
              int(c.lethal_class_mode), int(c.migration_mode), int(c.kz_mode), float(c.kz_constant), float(c.abs_dt_s),
@@ -792,6 +804,7 @@ def bio_apply(mesh, bsoa, slots: I64, particle_id: I64, lon: F64, lat: F64, z: F
     d_r = _ledger.device_alloc((n,), np.int8, "parity")
     d_cnt = _ledger.device_alloc((1,), np.int64, "parity")
     d_cnt.copy_to_device(np.zeros(1, np.int64))
+    sunrise, sunset = _B._sun_flat(sun, *np.shape(tracer_a.temp)[1:])
     kernel = _context.live_kernel(_build()["_bio_apply_kernel"])
     kernel[_grid(n)](
         _pu(slots), _pu(np.ascontiguousarray(particle_id)), int(scalars.step_i), _pu(z),
@@ -802,9 +815,11 @@ def bio_apply(mesh, bsoa, slots: I64, particle_id: I64, lon: F64, lat: F64, z: F
         _pu(np.asarray(c.lethal_bounds, np.float64)), _pu(np.asarray(c.lethal_cold, np.float64)),
         _pu(np.asarray(c.lethal_warm, np.float64)), _pu(np.asarray(c.migration_bounds_steps, np.int64)),
         _pu(np.asarray(c.day_depth_m, np.float64)), _pu(np.asarray(c.night_depth_m, np.float64)), _pu(nsub),
+        _pu(sunrise), _pu(sunset),
         float(c.dt_days), int(c.d_steps), float(c.dz_max_m), float(c.growth_c1), float(c.growth_c2),
         float(c.growth_t_thres), float(c.length_hatch_mm), float(c.length_feeding_mm), int(bool(c.beaching)),
-        int(c.lethal_class_mode), int(c.migration_mode), int(scalars.day_flag), int(c.kz_mode), float(c.kz_constant),
+        int(c.lethal_class_mode), int(c.migration_mode), int(scalars.day_flag), float(scalars.t_end), int(c.kz_mode),
+        float(c.kz_constant),
         float(c.abs_dt_s), np.uint64(c.seed), int(np.asarray(c.lethal_bounds).shape[0]),
         int(np.asarray(c.migration_bounds_steps).shape[0]), d_z, d_s, d_r, d_cnt)
     bsoa.bio_stage[...] = d_cols[0].copy_to_host()
