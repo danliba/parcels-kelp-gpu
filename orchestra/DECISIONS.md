@@ -4633,3 +4633,19 @@ of STATUS and keep working on everything else."
 - Gate P6 then covers G6.1-G6.8 and G6.10; G6.9 (Ichthyop) is Phase 6b. Whether G6.4b (sweep, report only) moves too is asked.
 - For information: WB1's refusal and the G6.6 Wc tests came in with tasks 1+2 and pass.
 Recorded by: conductor, 2026-12-27. Decided by: human, 2026-12-27.
+
+## D-306 2026-12-27 Ichthyop comparison reduced to a very light version, Phase 6b (human)
+Human: "Ichthyop comparison, reduced to a very light version for Phase 6b (my decision): Dispersion maps only: same forcing
+(Wc), same releases (October 2013, Exp B box), passive particles, mixing and horizontal dispersion off, RK4 in Ichthyop.
+Compare particle density maps at a few fixed ages. Speed: wall-clock time for the same run in both, with hardware named. Drop
+the rest of the earlier comparison plan (Euler run, mixing on/off, recruitment comparison). Record it, and keep it out of the
+2-day scope."
+- Replaces the comparison plan of D-277 item 2, D-280 (its comparison part) and MERGE_SPEC IR7, VG9, G6.9 for Phase 6b. The
+  survival, stage, depth and connectivity comparisons of VG9 are dropped with "the rest". The parked spline (D-282) is not
+  affected.
+- Unchanged: Ichthyop on Wc, i.e. W_fixed read from a file, shown by a probe before the runs; if it cannot read W, that goes to
+  the human (WB3, IR3).
+- The contract, gates.yaml and ORCHESTRA.md texts are NOT edited now (D-305: no contract round). They are aligned at the start
+  of Phase 6b.
+- For Phase 6b, from the human: the fixed ages, and the grid of the density maps.
+Recorded by: conductor, 2026-12-27. Decided by: human, 2026-12-27.

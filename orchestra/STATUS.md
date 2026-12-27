@@ -26,6 +26,8 @@ YOUR COMMANDS
 8. Push: wait for the note here; main moves again tonight.
 9. After Exp B is prepared: a golden freeze and lock block (needs sudo). It will be written here.
 FOR INFORMATION
+- PHASE 6b (after gate P6, not in the 2 days): light Ichthyop comparison, density maps at fixed ages + wall-clock time (D-306);
+  rest of task 5 (Wc). Needed then: the ages and the map grid.
 10. Guard: one conductor command was refused (it mixed a brief edit with a read of a test file). Nothing ran; the edit was
    redone with the Edit tool (D-267), the reads with grep / sed -n (D-273 M5).
 11. Wc: the refusal of biology without Wc and its tests (G6.6) came in with tasks 1+2 and pass, so little of task 5 is left.
