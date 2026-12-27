@@ -19,7 +19,7 @@ it. Decisions are parked here. Guard refusal or failing tolerance: stop that ite
 5. For information, guard: one conductor command was refused tonight. It mixed an edit of a brief with a read of a test file.
    Nothing ran. The edit was redone with the Edit tool (D-267), the reads with grep / sed -n (D-273 M5).
 
-Phase: 6 (larval biology) · Step: 4 BUILD — tasks 1+2 MERGED (2fd1b9e6); task 3: P6-B3m running · Updated: 2026-12-27 (laptop conductor, GTX 1060)
+Phase: 6 (larval biology) · Step: 4 BUILD — tasks 1+2 MERGED (2fd1b9e6); task 3: P6-B3m done (01d56d11, not merged), P6-B3a + P6-T1o running · Updated: 2026-12-27 (laptop conductor, GTX 1060)
 
 ## NOW (2026-12-26, resumed after the 2026-12-18 interruption):
 ## - State check: main clean; no code lost. P6-B12b attempt 1 hit the account's usage limit on 2026-12-18 after setup
@@ -56,8 +56,9 @@ Phase: 6 (larval biology) · Step: 4 BUILD — tasks 1+2 MERGED (2fd1b9e6); task
 ## - DONE: merge checks on p6-b12-merge (3b740c1e, NOT main): gpu 274/274 (LT1 longest 0.132 s), biogpu 48/61, bio 187/223.
 ##   G6.10, M1 (on the GPU), M3 pass. Failures: N1 (blocks), N2 (task 3), the rest is code of tasks 3, 4, 6 and recruitment.
 ## - MERGED 2026-12-27: BUILD tasks 1+2 (2fd1b9e6), after P6-T2m (N1, N2) and refreeze P6-T2n. Every "NOT MERGED" above is
-##   closed. Checks: report P6-B12-merge-checks.md. RUNNING: P6-B3m (glamt / gphit on the mesh object, IF5 (5)).
-## NEXT: B3m -> B3a, B3b, merge task 3 -> B4 built and tested, NOT merged.
+##   closed. Checks: report P6-B12-merge-checks.md. DONE: P6-B3m (glamt / gphit on the mesh object,
+##   IF5 (5); 01d56d11). RUNNING: P6-B3a (sun table, numerics), P6-T1o (contract v2.01: kz_file identity, BS12, IF5 (5)).
+## NEXT: B3a -> B3b; T1o -> new kz_file tests + refreeze; merge task 3 -> B4 built and tested, NOT merged.
 
 ## (SUPERSEDED by the 2026-12-26 block above) NOW++ (2026-12-18):
 ## - P6-B12a3 DONE: branch 2632096d, report c919806c. Step 0 passed: OUTSIDE is written only by the movement step.
