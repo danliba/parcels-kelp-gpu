@@ -2,8 +2,8 @@
 (MERGE_SPEC v1.88 SN2, SN3, DV1-DV6, v1.93 VG7, v1.82 MB3, MB5, v1.83 BS10, BS12, v1.95 IF5 (1)). P6-T2q, not frozen.
 
 Run (TEST INPUTS): Wc (continuity + fixw, explicit), W10 fieldset, clock origin 2013-10-01 12:00 UTC, 300 larvae of the G2.1
-release set with seeded depths in [0, 40] m, dt 1200 s, 108 steps (36 h: one UTC date change, two sunsets, one sunrise in
-Peru). Thresholds just above the release length and growth 1 mm/d with T_thres -5 degC, so that the larvae feed (stage 3)
+release set with seeded depths in [0, 40] m, dt 1200 s, 108 steps (36 h: the UTC date change to 10-02, two sunsets and one
+sunrise in Peru; the last step's t_end is 00:00 UTC of 10-03, a second date change). Thresholds just above the release length and growth 1 mm/d with T_thres -5 degC, so that the larvae feed (stage 3)
 after a few steps; day depth 25 m, night depth 5 m, v_max 0.002 m/s (2.4 m per step); no lethal range, no beaching, Kz 0.
 The resume runs checkpoint at step 30 (22:00 UTC, before the date change).
 
@@ -158,7 +158,7 @@ def test_sn3_run_path_biology_kernel_equals_the_cpu_twin_on_the_captured_state_a
     # `kz_substeps`, which BUILD task 4 builds)
     nsub = np.ones(np.asarray(BL.mesh().nlev).shape, np.int32)
     mism, first, pairs = {}, None, 0
-    swam = {(d, way): 0 for d in (1, 2) for way in ("sunrise_down", "sunset_up")}
+    swam = {(d, way): 0 for d in (1, 2, 3) for way in ("sunrise_down", "sunset_up")}   # 3: the last step, t_end 00:00 on 10-03
     lit_before = {}
     for n, c in enumerate(r["records"]):
         sc = c["scalars"]
