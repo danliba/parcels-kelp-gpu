@@ -1,0 +1,58 @@
+# Exp B prototype, October 2013 (D-281, D-305). Copy this file, fill every "SET_ME", then:
+#   orchestra/bin/run python bench/expb/run_expb.py check <copy.toml>
+# No value below marked SET_ME has a default. `check` refuses while any SET_ME is left and lists them all.
+# Lines marked "delete if ..." belong to one mode only: delete them in the other mode (the fork refuses them there).
+# Not settable here: every run uses w_source = "continuity", w_surface = "fixw" (Wc).
+
+[paths]
+mesh_path = "/home/danliba/data/derived/p0/mesh/PSY4V3R1_peru_mesh_mask.nc"           # derived mesh (path)
+forcing_stem = "/home/danliba/data/derived/p0/forcing/m31/PSY4V3R1_peru_1d_20131001_20131031_grid_"  # + U.nc, V.nc, W.nc, T.nc
+
+[release]
+area = "band"                 # "band" (latitude range + distance offshore) or "polygon"
+lat_south = -18.5             # degrees north (negative = south), D-281
+lat_north = -14.0             # degrees north, D-281
+offshore_min_nm = 100.0       # nautical miles (1852 m), D-281; delete if area = "polygon"
+offshore_max_nm = 150.0       # nautical miles, D-281; delete if area = "polygon"
+offshore_from = "SET_ME"      # "nearest_land" (nearest land cell) or "coast_same_latitude" (continental coast due east); delete if area = "polygon"
+# polygon = [[lon, lat], ...]  # degrees; only with area = "polygon"
+depth_min_m = 0.0             # m, positive down, D-281
+depth_max_m = 50.0            # m, positive down, D-281
+larvae_per_day = 20000        # larvae per release day, D-281
+release_days = "SET_ME"       # list of dates "2013-10-DD" (the clock starts 2013-10-01 12:00 UTC)
+release_hours_utc = "SET_ME"  # list of hours UTC on each release day, on the 20 min step grid; the day's larvae are split over them
+
+[run]
+seed = "SET_ME"               # integer >= 0; seeds the release draws and [biology] seed
+lifetime_days = "SET_ME"      # days; a larva leaves the run at this age
+output_interval_h = "SET_ME"  # hours between Parquet writes (multiple of dt_s)
+dt_s = 1200                   # s, time step (the project's October runs)
+
+[biology]
+temperature_variable = "votemper"      # variable of the T file (D-267 (d)); the file is forcing_stem + "T.nc"
+length_init_mm = "SET_ME"              # mm, length at release (egg)
+length_hatch_mm = "SET_ME"             # mm, egg -> yolk-sac larva (> length_init_mm)
+length_feeding_mm = "SET_ME"           # mm, yolk-sac -> feeding larva (>= length_hatch_mm)
+growth_c1_mm_per_day = "SET_ME"        # mm/day, growth = c1 + c2 * max(T, t_thres)
+growth_c2_mm_per_day_per_degc = "SET_ME"  # mm/day/degC (>= 0)
+growth_t_thres_degc = "SET_ME"         # degC
+lethal_class_by = "SET_ME"             # "none", "age" or "length"
+lethal_class_bounds = "SET_ME"         # list: days ("age") or mm ("length"); delete if lethal_class_by = "none"
+lethal_cold_degc = "SET_ME"            # degC, number or list (one per class); -inf = side off
+lethal_warm_degc = "SET_ME"            # degC, number or list (one per class); inf = side off
+lethal_exposure_hours = "SET_ME"       # hours outside the range before death (0 = at once)
+beaching = "SET_ME"                    # true: a larva reaching a coastal (dry) element dies; false: it stays
+migration_depth_by = "SET_ME"          # "fixed" or "age"
+migration_age_bounds_days = "SET_ME"   # list of days; delete if migration_depth_by = "fixed"
+day_depth_m = "SET_ME"                 # m positive down, number or list (one per age class)
+night_depth_m = "SET_ME"               # m positive down, number or list
+vmax_m_per_s = "SET_ME"                # m/s, maximum swimming speed (0 = passive)
+daynight_mode = "SET_ME"               # "astronomical" (needs BUILD task 3 merged) or "clock"
+sun_zenith_deg = "SET_ME"              # degrees, 90 <= value < 180; delete if daynight_mode = "clock"
+sunrise_utc_h = "SET_ME"               # hour UTC; delete if daynight_mode = "astronomical"
+sunset_utc_h = "SET_ME"                # hour UTC; delete if daynight_mode = "astronomical"
+kz_source = "constant"                 # vertical mixing off (D-281)
+kz_constant_m2_per_s = 0.0             # m^2/s; 0 = vertical mixing off (D-281)
+kz_substep_c_curv = "SET_ME"           # dimensionless > 0; required key, no effect while Kz = 0
+kz_substep_c_jump = "SET_ME"           # dimensionless > 0; required key, no effect while Kz = 0
+kz_substep_max = "SET_ME"              # integer >= 1; required key, no effect while Kz = 0
