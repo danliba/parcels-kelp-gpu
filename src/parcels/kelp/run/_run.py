@@ -786,6 +786,7 @@ class _KelpRun:
         self.sun_origin = None           # SN2: the clock origin's date (astronomical, v_max > 0), else None: no sun table
         self.sun = None                  # SN2: (days after the origin's date, SunTable) of the last step's UTC date
         self.tracers: dict = {}          # record -> RecordTracer, beside ``cache`` (TS1, TR3; CPU path)
+        self.kz_records: dict = {}       # record -> KzRecord in Kz file mode (KZ8; CPU path)
         self.exec_end = None             # end time of the running ParticleSet.execute (biology: TS4's INFO line)
         self.log_lines: list = []
         self.cache: dict = {}
@@ -1034,6 +1035,56 @@ def _check_temperature_file(settings, run: _KelpRun) -> None:
                          f"(MERGE_SPEC v1.85 TS1)")
 
 
+def _check_kz_file(settings, run: _KelpRun) -> None:
+    """KZ2 at K3 (file mode): kz_file and kz_variable, dims (time, depthw, y, x) equal to the mesh's (K, ny, nx) (by order,
+    names free), float32 and not packed, and a time axis equal to the fieldset's (F3's rule). Every ValueError names
+    ``kz_file``. The values are not read here."""
+    import xarray as xr
+
+    path, var = settings.kz_file, settings.kz_variable
+    where = f"[biology] kz_file {path!r}"
+    if not os.path.isfile(path):
+        raise ValueError(f"{where} does not exist (MERGE_SPEC v1.89 KZ2)")
+    try:
+        nc = xr.open_dataset(path, decode_times=True, mask_and_scale=False)
+    except Exception as exc:                                                           # noqa: BLE001
+        raise ValueError(f"{where} cannot be read: {type(exc).__name__}: {exc}") from exc
+    with nc:
+        if var not in nc.variables:
+            raise ValueError(f"{where}: kz_variable {var!r} is not a variable of it (MERGE_SPEC v1.89 KZ2)")
+        v = nc[var]
+        if v.ndim != 4:
+            raise ValueError(f"{where}: kz_variable {var!r} has dims {v.dims}, expected (time, depthw, y, x) "
+                             f"(MERGE_SPEC v1.89 KZ2)")
+        if v.dtype != np.float32:
+            raise ValueError(f"{where}: kz_variable {var!r} is packed or not float32 (dtype {v.dtype.name}) "
+                             f"(MERGE_SPEC v1.89 KZ2)")
+        for name, ident in (("scale_factor", 1.0), ("add_offset", 0.0)):
+            if name in v.attrs and not np.all(np.asarray(v.attrs[name], dtype=np.float64) == ident):
+                raise ValueError(f"{where}: kz_variable {var!r} is packed, {name} = "
+                                 f"{np.asarray(v.attrs[name]).tolist()!r} (MERGE_SPEC v1.89 KZ2)")
+        tdim, shape = v.dims[0], tuple(v.shape[1:])
+        if tdim not in nc.variables:
+            raise ValueError(f"{where}: no time coordinate {tdim!r} (MERGE_SPEC v1.89 KZ2)")
+        k_times = np.asarray(nc[tdim].values)
+    f_times = np.asarray(run.ds["time"].values)
+    if k_times.shape[0] != f_times.shape[0]:
+        raise ValueError(f"{where} has {k_times.shape[0]} records, the fieldset has {f_times.shape[0]}: the time axes must "
+                         f"be equal (MERGE_SPEC v1.89 KZ2)")
+    try:
+        differ = np.flatnonzero(k_times != f_times)
+    except Exception as exc:                                                           # noqa: BLE001
+        raise ValueError(f"{where}: the record times cannot be compared with the fieldset's ({type(exc).__name__}: {exc}; "
+                         f"MERGE_SPEC v1.89 KZ2)") from exc
+    if differ.shape[0]:
+        k = int(differ[0])
+        raise ValueError(f"{where}: the time axis differs from the fieldset's at record {k} ({k_times[k]} vs {f_times[k]}; "
+                         f"MERGE_SPEC v1.89 KZ2)")
+    want = tuple(int(a) for a in run.backend.record_shape(run.mesh))
+    if shape != want:
+        raise ValueError(f"{where} has (depthw, y, x) = {shape}, the mesh has {want} (MERGE_SPEC v1.89 KZ2)")
+
+
 def _clock_origin(fieldset, ds):
     """The clock origin (record 0) as the fieldset holds it."""
     ti = fieldset.time_interval
@@ -1094,14 +1145,20 @@ def _prepare_biology(run: _KelpRun, fieldset):
     _check_temperature_file(settings, run)
     run.bio_origin_s = _origin_offset_s(fieldset, run.ds, settings.daynight_mode == "clock")
     if constants.kz_mode == 1:
-        raise NotImplementedError("[biology] kz_source = 'file' is not built yet: BUILD task B4 (KZ2-KZ6, RW4)")
+        _check_kz_file(settings, run)
     if constants.daynight_mode == 0 and constants.dz_max_m > 0.0:     # SN2: the table of the first step's date, at setup
         run.sun_origin = _sun_origin(fieldset, run.ds)
         _sun_table_at(run, run.t + run.dt)
     ny, nx = (int(a) for a in np.asarray(run.mesh.nlev).shape)
-    if constants.kz_constant > 0.0:                                   # RW4 sub-step counts (a task B4 function)
-        nsub, _ = bi.kz_substeps(constants.kz_constant, run.mesh, constants.abs_dt_s, settings.kz_substep_c_curv,
-                                 settings.kz_substep_c_jump, settings.kz_substep_max)
+    if constants.kz_mode == 1:                                        # RW4: the counts come with each Kz record
+        nsub = None
+    elif constants.kz_constant > 0.0:                                 # RW4 sub-step counts, once
+        nsub, capped = bi.kz_substeps(constants.kz_constant, run.mesh, constants.abs_dt_s, settings.kz_substep_c_curv,
+                                      settings.kz_substep_c_jump, settings.kz_substep_max)
+        if capped:
+            logging.getLogger("parcels.kelp.run").warning(
+                f"KELP biology: constant Kz: {capped} wet columns reached kz_substep_max = {settings.kz_substep_max} "
+                f"(MERGE_SPEC v1.89 RW4)")
     else:                                                             # RW4 with Kc = 0: both limits +inf, n = 1
         nsub = np.ones((ny, nx), dtype=np.int32)
     run.bio_nsub = nsub
@@ -1143,6 +1200,26 @@ def _tracer(run: _KelpRun, idx: int):
     return rec
 
 
+def _count_kz(bio, counts, n_capped: int) -> None:
+    """BiologyCounts' Kz sums (KZ3, RW4): one loaded Kz record."""
+    bio.n_kz_land += int(counts.n_land)
+    bio.n_kz_negative += int(counts.n_negative)
+    bio.n_kz_outside_valid += int(counts.n_outside_valid)
+    bio.n_kz_capped_columns += int(n_capped)
+
+
+def _kz_record(run: _KelpRun, idx: int):
+    """KZ8: the KzRecord of record ``idx``, cached beside the tracers. ``build_kz_record`` logs its counts."""
+    rec = run.kz_records.get(idx)
+    if rec is None:
+        from parcels.gpu.bio import interfaces as bi
+
+        st = run.bio.settings
+        rec = run.kz_records[idx] = bi.build_kz_record(st.kz_file, st.kz_variable, idx, run.mesh, run.bio.constants, st)
+        _count_kz(run.bio, rec.counts, rec.n_capped)
+    return rec
+
+
 def _biology_cpu_step(run: _KelpRun, step_i: int, t: float, bracket, before: np.ndarray) -> None:
     """BS7: B for the slots ALIVE before and after the kinematic step, then the death record of the slots that left."""
     from parcels.gpu.bio import _bio
@@ -1152,6 +1229,11 @@ def _biology_cpu_step(run: _KelpRun, step_i: int, t: float, bracket, before: np.
     for k in [k for k in run.tracers if k not in (bracket.idx_a, bracket.idx_b)]:
         del run.tracers[k]
     tracer_a, tracer_b = _tracer(run, bracket.idx_a), _tracer(run, bracket.idx_b)
+    kz_a = kz_b = None
+    if bio.constants.kz_mode == 1:
+        for k in [k for k in run.kz_records if k not in (bracket.idx_a, bracket.idx_b)]:
+            del run.kz_records[k]
+        kz_a, kz_b = _kz_record(run, bracket.idx_a), _kz_record(run, bracket.idx_b)
     scalars = _bio_scalars(run, bracket, t, step_i)
     sun = _sun_table_at(run, scalars.t_end)
     after = soa.kelp_status.copy()
@@ -1160,7 +1242,7 @@ def _biology_cpu_step(run: _KelpRun, step_i: int, t: float, bracket, before: np.
     if slots.shape[0]:
         z, status, reason, n_fail = _bio.bio_apply_counted(
             run.step_mesh, bio.bsoa, slots, soa.particle_id[slots], soa.lon[slots], soa.lat[slots], soa.z[slots],
-            soa.kelp_status[slots], soa.failure_reason[slots], tracer_a, tracer_b, None, None, run.bio_nsub, sun,
+            soa.kelp_status[slots], soa.failure_reason[slots], tracer_a, tracer_b, kz_a, kz_b, run.bio_nsub, sun,
             bio.constants, scalars)
         soa.z[slots] = z
         soa.kelp_status[slots] = status
@@ -1670,6 +1752,8 @@ def _one_step_gpu(run: _KelpRun, step_i: int) -> None:
     payload = _payload_of(bracket, direction)
     scalars = gpu.ci.step_scalars(bracket, payload, abs(run.dt), run.time_dir)
     slot_a, slot_b = gpu.prepare_step(step_i, bracket.idx_a, bracket.idx_b)
+    for counts, n_capped in gpu.take_kz_counts():          # the Kz records this step uses for the first time (file mode)
+        _count_kz(run.bio, counts, n_capped)
     if run.bio is None:
         gpu.launch_step(step_i, slot_a, slot_b, scalars)
     else:                                              # option B: the step kernel, then the biology kernel (BS6)

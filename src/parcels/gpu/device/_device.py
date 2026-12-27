@@ -31,6 +31,7 @@ import threading
 import time
 import weakref
 from dataclasses import dataclass
+from types import SimpleNamespace
 from typing import Mapping, Sequence
 
 import numpy as np
@@ -352,7 +353,22 @@ class _ReaderState:
         self.exited = False
 
 
-def _reader_loop(state, req_q, res_q, ds, mesh, config, bufs) -> None:
+def _kz_reader(settings, constants, mesh):
+    """The Kz part of one read in file mode (KZ7), run on the reader thread after the reader hook: ``build_kz_record``
+    (read, clean, sub-steps; no CUDA call) into the staging arrays "kz" and "kz_nsub"; returns (counts, n_capped). It holds
+    no reference to the GPU set (the thread's arguments must not, D-212)."""
+    def read(record, staging):
+        from parcels.gpu.bio import interfaces as bi
+
+        rec = bi.build_kz_record(settings.kz_file, settings.kz_variable, int(record), mesh, constants, settings)
+        staging["kz"][...] = rec.kz
+        staging["kz_nsub"][...] = rec.kz_nsub
+        return rec.counts, rec.n_capped
+
+    return read
+
+
+def _reader_loop(state, req_q, res_q, ds, mesh, config, bufs, kz_read=None) -> None:
     """Body of the thread ``parcels-kelp-prefetch`` (RT4): reads the requested records into the staging buffers, one at a time.
     Makes no CUDA call. The hook is looked up at EVERY read as the module global ``read_record_host`` (RT4 (iii), D-127), so a
     patch of ``parcels.gpu.device._device.read_record_host`` reaches every read. A ``None`` item is a stop token: the thread leaves
@@ -368,10 +384,11 @@ def _reader_loop(state, req_q, res_q, ds, mesh, config, bufs) -> None:
         record, bi = item
         try:
             read_record_host(ds, record, mesh, config, bufs[bi])
+            kz_info = None if kz_read is None else kz_read(record, bufs[bi])
         except BaseException as exc:                                          # noqa: BLE001  (re-raised on the main thread)
-            res_q.put((record, bi, exc))
+            res_q.put((record, bi, exc, None))
         else:
-            res_q.put((record, bi, None))
+            res_q.put((record, bi, None, kz_info))
 
 
 READER_JOIN_TIMEOUT_S = 120.0                    # bound of every join of a reader thread (MERGE_SPEC v1.80 RL2, RL3, RL6; D-212, D-213)
@@ -571,19 +588,23 @@ def setup_gpu_set(*, mesh, host_step_mesh, config, ds, file_times, capacity_requ
                                   device_free=free)
     else:
         static = {**static, **_biology_static_bytes(biology[0], ny, nx)}
+        tracers = ("temp", "kz") if biology[0].kz_mode == 1 else ("temp",)          # KZ7
         plan = plan_device_memory(capacity_request, (K, ny, nx), static, config.w_source, budget=BUDGET_BYTES,
-                                  device_free=free, tracers=("temp",), biology=True)
+                                  device_free=free, tracers=tracers, biology=True)
     file_w = config.w_source is gi.WSource.FILE
     dsoa = ci.allocate_device_soa(plan.capacity)
     slots, w_staging = ci.allocate_record_slots(plan.ring_depth, K, ny, nx, file_w=file_w)
     step_mesh = ci.build_step_mesh(mesh)
     bio_launch = None
+    kz_slots = ()
     if biology is not None:
         from parcels.gpu.cuda.bio import interfaces as gbi
 
         constants, kz_nsub = biology
         for s in slots:
             s.temp = ci.device_alloc((K, ny, nx), np.float32, "ring")
+        if constants.kz_mode == 1:                                  # KZ7: the Kz ring, same depth and record index
+            kz_slots = gbi.allocate_kz_slots(plan.ring_depth, K, ny, nx)
         bio_launch = gbi.BiologyLaunch(biology=gbi.allocate_device_biology(plan.capacity, np.float32),
                                        tables=gbi.upload_bio_tables(constants, kz_nsub, ny, nx), constants=constants,
                                        scalars=None)
@@ -591,6 +612,7 @@ def setup_gpu_set(*, mesh, host_step_mesh, config, ds, file_times, capacity_requ
     gpu = _GpuSet(ci, cuda, plan, dsoa, slots, w_staging, step_mesh, (K, ny, nx), file_w, config, ds, mesh, file_times,
                   build_counts, t_run_start, dt, set_no=set_no)
     gpu.bio_launch = bio_launch
+    gpu.kz_slots = tuple(kz_slots)
     gpu.backend = backend      # HOOK for P5-B1 (GB5): ``backend.device_module`` names the module of grid device functions that the
     return gpu                  # step-kernel factory takes (parcels.gpu.backend._registry.device_module_of imports it, GPU path only)
 
@@ -629,6 +651,11 @@ class _GpuSet:
         self.record_host_bytes = 4 * 2 * int(np.prod(self.shape)) + (4 * int(np.prod(self.shape)) if self.file_w else 0)
         if "temp" in plan.tracers:
             self.record_host_bytes += 4 * int(np.prod(self.shape))
+        if "kz" in plan.tracers:
+            self.record_host_bytes += 4 * int(np.prod(self.shape)) + 4 * self.shape[1] * self.shape[2]
+        self.kz_slots: tuple = ()                               # DeviceKzSlots parallel to ``slots`` (Kz file mode, KZ7)
+        self._kz_info: dict = {}                                # ring index -> (counts, n_capped) of a load not yet used
+        self._kz_counted: list = []                             # loads used since the last take_kz_counts
         self.bio_launch = None                                  # BiologyLaunch of a set with [biology] (setup_gpu_set)
         self.bsoa = None                                        # the set's host BiologySoA (the mirror of its columns)
         self._bio_stale = False                                 # device columns newer than the host mirror
@@ -664,14 +691,18 @@ class _GpuSet:
     # ----------------------------------------------------------------------------------------------------- set-up helpers
     def _alloc_staging(self):
         keys = ("u", "v") + (("w_file",) if self.file_w else ()) + (("temp",) if "temp" in self.plan.tracers else ())
+        shapes = {k: (self.shape, np.float32) for k in keys}
+        if "kz" in self.plan.tracers:
+            shapes["kz"] = (self.shape, np.float32)
+            shapes["kz_nsub"] = (self.shape[1:], np.int32)
         try:
-            return True, [{k: self.cuda.pinned_array(self.shape, dtype=np.float32) for k in keys} for _ in range(2)]
+            return True, [{k: self.cuda.pinned_array(s, dtype=d) for k, (s, d) in shapes.items()} for _ in range(2)]
         except Exception as exc:                                              # noqa: BLE001  (RT4: pageable fallback + WARNING)
             from parcels._logger import logger
 
             logger.warning(f"KELP path: page-locked (pinned) host staging could not be allocated ({type(exc).__name__}: {exc}); "
                            f"using pageable host buffers (MERGE_SPEC v1.50 RT4); the results do not change")
-            return False, [{k: np.zeros(self.shape, dtype=np.float32) for k in keys} for _ in range(2)]
+            return False, [{k: np.zeros(s, dtype=d) for k, (s, d) in shapes.items()} for _ in range(2)]
 
     def _kernel_names(self) -> dict:
         names = {"step": STEP_KERNEL, "w": "_kelp_w_kernel", "gather": "_soa_gather_kernel", "scatter": "_soa_scatter_kernel"}
@@ -854,8 +885,12 @@ class _GpuSet:
                     return
         self._state = _ReaderState()
         self._req_q = queue.Queue()
+        kz_read = None
+        if self.kz_slots:
+            kz_read = _kz_reader(self.config.biology, self.bio_launch.constants, self.mesh)
         thread = threading.Thread(target=_reader_loop, name=READER_THREAD, daemon=True,
-                                  args=(self._state, self._req_q, self._res_q, self.ds, self.mesh, self.config, self.bufs))
+                                  args=(self._state, self._req_q, self._res_q, self.ds, self.mesh, self.config, self.bufs,
+                                        kz_read))
         thread.start()
         self._thread = thread
         self._reader_box["entry"] = _register_reader(thread, self._state, self._req_q, self._set_no)
@@ -918,7 +953,7 @@ class _GpuSet:
             raise RuntimeError(f"KELP prefetch: no ring slot is free (depth {len(self.slots)}, needed records {sorted(needed)})")
         return best
 
-    def _accept(self, record: int, bi: int, exc, needed) -> None:
+    def _accept(self, record: int, bi: int, exc, kz_info, needed) -> None:
         """A read finished: re-raise its error (RT4 (iv)) or upload the record into a ring slot on the copy stream (RT5)."""
         if exc is not None:
             self.buf_state[bi] = "free"
@@ -937,6 +972,12 @@ class _GpuSet:
         if "temp" in buf:                    # before load_record on the same stream: its ready and copy events cover it
             slot.released.wait(self.copy)
             slot.temp.copy_to_device(buf["temp"], stream=self.copy)
+        if self.kz_slots:                    # KZ7: uploaded like temp, into the Kz slot of the same ring index
+            from parcels.gpu.cuda.bio import interfaces as gbi
+
+            gbi.load_kz_record(self.kz_slots[i], SimpleNamespace(record=record, kz=buf["kz"], kz_nsub=buf["kz_nsub"]),
+                               self.copy)
+            self._kz_info[i] = kz_info
         done = self.ci.load_record(slot, record, buf["u"], buf["v"], self.step_mesh, self.config.w_source, self.config.w_surface,
                                    self.copy, w_file_up=buf.get("w_file"), w_staging=self.w_staging)
         e1.record(self.copy)
@@ -1012,6 +1053,9 @@ class _GpuSet:
                                f"{list(needed)}; MERGE_SPEC v1.50 RT2)")
         for i in found:
             self.last_used[i] = step_i
+            info = self._kz_info.pop(i, None)
+            if info is not None:
+                self._kz_counted.append(info)
         key = (idx_a, idx_b)
         if key != self._la_key:
             self._la = self._scan_next(step_i, nset)
@@ -1025,6 +1069,11 @@ class _GpuSet:
                     break
         return self.slots[found[0]], self.slots[found[-1]]
 
+    def take_kz_counts(self) -> list:
+        """(counts, n_capped) of the Kz records first used since the last call (empty without a Kz ring)."""
+        out, self._kz_counted = self._kz_counted, []
+        return out
+
     # ------------------------------------------------------------------------------------------------------------- launch
     def launch_step(self, step_i: int, slot_a, slot_b, scalars, bio_hook=None) -> None:
         """One RK4 step of the listed slots on the compute stream (DM4); asynchronous, nothing is downloaded (HD2)."""
@@ -1032,6 +1081,9 @@ class _GpuSet:
         n_list = int(self.dsoa.n_list)
         if n_list == 0:
             return
+        if bio_hook is not None and self.kz_slots:              # the Kz slots of the bracket's ring indices (KZ7)
+            bio_hook.kz_a = self.kz_slots[self._slot_of(slot_a.record)]
+            bio_hook.kz_b = self.kz_slots[self._slot_of(slot_b.record)]
         name = self._names["step"]
         before = self._overloads(name)
         timings: list = []
