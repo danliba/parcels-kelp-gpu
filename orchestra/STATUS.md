@@ -16,6 +16,8 @@ it. Decisions are parked here. Guard refusal or failing tolerance: stop that ite
 3. Open, not blocking (P6-B12e Q1): a temperature file missing at resume raises FileNotFoundError, as for the other forcing
    files, not TS1's ValueError. Rec.: accept as is.
 4. Needed for the prototype (task 6): your Exp B settings, after the front analysis.
+5. For information, guard: one conductor command was refused tonight. It mixed an edit of a brief with a read of a test file.
+   Nothing ran. The edit was redone with the Edit tool (D-267), the reads with grep / sed -n (D-273 M5).
 
 Phase: 6 (larval biology) · Step: 4 BUILD 1+2 — B12b, B12c, B12d, B12e reported (not merged); contract v2.00; T2k merged; merge checks done (p6-b12-merge), N1 / N2 approved (D-303), P6-T2m running · Updated: 2026-12-27 (laptop conductor, GTX 1060)
 
