@@ -392,7 +392,9 @@ class _Records(logging.Handler):
 
 def _stock_run(out, env_value):
     """One stock-path execute (no AdvectionRK4_3D_KELP): 3 particles, 1 step, output at `out`, PARCELS_KELP_CONFIG =
-    env_value (None = unset). Returns the log messages of the whole `parcels` logger tree (DEBUG and up) it produced."""
+    env_value (None = unset). Returns the log messages of the whole `parcels` logger tree (DEBUG and up) it produced, with
+    this run's own output path (and nothing else) replaced by "<output>": every run writes to its own file, and BC2's
+    "exactly what it does today" includes the existing INFO line that names it."""
     h = _Records()
     lg = logging.getLogger("parcels")
     old = lg.level
@@ -406,7 +408,7 @@ def _stock_run(out, env_value):
     finally:
         lg.removeHandler(h)
         lg.setLevel(old)
-    return h.messages
+    return [m.replace(str(out), "<output>") for m in h.messages]
 
 
 def test_bc2_the_stock_path_refuses_a_readable_config_with_biology_and_changes_nothing_otherwise(tmp_path):
