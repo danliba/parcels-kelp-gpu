@@ -420,6 +420,11 @@
 #               run, M2). No gate, kind, suite, suite flag, heavy flag, gpu flag, test prefix or report path changed; no
 #               gate added or removed. Decision record: DECISIONS D-296 (human); the entry for this pass is proposed in
 #               the P6-T1n report.
+#   2026-12-27  Texts for BUILD tasks 3 and 4 by P6-T1o (architect), reason D-298 Q3; MERGE_SPEC v2.01; brief
+#               orchestra/briefs/P6-T1o-architect-kz-identity-sun-coordinates.md. Group P6 only, note: G6.4 (the Kz
+#               file's identity at resume). No gate, kind, suite, suite flag, heavy flag, gpu flag, test prefix or
+#               report path changed; no gate added or removed. Decision record: DECISIONS D-298 (human); the entry for
+#               this pass is proposed in the P6-T1o report.
 #
 # Memory policy and check.py evidence task (added 2026-11-22, P3-T1a, approved 2026-11-22 (D-073); MERGE_SPEC v1.37; the
 # test-engineer implements it in tests/check.py and tests/contract/conftest.py as the first Phase 3 task):
@@ -1932,7 +1937,9 @@ P6:
       scheme reaches about 0.07 at n about 160-180 sub-steps; the tests use c_curv 0.025; 0.07 is unchanged. The
       error over a small sweep of sub-step settings (test settings, linear Kz interpolation) is reported, never
       gated, by G6.4b (changed 2026-12-17, P6-T1i, reason D-278 / D-280; was "The error at the production sub-step
-      settings is reported, never gated, by G6.4b.").
+      settings is reported, never gated, by G6.4b."). (Added 2026-12-27, P6-T1o, reason D-298 Q3; MERGE_SPEC v1.77 AC12
+      (v), v2.01:) test_g64_kz_file.py also holds the Kz file's identity at resume with kz_source "file" (size and
+      sha256 compared as for the other forcing files, the path not compared; no entry with a constant Kz).
 
   G6.4b:
     kind: R

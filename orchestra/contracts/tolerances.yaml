@@ -571,6 +571,11 @@
 #               10k plus the 27 F-E "S2" starts; fails if no larva leaves the domain, M2). No entry added or removed; no
 #               tests field changed; no entry of any group other than P6 changed. Decision record: DECISIONS D-296
 #               (human); the entry for this pass is proposed in the P6-T1n report.
+#   2026-12-27  Texts for BUILD tasks 3 and 4 by P6-T1o (architect), reason D-298 Q3; MERGE_SPEC v2.01; brief
+#               orchestra/briefs/P6-T1o-architect-kz-identity-sun-coordinates.md. Group P6 only. Text changed (no abs,
+#               rel or horizon number): G6.4 kz_cleaning quantity (the Kz file's identity at resume). No entry added or
+#               removed; no tests field changed; no entry of any group other than P6 changed. Decision record:
+#               DECISIONS D-298 (human); the entry for this pass is proposed in the P6-T1o report.
 #
 # Comparison rule (all entries unless stated otherwise):
 #   a = value under test, b = reference. Both widened to float64 (exact for float32 -> float64).
@@ -5340,7 +5345,12 @@ P6:
       quantity: >-
         MERGE_SPEC v1.89 KZ2, KZ3: fill and NaN -> 0.0 (counted as land), negatives -> 0.0 (counted), every other
         value bitwise unchanged; valid_range not applied (counted); file refusals (time axis, shape, packed); a larva
-        in an all-fill wet column keeps z bitwise.
+        in an all-fill wet column keeps z bitwise. (Added 2026-12-27, P6-T1o, reason D-298 Q3; MERGE_SPEC v1.77 AC12
+        (v), v1.83 BS12, v2.01:) the Kz file's identity at resume: the checkpoint of a run with [biology] and kz_source
+        "file" lists the resolved kz_file last in meta key forcing, after temperature_file; a resume with a changed copy
+        of equal shape and time axis raises ValueError naming the file and the differing item (size, sha256); an
+        unchanged copy under another path resumes; with kz_source "constant" there is no entry for a Kz file (this case
+        needs a short CPU run, a checkpoint and scratch Kz files; the dataset and horizon fields are left as written).
       reference: rule
       dataset: F-KZ
       subsets: [all]

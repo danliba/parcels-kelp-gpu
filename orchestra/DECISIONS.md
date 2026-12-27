@@ -4608,3 +4608,11 @@ merge it without me. If a decision comes up, park it at the top of STATUS and ca
 it, instead of waiting. Guard refusals and failing tolerances: stop that item, log it, and go on with the rest. Put
 everything for me (decisions, pushes, sudo) in one numbered block at the top of STATUS for the morning."
 Recorded by: conductor, 2026-12-27. Decided by: human, 2026-12-27.
+
+## D-304 2026-12-27 MERGE_SPEC v2.01 (P6-T1o; carries out D-298 Q3, Q4; no new decision)
+(1) With `[biology]` and `kz_source = "file"`, the resolved `kz_file` is the last forcing file of AC12's identity, after
+`temperature_file`; size and sha256 compared, path not compared; tests in test_g64_kz_file.py (G6.4). (2) BS12: a resume
+always uses the saved `[biology]` table; the dt rule is unchanged. (3) IF5 (5), the implementer's form (P6-B3m): glamt / gphit
+travel as host-only attributes on `convert_mesh`'s object; `sun_table`'s signature and `ConvertedMesh`'s fields are unchanged.
+Texts only; no number, gate, kind, suite, flag, test path or signature changed (conductor's check).
+Recorded by: conductor, 2026-12-27. Decided by: human (D-298 Q3, Q4); IF5 (5) leaves the form to the implementer.
