@@ -784,3 +784,161 @@ def proto_biology_json(dst: Path) -> Path:
     sc = proto_scenario()
     dst.write_text(json.dumps(sc["biology"]))
     return dst
+
+
+# ---------------------------------------------------------------------------------------------- run path (P6-T2q)
+# Added by P6-T2q: the GPU RUN PATH (ParticleSet.execute, PARCELS_KELP_DEVICE=cuda) for the sun table (SN2) and for Kz
+# (RW4, KZ7). No assert here. Observation: `device_step` of parcels.gpu.cuda.interfaces is wrapped for the length of one
+# run so that the step's BiologyLaunch (IF3, IF5 (2): its tables, scalars, Kz slots) is read and its test capture field
+# `BiologyLaunch.capture` (VG7) is set; the run path's own arguments are otherwise passed on unchanged.
+import contextlib                                                    # noqa: E402
+
+RUN_PATH_N = 300
+WC = {"w_source": "continuity", "w_surface": "fixw"}                 # Wc (WB1, WB2, WD5): written explicitly by every run
+
+
+def host(a) -> np.ndarray:
+    """A host copy of a device array (the caller synchronises the context first)."""
+    return np.array(a.copy_to_host())
+
+
+def run_path_release(n: int = RUN_PATH_N) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """(lon, lat, z) of the first n rows of the G2.1 release set, z replaced by a seeded uniform depth in [0, 40] m."""
+    rel = p2lib.release_set()[:n]
+    z = np.random.default_rng(20131001).uniform(0.0, 40.0, len(rel))
+    return np.array(rel[:, 0], np.float64), np.array(rel[:, 1], np.float64), z
+
+
+def write_release(path: Path) -> Path:
+    lon, lat, z = run_path_release()
+    np.savez(str(path), lon=lon, lat=lat, z=z, t_release_s=np.zeros(len(lon)))
+    return path
+
+
+@contextlib.contextmanager
+def captured_steps(inspect_step=None):
+    """Yields a list that receives one dict per biology step launched while the block is active: the captured pre-B state of
+    the evaluated slots (VG7), the GPU's post-step columns of the same slots, the launch's scalars and constants, and what
+    `inspect_step(launch, scalars)` returns (read after the step)."""
+    import parcels.gpu.cuda.bio.interfaces as gbi
+    import parcels.gpu.cuda.interfaces as ci
+    from numba import cuda
+
+    real = ci.device_step
+    records, cache = [], {}
+
+    def wrapped(dsoa, *args, **kwargs):
+        launch = kwargs.get("bio_hook")
+        if not isinstance(launch, gbi.BiologyLaunch):
+            return real(dsoa, *args, **kwargs)
+        capacity = int(dsoa.z.shape[0])
+        if "cap" not in cache:
+            cache["cap"] = gbi.allocate_bio_capture(capacity, np.float32)
+        cap = cache["cap"]
+        cap.status_before.copy_to_device(np.zeros(capacity, np.int8))
+        previous, launch.capture = launch.capture, cap
+        try:
+            out = real(dsoa, *args, **kwargs)
+        finally:
+            launch.capture = previous
+        cuda.synchronize()
+        rows = np.nonzero(host(cap.status_before) == ALIVE)[0]
+        c = {"scalars": launch.scalars, "constants": launch.constants, "particle_id": host(dsoa.particle_id)[rows]}
+        for k in ("lon", "lat", "z", "status_before", "status_after", "reason_after", "elem_end"):
+            c[k] = host(getattr(cap, k))[rows]
+        for k in BIO_COLUMNS:
+            c[f"pre_{k}"] = host(getattr(cap.biology, k))[rows]
+            c[f"post_{k}"] = host(getattr(launch.biology, k))[rows]
+        c["post_z"], c["post_status"], c["post_reason"] = (host(dsoa.z)[rows], host(dsoa.kelp_status)[rows],
+                                                           host(dsoa.failure_reason)[rows])
+        if inspect_step is not None:
+            c.update(inspect_step(launch, launch.scalars))
+        records.append(c)
+        return out
+
+    ci.device_step = wrapped
+    try:
+        yield records
+    finally:
+        ci.device_step = real
+
+
+def execute_gpu(fieldset, config: Path, steps: int) -> None:
+    """`steps` steps of DT of a new set of the run-path release on the GPU build (ParticleSet.execute)."""
+    import parcels
+    import parcels.kelp.run.interfaces as ri
+
+    lon, lat, z = run_path_release()
+    saved = {k: os.environ.get(k) for k in ("PARCELS_KELP_DEVICE", "PARCELS_KELP_CAPACITY")}
+    os.environ["PARCELS_KELP_DEVICE"] = "cuda"
+    os.environ.pop("PARCELS_KELP_CAPACITY", None)
+    try:
+        pset = parcels.ParticleSet(fieldset=fieldset, x=lon, y=lat, z=z, t=np.zeros(len(lon), "timedelta64[s]"))
+        with p2lib.kelp_env(config=config):
+            pset.execute([ri.AdvectionRK4_3D_KELP], dt=DT, runtime=steps * DT, verbose_progress=False)
+    finally:
+        for k, v in saved.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+
+
+def replay_step(c: dict, tracer_a, tracer_b, kz_a, kz_b, nsub, sun) -> tuple[dict, int]:
+    """The CPU twin on one captured step (VG7's replay rule): ({column: mismatching rows}, number of rows)."""
+    bsoa = bi.BiologySoA(**{k: np.array(c[f"pre_{k}"]) for k in BIO_COLUMNS})
+    every = np.arange(len(c["particle_id"]), dtype=np.int64)
+    al = every[(c["status_before"] == ALIVE) & (c["status_after"] == ALIVE)]
+    zc, sc, rc = bi.bio_apply(BL.smesh(), bsoa, al, c["particle_id"][al], c["lon"][al], c["lat"][al], c["z"][al],
+                              c["status_after"][al], c["reason_after"][al], tracer_a, tracer_b, kz_a, kz_b, nsub, sun,
+                              c["constants"], c["scalars"], elem_end=c["elem_end"][al])
+    bi.bio_record_exit(bsoa, every, c["status_before"], c["status_after"])
+    z, st, rs = c["z"].copy(), c["status_after"].copy(), c["reason_after"].copy()
+    z[al], st[al], rs[al] = zc, sc, rc
+    cols = {"z": (z, c["post_z"]), "kelp_status": (st, c["post_status"]), "failure_reason": (rs, c["post_reason"])}
+    for k in BIO_COLUMNS:
+        cols[k] = (np.asarray(getattr(bsoa, k)), c[f"post_{k}"])
+    return {k: n_mismatch(a, b) for k, (a, b) in cols.items()}, len(every)
+
+
+RESUME_COLUMNS = ("soa__lon", "soa__lat", "soa__z", "soa__elem", "soa__kelp_status", "soa__failure_reason", "soa__state",
+                  "bio__bio_stage", "bio__bio_cause", "bio__bio_age_steps", "bio__bio_stage_steps", "bio__bio_length",
+                  "bio__bio_out_steps", "bio__bio_temperature")
+
+
+def by_id(d: dict) -> dict:
+    occ = occupied(d)
+    pid = d["soa__particle_id"][occ]
+    order = np.argsort(pid, kind="stable")
+    out = {c: d[c][occ][order] for c in RESUME_COLUMNS}
+    out["particle_id"] = pid[order]
+    return out
+
+
+def run_path_children(out: Path, table: dict, total: int, checkpoint: int) -> dict:
+    """GPU run path in child processes (scripts/run_child.py: Wc config plus the [biology] table): A = steps 0 - total,
+    B = 0 - checkpoint with a checkpoint, C = a new process resumes checkpoint - total. {tag: CompletedProcess}."""
+    bj = out / "biology.json"
+    bj.write_text(json.dumps(table))
+    common = ["--device", "cuda", "--out", out, "--biology-json", bj, "--release", write_release(out / "release.npz")]
+    runs = {"A": ["--from-step", 0, "--to-step", total],
+            "B": ["--from-step", 0, "--to-step", checkpoint, "--ckpt-out", out / "B_ckpt.npz"],
+            "C": ["--from-step", checkpoint, "--to-step", total, "--ckpt-in", out / "B_ckpt.npz"]}
+    res = {}
+    for tag, extra in runs.items():
+        res[tag] = run_child(common + ["--tag", tag] + extra)
+        if res[tag].returncode != 0:
+            break
+    return res
+
+
+def children_problems(res: dict) -> str:
+    """'' if every segment A, B, C ran; else the tail of the first that failed."""
+    for tag, p in res.items():
+        if p.returncode != 0:
+            return f"segment {tag}: {child_tail(p)}"
+    return "" if list(res) == ["A", "B", "C"] else f"segments run: {list(res)}"
+
+
+def child_info(out: Path, tag: str) -> dict:
+    return json.loads((out / f"{tag}_info.json").read_text())
