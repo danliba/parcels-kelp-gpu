@@ -4616,3 +4616,20 @@ always uses the saved `[biology]` table; the dt rule is unchanged. (3) IF5 (5), 
 travel as host-only attributes on `convert_mesh`'s object; `sun_table`'s signature and `ConvertedMesh`'s fields are unchanged.
 Texts only; no number, gate, kind, suite, flag, test path or signature changed (conductor's check).
 Recorded by: conductor, 2026-12-27. Decided by: human (D-298 Q3, Q4); IF5 (5) leaves the form to the implementer.
+
+## D-305 2026-12-27 Phase 6 in 2 days: re-plan (human)
+Human: "New deadline: Phase 6 must finish within 2 days." In scope: tasks 1+2, 3 and 4 merged; the Exp B prototype ("I'll give
+the biology values and release box tomorrow morning"); a simple recruitment script; "then gate P6 on what's built". "Moved to
+Phase 6b, after gate P6: the Ichthyop comparison, and task 5 (Wc enforced everywhere). Until then every run sets Wc in its
+config." "Cut process to the minimum: no new contract rounds unless something blocks; batch any questions into one block for
+me."
+Then: "Yes, start the 2-day plan now: Finish, merge and refreeze task 3 (including the sun table once P6-B3a reports and passes
+review). Build task 4. You may merge it without me if every merge check passes and no decision or guard refusal is open;
+otherwise park it for the morning. Build the recruitment script, with the nursery and success rule as settings (the defaults
+can be placeholders; I'll set the values). Prepare the Exp B prototype config and run script so it can start as soon as I give
+the biology values and release box in the morning. Every run sets Wc in its config. Park every question in one block at the top
+of STATUS and keep working on everything else."
+- This replaces D-303's "don't merge [task 4] without me" by the condition above.
+- Gate P6 then covers G6.1-G6.8 and G6.10; G6.9 (Ichthyop) is Phase 6b. Whether G6.4b (sweep, report only) moves too is asked.
+- For information: WB1's refusal and the G6.6 Wc tests came in with tasks 1+2 and pass.
+Recorded by: conductor, 2026-12-27. Decided by: human, 2026-12-27.

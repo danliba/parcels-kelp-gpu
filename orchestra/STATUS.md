@@ -9,19 +9,28 @@
   or `sed -n` (never `sed -i`), and is logged.
 
 ## FOR THE HUMAN IN THE MORNING (numbered; the conductor keeps this block current)
-(Human away overnight, D-303: P6-T2m, refreeze, rerun, merge 1+2; build and merge task 3; build and test task 4, do NOT merge
-it. Decisions are parked here. Guard refusal or failing tolerance: stop that item, log it, go on with the rest.)
-1. Push: main moves again tonight. Wait for the note here.
-2. Open, not blocking: H2 (TS5 "per chunk"), H3 (BS6 RETIRED), P6-T1m Q1 / Q3 / Q4. Recommendations are in the reports.
-3. Open, not blocking (P6-B12e Q1): a temperature file missing at resume raises FileNotFoundError, as for the other forcing
-   files, not TS1's ValueError. Rec.: accept as is.
-4. Needed for the prototype (task 6): your Exp B settings, after the front analysis.
-5. Open, not blocking (P6-T1o): should PL-6 (portable paths, after Phase 6) cover a moved kz_file too, like the temperature
-   file (D-298 Q1)? Rec.: yes.
-6. For information, guard: one conductor command was refused tonight. It mixed an edit of a brief with a read of a test file.
-   Nothing ran. The edit was redone with the Edit tool (D-267), the reads with grep / sed -n (D-273 M5).
+(D-305, 2-day plan: merge task 3; build task 4 and merge it only if every check passes and no decision or guard refusal is
+open; recruitment script; Exp B prepared.)
+NEEDED FROM YOU
+1. Exp B biology values: growth, stage lengths, temperature limits and exposure time, day and night depths, swimming speed.
+2. Exp B release: the box (still 14-18.5 S, 100-150 nm offshore, 0-50 m, 20,000 per day?), what "offshore" is measured from,
+   release days and hours, larval lifetime, seed, output interval.
+3. Recruitment: nursery polygons, release areas, the length and / or age that counts as recruited.
+QUESTIONS (none blocks tonight's work)
+4. G6.4b, the Kz sub-step sweep (report only, probably hours; Exp B has mixing off): move to Phase 6b? Rec.: yes.
+5. A temperature file missing at resume raises FileNotFoundError, as for the other forcing files, not TS1's ValueError
+   (P6-B12e). Rec.: accept as is.
+6. Should PL-6 (portable paths, after Phase 6) also cover a moved kz_file (P6-T1o)? Rec.: yes.
+7. Older: H2 (TS5 "per chunk"), H3 (BS6 RETIRED), P6-T1m Q1 / Q3 / Q4. Recommendations are in the reports.
+YOUR COMMANDS
+8. Push: wait for the note here; main moves again tonight.
+9. After Exp B is prepared: a golden freeze and lock block (needs sudo). It will be written here.
+FOR INFORMATION
+10. Guard: one conductor command was refused (it mixed a brief edit with a read of a test file). Nothing ran; the edit was
+   redone with the Edit tool (D-267), the reads with grep / sed -n (D-273 M5).
+11. Wc: the refusal of biology without Wc and its tests (G6.6) came in with tasks 1+2 and pass, so little of task 5 is left.
 
-Phase: 6 (larval biology) · Step: 4 BUILD — tasks 1+2 MERGED (2fd1b9e6); task 3: P6-B3m done (01d56d11, not merged), P6-B3a + P6-T2o running; contract v2.01 · Updated: 2026-12-27 (laptop conductor, GTX 1060)
+Phase: 6 (larval biology) · Step: 4 BUILD — tasks 1+2 MERGED (2fd1b9e6); task 3: P6-B3m done (01d56d11, not merged), P6-B3a running; P6-T2p (refreeze), P6-B7r (recruitment), P6-B6p (Exp B prepared) started; contract v2.01; 2-day plan D-305 · Updated: 2026-12-27 (laptop conductor, GTX 1060)
 
 ## NOW (2026-12-26, resumed after the 2026-12-18 interruption):
 ## - State check: main clean; no code lost. P6-B12b attempt 1 hit the account's usage limit on 2026-12-18 after setup
@@ -59,9 +68,9 @@ Phase: 6 (larval biology) · Step: 4 BUILD — tasks 1+2 MERGED (2fd1b9e6); task
 ##   G6.10, M1 (on the GPU), M3 pass. Failures: N1 (blocks), N2 (task 3), the rest is code of tasks 3, 4, 6 and recruitment.
 ## - MERGED 2026-12-27: BUILD tasks 1+2 (2fd1b9e6), after P6-T2m (N1, N2) and refreeze P6-T2n. Every "NOT MERGED" above is
 ##   closed. Checks: report P6-B12-merge-checks.md. DONE: P6-B3m (glamt / gphit on the mesh object,
-##   IF5 (5); 01d56d11). RUNNING: P6-B3a (sun table, numerics), P6-T2o (kz_file identity tests). DONE:
+##   IF5 (5); 01d56d11). RUNNING: P6-B3a (sun table, numerics), P6-T2p (refreeze), P6-B7r, P6-B6p. DONE: P6-T2o (merged bcfb5c94);
 ##   P6-T1o (contract v2.01, D-304; docstrings on branch p6-if34-stubs). Until the refreeze, `check` lists 3 contract files.
-## NEXT: B3a -> B3b; T2o -> refreeze; merge task 3 -> B4 built and tested, NOT merged.
+## NEXT: B3a -> B3b; T2p; merge task 3 -> B4n, B4i, merge task 4 if all passes (D-305) -> Exp B with the human's values -> gate P6.
 
 ## (SUPERSEDED by the 2026-12-26 block above) NOW++ (2026-12-18):
 ## - P6-B12a3 DONE: branch 2632096d, report c919806c. Step 0 passed: OUTSIDE is written only by the movement step.
