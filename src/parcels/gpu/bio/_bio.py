@@ -12,12 +12,13 @@ transcendental function (MB4).
 Done here (BUILD tasks 1 and 2, numerics part): the settings (BC1-BC3), the host constants (BC1 conversions, GR2, LT3,
 LT4, DV2, DV4), the biology columns (BS3, BS11), the temperature record and sampling (TS1-TS4, TS6, KD1-KD5), growth
 and stage (GR1-GR6), the lethal counter (LT1-LT5), the death records (BS4, BS5, BS6 (3), BS9), the early exit (BS2),
-the per-step scalars (TS3, SN5) and the accessors. B also holds the diel migration (clock mode) and the vertical random
+the per-step scalars (TS3, SN5) and the accessors. B also holds the diel migration and the vertical random
 walk in constant Kz mode, because BS8's order includes them and the G6.2 tests of those rows run with them on.
+BUILD task 3 (P6-B3a) adds the sun times and the sun table (SN1, SN2) on the host, NumPy float64 (MB4), and the
+astronomical day / night of B (SN3, in ``_bcore``).
 
-Not done here (later tasks; the names exist and raise NotImplementedError naming the task): the sun times and table
-(SN1-SN3, task B3), the Kz file records, cleaning and sub-step counts (KZ2-KZ4, RW4, task B4); ``bio_apply`` refuses
-the astronomical day / night with a moving larva and the Kz file mode before any larva is processed.
+Not done here (later task; the names exist and raise NotImplementedError naming the task): the Kz file records, cleaning
+and sub-step counts (KZ2-KZ4, RW4, task B4); ``bio_apply`` refuses the Kz file mode before any larva is processed.
 
 The set's biology state on the run path is the duck-typed object ``pset._kelp.bio`` (class ``BiologyRunState`` below,
 which the run path of P6-B12b creates); the accessors read it.
@@ -65,7 +66,7 @@ _KEYS = (
     "kz_file", "kz_variable", "kz_substep_c_curv", "kz_substep_c_jump", "kz_substep_max",
 )
 
-_B3 = "BUILD task B3 (sun times, SN1-SN3)"
+_SN = "MERGE_SPEC v1.88 SN1, SN2"
 _B4 = "BUILD task B4 (Kz file mode, KZ2-KZ6, RW4)"
 
 
@@ -484,15 +485,50 @@ def build_record_tracer(path, variable: str, record: int, mesh) -> RecordTracer:
     return RecordTracer(int(record), temp)
 
 
-# ============================================================================================= sun times (v1.88): task B3
+# ============================================================================================= sun times (v1.88)
+def _solar(lat_deg, lon_deg, date_utc, zenith_deg):
+    """SN1's arithmetic, host NumPy float64: (sunrise, sunset, polar), s after ``date_utc``'s UTC midnight; ``polar``
+    marks the finite points without sunrise or sunset. NOAA's General Solar Position equations: Spencer's 1971 series
+    for the equation of time (minutes) and the declination (radians) in the fractional year gamma, taken at 12 h UTC of
+    the date ((hour - 12) / 24 = 0); the coefficients are the published formula's. Longitude east positive."""
+    lat = np.asarray(lat_deg, dtype=np.float64)
+    lon = np.asarray(lon_deg, dtype=np.float64)
+    if lat.shape != lon.shape:
+        raise ValueError(f"solar_event_times: lat_deg {lat.shape} and lon_deg {lon.shape} must have equal shapes ({_SN})")
+    year_days = datetime.date(date_utc.year, 12, 31).timetuple().tm_yday
+    g = 2.0 * np.pi / year_days * (date_utc.timetuple().tm_yday - 1)
+    eqtime = 229.18 * (0.000075 + 0.001868 * np.cos(g) - 0.032077 * np.sin(g)
+                       - 0.014615 * np.cos(2 * g) - 0.040849 * np.sin(2 * g))
+    decl = (0.006918 - 0.399912 * np.cos(g) + 0.070257 * np.sin(g)
+            - 0.006758 * np.cos(2 * g) + 0.000907 * np.sin(2 * g)
+            - 0.002697 * np.cos(3 * g) + 0.00148 * np.sin(3 * g))
+    finite = np.isfinite(lat) & np.isfinite(lon)
+    with np.errstate(invalid="ignore"):
+        phi = np.deg2rad(lat)
+        cos_h0 = np.cos(np.deg2rad(float(zenith_deg))) / (np.cos(phi) * np.cos(decl)) - np.tan(phi) * np.tan(decl)
+        polar = finite & (np.abs(cos_h0) > 1.0)
+        h0 = np.rad2deg(np.arccos(cos_h0))
+        noon = 720.0 - 4.0 * lon - eqtime                     # solar noon, UTC minutes (4 minutes per degree)
+        sunrise = np.where(finite, (noon - 4.0 * h0) * 60.0, np.nan)
+        sunset = np.where(finite, (noon + 4.0 * h0) * 60.0, np.nan)
+    return sunrise, sunset, polar
+
+
 def solar_event_times(lat_deg: F64, lon_deg: F64, date_utc: datetime.date, zenith_deg: float) -> tuple[F64, F64]:
-    """Sunrise and sunset (MERGE_SPEC v1.88 SN1). NOT YET IMPLEMENTED: placeholder of BUILD task B3."""
-    raise NotImplementedError(f"solar_event_times: {_B3}")
+    """Sunrise and sunset (MERGE_SPEC v1.88 SN1), s after ``date_utc``'s UTC midnight; NaN input gives NaN output;
+    ValueError naming the first finite point without sunrise or sunset, and the date."""
+    sunrise, sunset, polar = _solar(lat_deg, lon_deg, date_utc, zenith_deg)
+    if polar.any():
+        q = tuple(int(x) for x in np.argwhere(polar)[0])
+        lat, lon = np.asarray(lat_deg, np.float64)[q], np.asarray(lon_deg, np.float64)[q]
+        raise ValueError(f"solar_event_times: no sunrise or sunset at point {q} (lat {float(lat)!r}, lon "
+                         f"{float(lon)!r}) on {date_utc.isoformat()} at zenith {float(zenith_deg)!r} deg ({_SN})")
+    return sunrise, sunset
 
 
 @dataclass(frozen=True)
 class SunTable:
-    """The sun table of one UTC date (MERGE_SPEC v1.88 SN2); fields as the contract stub (placeholder of task B3)."""
+    """The sun table of one UTC date (MERGE_SPEC v1.88 SN2); fields as the contract stub."""
 
     date_utc: datetime.date
     sunrise: F64
@@ -500,8 +536,31 @@ class SunTable:
 
 
 def sun_table(mesh, date_utc: datetime.date, zenith_deg: float, t_date_start: float) -> SunTable:
-    """The SunTable of ``date_utc`` (MERGE_SPEC v1.88 SN2). NOT YET IMPLEMENTED: placeholder of BUILD task B3."""
-    raise NotImplementedError(f"sun_table: {_B3}")
+    """The SunTable of ``date_utc`` (MERGE_SPEC v1.88 SN2): (3, ny, nx) sunrise and sunset of the solar days d - 1, d,
+    d + 1 at the wet T cells (NaN at dry cells), s since the clock origin; ``t_date_start`` is the time of d's UTC
+    midnight. The T-cell coordinates are ``mesh.glamt`` / ``mesh.gphit`` (IF5 (5)). Host only, O(cells)."""
+    nlev = np.asarray(mesh.nlev)
+    glamt, gphit = getattr(mesh, "glamt", None), getattr(mesh, "gphit", None)
+    if glamt is None or gphit is None or np.shape(glamt) != nlev.shape or np.shape(gphit) != nlev.shape:
+        raise ValueError(f"sun_table: the mesh object needs the T-cell coordinates glamt and gphit of shape "
+                         f"{nlev.shape} (IF5 (5)); got glamt {None if glamt is None else np.shape(glamt)}, gphit "
+                         f"{None if gphit is None else np.shape(gphit)} ({_SN})")
+    wet = nlev > 0
+    lat = np.asarray(gphit, np.float64)[wet]
+    lon = np.asarray(glamt, np.float64)[wet]
+    sunrise = np.full((3,) + nlev.shape, np.nan, dtype=np.float64)
+    sunset = np.full((3,) + nlev.shape, np.nan, dtype=np.float64)
+    for k in range(3):
+        day = date_utc + datetime.timedelta(days=k - 1)
+        sr, ss, polar = _solar(lat, lon, day, zenith_deg)
+        if polar.any():
+            j, i = (int(x) for x in np.argwhere(wet)[np.argmax(polar)])
+            raise ValueError(f"sun_table: no sunrise or sunset at T cell (j, i) = ({j}, {i}) on {day.isoformat()} at "
+                             f"zenith {float(zenith_deg)!r} deg ({_SN})")
+        shift = float(t_date_start) + (k - 1) * 86400.0
+        sunrise[k, wet] = sr + shift
+        sunset[k, wet] = ss + shift
+    return SunTable(date_utc, sunrise, sunset)
 
 
 # ============================================================================================= per-step scalars
@@ -663,16 +722,18 @@ def _loop_apply_src(n, slots, pid, step_i, z_in, status_in, reason_in, elem,
                     elem_ji, nlev_e, nx, zw, e3b_f, temp_a, temp_b, mode_end, alpha_end, beta_end,
                     bio_stage, bio_cause, bio_age, bio_ssteps, bio_length, bio_out, bio_temp,
                     lethal_bounds, lethal_cold, lethal_warm, mig_bounds, day_depth, night_depth, kz_nsub,
+                    sunrise, sunset,
                     dt_days, d_steps, dz_max, c1, c2, tthres, hatch, feeding, beaching, lethal_mode, mig_mode,
-                    day_flag, kz_mode, kz_const, abs_dt, seed, nlb, nmb, z_out, status_out, reason_out):
+                    day_flag, t_end, kz_mode, kz_const, abs_dt, seed, nlb, nmb, z_out, status_out, reason_out):
     nfail = 0
     for i in range(n):
         zo, so, ro, f = _bio_b(slots[i], pid[i], step_i, z_in[i], status_in[i], reason_in[i], elem[i],  # noqa: F821
                                elem_ji, nlev_e, nx, zw, e3b_f, temp_a, temp_b, mode_end, alpha_end, beta_end,
                                bio_stage, bio_cause, bio_age, bio_ssteps, bio_length, bio_out, bio_temp,
                                lethal_bounds, lethal_cold, lethal_warm, mig_bounds, day_depth, night_depth, kz_nsub,
+                               sunrise, sunset,
                                dt_days, d_steps, dz_max, c1, c2, tthres, hatch, feeding, beaching, lethal_mode,
-                               mig_mode, day_flag, kz_mode, kz_const, abs_dt, seed, nlb, nmb)
+                               mig_mode, day_flag, t_end, kz_mode, kz_const, abs_dt, seed, nlb, nmb)
         z_out[i] = zo
         status_out[i] = so
         reason_out[i] = ro
@@ -698,8 +759,8 @@ def _cpu_build() -> dict:
     g = dict(vars(_bcore))
     g.update(add=_c_add, sub=_c_sub, mul=_c_mul, div=_c_div, sqrt=_c_sqrt, fabs=_c_fabs, fmod=_c_fmod, np_max=_c_np_max,
              u64=_c_u64, f32=_c_f32, sm64=_rng_cpu._splitmix64, rng_hash5=_rng_cpu._hash_one, rng_u1=_c_u1)
-    for name, src in (("_fold", _bcore._fold), ("_sample_t", _bcore._sample_t), ("_bio_b", _bcore._bio_b),
-                      ("_loop_apply", _loop_apply_src), ("_loop_sample", _loop_sample_src)):
+    for name, src in (("_fold", _bcore._fold), ("_sample_t", _bcore._sample_t), ("_is_day", _bcore._is_day),
+                      ("_bio_b", _bcore._bio_b), ("_loop_apply", _loop_apply_src), ("_loop_sample", _loop_sample_src)):
         fn = types.FunctionType(src.__code__, g, name, src.__defaults__, src.__closure__)
         fn.__qualname__ = f"{name}__cpu_{tag}"
         g[name] = njit(cache=True)(fn)
@@ -762,11 +823,25 @@ def sample_temperature(mesh, tracer_a: RecordTracer, tracer_b: RecordTracer, sca
 
 
 def _guard_supported(constants, kz_a, kz_b, sun):
-    """The behaviours of later tasks are refused before a larva is processed (no silent skip)."""
+    """The behaviours of later tasks, and a missing sun table, are refused before a larva is processed (no silent
+    skip)."""
     if constants.kz_mode == 1 or kz_a is not None or kz_b is not None:
         raise NotImplementedError(f"bio_apply: the Kz file mode is not built yet: {_B4}")
-    if constants.daynight_mode == 0 and (constants.dz_max_m > 0.0 or sun is not None):
-        raise NotImplementedError(f"bio_apply: the astronomical day / night (sun table) is not built yet: {_B3}")
+    if constants.daynight_mode == 0 and constants.dz_max_m > 0.0 and sun is None:
+        raise ValueError("bio_apply: the astronomical day / night with v_max > 0 needs a SunTable (sun_table, "
+                         "MERGE_SPEC v1.88 SN2, SN3)")
+
+
+def _sun_flat(sun, ny, nx):
+    """(sunrise, sunset) of ``sun`` flattened for B (empty without a table: read only if v_max > 0)."""
+    if sun is None:
+        return np.empty(0, dtype=np.float64), np.empty(0, dtype=np.float64)
+    for name in ("sunrise", "sunset"):
+        a = getattr(sun, name)
+        if not isinstance(a, np.ndarray) or a.dtype != np.float64 or a.shape != (3, ny, nx):
+            raise ValueError(f"SunTable.{name} must be float64 (3, {ny}, {nx}), got "
+                             f"{getattr(a, 'dtype', type(a).__name__)} {getattr(a, 'shape', '')} ({_SN})")
+    return np.ascontiguousarray(sun.sunrise).reshape(-1), np.ascontiguousarray(sun.sunset).reshape(-1)
 
 
 def bio_apply_counted(mesh, bsoa: BiologySoA, slots: I64, particle_id: I64, lon: F64, lat: F64, z: F64,
@@ -797,6 +872,7 @@ def bio_apply_counted(mesh, bsoa: BiologySoA, slots: I64, particle_id: I64, lon:
     else:
         nsub = np.zeros((1, 1), dtype=np.int32)
     temp_col = bsoa.bio_temperature if bsoa.bio_temperature is not None else np.empty(cap, dtype=np.float32)
+    sunrise, sunset = _sun_flat(sun, *np.shape(tracer_a.temp)[1:])
     z_out = np.empty(n, dtype=np.float64)
     s_out = np.empty(n, dtype=np.int8)
     r_out = np.empty(n, dtype=np.int8)
@@ -809,9 +885,11 @@ def bio_apply_counted(mesh, bsoa: BiologySoA, slots: I64, particle_id: I64, lon:
         temp_col, np.ascontiguousarray(c.lethal_bounds, dtype=np.float64), np.ascontiguousarray(c.lethal_cold, np.float64),
         np.ascontiguousarray(c.lethal_warm, np.float64), np.ascontiguousarray(c.migration_bounds_steps, np.int64),
         np.ascontiguousarray(c.day_depth_m, np.float64), np.ascontiguousarray(c.night_depth_m, np.float64), nsub,
+        sunrise, sunset,
         float(c.dt_days), int(c.d_steps), float(c.dz_max_m), float(c.growth_c1), float(c.growth_c2),
         float(c.growth_t_thres), float(c.length_hatch_mm), float(c.length_feeding_mm), int(bool(c.beaching)),
-        int(c.lethal_class_mode), int(c.migration_mode), int(scalars.day_flag), int(c.kz_mode), float(c.kz_constant),
+        int(c.lethal_class_mode), int(c.migration_mode), int(scalars.day_flag), float(scalars.t_end), int(c.kz_mode),
+        float(c.kz_constant),
         float(c.abs_dt_s), np.uint64(c.seed), int(c.lethal_bounds.shape[0]), int(c.migration_bounds_steps.shape[0]),
         z_out, s_out, r_out)
     return z_out, s_out, r_out, int(nfail)

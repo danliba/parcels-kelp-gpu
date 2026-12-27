@@ -115,6 +115,13 @@ class ConvertedMesh:
     face_levels_v: I32
     elem_ji: I64
 
+    # Host-only extras, NOT dataclass fields (no annotation; IF5 (5)): the derived mesh file's T-cell coordinates,
+    # float64 (ny, nx), degrees east / north, values unchanged, set by ``convert_mesh`` for ``sun_table`` (MERGE_SPEC
+    # SN2). Not part of equality, repr or the constructor, so ``dataclasses.replace`` does not carry them over.
+    # None if the file has no such variable or the object was not built by ``convert_mesh``.
+    glamt = None
+    gphit = None
+
 
 # ----------------------------------------------------------------------------------------------------------- layout
 def _attr_int(ds, name: str) -> int:
@@ -166,6 +173,8 @@ def convert_mesh(mesh_path: str | PathLike) -> ConvertedMesh:
         mb = rd("mbathy").astype(np.int32)
         e3t_1d = rd("e3t_1d", np.float64)
         e3t_0, e3u_0, e3v_0 = (rd(n, np.float64) for n in ("e3t_0", "e3u_0", "e3v_0"))
+        # IF5 (5): optional here; only the sun table may refuse a mesh without them
+        t_lonlat = {n: rd(n, np.float64) for n in ("glamt", "gphit") if n in d.variables}
     ny, nx = mb.shape
     K = e3t_1d.size
     zw = np.r_[0.0, np.cumsum(e3t_1d)]
@@ -196,9 +205,12 @@ def convert_mesh(mesh_path: str | PathLike) -> ConvertedMesh:
     e3v = _thickness_with_partial(dzw, ny, nx, kbv, thv)
 
     elem_ji = np.argwhere(nlev > 0).astype(np.int64)    # np.nonzero order, wet cells only (frame has nlev 0)
-    return ConvertedMesh(layout=layout, glamf=glamf, gphif=gphif, e1t=e1t, e2t=e2t, e2u=e2u, e1v=e1v, area=area,
+    mesh = ConvertedMesh(layout=layout, glamf=glamf, gphif=gphif, e1t=e1t, e2t=e2t, e2u=e2u, e1v=e1v, area=area,
                          nlev=nlev, zw=zw, e3b=e3b, e3t=e3t, e3u=e3u, e3v=e3v, face_levels_u=fu.astype(np.int32),
                          face_levels_v=fv.astype(np.int32), elem_ji=elem_ji)
+    for name, value in t_lonlat.items():
+        object.__setattr__(mesh, name, value)           # frozen dataclass; not a field (see the class)
+    return mesh
 
 
 # ------------------------------------------------------------------------------------------------------ index map
