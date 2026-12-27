@@ -8,20 +8,18 @@
 - GUARD, read-only commands (D-273 M5, unchanged): a refused read-only command may be redone with the Read tool, `grep`
   or `sed -n` (never `sed -i`), and is logged.
 
-## FOR THE HUMAN WHEN BACK (numbered; the conductor keeps this block current)
-(Human away since 2026-12-26, D-301: finish B12c / B12d / B12e / T2k, guard check, refreeze, merge checks; if everything
-passes, merge 1+2 and build task 3; STOP before the prototype. If the 0.5 s limit fails: stop that merge and report.)
-1. REFREEZE COMMITTED (213 files, manifests OK). You can push: `git push backup main`. An N1 yes means one more small
-   refreeze later. The four unmerged code branches are only on this laptop; backing them up too is optional.
-2. DECISION N1, BLOCKS THE 1+2 MERGE (and so task 3): one more frozen-test error, report P6-B12c.
-   test_bc2_the_stock_path_refuses_... compares the log lines of runs with different output file names, and the existing
-   line "Output files are stored in <path>" holds the name, so no code can pass. The refusal code itself is right.
-   Rec.: mask only that run's own output path, everything else exact (as D-291 P6 for G6.10). Yes / no?
-3. Open, not blocking: H2 (TS5 "per chunk"), H3 (BS6 RETIRED), P6-T1m Q1 / Q3 / Q4. Recommendations are in the reports.
-4. Open, not blocking (P6-B12e Q1): a temperature file missing at resume raises FileNotFoundError, as for the other forcing
+## FOR THE HUMAN IN THE MORNING (numbered; the conductor keeps this block current)
+(Human away overnight, D-303: P6-T2m, refreeze, rerun, merge 1+2; build and merge task 3; build and test task 4, do NOT merge
+it. Decisions are parked here. Guard refusal or failing tolerance: stop that item, log it, go on with the rest.)
+1. Push: main moves again tonight. Wait for the note here.
+2. Open, not blocking: H2 (TS5 "per chunk"), H3 (BS6 RETIRED), P6-T1m Q1 / Q3 / Q4. Recommendations are in the reports.
+3. Open, not blocking (P6-B12e Q1): a temperature file missing at resume raises FileNotFoundError, as for the other forcing
    files, not TS1's ValueError. Rec.: accept as is.
+4. Needed for the prototype (task 6): your Exp B settings, after the front analysis.
+5. For information, guard: one conductor command was refused tonight. It mixed an edit of a brief with a read of a test file.
+   Nothing ran. The edit was redone with the Edit tool (D-267), the reads with grep / sed -n (D-273 M5).
 
-Phase: 6 (larval biology) · Step: 4 BUILD 1+2 — B12b, B12c, B12d, B12e reported (not merged); contract v2.00; T2k merged; refreeze done; merge checks on branch p6-b12-merge · Updated: 2026-12-26 (laptop conductor, GTX 1060)
+Phase: 6 (larval biology) · Step: 4 BUILD 1+2 — B12b, B12c, B12d, B12e reported (not merged); contract v2.00; T2k merged; merge checks done (p6-b12-merge), N1 / N2 approved (D-303), P6-T2m running · Updated: 2026-12-27 (laptop conductor, GTX 1060)
 
 ## NOW (2026-12-26, resumed after the 2026-12-18 interruption):
 ## - State check: main clean; no code lost. P6-B12b attempt 1 hit the account's usage limit on 2026-12-18 after setup
@@ -55,8 +53,9 @@ Phase: 6 (larval biology) · Step: 4 BUILD 1+2 — B12b, B12c, B12d, B12e report
 ## - PUSH: refreeze committed 2026-12-26; the human may push main.
 ## - Open, not blocking: H2 (TS5 "per chunk"), H3 (BS6 RETIRED), P6-T1m Q1 / Q3 / Q4. Parked: Q7 (gate P6).
 ##   The Exp B settings wait for the human's front analysis (running on this laptop since 2026-12-26).
-## NEXT: merge checks on the combined code -> N1 -> merge 1+2 (own tests + G6.10 + gpu) -> B3 -> STOP before the
-##   prototype.
+## - DONE: merge checks on p6-b12-merge (3b740c1e, NOT main): gpu 274/274 (LT1 longest 0.132 s), biogpu 48/61, bio 187/223.
+##   G6.10, M1 (on the GPU), M3 pass. Failures: N1 (blocks), N2 (task 3), the rest is code of tasks 3, 4, 6 and recruitment.
+## NEXT: P6-T2m -> refreeze -> rerun -> merge 1+2 -> B3a, B3b, merge task 3 -> B4 built and tested, NOT merged.
 
 ## (SUPERSEDED by the 2026-12-26 block above) NOW++ (2026-12-18):
 ## - P6-B12a3 DONE: branch 2632096d, report c919806c. Step 0 passed: OUTSIDE is written only by the movement step.
