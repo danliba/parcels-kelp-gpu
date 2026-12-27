@@ -1,5 +1,5 @@
 """The biology function B, one plain-Python source for the CPU twin and the device (MERGE_SPEC v1.82 MB1-MB5, v1.83 BS2,
-BS8, BS9, v1.85 TS2-TS4, v1.86 GR1-GR5, v1.87 LT1-LT5; D-267 GR; and DV1-DV6 / RW1-RW6 in constant mode, see below).
+BS8, BS9, v1.85 TS2-TS4, v1.86 GR1-GR5, v1.87 LT1-LT5; D-267 GR; DV1-DV6, v1.89 RW1-RW7, KZ4-KZ6).
 
 This module holds SOURCE ONLY: plain functions with no decorator and no import of numba, ``numba.cuda`` or
 ``parcels.gpu.cuda`` (v1.53 CX1). Two builders compile the same code objects over their own globals:
@@ -18,11 +18,13 @@ float64 -> float32 narrowing, MB3: ``cvt.rn.f32.f64``, round to nearest even), `
 No transcendental function appears (MB4). Floats are float64 from first use; stored float32 T is widened exactly by
 ``float(x)`` (MB3).
 
-Scope note (P6-B12a): the diel migration (DV1-DV6, clock mode: day or night by ``day_flag``) and the vertical random
-walk in CONSTANT Kz mode (RW1-RW3, RW5, RW6; a = 0.0 exactly) are part of B because BS8 puts them in its order and the
-G6.2 tests of lethal death and early exit run with them on. The astronomical day / night (sun table, SN2 / SN3), the
-Kz file mode (KZ4-KZ6, per-column profile) and the sub-step counts (RW4) are later tasks; the callers refuse them
-before B runs.
+Day or night is ``day_flag`` in clock mode (SN5) and, when ``day_flag`` is -1 (astronomical mode), SN3's test of
+``t_end`` against the host sun table of SN2 (``_is_day``; no trigonometry here, SN4).
+
+Vertical random walk (RW1-RW7): constant Kz mode (``kz_mode`` 0, K' = 0.0 exactly, RW3) and file mode (``kz_mode`` 1,
+``_walk_kz``: KZ6's time blend, KZ4 / KZ5's piecewise-linear K on the end element's column, RW1 / RW2's operation
+order). The sub-step counts (RW4) are host arrays; file mode takes the larger of the two bracket records'. ``kz_a`` /
+``kz_b`` are the cleaned float32 (K, ny, nx) records flattened in C order (index k * ny * nx + j * nx + i).
 """
 import struct
 
@@ -86,11 +88,82 @@ def _sample_t(e, z, elem_ji, nlev_e, nx, zw, temp_a, temp_b, mode_end, alpha_end
     return T, 1
 
 
+def _is_day(e, t_end, elem_ji, nx, sunrise, sunset):
+    """SN3: 1 if sr_k <= t_end < ss_k for one of the three solar days k = d - 1, d, d + 1 of the end element's T cell
+    (float64 compares, no arithmetic), else 0 (night; also without an element). ``sunrise`` / ``sunset`` are the
+    (3, ny, nx) arrays of SN2 flattened in C order; a dry cell holds NaN, which compares false."""
+    if e < 0:
+        return 0
+    cells = sunrise.shape[0] // 3
+    q = elem_ji[e, 0] * nx + elem_ji[e, 1]
+    for k in range(3):
+        if sunrise[q] <= t_end and t_end < sunset[q]:
+            return 1
+        q += cells
+    return 0
+
+
+def _kz_level(q, kz_a, kz_b, mode_end, alpha_end, beta_end):
+    """KZ6: K at one W point (flat index ``q``), blended by TS3's mode before any z interpolation: A -> record a, B ->
+    record b (the other is not read), BLEND -> rn(rn(beta * x_A) + rn(alpha * x_B)); float32 widened exactly (MB3)."""
+    if mode_end == 0:
+        return float(kz_a[q])
+    if mode_end == 1:
+        return float(kz_b[q])
+    xa = float(kz_a[q])
+    xb = float(kz_b[q])
+    return add(mul(beta_end, xa), mul(alpha_end, xb))
+
+
+def _kz_layer(z, nl, q, cells, H, zw, kz_a, kz_b, mode_end, alpha_end, beta_end):
+    """KZ4 / KZ5 at depth ``z`` in a column of ``nl`` >= 1 wet levels (flat horizontal index ``q``, ``cells`` = ny * nx):
+    (K_l, z_w[l], K'_l) of the layer l = clip(count(z_w <= z) - 1, 0, nl - 1), K'_l = rn(rn(K_{l+1} - K_l) /
+    rn(z_w[l+1] - z_w[l])). The column's W points are zw[k] for k < nl and the true floor H at k = nl, where K = 0.0."""
+    lo = 0                                             # the last k in [0, nl - 1] with zw[k] <= z (integer bisection)
+    hi = nl - 1
+    while lo < hi:
+        mid = (lo + hi + 1) >> 1
+        if zw[mid] <= z:
+            lo = mid
+        else:
+            hi = mid - 1
+    zl = zw[lo]
+    if lo + 1 < nl:
+        zr = zw[lo + 1]
+        kr = _kz_level(q + (lo + 1) * cells, kz_a, kz_b, mode_end, alpha_end, beta_end)
+    else:                                              # the floor point: not in the file, K = 0.0 (KZ4)
+        zr = H
+        kr = 0.0
+    kl = _kz_level(q + lo * cells, kz_a, kz_b, mode_end, alpha_end, beta_end)
+    return kl, zl, div(sub(kr, kl), sub(zr, zl))
+
+
+def _walk_kz(z, H, nl, q, cells, zw, kz_a, kz_b, mode_end, alpha_end, beta_end, n, h, dts):
+    """RW1 / RW2 in Kz file mode: ``n`` sub-steps of ``dts`` s from depth ``z``, each a = rn(K'(z) dts), z* = fold(rn(z +
+    rn(0.5 a))), q = rn(rn(6 K(z*)) dts), z = fold(rn(rn(z + a) + rn(R_j sqrt(q)))), R_j of RW5 from the step hash ``h``.
+    K* >= 0 is RW2's statement; next to the floor the rounded K_l + (z - z_l) K'_l can be one rounding error below 0
+    (K_{l+1} = 0.0), which would give sqrt(negative) = NaN, so a negative K* is taken as 0.0."""
+    for j in range(n):
+        kl, zl, kp = _kz_layer(z, nl, q, cells, H, zw, kz_a, kz_b, mode_end, alpha_end, beta_end)
+        a = mul(kp, dts)
+        zs = _fold(add(z, mul(0.5, a)), H)
+        kl_s, zl_s, kp_s = _kz_layer(zs, nl, q, cells, H, zw, kz_a, kz_b, mode_end, alpha_end, beta_end)
+        kstar = add(kl_s, mul(sub(zs, zl_s), kp_s))
+        if kstar < 0.0:
+            kstar = 0.0
+        s = sqrt(mul(mul(RW_C_R, kstar), dts))
+        hj = sm64(h ^ u64(j))                          # RW5
+        rj = sub(mul(2.0, rng_u1(hj)), 1.0)
+        z = _fold(add(add(z, a), mul(rj, s)), H)
+    return z
+
+
 def _bio_b(slot, pid, step_i, z, status, reason, e,
            elem_ji, nlev_e, nx, zw, e3b_f, temp_a, temp_b, mode_end, alpha_end, beta_end,
            bio_stage, bio_cause, bio_age, bio_ssteps, bio_length, bio_out, bio_temp,
-           lethal_bounds, lethal_cold, lethal_warm, mig_bounds, day_depth, night_depth, kz_nsub,
-           dt_days, d_steps, dz_max, c1, c2, tthres, hatch, feeding, beaching, lethal_mode, mig_mode, day_flag,
+           lethal_bounds, lethal_cold, lethal_warm, mig_bounds, day_depth, night_depth, kz_nsub, kz_nsub_b, kz_a, kz_b,
+           sunrise, sunset,
+           dt_days, d_steps, dz_max, c1, c2, tthres, hatch, feeding, beaching, lethal_mode, mig_mode, day_flag, t_end,
            kz_mode, kz_const, abs_dt, seed, nlb, nmb):
     """B for one particle (BS8): returns (z, kelp_status, failure_reason, failed) with failed 1 in TS4's failure state.
     Writes the biology columns of ``slot``. ``e`` is the end element (TS6; -1 none)."""
@@ -158,8 +231,13 @@ def _bio_b(slot, pid, step_i, z, status, reason, e,
             for q in range(nmb):
                 if age >= mig_bounds[q]:
                     cls += 1
+        day = day_flag                                 # SN5: clock mode, the host's flag
+        if day < 0:                                    # astronomical mode (SN3)
+            day = 0
+            if dz_max > 0.0:                           # v_max = 0: nobody swims and no table is needed (DV6)
+                day = _is_day(e, t_end, elem_ji, nx, sunrise, sunset)
         zt = night_depth[cls]
-        if day_flag == 1:
+        if day == 1:
             zt = day_depth[cls]
         if zt <= H:                                    # DV3: a target below the floor: no swim
             if fabs(sub(zt, zo)) <= dz_max:            # DV4
@@ -179,4 +257,17 @@ def _bio_b(slot, pid, step_i, z, status, reason, e,
             hj = sm64(h ^ u64(j))                      # RW5
             rj = sub(mul(2.0, rng_u1(hj)), 1.0)
             zo = _fold(add(add(zo, 0.0), mul(rj, s)), H)
+    elif kz_mode == 1:                                 # RW1, RW2, KZ4-KZ6: K from the two bracket records
+        if failed == 1:                                # no water column: H = 0, there is no K; z stays at 0
+            zo = _fold(add(zo, 0.0), H)
+        else:
+            je = elem_ji[e, 0]
+            ie = elem_ji[e, 1]
+            n = int(kz_nsub[je, ie])                   # RW4: the larger count of the two bracket records
+            nb = int(kz_nsub_b[je, ie])
+            if nb > n:
+                n = nb
+            h = rng_hash5(seed, u64(0), u64(pid), u64(step_i), u64(COMP_RW))
+            zo = _walk_kz(zo, H, nl, je * nx + ie, kz_nsub.shape[0] * nx, zw, kz_a, kz_b, mode_end, alpha_end,
+                          beta_end, n, h, div(abs_dt, float(n)))
     return zo, so, ro, failed
