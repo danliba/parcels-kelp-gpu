@@ -17,11 +17,19 @@ and mode B (record 1); kz_substep_max 1; c_curv 1.0, c_jump 0.5 for the record-o
 """
 from __future__ import annotations
 
+import hashlib
+import json
+import os
+import shutil
+from pathlib import Path
+
 import numpy as np
 import pytest
 
 import p2lib
+import parcels
 import parcels.gpu.bio.interfaces as bi
+import parcels.kelp.io.interfaces as kio
 import _biolib as B
 
 DT = 1200.0
@@ -248,3 +256,172 @@ def test_kz5_kz6_interpolation_in_z_and_time_via_the_walk(record_property):
                 worst = max(worst, min(res.values()))
                 assert ok, f"{name} {cname} mode {label}: mismatches by fold reading {res}"
     record_property("worst_mismatches", worst)
+
+
+# ------------------------------------------------------------------ the Kz file at resume (D-298 Q3; AC12 (v) "Kz file", BS12)
+FORCING_VARS = {"U": "vozocrtx", "V": "vomecrty", "W": "vovecrtz"}     # the fieldset of the resume tests (no T)
+KZ_SCRATCH = 1.0e-4                                                    # test input: the scratch files' uniform Kz, m2/s
+KZ_CHANGED = 2.0e-4                                                    # test input: the one changed stored value, m2/s
+
+
+def _fieldset(files: dict):
+    """p2lib.make_fieldset's construction over `files` {kind: path}, keeping each field's encoding["source"] (AC12 (i); fillna
+    drops it), so the checkpoint lists the files."""
+    import xarray as xr
+
+    def load(kind):
+        da = xr.open_dataset(files[kind], decode_cf=True, mask_and_scale=True)[FORCING_VARS[kind]]
+        filled = da.fillna(0.0)
+        filled.encoding["source"] = da.encoding["source"]
+        return filled
+
+    coords = xr.open_dataset(p2lib.PERU_MESH)[["glamf", "gphif"]]
+    ds = parcels.convert.nemo_to_sgrid(fields={k: load(k) for k in FORCING_VARS}, coords=coords)
+    return parcels.FieldSet.from_sgrid_conventions(ds)
+
+
+def _entry(path) -> dict:
+    real = os.path.realpath(path)
+    h = hashlib.sha256()
+    with open(real, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 22), b""):
+            h.update(chunk)
+    return {"path": real, "size": os.path.getsize(real), "sha256": h.hexdigest()}
+
+
+def _write_scratch_kz(path: Path) -> None:
+    """A scratch Kz file (KZ2): votkeavt float32 (time_counter, depthw, y, x), uniform KZ_SCRATCH, the mesh's (K, ny, nx),
+    and the time values and attributes of the fieldset's U file."""
+    import netCDF4
+    K, ny, nx = B.mesh().e3t.shape
+    with netCDF4.Dataset(str(p2lib.W10["U"])) as s:
+        t = s["time_counter"]
+        t.set_auto_maskandscale(False)
+        times = np.asarray(t[:])
+        attrs = {a: t.getncattr(a) for a in t.ncattrs() if a != "_FillValue"}
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with netCDF4.Dataset(str(path), "w", format="NETCDF4") as d:
+        for name, size in (("time_counter", len(times)), ("depthw", K), ("y", ny), ("x", nx)):
+            d.createDimension(name, size)
+        tv = d.createVariable("time_counter", times.dtype, ("time_counter",))
+        tv.setncatts(attrs)
+        tv[:] = times
+        v = d.createVariable(B.KZ_VARIABLE, "f4", ("time_counter", "depthw", "y", "x"), fill_value=np.float32(1.0e20),
+                             zlib=True, complevel=1)
+        block = np.full((K, ny, nx), KZ_SCRATCH, np.float32)
+        for r in range(len(times)):
+            v[r] = block
+
+
+def _check_scratch_kz(path: Path, fieldset) -> None:
+    """The scratch file's construction, checked before any fork call: dimensions, dtype and a time axis equal to the
+    fieldset's (decoded)."""
+    import xarray as xr
+    with xr.open_dataset(path) as ds:
+        v = ds[B.KZ_VARIABLE]
+        assert v.dims == ("time_counter", "depthw", "y", "x") and v.encoding["dtype"] == np.float32
+        want = fieldset.U.data["time"].values
+        assert v.shape == (len(want), *B.mesh().e3t.shape), v.shape
+        assert np.array_equal(ds["time_counter"].values, want), (ds["time_counter"].values, want)
+
+
+def _point(link: Path, target: Path) -> None:
+    if link.is_symlink():
+        link.unlink()
+    link.symlink_to(target)
+
+
+def _checkpointed(d: Path, name: str, fieldset, biology) -> tuple[Path, list]:
+    """One step of 3 particles (biology: the [biology] table or None), then a checkpoint: (its path, meta["forcing"])."""
+    cfg = B.write_run_config(d / f"{name}.toml", biology=biology)
+    pset = B.bio_pset(3, fieldset=fieldset)
+    B.run_kelp(pset, cfg, steps=1)
+    ck = Path(kio.write_checkpoint(pset, d / f"{name}.npz"))
+    with np.load(ck, allow_pickle=False) as z:
+        return ck, json.loads(str(z["meta"])).get("forcing", [])
+
+
+def _resume(fieldset, ck: Path):
+    with p2lib.kelp_env():
+        return kio.resume_from_checkpoint(fieldset, parcels.Particle, ck)
+
+
+@pytest.fixture(scope="module")
+def kz_linked(tmp_path_factory):
+    """A scratch Kz file, a link to it, the fieldset (U, V, W) and the forcing list of a run without [biology]. No file-mode
+    run here, so a failure of that run is a test failure, not a fixture error."""
+    p2lib.need(p2lib.PERU_MESH, *p2lib.W10.values(), what="derived mesh / W10 forcing")
+    d = tmp_path_factory.mktemp("g64_identity")
+    fs = _fieldset({k: p2lib.W10[k] for k in FORCING_VARS})
+    first = d / "a" / "kz_a.nc"
+    _write_scratch_kz(first)
+    _check_scratch_kz(first, fs)
+    link = d / "kz_link.nc"
+    _point(link, first)
+    _, forcing_off = _checkpointed(d, "off", fs, None)
+    return {"dir": d, "first": first, "link": link, "fieldset": fs, "forcing_off": forcing_off}
+
+
+def _checkpoint_file_mode(kz_linked, name: str) -> tuple[Path, list]:
+    """The link pointed at the first scratch file, then a checkpointed run with kz_source = "file" through the link."""
+    _point(kz_linked["link"], kz_linked["first"])
+    table = B.bio_table(kz_source="file", kz_constant_m2_per_s=None, kz_file=str(kz_linked["link"]),
+                        kz_variable=B.KZ_VARIABLE)
+    return _checkpointed(kz_linked["dir"], name, kz_linked["fieldset"], table)
+
+
+def test_ac12v_kz_file_is_the_last_forcing_entry_after_temperature_file(kz_linked):
+    """AC12 (v) "Kz file": the last entry of the meta's `forcing` has the realpath, size and sha256 of the Kz file behind the
+    link, the one before it is temperature_file's, and the entries before those equal the run without [biology]."""
+    _, forcing = _checkpoint_file_mode(kz_linked, "file_listed")
+    assert kz_linked["forcing_off"], "precondition: the fieldset's files are listed without biology"
+    want = kz_linked["forcing_off"] + [_entry(B.w10_temperature_file()), _entry(kz_linked["first"])]
+    assert forcing == want, (forcing, want)
+
+
+def test_ac12v_resume_with_one_kz_value_changed_is_refused_naming_the_file_and_sha256(kz_linked):
+    """AC12 (v) / BS12: the link pointed at a second copy with one stored Kz value changed (equal shape and time axis) -> the
+    resume raises ValueError naming that file and "sha256"."""
+    import netCDF4
+    ck, _ = _checkpoint_file_mode(kz_linked, "file_changed")
+    changed = kz_linked["dir"] / "b" / "kz_b_changed.nc"
+    changed.parent.mkdir(exist_ok=True)
+    shutil.copyfile(kz_linked["first"], changed)
+    j, i = (int(x) for x in np.argwhere(np.asarray(B.mesh().nlev) > 0)[0])
+    with netCDF4.Dataset(str(changed), "a") as d:
+        v = d[B.KZ_VARIABLE]
+        v.set_auto_maskandscale(False)
+        v[0, 0, j, i] = np.float32(KZ_CHANGED)
+        assert v[0, 0, j, i] == np.float32(KZ_CHANGED) != np.float32(KZ_SCRATCH), "the scratch copy was not changed"
+    _check_scratch_kz(changed, kz_linked["fieldset"])
+    assert _entry(changed)["sha256"] != _entry(kz_linked["first"])["sha256"]
+    _point(kz_linked["link"], changed)
+    with pytest.raises(ValueError) as ei:
+        _resume(kz_linked["fieldset"], ck)
+    msg = str(ei.value)
+    assert changed.name in msg or kz_linked["link"].name in msg, f"the file is not named: {msg}"
+    assert "sha256" in msg.lower(), f"the item (sha256) is not named: {msg}"
+
+
+def test_ac12v_resume_with_an_unchanged_kz_copy_under_another_path_resumes(kz_linked):
+    """AC12 (v) "Kz file": the link pointed at an unchanged copy under another path -> it resumes (the realpath is not
+    compared)."""
+    ck, _ = _checkpoint_file_mode(kz_linked, "file_copy")
+    other = kz_linked["dir"] / "c" / "kz_c.nc"
+    other.parent.mkdir(exist_ok=True)
+    shutil.copyfile(kz_linked["first"], other)
+    _point(kz_linked["link"], other)
+    assert os.path.realpath(kz_linked["link"]) != os.path.realpath(kz_linked["first"])
+    pset = _resume(kz_linked["fieldset"], ck)
+    assert kio.kelp_run_clock(pset).step_next == 1
+
+
+def test_ac12v_constant_kz_lists_no_kz_file_and_the_other_entries_are_equal(kz_linked):
+    """AC12 (v) "Kz file": the same run with kz_source = "constant" has no entry for a Kz file; its list is the run without
+    [biology] plus temperature_file, i.e. the file-mode list without its last entry."""
+    _, forcing = _checkpointed(kz_linked["dir"], "constant", kz_linked["fieldset"],
+                               B.bio_table(kz_source="constant", kz_constant_m2_per_s=0.0))
+    assert kz_linked["forcing_off"], "precondition: the fieldset's files are listed without biology"
+    assert os.path.realpath(kz_linked["first"]) not in [e["path"] for e in forcing], forcing
+    want = kz_linked["forcing_off"] + [_entry(B.w10_temperature_file())]
+    assert forcing == want, (forcing, want)
