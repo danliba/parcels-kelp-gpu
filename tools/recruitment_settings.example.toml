@@ -1,0 +1,28 @@
+# Example settings for tools/recruitment.py (MERGE_SPEC RC2).
+#
+# EVERY VALUE BELOW IS A PLACEHOLDER. None of them is a biology value or a real area. Copy this file, replace all of them,
+# then set placeholder = false. While placeholder is true the output says "PLACEHOLDER SETTINGS".
+placeholder = true
+
+# Success rule: "length" (length >= length_mm), "age" (age >= age_days) or "length_or_age" (either).
+# Both thresholds must be present whichever rule is chosen.
+criterion = "length_or_age"   # PLACEHOLDER
+length_mm = 5.0               # PLACEHOLDER (X, mm)
+age_days = 15.0               # PLACEHOLDER (Y, days)
+
+# Time between two outputs of the run, seconds (stated in the result header).
+output_interval_s = 14400.0   # PLACEHOLDER
+
+# Clock origin of the file's time column, UTC. Optional: the fork's Parquet file states it itself; if both are given and
+# differ, the script stops.
+# t_origin = "2013-10-01T12:00:00"
+
+# Polygons: name = [[lon, lat], ...], degrees, at least three vertices, not crossing the date line. A point on an edge is
+# inside. A larva is recruited in any nursery.
+[nurseries]
+placeholder_nursery = [[-80.0, -10.0], [-79.0, -10.0], [-79.0, -9.0], [-80.0, -9.0]]   # PLACEHOLDER
+
+# Release areas group the results. A larva released outside all of them is reported under the area "none".
+[release_areas]
+placeholder_area_A = [[-82.0, -10.0], [-81.0, -10.0], [-81.0, -9.0], [-82.0, -9.0]]     # PLACEHOLDER
+placeholder_area_B = [[-81.0, -10.0], [-80.5, -10.0], [-80.5, -9.0], [-81.0, -9.0]]     # PLACEHOLDER
