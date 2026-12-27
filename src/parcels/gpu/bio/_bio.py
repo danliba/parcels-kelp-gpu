@@ -16,9 +16,8 @@ the per-step scalars (TS3, SN5) and the accessors. B also holds the diel migrati
 walk in constant Kz mode, because BS8's order includes them and the G6.2 tests of those rows run with them on.
 BUILD task 3 (P6-B3a) adds the sun times and the sun table (SN1, SN2) on the host, NumPy float64 (MB4), and the
 astronomical day / night of B (SN3, in ``_bcore``).
-
-Not done here (later task; the names exist and raise NotImplementedError naming the task): the Kz file records, cleaning
-and sub-step counts (KZ2-KZ4, RW4, task B4); ``bio_apply`` refuses the Kz file mode before any larva is processed.
+BUILD task 4 (P6-B4n) adds the Kz file records on the host (read KZ2, cleaning KZ3, KzRecord KZ8), the sub-step counts
+(RW4) and the Kz file mode of the walk (KZ4-KZ6, in ``_bcore``).
 
 The set's biology state on the run path is the duck-typed object ``pset._kelp.bio`` (class ``BiologyRunState`` below,
 which the run path of P6-B12b creates); the accessors read it.
@@ -28,6 +27,7 @@ from __future__ import annotations
 import datetime
 import hashlib
 import json
+import logging
 import math
 import types
 from collections.abc import Mapping
@@ -67,7 +67,8 @@ _KEYS = (
 )
 
 _SN = "MERGE_SPEC v1.88 SN1, SN2"
-_B4 = "BUILD task B4 (Kz file mode, KZ2-KZ6, RW4)"
+_KZ2 = "MERGE_SPEC v1.89 KZ2"
+_KZ_ATTRS = ("_FillValue", "missing_value", "valid_min", "valid_max", "valid_range")
 
 
 # ============================================================================================= settings (v1.84)
@@ -605,10 +606,10 @@ def bio_step_scalars(bracket, t: float, dt: float, step_i: int, constants: Biolo
                           mode_end=mode, step_i=int(step_i), day_flag=flag)
 
 
-# ============================================================================================= Kz (v1.89): task B4
+# ============================================================================================= Kz (v1.89)
 @dataclass(frozen=True)
 class KzCleaningCounts:
-    """Counts of one Kz record's cleaning (MERGE_SPEC v1.89 KZ3); fields as the contract stub (placeholder of task B4)."""
+    """Counts of one Kz record's cleaning (MERGE_SPEC v1.89 KZ3); fields as the contract stub."""
 
     n_land: int
     n_negative: int
@@ -616,23 +617,131 @@ class KzCleaningCounts:
 
 
 def read_kz_raw(path, variable: str, record: int, mesh) -> tuple[F32, Mapping[str, object]]:
-    """One raw Kz record (MERGE_SPEC v1.89 KZ2). NOT YET IMPLEMENTED: placeholder of BUILD task B4."""
-    raise NotImplementedError(f"read_kz_raw: {_B4}")
+    """One raw Kz record (MERGE_SPEC v1.89 KZ2): the stored float32 (K, ny, nx) values of ``variable`` (dimension order
+    (time, depthw, y, x), names free), masking and scaling off, and its ``_FillValue`` / ``missing_value`` / ``valid_*``
+    attributes. Host only, no CUDA call. The time axis is checked against the fieldset's by the run path."""
+    import netCDF4
+
+    want = tuple(int(x) for x in np.shape(mesh.e3t))
+    where = f"kz_file {path}: kz_variable {variable!r}"
+    with netCDF4.Dataset(str(path)) as ds:
+        if variable not in ds.variables:
+            raise ValueError(f"{where} not found ({_KZ2})")
+        v = ds.variables[variable]
+        v.set_auto_maskandscale(False)
+        dtype = np.dtype(v.dtype)
+        if dtype.kind != "f" or dtype.itemsize != 4:       # a float64 file would be rounded by the float32 record
+            raise ValueError(f"{where} is packed or not float32 (dtype {dtype.name}) ({_KZ2})")
+        for name, ident in (("scale_factor", 1.0), ("add_offset", 0.0)):
+            if name in v.ncattrs() and not np.all(np.asarray(v.getncattr(name), dtype=np.float64) == ident):
+                raise ValueError(f"{where} is packed, {name} = {np.asarray(v.getncattr(name)).tolist()!r} ({_KZ2})")
+        if v.ndim != 4 or tuple(v.shape[1:]) != want:
+            raise ValueError(f"{where} has shape {tuple(v.shape)}, expected (time, depthw, y, x) with (K, ny, nx) = "
+                             f"{want} of the mesh ({_KZ2})")
+        if not 0 <= int(record) < v.shape[0]:
+            raise ValueError(f"{where}: record {record} outside 0..{v.shape[0] - 1} ({_KZ2})")
+        raw = np.array(v[int(record)], dtype=np.float32)
+        attrs = {a: v.getncattr(a) for a in _KZ_ATTRS if a in v.ncattrs()}
+    return raw, attrs
 
 
 def clean_kz(raw: F32, attrs: Mapping[str, object]) -> tuple[F32, KzCleaningCounts]:
-    """The Kz cleaning (MERGE_SPEC v1.89 KZ3). NOT YET IMPLEMENTED: placeholder of BUILD task B4."""
-    raise NotImplementedError(f"clean_kz: {_B4}")
+    """The Kz cleaning (MERGE_SPEC v1.89 KZ3), one function for both builds: ``_FillValue`` / ``missing_value``
+    (compared as float32) or NaN -> 0.0 (land); else finite < 0 -> 0.0; every other value unchanged bit for bit.
+    ``valid_min`` / ``valid_max`` / ``valid_range`` are counted on the kept values, not applied; the three counts are
+    disjoint. Returns a new array; ``raw`` is not modified."""
+    raw = np.asarray(raw)
+    if raw.dtype.kind != "f" or raw.dtype.itemsize != 4:
+        raise ValueError(f"clean_kz: raw must be float32, got {raw.dtype.name} (MERGE_SPEC v1.89 KZ3)")
+    land = np.isnan(raw)
+    for name in ("_FillValue", "missing_value"):
+        if name in attrs:
+            for value in np.ravel(attrs[name]):
+                land |= raw == np.float32(value)
+    negative = ~land & np.isfinite(raw) & (raw < 0)
+    outside = np.zeros(raw.shape, dtype=bool)
+    with np.errstate(invalid="ignore"):
+        if "valid_min" in attrs:
+            outside |= raw < np.float32(np.ravel(attrs["valid_min"])[0])
+        if "valid_max" in attrs:
+            outside |= raw > np.float32(np.ravel(attrs["valid_max"])[0])
+        if "valid_range" in attrs:
+            lo, hi = np.ravel(attrs["valid_range"])
+            outside |= (raw < np.float32(lo)) | (raw > np.float32(hi))
+    outside &= ~(land | negative)
+    out = np.array(raw, dtype=np.float32)
+    out[land | negative] = np.float32(0.0)
+    return out, KzCleaningCounts(int(np.count_nonzero(land)), int(np.count_nonzero(negative)),
+                                 int(np.count_nonzero(outside)))
 
 
 def kz_substeps(kz: F32 | float, mesh, abs_dt: float, c_curv: float, c_jump: float, n_max: int) -> tuple[I32, int]:
-    """Sub-step counts per column (MERGE_SPEC v1.89 RW4). NOT YET IMPLEMENTED: placeholder of BUILD task B4."""
-    raise NotImplementedError(f"kz_substeps: {_B4}")
+    """Sub-step counts per column (MERGE_SPEC v1.89 RW4, read literally; host NumPy float64, each operation rounded once
+    in the order written): z_w = zw[k] (k < nlev_e) and z_w[nlev_e] = H_e, s_k = (K_{k+1} - K_k) / dz_k, K''_k = (s_k -
+    s_{k-1}) / (0.5 (dz_{k-1} + dz_k)) at k = 1..nlev_e - 1, dt_max = min(c_curv / max abs(K''), c_jump min(dz_k^2 /
+    max(K_k, K_{k+1}))), a zero denominator = +inf, n = min(n_max, max(1, ceil(abs_dt / dt_max))), 1 for dt_max = +inf.
+    ``kz``: a cleaned float32 (K, ny, nx) record (K_{nlev_e} = 0.0, KZ4) or the float Kc (K_k = Kc at every W point,
+    the floor included, so K'' = 0: RW3 and the contract stub). Returns (int32 (ny, nx), 1 at dry columns; the number of
+    wet columns with n == n_max)."""
+    nlev = np.asarray(mesh.nlev)
+    zw = np.asarray(mesh.zw, dtype=np.float64)
+    constant = np.ndim(kz) == 0
+    if not constant:
+        kz = np.asarray(kz)
+        if kz.dtype != np.float32 or kz.shape != np.shape(mesh.e3t):
+            raise ValueError(f"kz_substeps: the record must be float32 {np.shape(mesh.e3t)}, got {kz.dtype.name} "
+                             f"{kz.shape} (MERGE_SPEC v1.89 RW4)")
+    wet = nlev > 0
+    nl = nlev[wet].astype(np.int64)
+    floor = zw[nl - 1] + np.asarray(mesh.e3b, dtype=np.float64)[wet]        # H_e (W6)
+    m = nl.shape[0]
+    max_kpp = np.zeros(m)
+    min_jump = np.full(m, np.inf)
+    slope_prev = np.zeros(m)
+    dz_prev = np.zeros(m)
+    for k in range(int(nl.max()) if m else 0):
+        sel = np.nonzero(nl > k)[0]
+        below = nl[sel] > k + 1                        # W point k + 1 is a point of the record, not the floor
+        z_lower = np.where(below, zw[k + 1], floor[sel])
+        if constant:
+            k_up = np.full(sel.shape, float(kz))
+            k_lo = k_up
+        else:
+            k_up = kz[k][wet][sel].astype(np.float64)
+            k_lo = np.zeros(sel.shape)
+            if below.any():
+                k_lo[below] = kz[k + 1][wet][sel[below]].astype(np.float64)
+            if not np.isfinite(k_up).all():
+                raise ValueError(f"kz_file: an infinite Kz at a wet W point of level {k} gives no sub-step count "
+                                 f"(MERGE_SPEC v1.89 RW4)")
+        dz = z_lower - zw[k]
+        slope = (k_lo - k_up) / dz
+        if k >= 1:
+            kpp = (slope - slope_prev[sel]) / (0.5 * (dz_prev[sel] + dz))
+            max_kpp[sel] = np.maximum(max_kpp[sel], np.abs(kpp))
+        den = np.maximum(k_up, k_lo)
+        pos = den > 0.0
+        jump = np.full(sel.shape, np.inf)
+        jump[pos] = (dz[pos] * dz[pos]) / den[pos]
+        min_jump[sel] = np.minimum(min_jump[sel], jump)
+        slope_prev[sel] = slope
+        dz_prev[sel] = dz
+    with np.errstate(divide="ignore", over="ignore"):
+        t_curv = np.full(m, np.inf)
+        curved = max_kpp > 0.0
+        t_curv[curved] = c_curv / max_kpp[curved]
+        dt_max = np.minimum(t_curv, c_jump * min_jump)
+        n = np.ones(m)
+        bounded = np.isfinite(dt_max)
+        n[bounded] = np.minimum(n_max, np.maximum(1.0, np.ceil(abs_dt / dt_max[bounded])))
+    out = np.ones(nlev.shape, dtype=np.int32)
+    out[wet] = n.astype(np.int32)
+    return out, int(np.count_nonzero(out[wet] == n_max))
 
 
 @dataclass(frozen=True)
 class KzRecord:
-    """One cleaned Kz record on the CPU path (MERGE_SPEC v1.89 KZ8); fields as the contract stub (placeholder of B4)."""
+    """One cleaned Kz record on the CPU path (MERGE_SPEC v1.89 KZ8); fields as the contract stub."""
 
     record: int
     kz: F32
@@ -643,8 +752,19 @@ class KzRecord:
 
 def build_kz_record(path, variable: str, record: int, mesh, constants: BiologyConstants,
                     settings: BiologySettings) -> KzRecord:
-    """read + clean + sub-steps for one Kz record (MERGE_SPEC v1.89). NOT YET IMPLEMENTED: placeholder of task B4."""
-    raise NotImplementedError(f"build_kz_record: {_B4}")
+    """read + clean + sub-steps for one Kz record (MERGE_SPEC v1.89 KZ2-KZ4, KZ8, RW4). Logs the cleaning counts (INFO,
+    KZ3) and, if any column reached kz_substep_max, their number (WARNING, RW4), once per call."""
+    raw, attrs = read_kz_raw(path, variable, record, mesh)
+    kz, counts = clean_kz(raw, attrs)
+    nsub, capped = kz_substeps(kz, mesh, constants.abs_dt_s, settings.kz_substep_c_curv, settings.kz_substep_c_jump,
+                               settings.kz_substep_max)
+    log = logging.getLogger("parcels.kelp.run")
+    log.info(f"KELP biology: Kz record {int(record)} cleaned: n_land={counts.n_land}, n_negative={counts.n_negative}, "
+             f"n_outside_valid={counts.n_outside_valid}")
+    if capped:
+        log.warning(f"KELP biology: Kz record {int(record)}: {capped} wet columns reached kz_substep_max = "
+                    f"{settings.kz_substep_max} (MERGE_SPEC v1.89 RW4)")
+    return KzRecord(int(record), kz, nsub, counts, capped)
 
 
 # ============================================================================================= B, CPU twin: the build
@@ -721,8 +841,8 @@ def _c_u1(h):
 def _loop_apply_src(n, slots, pid, step_i, z_in, status_in, reason_in, elem,
                     elem_ji, nlev_e, nx, zw, e3b_f, temp_a, temp_b, mode_end, alpha_end, beta_end,
                     bio_stage, bio_cause, bio_age, bio_ssteps, bio_length, bio_out, bio_temp,
-                    lethal_bounds, lethal_cold, lethal_warm, mig_bounds, day_depth, night_depth, kz_nsub,
-                    sunrise, sunset,
+                    lethal_bounds, lethal_cold, lethal_warm, mig_bounds, day_depth, night_depth, kz_nsub, kz_nsub_b,
+                    kz_a, kz_b, sunrise, sunset,
                     dt_days, d_steps, dz_max, c1, c2, tthres, hatch, feeding, beaching, lethal_mode, mig_mode,
                     day_flag, t_end, kz_mode, kz_const, abs_dt, seed, nlb, nmb, z_out, status_out, reason_out):
     nfail = 0
@@ -731,7 +851,7 @@ def _loop_apply_src(n, slots, pid, step_i, z_in, status_in, reason_in, elem,
                                elem_ji, nlev_e, nx, zw, e3b_f, temp_a, temp_b, mode_end, alpha_end, beta_end,
                                bio_stage, bio_cause, bio_age, bio_ssteps, bio_length, bio_out, bio_temp,
                                lethal_bounds, lethal_cold, lethal_warm, mig_bounds, day_depth, night_depth, kz_nsub,
-                               sunrise, sunset,
+                               kz_nsub_b, kz_a, kz_b, sunrise, sunset,
                                dt_days, d_steps, dz_max, c1, c2, tthres, hatch, feeding, beaching, lethal_mode,
                                mig_mode, day_flag, t_end, kz_mode, kz_const, abs_dt, seed, nlb, nmb)
         z_out[i] = zo
@@ -760,6 +880,7 @@ def _cpu_build() -> dict:
     g.update(add=_c_add, sub=_c_sub, mul=_c_mul, div=_c_div, sqrt=_c_sqrt, fabs=_c_fabs, fmod=_c_fmod, np_max=_c_np_max,
              u64=_c_u64, f32=_c_f32, sm64=_rng_cpu._splitmix64, rng_hash5=_rng_cpu._hash_one, rng_u1=_c_u1)
     for name, src in (("_fold", _bcore._fold), ("_sample_t", _bcore._sample_t), ("_is_day", _bcore._is_day),
+                      ("_kz_level", _bcore._kz_level), ("_kz_layer", _bcore._kz_layer), ("_walk_kz", _bcore._walk_kz),
                       ("_bio_b", _bcore._bio_b), ("_loop_apply", _loop_apply_src), ("_loop_sample", _loop_sample_src)):
         fn = types.FunctionType(src.__code__, g, name, src.__defaults__, src.__closure__)
         fn.__qualname__ = f"{name}__cpu_{tag}"
@@ -783,7 +904,14 @@ def _statics(mesh):
 
 
 def _check_tracers(tracer_a, tracer_b, scalars):
-    if int(tracer_a.record) != int(scalars.idx_a) or int(tracer_b.record) != int(scalars.idx_b):
+    """Two tracers hold the bracket's records idx_a and idx_b; one object passed for both brackets (a temperature that
+    does not change over the step) holds one of the two."""
+    bracket = (int(scalars.idx_a), int(scalars.idx_b))
+    if tracer_a is tracer_b:
+        wrong = int(tracer_a.record) not in bracket
+    else:
+        wrong = (int(tracer_a.record), int(tracer_b.record)) != bracket
+    if wrong:
         raise ValueError(f"the tracers hold records ({tracer_a.record}, {tracer_b.record}), the step's bracket is "
                          f"({scalars.idx_a}, {scalars.idx_b}) (MERGE_SPEC v1.85 TS1, TS3)")
     for tr in (tracer_a, tracer_b):
@@ -822,11 +950,20 @@ def sample_temperature(mesh, tracer_a: RecordTracer, tracer_b: RecordTracer, sca
     return out
 
 
-def _guard_supported(constants, kz_a, kz_b, sun):
-    """The behaviours of later tasks, and a missing sun table, are refused before a larva is processed (no silent
-    skip)."""
-    if constants.kz_mode == 1 or kz_a is not None or kz_b is not None:
-        raise NotImplementedError(f"bio_apply: the Kz file mode is not built yet: {_B4}")
+def _check_inputs(constants, kz_a, kz_b, sun, shape):
+    """The Kz records of the mode (``shape``: the tracer's (K, ny, nx)) and the sun table are checked before a larva is
+    processed (no silent skip)."""
+    if constants.kz_mode == 1:
+        if kz_a is None or kz_b is None:
+            raise ValueError("bio_apply: the Kz file mode needs the KzRecords kz_a and kz_b (build_kz_record, "
+                             "MERGE_SPEC v1.89 KZ8)")
+        for rec in (kz_a, kz_b):
+            if rec.kz.dtype != np.float32 or rec.kz.shape != shape or rec.kz_nsub.dtype != np.int32 \
+                    or rec.kz_nsub.shape != shape[1:]:
+                raise ValueError(f"bio_apply: a KzRecord holds kz float32 {shape} and kz_nsub int32 {shape[1:]} "
+                                 f"(MERGE_SPEC v1.89 KZ8)")
+    elif kz_a is not None or kz_b is not None:
+        raise ValueError("bio_apply: constant Kz mode takes no KzRecord (kz_a, kz_b must be None)")
     if constants.daynight_mode == 0 and constants.dz_max_m > 0.0 and sun is None:
         raise ValueError("bio_apply: the astronomical day / night with v_max > 0 needs a SunTable (sun_table, "
                          "MERGE_SPEC v1.88 SN2, SN3)")
@@ -850,8 +987,8 @@ def bio_apply_counted(mesh, bsoa: BiologySoA, slots: I64, particle_id: I64, lon:
                       scalars: BioStepScalars, elem_end: I64 | None = None):
     """``bio_apply`` and the number of larva-steps in TS4's failure state (the run path adds it to
     ``BiologyCounts.n_nan_t_steps``): returns (z, kelp_status, failure_reason, n_failure_state)."""
-    _guard_supported(constants, kz_a, kz_b, sun)
     _check_tracers(tracer_a, tracer_b, scalars)
+    _check_inputs(constants, kz_a, kz_b, sun, tracer_a.temp.shape)
     slots = np.asarray(slots)
     n = int(slots.shape[0])
     _check_arrays(n, slots=(slots, np.int64), particle_id=(np.asarray(particle_id), np.int64),
@@ -871,6 +1008,12 @@ def bio_apply_counted(mesh, bsoa: BiologySoA, slots: I64, particle_id: I64, lon:
             raise ValueError("bio_apply: kz_nsub_const must be int32 (ny, nx) of the mesh")
     else:
         nsub = np.zeros((1, 1), dtype=np.int32)
+    if constants.kz_mode == 1:
+        nsub, nsub_b = (np.ascontiguousarray(r.kz_nsub) for r in (kz_a, kz_b))
+        flat_a, flat_b = (np.ascontiguousarray(r.kz).reshape(-1) for r in (kz_a, kz_b))
+    else:
+        nsub_b = nsub
+        flat_a = flat_b = np.empty(0, dtype=np.float32)
     temp_col = bsoa.bio_temperature if bsoa.bio_temperature is not None else np.empty(cap, dtype=np.float32)
     sunrise, sunset = _sun_flat(sun, *np.shape(tracer_a.temp)[1:])
     z_out = np.empty(n, dtype=np.float64)
@@ -885,7 +1028,7 @@ def bio_apply_counted(mesh, bsoa: BiologySoA, slots: I64, particle_id: I64, lon:
         temp_col, np.ascontiguousarray(c.lethal_bounds, dtype=np.float64), np.ascontiguousarray(c.lethal_cold, np.float64),
         np.ascontiguousarray(c.lethal_warm, np.float64), np.ascontiguousarray(c.migration_bounds_steps, np.int64),
         np.ascontiguousarray(c.day_depth_m, np.float64), np.ascontiguousarray(c.night_depth_m, np.float64), nsub,
-        sunrise, sunset,
+        nsub_b, flat_a, flat_b, sunrise, sunset,
         float(c.dt_days), int(c.d_steps), float(c.dz_max_m), float(c.growth_c1), float(c.growth_c2),
         float(c.growth_t_thres), float(c.length_hatch_mm), float(c.length_feeding_mm), int(bool(c.beaching)),
         int(c.lethal_class_mode), int(c.migration_mode), int(scalars.day_flag), float(scalars.t_end), int(c.kz_mode),
