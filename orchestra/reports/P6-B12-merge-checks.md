@@ -42,3 +42,10 @@ The 4 skipped tests need the prototype release set (task 6).
 ## State
 Tasks 1+2 meet every check except N1. After a yes on N1: test fix (brief P6-T2m, prepared), refreeze, rerun of
 test_g66_config on the updated branch, then the merge into main.
+
+## MERGED 2026-12-27 as 2fd1b9e6
+After D-303: P6-T2m (N1, N2) merged, tests refrozen (27a925d5, P6-T2n: 11,278 tokens, 4 tool uses, 53.2 s), p6-b12-merge
+updated to d44237c2 (src unchanged since 3b740c1e, so gpu/0000000102, 274/274, still applies).
+- bio, full: 189/223, bio/0000000109. The 34 failures: task 3 x6, task 4 x17, recruitment x11 (reasons read test by test).
+- biogpu, full: 48/61, biogpu/0000000110. 9 failures: task 3 x2, task 4 x7; 4 prototype skips. G6.10, M1, G6.5 kernel pass.
+- N1 and N2 pass. Each engineering branch: 0 files outside engineering paths. Manifests OK. Main equals d44237c2.
