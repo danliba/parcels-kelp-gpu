@@ -154,7 +154,9 @@ def test_sn3_run_path_biology_kernel_equals_the_cpu_twin_on_the_captured_state_a
             tracers[idx] = bi.build_record_tracer(str(p2lib.W10["T"]), "votemper", idx, BL.mesh())
         return tracers[idx]
 
-    nsub = G.constant_nsub(0.0, bi.resolve_biology_table(_table()), G.DT)
+    # RW4 with Kc = 0: every denominator is zero, so dt_max = +inf and n = 1 in every column (task 3 does not need
+    # `kz_substeps`, which BUILD task 4 builds)
+    nsub = np.ones(np.asarray(BL.mesh().nlev).shape, np.int32)
     mism, first, pairs = {}, None, 0
     swam = {(d, way): 0 for d in (1, 2) for way in ("sunrise_down", "sunset_up")}
     lit_before = {}
