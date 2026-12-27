@@ -34,6 +34,25 @@ Change log
   ``OUTPUT_METADATA_KEYS``, ...) is unchanged and stays what a run without biology writes (BS14, D-270 F5). The
   biology values of a write come from ``parcels.gpu.bio.interfaces.kelp_output_biology``. No signature, existing
   constant, ``_CONTRACT_NAMES`` entry or binding-block statement changed.
+- 2026-12-18 P6-IF12 architect, reason MERGE_SPEC v1.98 IF4 / IF5 (4), applied for BUILD tasks 1+2 (P6-IF12) (D-205
+  practice: applied in the commit that adds the implementation; D-273 M2 (OPEN-P6-21 T1'), D-289). IF4 follow-up:
+  ``OUTPUT_BIOLOGY_COLUMNS["bio_temperature"]`` "double" -> "float" (float32), and the comments of
+  ``OUTPUT_BIOLOGY_COLUMNS`` and ``OUTPUT_BIOLOGY_ATTRS`` state T1'. IF5 (4): the biology-output block states that
+  the KELP-path writer and the checkpoint use these constants on biology runs only (BO1-BO4, BS12). No signature,
+  other constant value, ``_CONTRACT_NAMES`` entry or binding-block statement changed.
+- 2026-12-18 P6-T1m architect, reason D-291 P5 (the human's answers to the P6-IF12 questions Q1, Q3, Q4; MERGE_SPEC
+  v1.99, v1.95 IF5 (4)). Q1: ``OUTPUT_BIOLOGY_ATTRS["bio_temperature"]`` gains BO2's long_name "temperature used by the
+  larva's last biology step" (was ``{"units": "degC"}`` only). Q3: the biology-output block's "DRAFT r2, pending the
+  human's final OK" reads "approved 2026-12-17 (D-273)". Q4: ``KelpCheckpoint`` gains the field ``biology:
+  Mapping[str, np.ndarray] | None = None`` at the END, and the ``KelpCheckpoint``, ``write_checkpoint``,
+  ``read_checkpoint`` and ``resume_from_checkpoint`` docstrings name the ``bio__<column>`` members (BS12). The new
+  field changes a bound dataclass: by design ``import parcels`` raises ImportError until ``parcels.kelp.io._io``'s
+  ``KelpCheckpoint`` gains the same field (D-205 practice: applied with the implementation). No signature, other
+  field, other constant value, ``_CONTRACT_NAMES`` entry or binding-block statement changed.
+- 2026-12-26 P6-T1n architect, reason D-296 M3 (MERGE_SPEC v2.00, v1.77 AC12 (v), v1.83 BS12): the
+  ``write_checkpoint`` and ``resume_from_checkpoint`` docstrings state that the ``[biology]`` table's
+  ``temperature_file`` is in the forcing identity (last; size and sha256 compared). Docstrings only; no signature,
+  field, constant value, ``_CONTRACT_NAMES`` entry or binding-block statement changed.
 
 Never imports the ``kelp`` package (MERGE_SPEC v1.18 PK3). Names from other interfaces files are imported for type
 checking only (the stubs import no implementation module). Units: every time in s since the clock origin (MERGE_SPEC
@@ -127,6 +146,14 @@ class KelpCheckpoint:
     particle_data : Mapping[str, np.ndarray]   every array of Parcels' particle data by name, dtype and shape kept
                                         (CK6).
     pos64 : Mapping[str, F64]           the float64 release values "x", "y", "z" of the set (v1.24 K8), (N,) each.
+    biology : Mapping[str, np.ndarray] or None   the biology columns of a set with ``[biology]`` (MERGE_SPEC v1.83
+                                        BS12, BS3), from the members ``bio__<column>`` (CHECKPOINT_BIOLOGY_PREFIX),
+                                        keyed by column name without the prefix (as ``particle_data`` and ``pos64``):
+                                        bio_stage, bio_cause, bio_age_steps, bio_stage_steps, bio_length,
+                                        bio_out_steps, bio_temperature, every slot 0..capacity-1, bytes as written;
+                                        None for a checkpoint without biology, whose members are exactly today's
+                                        (BS14). (Field added at the END 2026-12-18, P6-T1m, reason D-291 P5 (IF12 Q4);
+                                        MERGE_SPEC v1.95 IF5 (4), v1.99.)
     """
 
     meta: Mapping[str, object]
@@ -136,6 +163,7 @@ class KelpCheckpoint:
     queue: ReleaseQueue
     particle_data: Mapping[str, np.ndarray]
     pos64: Mapping[str, F64]
+    biology: Mapping[str, np.ndarray] | None = None    # added 2026-12-18, P6-T1m, D-291 P5 (IF12 Q4) (at the END)
 
 
 def resolve_capacity(n_known: int, environ: Mapping[str, str] | None = None) -> int:
@@ -195,14 +223,28 @@ def write_checkpoint(pset, path: str | PathLike, *, overwrite: bool = False) -> 
     ``queue__t_release``, ``pdata__<name>``, ``pos64__x``, ``pos64__y``, ``pos64__z``; written to a temporary file in
     the target directory, flushed and fsync'ed, then ``os.replace``d onto ``path``. ValueError: the set has not run on
     the KELP path; the suffix is not ".npz"; ``path`` exists and ``overwrite`` is False; an array of Parcels' data has
-    object dtype. Returns the path written (str)."""
+    object dtype. Returns the path written (str).
+    Biology (MERGE_SPEC v1.83 BS12, v1.95 IF5 (4); added 2026-12-18, P6-T1m, reason D-291 P5 (IF12 Q4)): for a set
+    with ``[biology]`` the file also holds one member ``bio__<column>`` (CHECKPOINT_BIOLOGY_PREFIX) per biology column
+    of BS3 (``bio__bio_stage``, ``bio__bio_cause``, ``bio__bio_age_steps``, ``bio__bio_stage_steps``,
+    ``bio__bio_length``, ``bio__bio_out_steps``, ``bio__bio_temperature``), every slot, bytes as held (on the GPU build
+    after the checkpoint download, HD2 (vi)), and the resolved ``[biology]`` table is part of the stored run config
+    (CK7). A set without biology writes exactly the members above, no ``bio__`` member (BS14).
+    Temperature file (MERGE_SPEC v1.77 AC12 (v), v1.83 BS12, v2.00; added 2026-12-26, P6-T1n, reason D-296 M3): for a
+    set with ``[biology]`` the meta key "forcing" (AC12: path, size, sha256 per forcing file) also lists the resolved
+    ``temperature_file``, last, after w_file; one entry per realpath, at its first occurrence, so a file that is also
+    the source of the fieldset's T is listed once, at T's place. Without ``[biology]`` the list is unchanged (BS14)."""
     raise NotImplementedError
 
 
 def read_checkpoint(path: str | PathLike) -> KelpCheckpoint:
     """Read a checkpoint file (MERGE_SPEC v1.34 CK10) with ``numpy.load(..., allow_pickle=False)``. ValueError if
     ``meta["format"]`` is not CHECKPOINT_FORMAT, ``meta["version"]`` is not CHECKPOINT_VERSION, or a member of CK10
-    is missing or has the wrong dtype or length (naming it). Arrays are returned as read (bytes unchanged)."""
+    is missing or has the wrong dtype or length (naming it). Arrays are returned as read (bytes unchanged).
+    Biology (MERGE_SPEC v1.83 BS12, v1.95 IF5 (4); added 2026-12-18, P6-T1m, reason D-291 P5 (IF12 Q4)): the
+    ``bio__<column>`` members, present only in the checkpoint of a set with biology, are returned in
+    ``KelpCheckpoint.biology`` keyed by column name without the prefix (bytes unchanged); a file without them gives
+    ``biology = None``."""
     raise NotImplementedError
 
 
@@ -220,7 +262,14 @@ def resume_from_checkpoint(fieldset, pclass, path: str | PathLike, *, mesh_path:
     (its next execute does not run K3 (1)-(8) again). Each failed check raises ValueError naming its item. The next
     ``execute`` must pass the stored dt exactly and ``AdvectionRK4_3D_KELP`` first (v1.24 K2); user kernels are code
     and not stored (the caller passes the same ones). Logs the v1.25 C6 line with the stored config and one INFO line
-    ``KELP path: resumed from checkpoint <path> at step <step_next>`` on the ``parcels`` logger."""
+    ``KELP path: resumed from checkpoint <path> at step <step_next>`` on the ``parcels`` logger.
+    Biology (MERGE_SPEC v1.83 BS12, BS4; added 2026-12-18, P6-T1m, reason D-291 P5 (IF12 Q4)): for a checkpoint with
+    ``bio__<column>`` members the returned set also has its biology columns restored from them byte for byte (slot p
+    as stored), under the stored ``[biology]`` table and dt (BS12, BS4's fixed dt).
+    Temperature file (MERGE_SPEC v1.77 AC12 (v), v1.83 BS12, v2.00; added 2026-12-26, P6-T1n, reason D-296 M3): with a
+    stored ``[biology]`` table its ``temperature_file`` is the last forcing file of the AC12 comparison (after step
+    (4)): size and sha256 compared, the realpath not compared; a difference raises ValueError naming the file and
+    every differing item, so a changed file of equal shape and time axis is refused."""
     raise NotImplementedError
 
 
@@ -260,23 +309,35 @@ OUTPUT_METADATA_KEYS: tuple[str, ...] = (
 )
 
 # ------------------------------------------------------------------------------------------- biology output (Phase 6)
-# Added 2026-12-16 (P6-T1b architect, reason D-270; MERGE_SPEC v1.91 BO1-BO8, v1.83 BS5, BS12, BS14; DRAFT r2, pending
-# the human's final OK). Used ONLY by a run whose run config has a ``[biology]`` table; a run without biology writes
+# Added 2026-12-16 (P6-T1b architect, reason D-270; MERGE_SPEC v1.91 BO1-BO8, v1.83 BS5, BS12, BS14; approved
+# 2026-12-17 (D-273); changed 2026-12-18, P6-T1m, reason D-291 P5 (IF12 Q3), was "DRAFT r2, pending the human's final
+# OK"). Used ONLY by a run whose run config has a ``[biology]`` table; a run without biology writes
 # exactly the constants above (BS14, D-270 F5). Not bound.
+# In force since 2026-12-18 (MERGE_SPEC v1.98 IF5 (4), applied for BUILD tasks 1+2 (P6-IF12)): the KELP-path output
+# writer and the checkpoint use these constants on biology runs only (BO1-BO4, BS12); a run without biology writes
+# exactly today's columns, field metadata, schema-metadata keys and checkpoint members (BS14).
 
-#: The biology output columns, appended after ``failure_reason`` in this order, with their Arrow types (BO1). The
-#: type of ``bio_temperature`` is "double" under OPEN-P6-21 ways T1 / T2 and "float" under T1' (the human's choice).
+#: The biology output columns, appended after ``failure_reason`` in this order, with their Arrow types (BO1); the
+#: Arrow type of ``bio_temperature`` is "float" (float32; OPEN-P6-21 T1', D-273 M2).
+#: (Changed 2026-12-18, MERGE_SPEC v1.98 IF4, applied for BUILD tasks 1+2 (P6-IF12): "bio_temperature" "double" ->
+#: "float"; comment was "The type of ``bio_temperature`` is "double" under OPEN-P6-21 ways T1 / T2 and "float" under
+#: T1' (the human's choice).")
 OUTPUT_BIOLOGY_COLUMNS: Mapping[str, str] = {
     "bio_stage": "int8",
     "bio_cause": "int8",
     "bio_age_s": "double",
     "bio_length_mm": "double",
     "bio_death_t": "double",
-    "bio_temperature": "double",
+    "bio_temperature": "float",
 }
 
 #: Field metadata of the biology columns (BO2), as strings; ``bio_death_t`` additionally carries t's ``units`` and
-#: ``calendar`` (written from the file's t field), ``bio_temperature``'s long_name follows the chosen way (BO2).
+#: ``calendar`` (written from the file's t field); ``bio_temperature``'s long_name is BO2's one long_name,
+#: "temperature used by the larva's last biology step" (OPEN-P6-21 T1', D-273 M2).
+#: (Changed 2026-12-18, MERGE_SPEC v1.98 IF4, applied for BUILD tasks 1+2 (P6-IF12); was "``bio_temperature``'s
+#: long_name follows the chosen way (BO2).")
+#: (Changed 2026-12-18, P6-T1m, reason D-291 P5 (IF12 Q1; MERGE_SPEC v1.91 BO2, v1.99): the mapping's
+#: "bio_temperature" entry gains BO2's long_name, copied exactly from MERGE_SPEC BO2; was ``{"units": "degC"}``.)
 OUTPUT_BIOLOGY_ATTRS: Mapping[str, Mapping[str, str]] = {
     "bio_stage": {"long_name": "larval stage", "flag_values": "0 1 2 3",
                   "flag_meanings": "dead egg yolk_sac_larva feeding_larva"},
@@ -285,7 +346,7 @@ OUTPUT_BIOLOGY_ATTRS: Mapping[str, Mapping[str, str]] = {
     "bio_age_s": {"long_name": "age since release", "units": "s"},
     "bio_length_mm": {"long_name": "larval length", "units": "mm"},
     "bio_death_t": {"long_name": "time of death"},
-    "bio_temperature": {"units": "degC"},
+    "bio_temperature": {"long_name": "temperature used by the larva's last biology step", "units": "degC"},
 }
 
 #: ``kelp_status`` field metadata of a run WITH biology (BS5, O9 (2) extended on approval); without biology
@@ -301,7 +362,8 @@ OUTPUT_STATUS_ATTRS_BIOLOGY: Mapping[str, str] = {
 OUTPUT_BIOLOGY_METADATA_KEY: str = "kelp_biology"
 
 #: Prefix of the checkpoint members of the biology columns (BS12: ``bio__<column>``), written only for a set with
-#: biology; a checkpoint without biology has exactly today's members (BS14).
+#: biology; a checkpoint without biology has exactly today's members (BS14). Read back into
+#: ``KelpCheckpoint.biology`` keyed by column name (added 2026-12-18, P6-T1m, reason D-291 P5 (IF12 Q4)).
 CHECKPOINT_BIOLOGY_PREFIX: str = "bio__"
 
 

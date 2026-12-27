@@ -48,6 +48,10 @@ OUTPUT_REASON_ATTRS: Mapping[str, str] = {
     "flag_values": "0 1 2 3 4",
     "flag_meanings": "none interpolation_failed out_of_bounds surface_hit bottom_hit",
 }
+CHECKPOINT_BIOLOGY_PREFIX: str = "bio__"
+#: The biology checkpoint members' columns and dtypes (MERGE_SPEC v1.83 BS3, BS12).
+_BIOLOGY_DTYPES = {"bio_stage": np.int8, "bio_cause": np.int8, "bio_age_steps": np.int32, "bio_stage_steps": np.int32,
+                   "bio_length": np.float64, "bio_out_steps": np.uint16, "bio_temperature": np.float32}
 OUTPUT_METADATA_KEYS: tuple[str, ...] = (
     "parcels_fork_commit", "kelp_output_version", "kelp_mesh_path", "kelp_mesh_source", "kelp_w_source",
     "kelp_w_surface", "kelp_w_file", "kelp_on_exhausted", "kelp_dt_s", "kelp_t_run_start_s", "kelp_device",
@@ -93,6 +97,7 @@ class KelpCheckpoint:
     queue: ReleaseQueue
     particle_data: Mapping[str, np.ndarray]
     pos64: Mapping[str, F64]
+    biology: Mapping[str, np.ndarray] | None = None
 
 
 # ============================================================================================================ SL5, R30
@@ -310,9 +315,10 @@ def _sha256_of(path: str) -> str:
 
 def forcing_paths(ds, config) -> list[str]:
     """The forcing files a run reads, in the run's order (MERGE_SPEC v1.77 AC12): the recorded ``encoding["source"]`` of the
-    fieldset variables U, V, T, S, W that carry one, then ``config.w_file`` (FILE source: the file ``read_tsw`` reads), each
-    realpath once. A variable whose source was dropped (for example by ``DataArray.fillna``) is not listed: the path of an
-    in-memory array cannot be recovered."""
+    fieldset variables U, V, T, S, W that carry one, then ``config.w_file`` (FILE source: the file ``read_tsw`` reads), then,
+    with ``[biology]``, its ``temperature_file`` (AC12 (v), D-296 M3), each realpath once, at its first occurrence. A variable
+    whose source was dropped (for example by ``DataArray.fillna``) is not listed: the path of an in-memory array cannot be
+    recovered."""
     out: list[str] = []
     for name in ("U", "V", "T", "S", "W"):
         try:
@@ -323,6 +329,9 @@ def forcing_paths(ds, config) -> list[str]:
             out.append(src)
     if getattr(config, "w_file", None) is not None:
         out.append(str(config.w_file))
+    biology = getattr(config, "biology", None)
+    if biology is not None:                                                                    # AC12 (v): last, after w_file
+        out.append(str(biology.temperature_file))
     seen, uniq = set(), []
     for p in out:
         real = os.path.realpath(p)
@@ -436,10 +445,17 @@ def write_checkpoint(pset, path: str | PathLike, *, overwrite: bool = False) -> 
         members[f"pdata__{name}"] = np.array(arr, copy=True)
     for k in _POS_KEYS:
         members[f"pos64__{k}"] = np.array(pos64[k], dtype=np.float64, copy=True)
+    if run.bio is not None:                           # BS12: every slot, bytes as held (downloaded above on the GPU)
+        for f in _BIOLOGY_DTYPES:
+            members[f"{CHECKPOINT_BIOLOGY_PREFIX}{f}"] = np.array(getattr(run.bio.bsoa, f), copy=True)
     config_meta = {"mesh_path": mesh_path, "w_source": str(cfg.w_source.value), "w_surface": str(cfg.w_surface.value),
                    "w_file": None if cfg.w_file is None else str(cfg.w_file), "on_exhausted": str(cfg.on_exhausted)}
     if getattr(cfg, "lifetime_s", None) is not None:                 # BL7 / CK7: the key only when the built-in lifetime is set
         config_meta["lifetime_s"] = float(cfg.lifetime_s)
+    if cfg.biology is not None:                                      # CK7 / BS12: the resolved [biology] table
+        from parcels.gpu.bio import interfaces as bi
+
+        config_meta["biology"] = json.loads(bi.biology_settings_json(cfg.biology))
     meta = {
         "format": CHECKPOINT_FORMAT,
         "version": CHECKPOINT_VERSION,
@@ -548,11 +564,15 @@ def read_checkpoint(path: str | PathLike) -> KelpCheckpoint:
             if a.shape[0] != npart:
                 raise ValueError(f"read_checkpoint: member 'pdata__{n}' has length {a.shape[0]}, expected {npart}")
         pos64 = {k: np.array(_member(z, f"pos64__{k}", np.float64, 1, npart), copy=True) for k in _POS_KEYS}
+        biology = None
+        if "biology" in meta["config"] or any(m.startswith(CHECKPOINT_BIOLOGY_PREFIX) for m in meta["members"]):
+            biology = {f: np.array(_member(z, f"{CHECKPOINT_BIOLOGY_PREFIX}{f}", d, 1, capacity), copy=True)
+                       for f, d in _BIOLOGY_DTYPES.items()}
         t_run_start, dt, t = (float(x) for x in f8)
         clock = KelpRunClock(t_run_start=t_run_start, dt=dt, t=t, step_next=int(i8[0]), next_id=int(i8[1]),
                              capacity=capacity, lookahead_steps=int(i8[3]))
         return KelpCheckpoint(meta=meta, clock=clock, file_times=np.array(file_times, copy=True), soa=soa, queue=queue,
-                              particle_data=pdata, pos64=pos64)
+                              particle_data=pdata, pos64=pos64, biology=biology)
 
 
 def _check_checkpoint_consistency(ck) -> None:

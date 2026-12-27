@@ -3,7 +3,8 @@ Contract v1 Phase 6 rows, approved 2026-12-17 (D-273), with the targeted correct
 (Changed 2026-12-17, P6-T1d2, reason D-273 M1; was "DRAFT r2 (P6-T1b), CP1 answered (D-270), pending the human's final
 OK (MERGE_SPEC v1.82-v1.95).")
 
-Owner: numerics-engineer (device function B, the hooked kernel variant, the death-record block, the GPU twins) and
+Owner: numerics-engineer (device function B, the biology kernel (option B, D-291 P1; was "the hooked kernel
+variant"), the death-record block, the GPU twins) and
 integration-engineer (allocation, uploads, the Kz ring and its loading); BUILD adds the implementation module
 ``src/parcels/gpu/cuda/bio/_biodev.py`` = ``parcels.gpu.cuda.bio._biodev``. No ``__init__.py`` in ``bio/`` (a namespace
 package inside ``parcels.gpu.cuda``, whose ``__init__.py`` holds only the NumPy shim, v1.47 DM7). This file holds the
@@ -25,6 +26,16 @@ Change log
   slot with the six columns, BS10); ``sample_temperature_output`` (the way-T2 output pass) removed from the stubs and
   from ``_CONTRACT_NAMES`` (16 bound names, was 17), as its docstring said; TS5: no second kernel. M4: the
   ``sample_temperature`` twin's docstring states the water-only rule (TS2, TS4). No other signature changed.
+- 2026-12-18 (P6-T1m architect; MERGE_SPEC v1.99, v1.83 BS6, BS10, v1.95 IF3, IF5 (1), (2)). Reason: D-291 P1
+  (option B: the biology is a second kernel right after the unchanged production step kernel on the same stream; the
+  death-record block in the invariant form "OUTSIDE and 1 <= bio_stage <= 3", with the human's condition), P2
+  (libdevice fmod, external in the scan twin), P3 (the NaN store), P4 (ledger tags: biology arrays and TS4's counter
+  "biology", BioCapture "probe", outside the plan). Docstrings and comments only: the module text, ``DeviceBiology``,
+  ``BioCapture``, ``allocate_bio_capture``, ``BiologyLaunch``. No name, field, default, signature or
+  ``_CONTRACT_NAMES`` entry changed.
+- 2026-12-26 (P6-T1n architect; MERGE_SPEC v2.00, v1.83 BS6 (4), BS5, v1.95 IF3). Reason: D-296 M1 (the biology kernel
+  writes state 0 for already-dead larvae; the step kernel unchanged). Docstring of ``BiologyLaunch`` only. No name,
+  field, default, signature or ``_CONTRACT_NAMES`` entry changed.
 
 Import rule (v1.47 DM6, v1.53 CX1, CX2): this file imports neither ``numba`` nor ``numba.cuda`` nor an implementation
 module (cross-references only under ``typing.TYPE_CHECKING``). ``_biodev`` may import ``numba.cuda`` at module level
@@ -37,6 +48,13 @@ Conventions: as ``parcels.gpu.bio.interfaces`` (units, codes, math mode MB1-MB4)
 ``device_kernels()`` and scanned (MB1, MB2). The one float32 narrowing is bio_temperature = ``cvt.rn.f32.f64`` of T
 (MB3's one FK9 exception, D-273 M2). Comparisons per particle_id after download; no result depends on the slot, list
 order, block size or chunking (FK1, MB5).
+Placement (option B, MERGE_SPEC v1.83 BS6; added 2026-12-18, P6-T1m, reason D-291 P1): biology runs in its own
+kernel, the biology kernel, launched by ``device_step`` right after the unchanged production step kernel, on the same
+stream and over the same launch list; no hooked variant of the step kernel exists. The biology kernel is the kernel
+listed and scanned above. Math mode additions (D-291 P2, P3): the reflection's ``fmod`` is libdevice's
+(``numba.cuda.libdevice.fmod``), declared external in the biology kernel's scan twin (MB4, FK11 (1) note); in TS4's
+failure state bio_temperature = float32 of the float64 NaN constant, the same ``cvt.rn.f32.f64`` form, bits 0x7FC00000
+(conditional on MB3's device NaN-bits probe; fallback: ``mov.f32`` of ``0f7FC00000`` for that store only, MB3 (ii)).
 """
 from __future__ import annotations
 
@@ -80,6 +98,10 @@ class DeviceBiology:
     T B sampled, NaN constant 0x7FC00000 until sampled and after a TS4 failure-state step; None only without the
     column. (Changed 2026-12-17, P6-T1d2, reason D-273 M2; was "float64 (OPEN-P6-21 T1 / T2: + 8 B) or float32 (T1':
     + 4 B)".) Authoritative between the sync points of HD2; downloaded at output and checkpoint times (HD2 (vi)).
+    Written by the biology kernel (option B, BS6; note 2026-12-18, P6-T1m, reason D-291 P1). TS4's failure-state
+    counter is not a field of this object: it is a separate int64 (1,) device array allocated through ``device_alloc``
+    with tag LEDGER_TAG_BIOLOGY and listed in the plan's static_bytes as "bio_nan_counter" (8 B), so the ledger equals
+    the plan (MERGE_SPEC v1.83 BS10, v1.95 IF5 (1); note 2026-12-18, P6-T1m, reason D-291 P4).
     """
 
     bio_stage: DevArray
@@ -198,8 +220,12 @@ def load_kz_record(slot: DeviceKzSlot, kz_record: KzRecord, stream: CudaStream) 
 @dataclass
 class BioCapture:
     """Test capture of one step's pre-biology state (MERGE_SPEC v1.93 VG7, G6.7 per-step replay; D-270 F1). Device
-    arrays of length capacity, written by the hooked variant for every evaluated slot, before B and the death-record
-    block run; not used on a production run.
+    arrays of length capacity, written by the biology kernel (option B, BS6) for every slot evaluated in the step
+    (under BS6 (3)'s invariant exactly the slots where B or the death-record block applies), at the start of its
+    thread, before B and the death-record block run; status_before is ALIVE for each of them (the step kernel turns no
+    slot ALIVE; BS6 (3)'s invariant); not used on a production run. (Changed 2026-12-18, P6-T1m, reason D-291 P1;
+    was "written by the hooked variant for every evaluated slot, before B and the death-record block run".) Fields
+    unchanged.
 
     lon, lat, z : float64        post-kinematic position (B's input).
     status_before, status_after, reason_after : int8   kelp_status before the step, kelp_status / failure_reason after
@@ -219,17 +245,32 @@ class BioCapture:
 
 
 def allocate_bio_capture(capacity: int, temperature_dtype: object | None) -> BioCapture:
-    """A BioCapture of ``capacity`` slots (test only; ledger tag "biology"). ValueError if capacity < 1."""
+    """A BioCapture of ``capacity`` slots (test only; ledger tag "probe", a probe allocation outside the device plan,
+    MERGE_SPEC v1.51 AS4 (1) note, v1.83 BS10; changed 2026-12-18, P6-T1m, reason D-291 P4, was 'ledger tag
+    "biology"'). ValueError if capacity < 1."""
     raise NotImplementedError
 
 
 @dataclass
 class BiologyLaunch:
-    """The biology argument block of the hooked kernel variant (MERGE_SPEC v1.83 BS6, v1.82 PI7, PI9), passed as
-    ``device_step(..., bio_hook=<BiologyLaunch>)``. ``device_step`` then launches the hooked variant (cached), which
-    runs per listed slot: the kinematic step, B (BS8) iff the slot was evaluated and is ALIVE after it, the
+    """The biology argument block of the biology kernel (MERGE_SPEC v1.83 BS6, v1.82 PI7, PI9), passed as
+    ``device_step(..., bio_hook=<BiologyLaunch>)``. ``device_step`` then launches (option B, D-291 P1) the production
+    step kernel unchanged (the kinematic step and ``derive_parcels_state`` per listed slot) and, right after it on the
+    same stream and over the same launch list, the biology kernel, which runs per listed slot: B (BS8) iff
+    kelp_status == ALIVE and slot_state != RETIRED (evaluated in this step and ALIVE after the kinematic step); the
+    death-record block (BS6 (3)) in its invariant form: iff kelp_status == OUTSIDE and 1 <= bio_stage <= 3, bio_stage
+    = 0 and bio_cause = 3; then ``derive_parcels_state`` again for B's slots (BS6 (4)); and, for a listed PENDING or
+    ACTIVE slot whose kelp_status is already DEAD when the biology kernel starts, state = 0 (BS5's pair (DEAD -> DEAD,
+    NONE) -> Success 0; nothing else of that slot is written, no capture entry; the step kernel is unchanged; added
+    2026-12-26, P6-T1n, reason D-296 M1, MERGE_SPEC v2.00). The invariant form is valid
+    only if the kinematic step is the only writer of OUTSIDE: the engineer verifies that in code before building and,
+    if anything else can set OUTSIDE, stops and reports before building (the human's condition, D-291 P1). A run
+    without biology passes ``bio_hook=None`` and launches the production kernel alone, unchanged (BS14). Not frozen:
+    ``scalars`` is replaced each step. Fields unchanged. (Changed 2026-12-18, P6-T1m, reason D-291 P1; was "The
+    biology argument block of the hooked kernel variant ... ``device_step`` then launches the hooked variant (cached),
+    which runs per listed slot: the kinematic step, B (BS8) iff the slot was evaluated and is ALIVE after it, the
     death-record block (BS6 (3)), then ``derive_parcels_state``. A run without biology passes ``bio_hook=None`` and
-    launches the production kernel unchanged (BS14). Not frozen: ``scalars`` is replaced each step.
+    launches the production kernel unchanged (BS14).")
 
     biology : DeviceBiology
     tables : DeviceBioTables

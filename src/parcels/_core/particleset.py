@@ -417,6 +417,10 @@ class ParticleSet:
 
         kernel = Kernel(kernels, self)
         _check_path_not_mixed(self, kernel)                  # MERGE_SPEC v1.63 MX1: before anything of the set changes
+        if not kernel._kelp_path:                            # MERGE_SPEC v1.84 BC2: before any kernel and any output
+            from parcels.kelp.run._run import refuse_biology_on_stock_path
+
+            refuse_biology_on_stock_path()
         self._kernel = kernel
         self._execute_path = "kelp" if kernel._kelp_path else "stock"
 
