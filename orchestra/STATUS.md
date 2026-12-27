@@ -11,6 +11,11 @@
 ## FOR THE HUMAN IN THE MORNING (numbered; the conductor keeps this block current)
 (D-305, 2-day plan: merge task 3; build task 4 and merge it only if every check passes and no decision or guard refusal is
 open; recruitment script; Exp B prepared.)
+DECISION, BLOCKS THE MERGE OF TASKS 3 AND 4
+S1. Sun times miss their limit: 140.6 s against 120 s (P6.G6.3; only March and April; October 93 s). The contract does not say
+   which hour goes into NOAA's formula. A (12 UTC, committed) 140.6 s; B (local noon) 122.3 s; C (the event's own hour)
+   104.5 s, passes. Rec.: C; it is what NOAA's hour term is for, but note that it is recommended knowing it passes. The limit
+   stays. Report P6-B3a. Yes to C / no?
 NEEDED FROM YOU
 1. Exp B biology values: growth, stage lengths, temperature limits and exposure time, day and night depths, swimming speed.
 2. Exp B release: the box (still 14-18.5 S, 100-150 nm offshore, 0-50 m, 20,000 per day?), what "offshore" is measured from,
@@ -32,7 +37,7 @@ FOR INFORMATION
    redone with the Edit tool (D-267), the reads with grep / sed -n (D-273 M5).
 11. Wc: the refusal of biology without Wc and its tests (G6.6) came in with tasks 1+2 and pass, so little of task 5 is left.
 
-Phase: 6 (larval biology) · Step: 4 BUILD — tasks 1+2 MERGED (2fd1b9e6); task 3: P6-B3m done (01d56d11, not merged), P6-B3a running; P6-T2p (refreeze), P6-B7r (recruitment), P6-B6p (Exp B prepared) started; contract v2.01; 2-day plan D-305 · Updated: 2026-12-27 (laptop conductor, GTX 1060)
+Phase: 6 (larval biology) · Step: 4 BUILD — tasks 1+2 MERGED (2fd1b9e6); task 3: P6-B3m done (01d56d11, not merged), P6-B3a reported (85f9f37b, S1 open); running: P6-B3b, P6-B4n (both on 85f9f37b, unmerged), P6-B7r (recruitment), P6-B6p (Exp B prepared); contract v2.01; 2-day plan D-305 · Updated: 2026-12-27 (laptop conductor, GTX 1060)
 
 ## NOW (2026-12-26, resumed after the 2026-12-18 interruption):
 ## - State check: main clean; no code lost. P6-B12b attempt 1 hit the account's usage limit on 2026-12-18 after setup
@@ -70,9 +75,11 @@ Phase: 6 (larval biology) · Step: 4 BUILD — tasks 1+2 MERGED (2fd1b9e6); task
 ##   G6.10, M1 (on the GPU), M3 pass. Failures: N1 (blocks), N2 (task 3), the rest is code of tasks 3, 4, 6 and recruitment.
 ## - MERGED 2026-12-27: BUILD tasks 1+2 (2fd1b9e6), after P6-T2m (N1, N2) and refreeze P6-T2n. Every "NOT MERGED" above is
 ##   closed. Checks: report P6-B12-merge-checks.md. DONE: P6-B3m (glamt / gphit on the mesh object,
-##   IF5 (5); 01d56d11). RUNNING: P6-B3a (sun table, numerics), P6-T2p (refreeze), P6-B7r, P6-B6p. DONE: P6-T2o (merged bcfb5c94);
+##   IF5 (5); 01d56d11). DONE: P6-T2p (refreeze, d39339d3).
+##   REPORTED: P6-B3a (85f9f37b): sun_times tolerance fails, item S1 stopped (D-303 rule). RUNNING: P6-B3b, P6-B4n, stacked
+##   on 85f9f37b because they do not depend on S1 (sun times are host input); P6-B7r, P6-B6p. DONE: P6-T2o (merged bcfb5c94);
 ##   P6-T1o (contract v2.01, D-304; docstrings on branch p6-if34-stubs). Until the refreeze, `check` lists 3 contract files.
-## NEXT: B3a -> B3b; T2p; merge task 3 -> B4n, B4i, merge task 4 if all passes (D-305) -> Exp B with the human's values -> gate P6.
+## NEXT: B3a -> B3b; B3b, B4n -> B4i; S1 answered -> merge task 3, then task 4 (D-305) -> Exp B with the human's values -> gate P6.
 
 ## (SUPERSEDED by the 2026-12-26 block above) NOW++ (2026-12-18):
 ## - P6-B12a3 DONE: branch 2632096d, report c919806c. Step 0 passed: OUTSIDE is written only by the movement step.
