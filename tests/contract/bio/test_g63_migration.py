@@ -28,10 +28,10 @@ DT = 1200.0
 G = 2.0 ** -10
 
 
-def _rig(st, z, stage=3, age=0, dt=DT, sun=None, tfill=15.0, column="deep"):
+def _rig(st, z, stage=3, age=0, dt=DT, sun=None, tfill=15.0, column="deep", length=5.0):
     j, i = B.columns()[column]
     n = len(z)
-    lv = B.Larvae.in_column(j, i, z, B.make_bsoa(n, stage=stage, length=5.0, age=age))
+    lv = B.Larvae.in_column(j, i, z, B.make_bsoa(n, stage=stage, length=length, age=age))
     field = B.empty_temp_field()
     B.set_column_temp(field, j, i, np.full(field.shape[0], tfill))
     run = B.Run(st, dt, lv, tracer=bi.RecordTracer(0, field), sun=sun)
@@ -102,10 +102,13 @@ def test_dv4_dv5_dv6_random_cases_no_overshoot_and_bounds(record_property):
 
 def test_dv1_only_feeding_larvae_migrate():
     """DV1: stages 1 and 2 are passive (z bitwise unchanged although day target 10 m, vmax huge), stage 3 moves to the
-    target (z on the dyadic grid)."""
+    target (z on the dyadic grid).
+
+    The start lengths match the start stages (hatch 2.0 mm, feeding 3.0 mm): GR4 sets the stage from the length in the
+    step, BS8 (6), before migration, BS8 (7)."""
     st = _neutral(day_depth_m=(10.0,), night_depth_m=(30.0,), vmax_m_per_s=1000.0)
     z = np.array([200.0, 200.0, 200.0])
-    j, i, lv, run = _rig(st, z, stage=np.array([1, 2, 3]))
+    j, i, lv, run = _rig(st, z, stage=np.array([1, 2, 3]), length=np.array([1.0, 2.5, 5.0]))
     zo = run.step(0, day_flag=1)
     assert list(zo) == [200.0, 200.0, 10.0]
 
