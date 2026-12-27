@@ -18,11 +18,12 @@ float64 -> float32 narrowing, MB3: ``cvt.rn.f32.f64``, round to nearest even), `
 No transcendental function appears (MB4). Floats are float64 from first use; stored float32 T is widened exactly by
 ``float(x)`` (MB3).
 
-Scope note (P6-B12a): the diel migration (DV1-DV6, clock mode: day or night by ``day_flag``) and the vertical random
-walk in CONSTANT Kz mode (RW1-RW3, RW5, RW6; a = 0.0 exactly) are part of B because BS8 puts them in its order and the
-G6.2 tests of lethal death and early exit run with them on. The astronomical day / night (sun table, SN2 / SN3), the
-Kz file mode (KZ4-KZ6, per-column profile) and the sub-step counts (RW4) are later tasks; the callers refuse them
-before B runs.
+Scope note (P6-B12a, P6-B3a): the diel migration (DV1-DV6) and the vertical random walk in CONSTANT Kz mode
+(RW1-RW3, RW5, RW6; a = 0.0 exactly) are part of B because BS8 puts them in its order and the G6.2 tests of lethal death
+and early exit run with them on. Day or night is ``day_flag`` in clock mode (SN5) and, when ``day_flag`` is -1
+(astronomical mode), SN3's test of ``t_end`` against the host sun table of SN2 (``_is_day``; no trigonometry here,
+SN4). The Kz file mode (KZ4-KZ6, per-column profile) and the sub-step counts (RW4) are a later task; the callers refuse
+them before B runs.
 """
 import struct
 
@@ -86,11 +87,26 @@ def _sample_t(e, z, elem_ji, nlev_e, nx, zw, temp_a, temp_b, mode_end, alpha_end
     return T, 1
 
 
+def _is_day(e, t_end, elem_ji, nx, sunrise, sunset):
+    """SN3: 1 if sr_k <= t_end < ss_k for one of the three solar days k = d - 1, d, d + 1 of the end element's T cell
+    (float64 compares, no arithmetic), else 0 (night; also without an element). ``sunrise`` / ``sunset`` are the
+    (3, ny, nx) arrays of SN2 flattened in C order; a dry cell holds NaN, which compares false."""
+    if e < 0:
+        return 0
+    cells = sunrise.shape[0] // 3
+    q = elem_ji[e, 0] * nx + elem_ji[e, 1]
+    for k in range(3):
+        if sunrise[q] <= t_end and t_end < sunset[q]:
+            return 1
+        q += cells
+    return 0
+
+
 def _bio_b(slot, pid, step_i, z, status, reason, e,
            elem_ji, nlev_e, nx, zw, e3b_f, temp_a, temp_b, mode_end, alpha_end, beta_end,
            bio_stage, bio_cause, bio_age, bio_ssteps, bio_length, bio_out, bio_temp,
-           lethal_bounds, lethal_cold, lethal_warm, mig_bounds, day_depth, night_depth, kz_nsub,
-           dt_days, d_steps, dz_max, c1, c2, tthres, hatch, feeding, beaching, lethal_mode, mig_mode, day_flag,
+           lethal_bounds, lethal_cold, lethal_warm, mig_bounds, day_depth, night_depth, kz_nsub, sunrise, sunset,
+           dt_days, d_steps, dz_max, c1, c2, tthres, hatch, feeding, beaching, lethal_mode, mig_mode, day_flag, t_end,
            kz_mode, kz_const, abs_dt, seed, nlb, nmb):
     """B for one particle (BS8): returns (z, kelp_status, failure_reason, failed) with failed 1 in TS4's failure state.
     Writes the biology columns of ``slot``. ``e`` is the end element (TS6; -1 none)."""
@@ -158,8 +174,13 @@ def _bio_b(slot, pid, step_i, z, status, reason, e,
             for q in range(nmb):
                 if age >= mig_bounds[q]:
                     cls += 1
+        day = day_flag                                 # SN5: clock mode, the host's flag
+        if day < 0:                                    # astronomical mode (SN3)
+            day = 0
+            if dz_max > 0.0:                           # v_max = 0: nobody swims and no table is needed (DV6)
+                day = _is_day(e, t_end, elem_ji, nx, sunrise, sunset)
         zt = night_depth[cls]
-        if day_flag == 1:
+        if day == 1:
             zt = day_depth[cls]
         if zt <= H:                                    # DV3: a target below the floor: no swim
             if fabs(sub(zt, zo)) <= dz_max:            # DV4
