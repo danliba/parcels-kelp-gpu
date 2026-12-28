@@ -6,6 +6,9 @@ outputdt 14400 s, INFO capture, device plan and launch counts on the GPU). The d
 is READ from the fixture (`--release release.npz`: lon, lat, z, t_release_s float64 arrays in id order), so that the
 F-OFF starting set (VG5a (c): W10 10k + F-E starts + coastal arrivals) is defined once, by the fixture, and the optional
 `--biology-json` file (G6.7: the [biology] table, written into the config; absent = biology off, G6.10).
+`--scenario scenario.json` (G6.7, P6-T2x): the prototype's forcing (forcing_stem + U / V / W .nc and mesh_path, built as
+p2lib.make_fieldset builds W10's, land filled with 0.0), continuity + fixw, on_exhausted "stop", lifetime_s, dt and output
+interval are the fixture's; without it (G6.10, the run-path suites) nothing changes: the W10 fieldset, the default config.
 Called through orchestra/bin/run by tests/contract/biogpu/_bglib.py; never started by check.py (MP3).
 
 Outputs in --out: <tag>_call0.parquet, <tag>_s<to_step>.npz (bit-exact state dump), <tag>_ckpt.npz (--ckpt-out),
@@ -80,6 +83,31 @@ def write_biology_config(path: Path, table: dict) -> None:
                 f.write(f"{k} = {val(v)}\n")
 
 
+def prototype_fieldset(stem: str, mesh_path: str):
+    """The fieldset of F-PROTO's forcing files, built as p2lib.make_fieldset builds W10's; the encoding source is kept
+    so that the checkpoint records the identity of U, V, W."""
+    import xarray as xr
+
+    def load(kind, var):
+        da = xr.open_dataset(stem + kind + ".nc")[var]
+        filled = da.fillna(0.0)
+        filled.encoding["source"] = da.encoding["source"]
+        return filled
+
+    coords = xr.open_dataset(mesh_path)[["glamf", "gphif"]]
+    ds = parcels.convert.nemo_to_sgrid(
+        fields={"U": load("U", "vozocrtx"), "V": load("V", "vomecrty"), "W": load("W", "vovecrtz")}, coords=coords)
+    return parcels.FieldSet.from_sgrid_conventions(ds)
+
+
+def prototype_config(path: Path, sc: dict) -> Path:
+    """mesh_path, continuity + fixw, on_exhausted and the prototype's built-in lifetime (BL1)."""
+    cfg = p2lib.write_config(path, mesh_path=sc["mesh_path"], w_source="continuity", w_surface="fixw", on_exhausted="stop")
+    with open(cfg, "a") as f:
+        f.write(f"lifetime_s = {float(sc['lifetime_s'])!r}\n")
+    return cfg
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--device", required=True, choices=["cpu", "cuda"])
@@ -90,6 +118,7 @@ def main():
     ap.add_argument("--release")
     ap.add_argument("--release-permutation", type=int)
     ap.add_argument("--biology-json")
+    ap.add_argument("--scenario")
     ap.add_argument("--ckpt-in")
     ap.add_argument("--ckpt-out")
     a = ap.parse_args()
@@ -100,9 +129,11 @@ def main():
     info = dict(tag=a.tag, device=a.device, from_step=a.from_step, to_step=a.to_step, parcels_file=os.path.realpath(parcels.__file__))
     os.environ.pop("PARCELS_KELP_CAPACITY", None)
     os.environ["PARCELS_KELP_DEVICE"] = a.device
-    fs = p2lib.make_fieldset()
+    sc = json.loads(Path(a.scenario).read_text()) if a.scenario else None
+    fs = p2lib.make_fieldset() if sc is None else prototype_fieldset(sc["forcing_stem"], sc["mesh_path"])
+    dt, outputdt = (DT, OUTPUTDT) if sc is None else (float(sc["dt"]), float(sc["output_interval_s"]))
     with tempfile.TemporaryDirectory() as tmp, Cap() as cap:
-        cfg = p2lib.default_config(Path(tmp))
+        cfg = p2lib.default_config(Path(tmp)) if sc is None else prototype_config(Path(tmp) / "prototype.toml", sc)
         if a.biology_json:
             write_biology_config(Path(cfg), json.loads(Path(a.biology_json).read_text()))
         info["config_text"] = Path(cfg).read_text()
@@ -119,8 +150,8 @@ def main():
                     info["release_perm"] = perm.tolist()        # new particle_id k is release row perm[k]
                 info["n_particles"] = int(len(lon))
                 pset = parcels.ParticleSet(fieldset=fs, x=lon, y=lat, z=z, t=t.astype("timedelta64[s]"))
-            pf = parcels.ParticleFile(out / f"{a.tag}_call0.parquet", outputdt=OUTPUTDT, mode="w")
-            _rl.run_steps(pset, [ri.AdvectionRK4_3D_KELP], a.to_step - a.from_step, output_file=pf)
+            pf = parcels.ParticleFile(out / f"{a.tag}_call0.parquet", outputdt=outputdt, mode="w")
+            _rl.run_steps(pset, [ri.AdvectionRK4_3D_KELP], a.to_step - a.from_step, dt=dt, output_file=pf)
             dump = _rl.state_dump(pset)
             import parcels.gpu.bio.interfaces as bi
             state = bi.kelp_biology_state(pset)                       # None without biology (BS14 (3)); a stub before BUILD

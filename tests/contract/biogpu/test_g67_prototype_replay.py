@@ -11,14 +11,18 @@ that captured state, with the step's tracers, Kz records, sun table, constants a
 biology column bitwise (NaN == NaN, MB3): count of mismatching (step, particle, column) == 0, abs 0, at EVERY step of the run (>= 3 days).
 Whole CPU and GPU runs are never compared bit for bit here (G6.8, statistically).
 
-The capture driver `_capture_prototype_run` is the part that needs the BUILD. How the capture is switched on is DECIDED (VG7, precision
-2026-12-17, P6-T1g, reason D-276 Q5, gap G-3; aligned P6-T2f): there is no run-path switch (`ParticleSet.execute` always passes
-`BiologyLaunch.capture = None`); the driver steps the GPU build itself, as P4's per-step tests do (v1.58 CR7 input builders): per step
-`ci.device_step(..., bio_hook=BiologyLaunch(..., capture=allocate_bio_capture(capacity, numpy.float32)))` with the step's records, tracer and
-Kz slots, sun table, `bio_step_scalars` and constants built by the same public host functions the run path uses, and the capture
-downloaded after the step. It is specified in its docstring and completed against the implementation at BUILD task 6. Until then, with
-F-PROTO present, it FAILS with that message (never passes silently).
+The capture driver `_capture_prototype_run` (completed by P6-T2x, D-316). How the capture is switched on is DECIDED (VG7,
+precision 2026-12-17, P6-T1g, reason D-276 Q5, gap G-3; aligned P6-T2f): there is no run-path switch (`ParticleSet.execute` always
+passes `BiologyLaunch.capture = None`); the driver steps the GPU build itself, as P4's per-step tests do (v1.58 CR7 input builders):
+per step `ci.device_step(..., bio_hook=BiologyLaunch(..., capture=allocate_bio_capture(capacity, numpy.float32)))` with the step's
+records, tracer and Kz slots, sun table, `bio_step_scalars` and constants built by the same public host functions the run path uses,
+and the capture downloaded after the step. It does not observe the run path. It covers the prototype's modes only (clock day / night,
+constant Kz, forward run) and fails on any other. The steps are handed to the test one at a time, so that 220,000 slots over the
+whole run fit in memory: each captured step is compared and dropped.
 """
+import datetime
+import math
+
 import numpy as np
 import pytest
 
@@ -27,18 +31,145 @@ import _biolib as BL
 import _bglib as G
 
 
-def _capture_prototype_run(proto: dict) -> list[dict]:
-    """Specification (BUILD task 6 completes it): run the prototype on the GPU build for proto["steps"] steps of proto["dt"], F-PROTO's
-    release set, the scenario's [biology] settings, stepping the device itself (VG7 G-3, D-276 Q5): per step
-    `device_step(..., bio_hook=BiologyLaunch(..., capture=allocate_bio_capture(capacity, numpy.float32)))`, the capture downloaded after
-    the step (no run-path switch exists or is added). Returns one dict per step with
-    arrays aligned over the evaluated slots: slots, particle_id, lon, lat, z (captured, pre-B), status_before, status_after, reason_after,
-    elem_end, pre_<column> for the seven biology columns (captured, pre-B), the GPU's post-step post_z, post_status, post_reason and
-    post_<column> for the seven biology columns, and the objects the step used: tracer_a, tracer_b (RecordTracer), kz_a, kz_b (KzRecord or None), nsub_const (or None), sun (SunTable or None), scalars
-    (BioStepScalars), constants (BiologyConstants)."""
-    pytest.fail("F-PROTO exists but the capture driver of test_g67_prototype_replay is not completed (needs the BUILD: device_step with "
-                "bio_hook=BiologyLaunch(..., capture=allocate_bio_capture(capacity, numpy.float32)), VG7 G-3); complete "
-                "`_capture_prototype_run` at BUILD task 6")
+class _CapturedSteps:
+    """A sized, lazy sequence of the prototype's captured steps: iterating it runs the GPU build from step 0, one step per item."""
+
+    def __init__(self, proto: dict):
+        self.proto = proto
+
+    def __len__(self) -> int:
+        return int(self.proto["steps"])
+
+    def __iter__(self):
+        import xarray as xr
+        from numba import cuda
+
+        import parcels.gpu.cuda.bio.interfaces as gbi
+        import parcels.gpu.cuda.interfaces as ci
+        import parcels.kelp.interfaces as ki
+        import parcels.kelp.run.interfaces as ri
+
+        sc = self.proto
+        dt = float(sc["dt"])
+        st = bi.resolve_biology_table(sc["biology"])
+        constants = bi.biology_constants(st, dt)
+        if st.daynight_mode != "clock" or st.kz_source != "constant":
+            pytest.fail("the G6.7 capture driver covers the prototype's modes only (daynight_mode clock, kz_source constant); "
+                        f"the scenario has {st.daynight_mode!r} / {st.kz_source!r}")
+        cfg = ri.resolve_run_config({"mesh_path": sc["mesh_path"], "w_source": "continuity", "w_surface": "fixw"})
+        mesh = ki.convert_mesh(sc["mesh_path"])
+        gm = ci.build_step_mesh(mesh)
+
+        # the clock and the records (v1.16 T1, T2)
+        file_times = np.asarray(sc["file_times_s"], np.float64)
+        origin = datetime.datetime.fromisoformat(sc["date_utc"])
+        origin_offset_s = float(origin.hour * 3600 + origin.minute * 60 + origin.second)
+        vel = {k: xr.open_dataset(sc["forcing_stem"] + k + ".nc")[v] for k, v in (("U", "vozocrtx"), ("V", "vomecrty"))}
+        u_time = vel["U"][vel["U"].dims[0]].values
+        if not np.array_equal((u_time - u_time[0]) / np.timedelta64(1, "s"), file_times):
+            pytest.fail("scenario.json file_times_s is not the time axis of the forcing files")
+
+        def stored(kind, record):
+            return np.ascontiguousarray(vel[kind][record].fillna(0.0).values)
+
+        # the release set: slot = particle_id = release row (all written at once, PENDING until their release step)
+        with np.load(G.PROTO_ROOT / "release.npz") as r:
+            lon, lat, z, t = (np.array(r[k], np.float64) for k in ("lon", "lat", "z", "t_release_s"))
+        n_slots = len(lon)
+        t_run_start = float(t.min())
+        soa = ri.allocate_soa(n_slots)
+        slots = ri.release_into_soa(soa, lon, lat, z, t, 0)
+        bsoa = bi.allocate_biology_soa(n_slots, np.float32)
+        bi.release_biology(bsoa, slots, st)
+        r_step = np.zeros(n_slots, np.int64)
+        r_step[slots] = np.rint((t - t_run_start) / dt).astype(np.int64)
+        releases = set(r_step.tolist())
+        # built-in lifetime (BL2): retired at the end of step r + K_T - 1
+        n_del = r_step + max(1, math.ceil(float(sc["lifetime_s"]) / abs(dt))) - 1
+
+        K, ny, nx = BL.mesh().e3t.shape
+        dsoa = ci.allocate_device_soa(n_slots)
+        ci.soa_to_device(dsoa, soa)
+        dbio = gbi.allocate_device_biology(n_slots, np.float32)
+        gbi.biology_to_device(dbio, bsoa)
+        nsub = bi.kz_substeps(float(constants.kz_constant), mesh, abs(dt), st.kz_substep_c_curv, st.kz_substep_c_jump,
+                              st.kz_substep_max)[0]
+        t_axes = np.concatenate([np.asarray(mesh.glamt, np.float64)[0, :], np.asarray(mesh.gphit, np.float64)[:, 0],
+                                 np.asarray(mesh.gdept_1d, np.float64)])
+        tables = gbi.upload_bio_tables(constants, nsub, ny, nx, t_axes)
+        cap = gbi.allocate_bio_capture(n_slots, np.float32)
+        zeros = np.zeros(n_slots, np.int8)
+
+        ring, _ = ci.allocate_record_slots(2, K, ny, nx)
+        for s in ring:
+            s.temp = ci.device_alloc((K, ny, nx), np.float32, "ring")
+        stream = cuda.stream()
+        tracers = {}
+
+        def resident(wanted):
+            """The ring slots of the records `wanted` (velocity and temperature), loading what is missing."""
+            for record in wanted:
+                if any(s.record == record for s in ring):
+                    continue
+                slot = next(s for s in ring if s.record not in wanted)
+                tracers.pop(slot.record, None)
+                stream.synchronize()
+                u, v = stored("U", record), stored("V", record)
+                ci.load_record(slot, record, u, v, gm, cfg.w_source, cfg.w_surface, stream)
+                tracers[record] = bi.build_record_tracer(st.temperature_file, st.temperature_variable, record, mesh)
+                slot.temp.copy_to_device(tracers[record].temp)
+                stream.synchronize()
+            return [next(s for s in ring if s.record == record) for record in wanted]
+
+        def host(a):
+            return np.array(a.copy_to_host())
+
+        for n in range(len(self)):
+            now = t_run_start + n * dt
+            if n in releases:                                    # S10: PENDING -> ACTIVE, NOT_RELEASED -> ALIVE
+                pending = soa.slot_state == ri.SlotState.PENDING
+                ri.activate_pending(soa, n, t_run_start, dt)
+                new = np.nonzero(pending & (soa.slot_state == ri.SlotState.ACTIVE))[0].astype(np.int64)
+                stream.synchronize()
+                ci.soa_to_device(dsoa, soa, slots=new, columns=("kelp_status", "slot_state"))
+            bracket = ri.resolve_time_bracket(now, file_times, "stop", 1)
+            slot_a, slot_b = resident((bracket.idx_a, bracket.idx_b))
+            scalars = ci.step_scalars(bracket, ri.velocity_payload(now, file_times, "stop", 1), dt, 1.0)
+            bio = bi.bio_step_scalars(bracket, now, dt, n, constants, st, origin_offset_s)
+            cap.status_before.copy_to_device(zeros)
+            launch = gbi.BiologyLaunch(biology=dbio, tables=tables, constants=constants, scalars=bio, capture=cap)
+            ci.device_step(dsoa, gm, slot_a, slot_b, scalars, stream=stream, bio_hook=launch)
+            stream.synchronize()
+
+            rows = np.nonzero(host(cap.status_before) == G.ALIVE)[0]
+            c = {"slots": rows, "particle_id": host(dsoa.particle_id)[rows], "scalars": bio, "constants": constants,
+                 "tracer_a": tracers[bracket.idx_a], "tracer_b": tracers[bracket.idx_b], "kz_a": None, "kz_b": None,
+                 "nsub_const": nsub, "sun": None}
+            for k in ("lon", "lat", "z", "status_before", "status_after", "reason_after", "elem_end"):
+                c[k] = host(getattr(cap, k))[rows]
+            for k in G.BIO_COLUMNS:
+                c[f"pre_{k}"] = host(getattr(cap.biology, k))[rows]
+                c[f"post_{k}"] = host(getattr(dbio, k))[rows]
+            for k, col in (("post_z", dsoa.z), ("post_status", dsoa.kelp_status), ("post_reason", dsoa.failure_reason)):
+                c[k] = host(col)[rows]
+
+            done = np.nonzero((n_del == n) & (soa.slot_state == ri.SlotState.ACTIVE))[0].astype(np.int64)
+            if len(done):                                        # BL4: ACTIVE -> RETIRED, nothing else
+                soa.slot_state[done] = ri.SlotState.RETIRED
+                ci.soa_to_device(dsoa, soa, slots=done, columns=("slot_state",))
+            yield c
+
+
+def _capture_prototype_run(proto: dict) -> _CapturedSteps:
+    """Run the prototype on the GPU build for proto["steps"] steps of proto["dt"], F-PROTO's release set, the scenario's [biology]
+    settings and built-in lifetime, M31 forcing, continuity + fixw, stepping the device itself (VG7 G-3, D-276 Q5): per step
+    `device_step(..., bio_hook=BiologyLaunch(..., capture=allocate_bio_capture(capacity, numpy.float32)))`, the capture downloaded
+    after the step (no run-path switch exists or is added). A sized, lazy sequence with one dict per step: arrays aligned over the
+    evaluated slots: slots, particle_id, lon, lat, z (captured, pre-B), status_before, status_after, reason_after, elem_end,
+    pre_<column> for the seven biology columns (captured, pre-B), the GPU's post-step post_z, post_status, post_reason and
+    post_<column> for the seven biology columns, and the objects the step used: tracer_a, tracer_b (RecordTracer), kz_a, kz_b
+    (KzRecord or None), nsub_const (or None), sun (SunTable or None), scalars (BioStepScalars), constants (BiologyConstants)."""
+    return _CapturedSteps(proto)
 
 
 def test_prototype_replay_cpu_twin_on_captured_state_equals_gpu_bitwise_at_every_step(record_property):
@@ -75,4 +206,5 @@ def test_prototype_replay_cpu_twin_on_captured_state_equals_gpu_bitwise_at_every
         n_pairs += len(c["particle_id"])
     record_property("mismatching_step_particle_column", mismatches)
     record_property("step_particle_pairs", n_pairs)
+    assert n_pairs > 0, "no larva was captured in any step"
     assert mismatches == 0, f"{mismatches} mismatching (step, particle, column); first at {first}"
