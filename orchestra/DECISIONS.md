@@ -4665,3 +4665,41 @@ placeholder run."
   dispersion off, RK4 in Ichthyop, Phase 6b. Contract texts are aligned at the start of Phase 6b.
 - Confirmed on the human's question, no change: only feeding larvae (stage 3) swim (PHASE6-DECISIONS 3, DV1).
 Recorded by: conductor, 2026-12-27. Decided by: human, 2026-12-27.
+
+## D-308 2026-12-28 Trilinear temperature, egg development by temperature, settings of the first 30-day runs (human)
+Human (verbatim; line breaks changed):
+"Biology settings for the first Phase 6 runs (run settings; later runs may change them):
+Temperature sampling (my decision): replace the T-cell rule with trilinear interpolation (bilinear horizontal, linear vertical,
+between the 8 surrounding T points), linear in time. No T-cell option. All biology below uses this temperature.
+Boundaries (surface, coast, seafloor): I'll handle them later with my own kernel. Don't design or test anything for them now; keep
+whatever the trilinear code does by default, and just log how many larvae reach such cases.
+Egg stage: hatching by temperature-dependent development time (replaces length-based hatching for eggs; all other stages stay
+length-based).
+Egg duration D(T), in hours (T. murphyi stage-to-age model, Sepúlveda et al. 2009, stage XI = last stage before hatching):
+D(T) = a · exp(−(b·T + c·i)) · i^d, with a = 4.1544, b = 0.038, c = 0.0715, d = 1.6558, i = 11, T = in-situ temperature in °C. Make
+a, b, c, d and i configurable.
+Development fraction F per particle: F = 0 at release (release = fertilization). Each biology step: F ← F + Δt_h / D(T), with Δt_h
+the step in hours.
+Hatching: when F ≥ 1, egg → yolk-sac larva and L = 2.2 mm. During the egg stage: no length growth, L = 0, not used.
+After hatching, the growth formula applies from the hatching step on. Yolk-sac → feeding larva when L ≥ 3.2 mm.
+Expected D at constant temperature (for checking): 12 °C 63.6 h, 14 °C 58.9, 15 °C 56.7, 16 °C 54.6, 17 °C 52.6, 18 °C 50.6, 20 °C
+46.9, 22 °C 43.5, 24 °C 40.3. A particle held at constant T must hatch at D(T), within one Δt.
+Larval growth, Ichthyop formula ΔL = [C1 + C2·max(T, T_thres)]·Δt, two runs: G1: C1 = −0.598 mm/d, C2 = 0.046 mm/d/°C, T_thres = 13 °C.
+G2: C1 = 0.23 mm/d, C2 = 0.
+Lethal temperature: cold 12 °C, warm 24 °C, D = 24 h, all stages including eggs, with its own clock, separate from F. Age counts
+from release.
+Behaviour: passive in all stages (v_max = 0); keep the swimming code, off for now. Wc on. Mixing (random walk) off for this run.
+Beaching recorded, not a death.
+These change the contract and add per-larva state (F): keep CPU = GPU bitwise (compute on the host if needed, per our general rule),
+update the tests to match (logged), and tell me if it breaks the 24-byte budget or needs more than a small change, and how much time
+it all adds.
+Then run the test: release on 1 October 2013 at the earliest time that still gives 30 full days inside the October forcing (tell me
+the time), 40,000 larvae, Exp B box, 30 days, once with G1 and once with G2. Report: egg durations (min/median/max), the hatch-time
+check at 15, 16 and 17 °C, and for G1 and G2 the % dead, when they died (and cause), and the length distribution at day 30. This run
+doesn't need task 3, since nothing swims."
+- Replaces: OPEN-P6-7 (a) / TS2's T-cell rule and the water-only HARD REQUIREMENT of D-273 M4 (the human's later decision); GR3 / GR4
+  for eggs; for this run, D-281's 20,000 larvae a day and daily releases.
+- Checked by the conductor: the formula gives all nine expected D values at 0.1 h. The forcing runs from 2013-10-01 12:00 to 2013-10-31
+  12:00 UTC, exactly 30 days, so 2013-10-01 12:00 UTC is the only release time that gives 30 full days.
+- S1, T1, T2, R1-R3 were not answered in this message and stay open.
+Recorded by: conductor, 2026-12-28. Decided by: human, 2026-12-28.
