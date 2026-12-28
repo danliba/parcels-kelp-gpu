@@ -6,15 +6,14 @@ Subject: the GPU twin `parcels.gpu.cuda.bio.interfaces.sample_temperature` again
 the same end element), on F-T r2 (~/data/staging/p6/temperature_r2): float64 compared as uint64 bits, a pair of NaNs equal whatever
 the payload (MB3), a NaN against a number a mismatch. The count of mismatching points must be 0 (abs 0, rel 0).
 
-Cases (every one on all 13000 F-T points unless stated; W10 records 0 and 10 as the bracket, test inputs):
-  * records as read, alpha_end in {0, 0.37, 1} (mode A, BLEND, mode B), end element given (CPU find_elements' / KELP's element
-    via F-T kelp_elem, -1 where there is none) and end element recomputed (elem_end None, TS6);
-  * the group coastal_bottom (2880 points, sub-groups cb_*) on the records as read and on each of the four poisoned record pairs
-    of temperature_no_land_value (NaN, +inf, the file's _FillValue, 999.0 in every land cell), so the GPU's water-only result
-    follows by bitwise equality: GPU(poisoned) == CPU(poisoned) == CPU(as read), and no land value (999.0, the fill value, a
-    non-finite value at a water point) appears in the GPU result;
-  * the failure state (TS4): at every point without a water cell the GPU result has the bits 0x7FF8000000000000 EXACTLY (the
-    comparator treats two NaNs as equal, so this is checked on the bits);
+Changed 2026-12-28 (P6-T2t, reason D-308; MERGE_SPEC v2.02 TS2, trilinear): the poisoned-record tests of the retired
+water-only rule are gone; positions between T points are added.
+Cases (W10 records 0 and 10 as the bracket, test inputs):
+  * F-T positions, records as read, alpha_end in {0, 0.37, 1} (mode A, BLEND, mode B), end element given (F-T kelp_elem, -1
+    where there is none) and recomputed (elem_end None, TS6);
+  * the group coastal_bottom on the records as read;
+  * 10^4 positions between T points, and the field linear in the indices (non-vacuity of the interpolation);
+  * the failure state (TS4) in a dry element: the GPU result has the bits 0x7FF8000000000000 EXACTLY;
   * the GPU twin gives ValueError for tracers that do not hold idx_a / idx_b, and never modifies its inputs.
 The metric counts are in the failure messages (per class and sub-group).
 """
@@ -86,13 +85,12 @@ def test_ts_gpu_equals_cpu_on_ft(ft, alpha, given_elem):
 
 def test_ts4_failure_state_bits_exact_on_gpu(ft):
     """TS4: every point without a water cell (nlev_e = 0 or no end element: KD4, KD5, O) has the GPU result 0x7FF8000000000000
-    exactly (a constant, not an arithmetic NaN); every other point is finite on the GPU."""
+    exactly (a constant, not an arithmetic NaN)."""
     cpu, gpu = _pair(ft, B.t_as_read(BRACKET[0]), B.t_as_read(BRACKET[1]), 0.37)
     water = ft["water"]
     assert int((~water).sum()) > 0
     wrong = int((B.f64_bits(gpu[~water]) != NAN_BITS).sum())
-    nonfinite = int((~np.isfinite(gpu[water])).sum())
-    assert wrong == 0 and nonfinite == 0, f"{wrong} failure-state points not exactly 0x7FF8000000000000, {nonfinite} non-finite water points"
+    assert wrong == 0, f"{wrong} failure-state points not exactly 0x7FF8000000000000"
     assert (B.f64_bits(cpu[~water]) == NAN_BITS).all()
 
 
@@ -110,36 +108,24 @@ def test_coastal_bottom_as_read_gpu_equals_cpu(cb):
         assert G.n_mismatch(cpu, gpu) == 0, f"alpha {alpha}: " + _report(cb, cpu, gpu)
 
 
-@pytest.mark.parametrize("poison", B.POISONS)
-def test_no_land_value_on_gpu_poisoned_records(cb, poison):
-    """The poisoned records of temperature_no_land_value (every land cell of both records set to `poison`): at coastal_bottom and
-    the three alphas, GPU(poisoned) == CPU(poisoned) bitwise, GPU(poisoned) == CPU(as read) bitwise (so the water-only result
-    follows), no GPU result is 999.0 or the file's _FillValue, and water points are finite."""
-    base_a, base_b = B.t_as_read(BRACKET[0]), B.t_as_read(BRACKET[1])
-    pa, pb = B.t_poisoned(BRACKET[0], poison), B.t_poisoned(BRACKET[1], poison)
-    water = cb["water"]
-    for alpha in ALPHAS:
-        ref, _ = _pair(cb, base_a, base_b, alpha)
-        cpu, gpu = _pair(cb, pa, pb, alpha)
-        assert G.n_mismatch(cpu, gpu) == 0, f"{poison} alpha {alpha} GPU vs CPU: " + _report(cb, cpu, gpu)
-        n_land = G.n_mismatch(ref, gpu)
-        assert n_land == 0, f"{poison} alpha {alpha}: {n_land} land-value appearances on the GPU; " + _report(cb, ref, gpu)
-        assert not ((gpu == B.LAND_999) | (gpu == float(B.t_fill_value()))).any(), f"{poison} alpha {alpha}: 999.0 / fill value"
-        assert np.isfinite(gpu[water]).all(), f"{poison} alpha {alpha}: non-finite at a water point"
-        assert (B.f64_bits(gpu[~water]) == NAN_BITS).all(), f"{poison} alpha {alpha}: failure-state bits"
-
-
-@pytest.mark.parametrize("sub", ["cb_floor_full", "cb_thick_deep", "cb_H", "cb_iface", "cb_edge", "cb_node", "cb_rule4",
-                                 "cb_dry_adjacent"])
-def test_coastal_bottom_subgroup_999_poison(cb, sub):
-    """Per sub-group of coastal_bottom (the sub-group name in the message), record pair poisoned with 999.0, alpha 0.37 (BLEND:
-    the land value would enter at weight 0.63 / 0.37): GPU == CPU bitwise, and equal to the as-read result."""
-    m = cb["subgroup_name"] == sub
-    assert int(m.sum()) > 0, f"sub-group {sub} is empty; names {sorted(set(cb['subgroup_name']))}"
-    s = _subset(cb, m)
-    ref, _ = _pair(s, B.t_as_read(BRACKET[0]), B.t_as_read(BRACKET[1]), 0.37)
-    cpu, gpu = _pair(s, B.t_poisoned(BRACKET[0], "999"), B.t_poisoned(BRACKET[1], "999"), 0.37)
-    assert G.n_mismatch(cpu, gpu) == 0 and G.n_mismatch(ref, gpu) == 0, _report(s, cpu, gpu) + " | vs as read: " + _report(s, ref, gpu)
+@pytest.mark.parametrize("alpha", ALPHAS)
+def test_trilinear_gpu_equals_cpu_between_t_points(alpha):
+    """TS2 / TS3: at 10^4 positions between T points (eight water neighbours) GPU == CPU twin bitwise on W10 records 0 / 10, on
+    the recomputed and the given end element. Non-vacuous: on the field linear in the indices almost every result differs from
+    the stored value of any single cell (a single-cell rule gives only cell values)."""
+    p2lib.need(p2lib.PERU_MESH, p2lib.W10["T"], what="derived mesh / W10 T")
+    lon, lat, z = B.interior_points(10_000, 20131001)
+    pts = {"lon": lon, "lat": lat, "z": z, "elem": np.asarray(B.sm_find(lon, lat), np.int64),
+           "names": np.full(len(lon), "W"), "subgroup_name": np.full(len(lon), "interior")}
+    for given in (True, False):
+        cpu, gpu = _pair(pts, B.t_as_read(BRACKET[0]), B.t_as_read(BRACKET[1]), alpha, elem=given)
+        assert np.isfinite(cpu).all()
+        assert G.n_mismatch(cpu, gpu) == 0, _report(pts, cpu, gpu)
+    field = B.linear_field()
+    cpu, gpu = _pair(pts, field, field, alpha)
+    assert G.n_mismatch(cpu, gpu) == 0, _report(pts, cpu, gpu)
+    between = int((gpu * 64.0 != np.round(gpu * 64.0)).sum())
+    assert between > 0.9 * len(lon), f"only {between} values lie between cell values: T is not interpolated"
 
 
 def test_single_record_bracket_gpu_equals_cpu(ft):

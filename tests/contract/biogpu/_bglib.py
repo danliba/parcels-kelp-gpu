@@ -182,12 +182,12 @@ def draw_positions(n: int, rng: np.random.Generator, ring_fraction: float = 0.05
 def make_pop(n: int, seed: int, st: bi.BiologySettings, ring_fraction: float = 0.05, z_mode: str = "mixed",
              stage_weights=(0.03, 0.30, 0.30, 0.37), d_steps: int = 0, age_max: int = 400) -> Pop:
     """n larvae, ALIVE, ids drawn from a seeded permutation of 0..2n (so ids are not slots), stage 0 (dead, still ALIVE: the BS2
-    early exit) / 1 / 2 / 3 with the given weights, length consistent with the stage (a third of them within 1e-9 mm of a
-    threshold), ages and stage steps random, out_steps random in 0..d_steps."""
+    early exit) / 1 / 2 / 3 with the given weights, length consistent with the stage (a third of the larvae within 1e-9 mm of a
+    threshold; an egg's column is minus F, GR9: F = 0.0 for 5 %, uniform in [0.9, 1) for a third, else in [0, 0.9)), ages and stage steps random, out_steps random in 0..d_steps."""
     rng = np.random.default_rng(seed)
     lon, lat, z, elem = draw_positions(n, rng, ring_fraction, z_mode)
     stage = rng.choice(np.array([0, 1, 2, 3], np.int8), n, p=np.asarray(stage_weights) / sum(stage_weights))
-    lo = np.where(stage == 3, st.length_feeding_mm, np.where(stage == 2, st.length_hatch_mm, st.length_init_mm))
+    lo = np.where(stage == 3, st.length_feeding_mm, np.where(stage == 2, st.length_hatch_mm, 0.0))
     hi = np.where(stage == 3, st.length_feeding_mm + 5.0, np.where(stage == 2, st.length_feeding_mm, st.length_hatch_mm))
     length = lo + rng.random(n) * (hi - lo) * 0.999
     near = rng.random(n) < 0.33
@@ -197,6 +197,9 @@ def make_pop(n: int, seed: int, st: bi.BiologySettings, ring_fraction: float = 0
     age = rng.integers(0, age_max, n)
     sst = rng.integers(0, 60, n)
     outs = rng.integers(0, d_steps + 1, n) if d_steps > 0 else np.zeros(n, np.int64)
+    u = rng.random(n)
+    F = np.where(near, 0.9 + 0.1 * rng.random(n), 0.9 * rng.random(n))
+    length = np.where(stage <= 1, -np.where(u < 0.05, 0.0, F), length)        # eggs (and dead eggs): the column is -F
     cause = np.where(stage == 0, 1, 0)
     pid = rng.permutation(2 * n)[:n].astype(np.int64)
     return Pop(lon, lat, z, np.full(n, ALIVE, np.int8), np.zeros(n, np.int8), pid, elem,
