@@ -105,6 +105,8 @@ def check(settings_path, out=print) -> int:
     n_ps = lib.particle_steps(t, t.min() + days * lib.DAY_S, v["dt"], float(s["run"]["lifetime_days"]) * lib.DAY_S)
     out(f"OK: {t.size} larvae; clock origin {v['origin']} UTC; w_source = {lib.W_SOURCE}, w_surface = {lib.W_SURFACE}")
     out(f"longest run the forcing covers: --days {days} ({n_ps:.3e} particle-steps)")
+    if lib.on_exhausted(s) == "cycle":
+        out('on_exhausted = "cycle": the forcing is looped (FW3) and --days may be longer')
     for note in v["notes"]:
         out(f"NOTE: {note}")
     return 0
@@ -119,7 +121,8 @@ def prepare(settings_path, folder, days=None, out=print) -> int:
     t = v["t_release_s"]
     limit = lib.run_length_limit_days(t, v["file_times"])
     days = limit if days is None else int(days)
-    if not 1 <= days <= limit:
+    cycle = lib.on_exhausted(s) == "cycle"
+    if days < 1 or (days > limit and not cycle):
         raise lib.SettingsError(f"--days {days}: the forcing covers 1 .. {limit} days from the first release")
     lon, lat, z = lib.draw_positions(lib.Mesh(s["paths"]["mesh_path"]), v["area"], t.size, s["run"]["seed"])
     p = new_folder(folder)
@@ -131,6 +134,8 @@ def prepare(settings_path, folder, days=None, out=print) -> int:
                 "output_interval_s": float(s["run"]["output_interval_h"]) * 3600.0,
                 "lifetime_s": float(s["run"]["lifetime_days"]) * lib.DAY_S, "forcing_stem": s["paths"]["forcing_stem"],
                 "mesh_path": s["paths"]["mesh_path"]}
+    if cycle:                                                        # "stop" (default): the file is as before
+        scenario["on_exhausted"] = "cycle"
     (p / "scenario.json").write_text(json.dumps(scenario, indent=1))
     prov = {"made_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(), "script": "bench/expb/run_expb.py",
             "commit": git_commit(), "seed": s["run"]["seed"], "n_larvae": int(t.size),
@@ -192,7 +197,7 @@ def run(folder, device, days, out_dir=None, out=print) -> int:
     with np.load(prepared / "release.npz") as r:
         lon, lat, z, t = (np.array(r[k], np.float64) for k in ("lon", "lat", "z", "t_release_s"))
     t_end = t.min() + days * lib.DAY_S
-    if days < 1 or t_end > sc["file_times_s"][-1]:
+    if days < 1 or (t_end > sc["file_times_s"][-1] and sc.get("on_exhausted", "stop") != "cycle"):
         raise lib.SettingsError(f"--days {days}: the forcing covers 1 .. {lib.run_length_limit_days(t, sc['file_times_s'])}")
     dest = new_folder(out_dir or prepared / f"run_{device}")
     shutil.copyfile(prepared / "release.npz", dest / "release.npz")
