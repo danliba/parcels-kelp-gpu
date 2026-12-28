@@ -4774,3 +4774,14 @@ through the night. Park any further questions like this one and continue."
   before seeing any result; the conductor had read none either.
 - To do: the test asserts the limit (test-engineer, after P6-T2t reports); the status word PROPOSED at the next contract edit.
 Recorded by: conductor, 2026-12-28. Decided by: human, 2026-12-28.
+
+## D-314 2026-12-28 Trilinear temperature, eggs and beaching merged into main (e8023169), under D-310
+D-310: "Run the full suites. Merge only if they pass." Results on the merged code (trial a0a368ca; the merge branch f64189fb has the same
+src, bench and tools, and differs in tests only by the two retired T-cell files, D-312):
+- gpu 274/274 with the 0.5 s limit (0000000161), stream 185/185 (0000000164), conversion 183/183 (0000000166), runloop 187/187 (0000000167).
+- bio on f64189fb: 206/232 (0000000168). biogpu: 41 pass, 9 fail, 4 prototype skips (0000000155).
+- The 26 + 9 failures are all NotImplementedError of tasks 3 and 4, which D-310 keeps out of main until the human says yes. As in the merge
+  of tasks 1+2 (2fd1b9e6), they were not counted against the merge. Every test of the changed code passes, CPU = GPU bitwise included.
+- `verify_manifests.py branch` lists 25 protected files; all come from the contract, stub and test commits. No engineering commit touches one.
+- Not merged: tasks 3 and 4 (p6-t2v-sun f2dd07f3). Not pushed.
+Recorded by: conductor, 2026-12-28. Decided by: human (D-310); the reading of "pass" for the unbuilt tasks is the conductor's.

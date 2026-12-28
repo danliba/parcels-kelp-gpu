@@ -443,3 +443,5 @@ reason D-308, D-311
 "MERGE_SPEC v2.03 (P6-T1s; carries out D-309 T1, T2, R3, D-310 to D-313; no new decision). v2.02 marked in force; temperature_linear abs 1.0e-12 degC marked approved before any result; VG7, RW2, BC1's row order, G6.5's list (two files that come with tasks 3 and 4), retired tests marked. BS12 needed no edit (v2.01). No number, kind, suite, flag or behaviour changed."
 
 Guard check: no refusals; read-only tools only.
+
+Cost: 254,716 tokens, 68 tool uses, 256.6 s.
