@@ -4785,3 +4785,15 @@ src, bench and tools, and differs in tests only by the two retired T-cell files,
 - `verify_manifests.py branch` lists 25 protected files; all come from the contract, stub and test commits. No engineering commit touches one.
 - Not merged: tasks 3 and 4 (p6-t2v-sun f2dd07f3). Not pushed.
 Recorded by: conductor, 2026-12-28. Decided by: human (D-310); the reading of "pass" for the unbuilt tasks is the conductor's.
+
+## D-315 2026-12-28 Tasks 3 and 4 merged into main (773ecbea); v2.03 wording approved (human)
+Human: "I ran the commits for items 18 and 13 (fc49c0ec and 6662a5d9), and git status is clean. Yes: merge tasks 3 and 4 (p6-t2v-sun,
+f2dd07f3) into local main, then make the wording-only contract edits (v2.03) and refreeze the tests. The earlier merge was fine, since those
+failures only needed tasks 3 and 4. Confirm they're gone after this merge. If a commit is refused, give me the command. Exp B values follow."
+- D-314's reading of "pass" is confirmed by the human.
+- Evidence on f2dd07f3: gpu 274/274 with the 0.5 s limit (0000000169), stream 185/185 (0000000170), conversion 183/183 (0000000171), runloop
+  187/187 (0000000172), biogpu 64 pass + 4 prototype skips (0000000173), bio 232/232 (0000000174).
+- The merged src, bench, tools, tests and contracts equal f2dd07f3, except tests/MANIFEST.sha256 (main's newer one). No engineering commit
+  touches a protected file; the one merge commit that resolved conflicts in test files (846b97f0) adds no line of its own.
+- Next: bio and biogpu in full on 773ecbea; v2.03 (P6-T1t applies the P6-T1s list); refreeze.
+Recorded by: conductor, 2026-12-28. Decided by: human, 2026-12-28.
