@@ -40,7 +40,7 @@ def _st(name):
     return B.settings(kz_source="file", kz_constant_m2_per_s=None, kz_file=str(B.KZ_DIR / f"kz_{name}.nc"),
                       kz_variable=B.KZ_VARIABLE, kz_substep_c_curv=C_CURV, kz_substep_c_jump=C_JUMP,
                       kz_substep_max=N_MAX, growth_c1_mm_per_day=0.0, growth_c2_mm_per_day_per_degc=0.0,
-                      length_init_mm=1.0, length_hatch_mm=2.0, length_feeding_mm=3.0)
+                      length_hatch_mm=2.0, length_feeding_mm=3.0)
 
 
 def _deviation(z, H):

@@ -1,21 +1,19 @@
-"""G6.1 temperature_rule, temperature_time, temperature_land (tolerances.yaml P6.G6.1: exact, abs 0, rel 0; MERGE_SPEC v1.85
-TS2-TS6, KD1-KD5, v1.93 VG1a; D-273 M4, water cells only). DRAFT (P6-T2d), not frozen.
+"""G6.1 temperature_rule, temperature_linear, temperature_time, temperature_land (tolerances.yaml P6.G6.1; MERGE_SPEC v2.02
+TS2-TS4, TS6). Changed 2026-12-28 (P6-T2t, reason D-308): trilinear interpolation replaces the T-cell rule of D-273 M4, so the
+comparisons with KELP's F-T values (parts (i) and (ii), KD1-KD5) are gone; F-T is used for positions and classes only.
 
-Test subject: the CPU twin `parcels.gpu.bio.interfaces.sample_temperature` on the F-T rebuilt per VG1a
-(~/data/staging/p6/temperature_r2/temperature_f_t.npz, 13000 points: 10^4 designed water positions, dry 60, outside 20,
-below_floor 40, coastal_bottom 2880), W10 records 0 and 10 (F-T column order `record` = [0, 10]).
-  part (i)   class-W points (KELP reads a water cell): twin == KELP's t_kelp, bitwise (uint64);
-  part (ii)  KD1-KD5 and O: twin == t_contract, bitwise, the NaN constant 0x7FF8000000000000 by bits (KD4, KD5, O);
-  TS3        time blend on SYNTHETIC records vs a Python float reference, alpha_end in {0, 1e-13, 0.37, 1 - 1e-13, 1}; in mode
-             A / B the other record is all-NaN, so a read of it into arithmetic (0 * NaN) fails;
-  TS4        failure-state count at twin level; run level: a dry-ring larva and a rule-4 larva, beaching off, 3 steps
-             (temperature_land).
-TEST INPUTS (recorded): tracers are built from the raw file by `_biolib.t_as_read` (land markers NaN, finite raw values at
-rule-4 cells kept: they are land values the rule must not use); a single-record bracket has idx_a == idx_b == record,
-alpha_end 0 (mode A). The F-T arrays are read; nothing is regenerated. Counts per class are carried in every failure message
-and in `test_counts_per_class_reported`.
+Test subject: the CPU twin `sample_temperature`. Reference: `_biolib.tri_reference`, scalar Python floats written from TS2's
+text (same operations in the same order), bitwise.
+  TS2  W10 records 0 and 10 at 10^4 positions whose eight T points are water and z >= Z[0]; at the F-T positions that meet the
+       same condition; the stored value at T points (weights 0); the linear field (difference from exact fractions RECORDED,
+       NOT asserted: the 1.0e-12 of temperature_linear is not approved, D-311);
+  TS3  time blend of two synthetic records, alpha_end in {0, 1e-13, 0.37, 1 - 1e-13, 1};
+  TS4  failure state in a dry element.
+No test of boundary behaviour (coast, surface, floor): the human's decision (D-308).
 """
 from __future__ import annotations
+
+from fractions import Fraction
 
 import numpy as np
 import pytest
@@ -29,6 +27,8 @@ ALPHAS = (0.0, 1.0e-13, 0.37, 1.0 - 1.0e-13, 1.0)
 NAN_BITS = np.uint64(B.NAN64_BITS)
 CLASSES = ("W", "KD1", "KD2", "KD3", "KD4", "KD5", "O")
 FAIL = ("KD4", "KD5", "O")                         # nlev_e = 0 or no element: the failure state
+N_INTERIOR = 10_000
+SEED = 20131001
 
 
 def _need():
@@ -65,83 +65,101 @@ def _msg(ft, mask):
     return f"counts per class {B.class_counts(ft['names'][mask])}"
 
 
-# ------------------------------------------------------------------------------------------------- the fixture itself
-def test_counts_per_class_reported(ft):
-    """VG1a / PROVENANCE: F-T holds 13000 points with the class counts of build 3 (W, KD1-KD5, O); the twin is run on all of
-    them for both records and returns one float64 per point. The counts are reported in the assertion text."""
-    out = [_twin(ft, r) for r in (0, 1)]
-    counts = B.class_counts(ft["names"])
-    assert len(ft["lon"]) == B.FT_N_POINTS and counts == B.FT_CLASS_COUNTS, counts
-    for o in out:
-        assert o.shape == (B.FT_N_POINTS,) and o.dtype == np.float64
-    assert counts["KD1"] + counts["KD2"] + counts["KD3"] + counts["KD4"] + counts["KD5"] + counts["O"] > 0
+# ------------------------------------------------------------------------------------------------- temperature_rule (TS2)
+@pytest.fixture(scope="module")
+def pts():
+    """10^4 interior positions (eight water T points, z >= Z[0])."""
+    _need()
+    lon, lat, z = B.interior_points(N_INTERIOR, SEED)
+    assert len(lon) == N_INTERIOR
+    return lon, lat, z
 
 
-# ------------------------------------------------------------------------------------------------- temperature_rule (i)
-@pytest.mark.parametrize("subset", ["all", "coast", "partial_bottom"])
-def test_ts2_part_i_class_w_bitwise_equals_kelp(ft, subset):
-    """temperature_rule part (i): at every class-W point (KELP reads a water cell) the twin equals F-T t_kelp bitwise for
-    records 0 and 10, for subsets all / coast / partial_bottom (abs 0, rel 0, compared as uint64)."""
-    mask = _subsets(ft)[subset] & (ft["names"] == "W")
-    assert mask.any(), f"no class-W point in {subset}"
-    for ri, rec in enumerate(RECORDS):
-        got = _twin(ft, ri, mask)
-        assert _mismatch(got, ft["t_kelp"][ri][mask]) == 0, \
-            f"{subset} record {rec}: {_mismatch(got, ft['t_kelp'][ri][mask])} of {int(mask.sum())} W points differ from KELP; " \
-            + _msg(ft, mask)
+def _single(rec, lon, lat, z, arr=None):
+    tr = B.tracer(rec, B.t_as_read(rec) if arr is None else arr)
+    return np.asarray(B.twin_temperature(tr, tr, B.temp_scalars(rec, rec, 0.0), lon, lat, z))
 
 
-# ------------------------------------------------------------------------------------------------- temperature_rule (ii)
-@pytest.mark.parametrize("cls", ["KD1", "KD2", "KD3", "KD4", "KD5", "O"])
-def test_ts2_part_ii_recorded_differences_equal_the_contract_value(ft, cls):
-    """temperature_rule part (ii): at every point of class `cls` (KD1-KD5, O) the twin equals F-T t_contract bitwise for
-    records 0 and 10: KD1-KD3 the deepest water level's value (finite, where KELP gives NaN), KD4 / KD5 / O the NaN
-    constant by bits. The class has at least one point (counts reported)."""
-    mask = ft["names"] == cls
-    assert int(mask.sum()) == B.FT_CLASS_COUNTS[cls], B.class_counts(ft["names"])
-    for ri, rec in enumerate(RECORDS):
-        got = _twin(ft, ri, mask)
-        want = ft["t_contract"][ri][mask]
-        assert _mismatch(got, want) == 0, f"{cls} record {rec}: {_mismatch(got, want)} of {int(mask.sum())} differ"
-        if cls in FAIL:
-            assert (B.f64_bits(got) == NAN_BITS).all(), f"{cls}: not the NaN constant by bits"
-        else:
-            assert np.isfinite(got).all(), f"{cls}: a non-finite T at a water element"
+@pytest.mark.parametrize("rec", RECORDS)
+def test_ts2_trilinear_equals_the_python_reference(pts, rec):
+    """temperature_rule: T == the scalar Python reference of TS2, bitwise, at 10^4 positions of W10 records 0 and 10."""
+    raw = B.t_as_read(rec)
+    want = B.tri_reference(raw, raw, 0.0, 0, *pts)
+    got = _single(rec, *pts)
+    assert got.shape == (N_INTERIOR,) and got.dtype == np.float64
+    assert _mismatch(got, want) == 0, f"record {rec}: {_mismatch(got, want)} of {N_INTERIOR} differ from TS2's reference"
 
 
 @pytest.mark.parametrize("subset", ["all", "coast", "partial_bottom"])
-def test_ts2_every_point_equals_the_contract_value(ft, subset):
-    """temperature_rule parts (i) and (ii) together: twin == t_contract at every point of the subset (W included),
-    records 0 and 10, bitwise; for W points t_contract == t_kelp (VG1a self-check 3)."""
-    mask = _subsets(ft)[subset]
-    for ri, rec in enumerate(RECORDS):
-        got = _twin(ft, ri, mask)
-        n = _mismatch(got, ft["t_contract"][ri][mask])
-        assert n == 0, f"{subset} record {rec}: {n} of {int(mask.sum())} differ from t_contract; " + _msg(ft, mask)
+def test_ts2_at_ft_positions_equals_the_python_reference(ft, subset):
+    """temperature_rule at the F-T positions of the subset that have eight water T points and z >= Z[0] (near the coast and
+    near partial bottom cells), records 0 and 10, bitwise."""
+    mask = _subsets(ft)[subset] & (ft["z"] >= B.t_axes()[2][0])
+    lon, lat, z = ft["lon"][mask], ft["lat"][mask], ft["z"][mask]
+    for rec in RECORDS:
+        raw = B.t_as_read(rec)
+        want = B.tri_reference(raw, raw, 0.0, 0, lon, lat, z)
+        keep = np.isfinite(want)
+        assert keep.sum() > 0, subset
+        got = _single(rec, lon[keep], lat[keep], z[keep])
+        assert _mismatch(got, want[keep]) == 0, f"{subset} record {rec}: {_mismatch(got, want[keep])} of {int(keep.sum())}"
 
 
-def test_ts2_nan_rule_water_finite_and_failure_constant(ft):
-    """nan_rule: a NaN at a point whose element has a water cell (nlev_e >= 1) fails; at a point without a water cell
-    (nlev_e = 0 or no element) the value is the NaN constant 0x7FF8000000000000 (uint64). Every point of F-T is one or the
-    other."""
-    water = (ft["nlev_e"] >= 1) & ft["kelp_ok"]
-    for ri, rec in enumerate(RECORDS):
-        got = _twin(ft, ri)
-        assert np.isfinite(got[water]).all(), f"record {rec}: non-finite T at {int((~np.isfinite(got[water])).sum())} water points"
-        assert (B.f64_bits(got[~water]) == NAN_BITS).all(), f"record {rec}: failure points not the NaN constant by bits"
-        assert int((~water).sum()) == sum(B.FT_CLASS_COUNTS[c] for c in FAIL), B.class_counts(ft["names"])
+def test_ts2_at_t_points_the_stored_value_exactly(pts):
+    """TS2: on a T point the weights are 0, and T is the stored float32 value of that cell widened, bit for bit."""
+    X, Y, Z = B.t_axes()
+    sm, nlev = B.smesh(), B.mesh().nlev
+    rng = np.random.default_rng(SEED + 1)
+    lon, lat, z, cell = [], [], [], []
+    for e in rng.permutation(int(sm.n_wet)):
+        j, i = int(sm.elem_ji[e, 0]), int(sm.elem_ji[e, 1])
+        if not (1 <= j < len(Y) - 2 and 1 <= i < len(X) - 2):
+            continue
+        kmax = int(min(nlev[j, i], nlev[j + 1, i], nlev[j, i + 1], nlev[j + 1, i + 1])) - 2
+        if kmax < 0:
+            continue
+        k = int(rng.integers(0, kmax + 1))
+        lon.append(X[i]), lat.append(Y[j]), z.append(Z[k]), cell.append((k, j, i))
+        if len(cell) == 500:
+            break
+    assert len(cell) == 500
+    for rec in RECORDS:
+        raw = B.t_as_read(rec)
+        want = np.array([float(raw[c]) for c in cell])
+        assert np.isfinite(want).all()
+        got = _single(rec, np.array(lon), np.array(lat), np.array(z))
+        assert _mismatch(got, want) == 0, f"record {rec}: {_mismatch(got, want)} of 500 T points differ from the stored value"
+        # halfway down to the next T level (kmax left room for it): no longer a stored value but TS2's blend
+        half = np.array([0.5 * (Z[k] + Z[k + 1]) for k, _, _ in cell])
+        mid = B.tri_reference(raw, raw, 0.0, 0, np.array(lon), np.array(lat), half)
+        got = _single(rec, np.array(lon), np.array(lat), half)
+        assert np.isfinite(mid).all() and _mismatch(got, mid) == 0, f"record {rec}: {_mismatch(got, mid)} of 500 half levels differ"
 
 
-def test_ts2_k_below_the_floor_is_the_deepest_water_level(ft):
-    """TS2: at z >= zw[nlev_e] (KD1-KD3 and the points below the floor) the clip gives k_e = nlev_e - 1: the twin equals the
-    raw float32 value of the cell (nlev_e - 1, j_e, i_e) widened (an independent index expression on the raw file)."""
-    mask = np.isin(ft["names"], ["KD1", "KD2", "KD3"])
-    for ri, rec in enumerate(RECORDS):
-        got = _twin(ft, ri, mask)
-        raw = B.raw_t(rec)
-        k = ft["nlev_e"][mask] - 1
-        want = raw[k, ft["elem_j"][mask], ft["elem_i"][mask]].astype(np.float64)
-        assert _mismatch(got, want) == 0, f"record {rec}: {_mismatch(got, want)} of {int(mask.sum())} differ"
+def test_ts2_linear_field(pts, record_property):
+    """temperature_linear: the field 10 + i/64 + j/64 + k/8 (every cell filled) at 10^4 positions. Asserted: bitwise equality
+    with TS2's reference (temperature_rule) and no NaN. RECORDED ONLY: the largest difference from the exact value with the
+    weights as exact fractions of the float64 coordinates (tolerance 1.0e-12 degC PROPOSED, not approved: D-311)."""
+    field = B.linear_field()
+    lon, lat, z = pts
+    got = _single(0, lon, lat, z, arr=field)
+    want = B.tri_reference(field, field, 0.0, 0, lon, lat, z)
+    assert np.isfinite(got).all()
+    assert _mismatch(got, want) == 0, f"{_mismatch(got, want)} of {len(lon)} differ from TS2's reference"
+    X, Y, Z = B.t_axes()
+    sm = B.smesh()
+    elem = np.asarray(B.sm_find(lon, lat))
+    worst = Fraction(0)
+    for p in range(len(lon)):
+        j_e, i_e = (int(v) for v in sm.elem_ji[elem[p]])
+        k0, j0, i0 = B.tri_stencil(float(lon[p]), float(lat[p]), float(z[p]), j_e, i_e)[:3]
+        wx = (Fraction(float(lon[p])) - Fraction(X[i0])) / (Fraction(X[i0 + 1]) - Fraction(X[i0]))
+        wy = (Fraction(float(lat[p])) - Fraction(Y[j0])) / (Fraction(Y[j0 + 1]) - Fraction(Y[j0]))
+        wz = (Fraction(float(z[p])) - Fraction(Z[k0])) / (Fraction(Z[k0 + 1]) - Fraction(Z[k0]))
+        exact = 10 + (i0 + wx) / 64 + (j0 + wy) / 64 + (k0 + wz) / 8
+        worst = max(worst, abs(Fraction(float(got[p])) - exact))
+    print(f"[G6.1 temperature_linear] largest difference {float(worst):.3e} degC (recorded, not judged)")
+    record_property("temperature_linear_max_abs_degC", float(worst))
 
 
 def test_ts6_given_end_element_is_used_as_is_and_agrees_with_the_recomputed_one(ft):
@@ -173,57 +191,38 @@ def test_ts2_inputs_are_not_modified_and_tracers_must_match_the_bracket(ft):
 
 # ------------------------------------------------------------------------------------------------- temperature_time (TS3)
 def _synthetic_records(shape, nlev, seed):
-    """Two synthetic float32 records: distinct water values (uniform [5, 30)) at water cells, NaN at land cells."""
+    """Two synthetic float32 records: distinct values (uniform [5, 30)) where the file holds a value, NaN at its land
+    cells (TS2: T points that hold a file value are used as they are)."""
     rng = np.random.default_rng(seed)
     out = []
     for _ in range(2):
         a = np.full(shape, np.nan, np.float32)
-        wet = ~B.land_mask()
+        wet = np.isfinite(B.t_as_read(0))
         a[wet] = rng.uniform(5.0, 30.0, int(wet.sum())).astype(np.float32)
         out.append(a)
     return out
 
 
-def _water_index(ft, ra, rb):
-    """Reference values of the two records at every F-T point: the cell (min(k_KELP, nlev_e - 1), j_e, i_e) widened, NaN
-    constant where there is no water cell."""
-    water = (ft["nlev_e"] >= 1) & ft["kelp_ok"]
-    k = np.maximum(np.minimum(ft["k_kelp"], ft["nlev_e"] - 1), 0)
-    j, i = np.where(water, ft["elem_j"], 0), np.where(water, ft["elem_i"], 0)
-    nan = np.uint64(B.NAN64_BITS).view(np.float64)
-    xa = np.where(water, ra[k, j, i].astype(np.float64), nan)
-    xb = np.where(water, rb[k, j, i].astype(np.float64), nan)
-    return xa, xb, water
-
-
 @pytest.mark.parametrize("alpha", ALPHAS)
-def test_ts3_blend_on_synthetic_records_equals_the_python_float_reference(ft, alpha):
-    """temperature_time: T = x_A (mode A: alpha_end < 1e-12), x_B (mode B: |alpha_end - 1| < 1e-12) or
-    rn(rn(beta * x_A) + rn(alpha * x_B)) (BLEND) at 10^4+ F-T positions, bitwise vs the Python float expression; the failure
-    points stay the NaN constant at every alpha. In mode A / B the other record is all-NaN (never read into arithmetic)."""
-    ra, rb = _synthetic_records(B.raw_t(0).shape, None, 20131001)
+def test_ts3_blend_on_synthetic_records_equals_the_python_float_reference(pts, alpha):
+    """temperature_time: T = x_A (mode A), x_B (mode B) or rn(rn(beta x_A) + rn(alpha x_B)) (BLEND) of the two trilinear
+    values, bitwise at 10^4 positions. In mode A / B the other record is all-NaN (never read into arithmetic)."""
+    ra, rb = _synthetic_records(B.raw_t(0).shape, None, SEED)
     mode = B.fk4_mode(3, 4, alpha)
-    ta_arr, tb_arr = ra, rb
-    if mode == 0:
-        tb_arr = np.full_like(rb, np.nan)
-    elif mode == 1:
-        ta_arr = np.full_like(ra, np.nan)
-    ta, tb = B.tracer(3, ta_arr), B.tracer(4, tb_arr)
-    got = B.twin_temperature(ta, tb, B.temp_scalars(3, 4, alpha), ft["lon"], ft["lat"], ft["z"])
-    xa, xb, water = _water_index(ft, ra, rb)
-    want = B.ts3_reference(xa, xb, alpha, mode)
-    want = np.where(water, want, np.uint64(B.NAN64_BITS).view(np.float64))
+    ta_arr = np.full_like(ra, np.nan) if mode == 1 else ra
+    tb_arr = np.full_like(rb, np.nan) if mode == 0 else rb
+    got = B.twin_temperature(B.tracer(3, ta_arr), B.tracer(4, tb_arr), B.temp_scalars(3, 4, alpha), *pts)
+    want = B.tri_reference(ra, rb, float(alpha), mode, *pts)
+    assert np.isfinite(want).all()
     assert _mismatch(got, want) == 0, f"alpha {alpha!r} mode {mode}: {_mismatch(got, want)} of {len(want)} differ"
-    assert np.isfinite(got[water]).all() and (B.f64_bits(got[~water]) == NAN_BITS).all()
 
 
-def test_ts3_snap_cases_select_a_record_exactly(ft):
+def test_ts3_snap_cases_select_a_record_exactly(pts):
     """FK4's snap: alpha_end = 1e-13 selects record A and 1 - 1e-13 selects record B bit for bit (no blend rounding), on the
-    real W10 records 0 and 1 at the class-W points."""
-    mask = ft["names"] == "W"
+    real W10 records 0 and 1 at 10^4 interior positions."""
     ra, rb = B.t_as_read(0), B.t_as_read(1)
     ta, tb = B.tracer(0, ra), B.tracer(1, rb)
-    lon, lat, z = ft["lon"][mask], ft["lat"][mask], ft["z"][mask]
+    lon, lat, z = pts
     at_a = B.twin_temperature(ta, tb, B.temp_scalars(0, 1, 1.0e-13), lon, lat, z)
     at_0 = B.twin_temperature(ta, tb, B.temp_scalars(0, 1, 0.0), lon, lat, z)
     at_b = B.twin_temperature(ta, tb, B.temp_scalars(0, 1, 1.0 - 1.0e-13), lon, lat, z)
@@ -232,7 +231,7 @@ def test_ts3_snap_cases_select_a_record_exactly(ft):
     only_b = B.twin_temperature(tb, tb, B.temp_scalars(1, 1, 0.0), lon, lat, z)
     assert _mismatch(at_a, only_a) == 0 and _mismatch(at_0, only_a) == 0
     assert _mismatch(at_b, only_b) == 0 and _mismatch(at_1, only_b) == 0
-    assert _mismatch(at_0, ft["t_kelp"][0][mask]) == 0, "record 0 at W points is KELP's value"
+    assert _mismatch(at_0, B.tri_reference(ra, ra, 0.0, 0, lon, lat, z)) == 0, "record 0 is not TS2's value"
 
 
 # ------------------------------------------------------------------------------------------------- temperature_land (TS4)
@@ -265,8 +264,8 @@ def _run_two_larvae(tmp_path, lon, lat):
 
 def test_ts4_dry_ring_and_rule_4_larvae_over_3_steps(ft, tmp_path):
     """temperature_land / TS4: one larva in a dry-ring element (KD4) and one in a rule-4 element (KD5, the raw file finite in
-    the column's upper levels), beaching false, released at z = 0, 3 steps of 1200 s: length and bio_out_steps unchanged,
-    z == 0.0, bio_temperature bits 0x7FC00000 at every step, `kelp_biology_counts(pset).n_nan_t_steps` == 3 per larva
+    the column's upper levels), beaching false, released at z = 0, 3 steps of 1200 s: length (0.0, an egg) and bio_out_steps unchanged,
+    bio_cause 2 with a positive stage after release (BS9, D-308), z == 0.0, bio_temperature bits 0x7FC00000 at every step, `kelp_biology_counts(pset).n_nan_t_steps` == 3 per larva
     (6). The row at release is (kelp_status 4, failure_reason 0) (O3 / O4); every row after release is ALIVE 1, NONE
     (TS4 readings (i), (ii)). TEST INPUTS: the KD4 point is the first F-T dry-group point of class KD4 with its z set to 0, the KD5 point the
     first cb_rule4 point of class KD5."""
@@ -282,7 +281,10 @@ def test_ts4_dry_ring_and_rule_4_larvae_over_3_steps(ft, tmp_path):
     assert (cols["z"] == 0.0).all(), "z changed"
     for pid in np.unique(cols["particle_id"]):
         rows = cols["particle_id"] == pid
-        assert np.ptp(cols["bio_length_mm"][rows]) == 0.0, f"length of larva {pid} changed"
+        assert (cols["bio_length_mm"][rows] == 0.0).all(), f"length of egg {pid} is not 0.0"
+        assert (cols["bio_stage"][rows] == 1).all(), f"egg {pid} changed stage"
+        assert (cols["bio_cause"][rows & (t > 0.0)] == 2).all() and (cols["bio_cause"][rows & (t == 0.0)] == 0).all(), \
+            f"egg {pid}: beached-and-alive mark (BS9)"
         # reading (ii) (TS4, confirmed 2026-12-17, P6-T1g, D-276 Q5): released at z = 0 in a dry-ring / rule-4 element with beaching
         # false, the larva stays ALIVE 1 with failure_reason NONE, zero velocity (position unchanged) and z = 0 at every row
         # D-296 M2; MERGE_SPEC v1.39 O3 / O4: the row at release (t = 0) is (NOT_RELEASED 4, NONE 0); TS4 readings (i) / (ii):

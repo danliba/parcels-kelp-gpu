@@ -39,7 +39,8 @@ MISSING = object()
 
 # BC1's table, copied here as an independent list (31 keys, the table's order)
 BC1_KEYS = (
-    "seed", "temperature_file", "temperature_variable", "length_init_mm", "length_hatch_mm", "length_feeding_mm",
+    "seed", "temperature_file", "temperature_variable", "length_hatch_mm", "length_feeding_mm",
+    "egg_duration_a", "egg_duration_b_per_degc", "egg_duration_c", "egg_duration_d", "egg_duration_i",
     "growth_c1_mm_per_day", "growth_c2_mm_per_day_per_degc", "growth_t_thres_degc", "lethal_class_by",
     "lethal_class_bounds", "lethal_cold_degc", "lethal_warm_degc", "lethal_exposure_hours", "beaching",
     "migration_depth_by", "migration_age_bounds_days", "day_depth_m", "night_depth_m", "vmax_m_per_s", "daynight_mode",
@@ -100,7 +101,8 @@ def test_bc1_defaults_of_the_four_enum_keys_and_nothing_else():
     assert st.kz_file is None and st.kz_variable is None and st.lethal_class_bounds == () and st.migration_age_bounds_days == ()
 
 
-REQUIRED = ("seed", "temperature_file", "temperature_variable", "length_init_mm", "length_hatch_mm", "length_feeding_mm",
+REQUIRED = ("seed", "temperature_file", "temperature_variable", "length_hatch_mm", "length_feeding_mm",
+    "egg_duration_a", "egg_duration_b_per_degc", "egg_duration_c", "egg_duration_d", "egg_duration_i",
             "growth_c1_mm_per_day", "growth_c2_mm_per_day_per_degc", "growth_t_thres_degc", "lethal_cold_degc",
             "lethal_warm_degc", "lethal_exposure_hours", "beaching", "day_depth_m", "night_depth_m", "vmax_m_per_s",
             "sunrise_utc_h", "sunset_utc_h", "kz_constant_m2_per_s", "kz_substep_c_curv", "kz_substep_c_jump",
@@ -117,8 +119,9 @@ def test_bc1_a_missing_required_key_is_refused_naming_it(key):
 
 
 def test_bc3_unknown_key_is_refused_naming_it():
-    """BC3 / C2: `lenght_hatch_mm` (the contract's own example) and another unknown key."""
-    for bad in ("lenght_hatch_mm", "growth_c3"):
+    """BC3 / C2: `lenght_hatch_mm` (the contract's own example), another unknown key, and the
+    removed `length_init_mm` (D-308)."""
+    for bad in ("lenght_hatch_mm", "growth_c3", "length_init_mm"):
         _refused(B.bio_table(**{bad: 1.0}), bad, row=None)
 
 
@@ -129,12 +132,18 @@ _CASES = [
     ("seed_2_64", dict(seed=2 ** 64), "seed", 2 ** 64),
     ("seed_float", dict(seed=1.5), "seed", 1.5),
     ("temperature_variable_empty", dict(temperature_variable=""), "temperature_variable", ""),
-    ("init_negative", dict(length_init_mm=-0.5), "length_init_mm", -0.5),
-    ("init_nan", dict(length_init_mm=float("nan")), "length_init_mm", "nan"),
-    ("init_inf", dict(length_init_mm=INF), "length_init_mm", "inf"),
-    ("init_equal_hatch", dict(length_init_mm=2.5), "length_init_mm", 2.5),
-    ("init_above_hatch", dict(length_init_mm=3.0), "length_init_mm", 3.0),
-    ("hatch_equal_init", dict(length_hatch_mm=1.0), "length_hatch_mm", 1.0),
+    ("egg_a_zero", dict(egg_duration_a=0.0), "egg_duration_a", 0.0),
+    ("egg_a_negative", dict(egg_duration_a=-1.0), "egg_duration_a", -1.0),
+    ("egg_a_inf", dict(egg_duration_a=INF), "egg_duration_a", "inf"),
+    ("egg_b_above_1", dict(egg_duration_b_per_degc=1.5), "egg_duration_b_per_degc", 1.5),
+    ("egg_b_below_minus_1", dict(egg_duration_b_per_degc=-1.5), "egg_duration_b_per_degc", -1.5),
+    ("egg_b_nan", dict(egg_duration_b_per_degc=float("nan")), "egg_duration_b_per_degc", "nan"),
+    ("egg_c_inf", dict(egg_duration_c=INF), "egg_duration_c", "inf"),
+    ("egg_d_nan", dict(egg_duration_d=float("nan")), "egg_duration_d", "nan"),
+    ("egg_i_zero", dict(egg_duration_i=0.0), "egg_duration_i", 0.0),
+    ("egg_i_inf", dict(egg_duration_i=INF), "egg_duration_i", "inf"),
+    ("hatch_zero", dict(length_hatch_mm=0.0), "length_hatch_mm", 0.0),
+    ("hatch_negative", dict(length_hatch_mm=-0.5), "length_hatch_mm", -0.5),
     ("hatch_above_feeding", dict(length_hatch_mm=5.0), "length_hatch_mm", 5.0),
     ("hatch_inf", dict(length_hatch_mm=INF), "length_hatch_mm", "inf"),
     ("feeding_below_hatch", dict(length_feeding_mm=2.0), "length_feeding_mm", 2.0),
@@ -234,8 +243,8 @@ def test_bc1_each_validity_form_has_a_refusal_naming_the_key(case):
 def test_bc1_refusal_precedes_any_file_access():
     """BC1 / BC3: the table is validated before any file is opened: a bad value is the refusal even when the files
     (temperature_file, kz_file) do not exist; a good table with non-existing files resolves (existence is K3's, TS1)."""
-    t = B.bio_table(temperature_file="/no/such/dir/T.nc", length_init_mm=-1.0)
-    _refused(t, "length_init_mm", -1.0)
+    t = B.bio_table(temperature_file="/no/such/dir/T.nc", egg_duration_a=-1.0)
+    _refused(t, "egg_duration_a", -1.0)
     ok = bi.resolve_biology_table(B.bio_table(temperature_file="/no/such/dir/T.nc"))
     assert ok.temperature_file == "/no/such/dir/T.nc"
 
@@ -336,8 +345,8 @@ def test_bc2_resolve_run_config_accepts_the_biology_key_and_refuses_a_non_table(
         with pytest.raises(ValueError, match="biology"):
             ri.resolve_run_config({**base, "biology": bad})
     with pytest.raises(ValueError) as ei:
-        ri.resolve_run_config({**base, "biology": B.bio_table(length_init_mm=-1.0)})
-    assert "length_init_mm" in str(ei.value) and BC1 in str(ei.value)
+        ri.resolve_run_config({**base, "biology": B.bio_table(egg_duration_a=-1.0)})
+    assert "egg_duration_a" in str(ei.value) and BC1 in str(ei.value)
 
 
 def test_bc3_a_bad_table_in_the_file_is_refused_by_load_run_config_before_any_run(tmp_path):
