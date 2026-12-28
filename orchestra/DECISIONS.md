@@ -4822,3 +4822,16 @@ Conductor's technical notes (told to the human):
 - F-PROTO (G6.7) uses this release set with G1, because G1's growth depends on temperature and so tests more than G2.
 - G6.7 horizons as the contract says: restart 360 / 720 steps; replay and permuted rerun over the whole prototype run (2160 steps).
 Recorded by: conductor, 2026-12-28. Decided by: human, 2026-12-28.
+
+## D-317 2026-12-28 Software test after Exp B: swimming, mixing and 60 days on looped October (human)
+Human: "Next, after Exp B: a software test, not a scientific experiment. The goal is only to check that swimming, mixing and longer runs work
+together. Run 60 days by looping the October 2013 forcing (31 October is followed by 1 October again). Use the simplest method that doesn't
+duplicate much data on disk, and tell me which one. If it needs more than a small code change, tell me before building it.
+Release 40,000 larvae on 1 October at 12:00 UTC in the Exp B box, with G1 growth and the other Exp B settings. Four runs with the same releases and
+seed: passive, no mixing; swimming on; mixing on; both on. Arbitrary values, chosen only to make each process visible, with no biological
+meaning: day depth 30 m, night depth 10 m, v_max 1 mm/s, constant Kz 1e-4 m2/s. Use the real sun. Swimming starts at the feeding stage.
+Pass or fail: Swimming: only feeding larvae move towards the day depth by day and the night depth by night, never faster than v_max plus the
+water's own vertical movement. Mixing: larvae spread vertically compared with the passive run. Loop: no jump in larva positions where October
+restarts. Recruitment script: runs on all four outputs and gives sensible counts (test settings: nursery 15-20 degS within 5 nm of the coast, age
+at least 40 days). Title every figure and report "SOFTWARE TEST, arbitrary values". Don't use these values as defaults or in any scientific run."
+Order: after the Exp B prototype and its report. Recorded by: conductor, 2026-12-28. Decided by: human, 2026-12-28.
