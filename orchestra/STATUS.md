@@ -9,18 +9,28 @@
   or `sed -n` (never `sed -i`), and is logged.
 
 ## FOR THE HUMAN IN THE MORNING (numbered; the conductor keeps this block current)
-(D-305, 2-day plan: merge task 3; build task 4 and merge it only if every check passes and no decision or guard refusal is
-open; recruitment script; Exp B prepared.)
-DECISION, BLOCKS THE MERGE OF TASKS 3 AND 4
-S1. Sun times miss their limit: 140.6 s against 120 s (P6.G6.3; only March and April; October 93 s). The contract does not say
-   which hour goes into NOAA's formula. A (12 UTC, committed) 140.6 s; B (local noon) 122.3 s; C (the event's own hour)
-   104.5 s, passes. Rec.: C; it is what NOAA's hour term is for, but note that it is recommended knowing it passes. The limit
-   stays. Report P6-B3a. Yes to C / no?
+**RESULTS OF THE NIGHT: G1 and G2, 30 days, 40,000 passive larvae (PROVISIONAL; report P6-B8r, figures in ~/bench-runs/p6-expb/report_g1g2/)**
+- Dead: 0 in G1, 0 in G2. The larvae met 13.4 to 18.3 degC, always inside your 12 to 24 degC limits.
+- Length at day 30, median (5 to 95 %): G1 6.85 mm (5.91 to 7.55); G2 8.59 mm (8.58 to 8.60). All are feeding larvae.
+- Eggs hatched after 52.0 h (min), 53.7 h (median), 56.3 h (max). At constant 15 / 16 / 17 degC: 57.0 / 54.7 / 52.7 h, within one step of D(T).
+- No beaching. Without a temperature in some output row: 153 larvae next to land, 117 at the sea floor; 645 above the first T level.
+- Speed: 60 to 90 s of computing per 30-day run on the laptop GPU. CPU = GPU bitwise; the hatching steps were recomputed independently, all equal.
+(Night order D-310: G1 / G2 results first; tasks 3 and 4 are adapted and tested, but wait for you.)
+ANSWERED (D-309): S1 = C, T1, T2, R1, R2, R3 yes. Items 1 and 2 (Exp B values, box, run choices): answered by D-307 to D-309.
 NEEDED FROM YOU
-1. Exp B biology values: growth, stage lengths, temperature limits and exposure time, day and night depths, swimming speed.
-2. Exp B release: the box (still 14-18.5 S, 100-150 nm offshore, 0-50 m, 20,000 per day?), what "offshore" is measured from,
-   release days and hours, larval lifetime, seed, output interval.
-3. Recruitment: nursery polygons, release areas, the length and / or age that counts as recruited.
+0. MERGE TASKS 3 AND 4 (sun times; random walk with constant Kz or a Kz file)? Branch p6-t2v-sun f2dd07f3, built on the merged temperature
+   code. Every suite passes in full on it: gpu 274/274 with the 0.5 s limit, stream 185/185, conversion 183/183, run loop 187/187,
+   bio 232/232, biogpu 64 pass + 4 skips that wait for the prototype release set. It merges into main without conflicts. Rec.: yes.
+   After a yes: merge, wording edits v2.03 (P6-T1s), refreeze.
+   2 DAYS: G1 / G2, the code and all suites are done. Left for gate P6: item 0, the prototype (item 2), the golden freeze (item 9), the audit.
+   It fits if you give items 0 and 2 today. Not in the 2 days: the Phase 6b list below, and G6.4b if you agree (item 4).
+1. FOR YOU TO SEE: trilinear temperature, eggs and beaching are merged into main (e8023169, D-314; not pushed). Full suites: gpu 274/274,
+   stream 185/185, conversion 183/183, run loop 187/187. bio 206/232 and biogpu 41 of 50: the 26 + 9 failures are only the unbuilt tasks
+   3 and 4 ("not built yet" error). I did not count them against "merge only if they pass"; if you read it more strictly, say so.
+   Linear-field test: largest difference 8.1e-15 degC, limit 1.0e-12. The hatching step gives 2.2 mm plus one full step of growth.
+2. Exp B prototype: release days and hours (you will give them); lifetime; larvae per day (D-281: 20,000).
+3. Recruitment (script merged 6250c199): nursery polygons, release areas, success by length, age or either, and both thresholds.
+   Fill in a copy of tools/recruitment_settings.example.toml; until then the output says PLACEHOLDER SETTINGS.
 QUESTIONS (none blocks tonight's work)
 4. G6.4b, the Kz sub-step sweep (report only, probably hours; Exp B has mixing off): move to Phase 6b? Rec.: yes.
 5. A temperature file missing at resume raises FileNotFoundError, as for the other forcing files, not TS1's ValueError
@@ -28,16 +38,42 @@ QUESTIONS (none blocks tonight's work)
 6. Should PL-6 (portable paths, after Phase 6) also cover a moved kz_file (P6-T1o)? Rec.: yes.
 7. Older: H2 (TS5 "per chunk"), H3 (BS6 RETIRED), P6-T1m Q1 / Q3 / Q4. Recommendations are in the reports.
 YOUR COMMANDS
-8. Push: wait for the note here; main moves again tonight.
-9. After Exp B is prepared: a golden freeze and lock block (needs sudo). It will be written here.
+18. FIRST: commit refused by the guard (2026-12-28 04:05; D-299). From the main checkout:
+     git add tests/MANIFEST.sha256 orchestra/DECISIONS.md orchestra/reports/P6-T1s-architect.md orchestra/reports/P6-T2w-test-engineer.md
+     git commit -m "tests: refreeze (contract v2.02 + P6-T2t/u/v; 214 files; P6-T2w); D-314; reports"
+   Why: the conductor put a STATUS edit script, the manifest check and the commit in one command; the guard read it as a write to
+   orchestra/bin/verify_manifests.py. Nothing ran. The files were then written with the edit tools (D-267). Until this commit, the
+   manifest on main's last commit (e8023169) is the old one; the refrozen one is in the working tree, and its check passed (P6-T2w).
+8. Push: after 18 and 13, main can be pushed: git push backup main
+9. Once your Exp B values are in and the release set is made: a golden freeze and lock block (needs sudo), written here.
+13. Commit refused by the guard (2026-12-27; rule D-299: refused git actions go to you). From the main checkout:
+     git add orchestra/STATUS.md orchestra/reports/P6-B6p-integration-engineer.md
+     git commit -m "orchestra: P6-B6p report; Exp B settings list for the human; STATUS"
+   Why: the command also held the STATUS text with a copy command for bench/, which the guard read as a write there. Nothing
+   ran; STATUS was then edited with the Edit tool (D-267).
 FOR INFORMATION
-- PHASE 6b (after gate P6, not in the 2 days): light Ichthyop comparison, density maps at fixed ages + wall-clock time (D-306);
+12. Exp B scripts (merged 705b75eb): a 1-day run with 40,000 dummy larvae works on the GPU and equals the CPU run byte for byte
+   (P6-B6g). The GPU took 54 s, the CPU 27 s; cause not measured, and 98 % of the dummy larvae died, so it says little. A full
+   October on the CPU is of the order of 1 to 2 h, from two 1-day runs. The engineer used `sed -i` once on its own scratch
+   file (the brief forbids it); no tracked file touched, no guard refusal. Report P6-B6p.
+- PHASE 6b (after gate P6, not in the 2 days): light Ichthyop comparison, density maps at fixed ages + wall-clock time (D-306), biology
+  ON in both models, D = 0, clock day / night, very large v_max (D-307); Exp B sensitivity runs warm 22 and 26 degC "later" (D-307; when is open);
   rest of task 5 (Wc). Needed then: the ages and the map grid.
 10. Guard: one conductor command was refused (it mixed a brief edit with a read of a test file). Nothing ran; the edit was
    redone with the Edit tool (D-267), the reads with grep / sed -n (D-273 M5).
+14. Guard: a conductor check of the mesh (Python run, nothing to write) was refused: a ">0" in it read as a file write. Not rerun
+   (D-299). The point (R2) rests on the engineer's count and the saved test failure instead.
+15. Task 4 is built, but parked (D-305) because S1, T1 and R1-R3 are open. P6-B4i's agent reached its turn limit before its report;
+   the conductor wrote the report from the commit, results and log. Guard: one read of an old results file by that agent was
+   refused as a write; not retried, nothing written. Conductor slip: a stray `sed -i` aimed at /dev/null; no file changed.
+16. Guard: a conductor command (read of a gpu result plus the STATUS update in one Python script) was refused, the results file read as a
+   write target. Nothing ran. The read was redone with grep (D-273 M5), the STATUS change with the Edit tool (D-267).
+   Slip by P6-B8n: commit 2ac11f78 has a co-author line (CLAUDE.md says none). Left as it is, since removing it rewrites history.
+17. Guard (P6-T2v): the test-engineer was refused an edit of a scratch copy of src/, meant to show that the new coastal mixing test fails when
+   such larvae are skipped. Not retried. By reading, the test does catch it. If you want it shown, a numerics-engineer can be asked. Tasks 3 / 4 only.
 11. Wc: the refusal of biology without Wc and its tests (G6.6) came in with tasks 1+2 and pass, so little of task 5 is left.
 
-Phase: 6 (larval biology) · Step: 4 BUILD — tasks 1+2 MERGED (2fd1b9e6); task 3: P6-B3m done (01d56d11, not merged), P6-B3a reported (85f9f37b, S1 open); running: P6-B3b, P6-B4n (both on 85f9f37b, unmerged), P6-B7r (recruitment), P6-B6p (Exp B prepared); contract v2.01; 2-day plan D-305 · Updated: 2026-12-27 (laptop conductor, GTX 1060)
+Phase: 6 (larval biology) · Step: 4 BUILD — tasks 1+2 MERGED (2fd1b9e6); task 3: P6-B3m done (01d56d11, not merged), P6-B3a reported (85f9f37b, S1 open), P6-B3b reported (0bef2c44, unmerged), P6-T2q reported (tests 543138b8: sun on the GPU run path 4/4; Kz part waits for B4i; T1 open, not merged); task 4: P6-B4n (7ccc5cef; R1-R3 open) and P6-B4i (Kz run path, ae6474fd) done, not merged: gpu 274/274 with the 0.5 s limit, runloop 187/187, stream 185/185, biogpu 57 + 4 prototype skips, bio 225/227 (S1 and R2 only); P6-T2r done (Kz through the full GPU run: the five tests without capture pass 5/5 on ae6474fd; that mixing moves larvae there is only checked by the tests waiting for T1); P6-B6g done (Exp B scripts on the GPU, dummy values: works, equals the CPU); NEW, FIRST (D-308, 2026-12-28): trilinear temperature + egg development by temperature, then two 30-day runs (G1, G2; 40,000 larvae, release 2013-10-01 12:00 UTC); contract v2.02 written (branch p6-v202, 8266c00f; in force for the build under D-310, D-311); DONE: P6-T1r (stubs, p6-b8-base 2cbc0b2c), P6-B8i (Exp B scripts, G1 / G2 / hatch settings, report script, prototype file; 9d56f316, not merged); P6-T2t, P6-T2u (tests with the 1.0e-12 limit, 08ad2e97); code P6-B8n 2ac11f78 (its report still to come); TRIAL p6-b8-trial a0a368ca, nothing merged: biogpu 41 pass, 9 need tasks 3 / 4 (all NotImplementedError), 4 prototype skips (0000000155); bio 206/237, the 31 = 26 need tasks 3 / 4 + 5 retired T-cell tests (0000000157); Exp B scripts 14/14; P6-B8r DONE (G1, G2, hatch: results at the top); P6-B9n DONE (tasks 3 and 4 on the new code, p6-b9n 846b97f0: bio 232/237 = 5 retired; biogpu 59 pass, 4 sun run-path tests fail on an old key in the test; 3,904 B of parameters read from the PTX; not to be merged); P6-T2v DONE (T-cell tests retired 69419ce8; for tasks 3 / 4: p6-t2v-sun f2dd07f3, sun run path 4/4, coastal mixing test, 22/22); full suites on the trial: gpu 274/274 with the 0.5 s limit (0000000161), stream 185/185 (0000000164), conversion 183/183 (0000000166), runloop 187/187 (0000000167); MERGED into main as e8023169 (D-314; bio on the merge branch 206/232, the 26 are tasks 3 / 4, 0000000168); refreeze P6-T2w DONE (214 files, manifests OK; its commit was refused by the guard: item 18); full suites on tasks 3 + 4 (f2dd07f3) DONE: gpu 274/274 with the 0.5 s limit (0000000169), stream 185/185 (0000000170), conversion 183/183 (0000000171), runloop 187/187 (0000000172); full bio 232/232 (0000000174), biogpu 64/68, the 4 are prototype skips (0000000173); NOTHING RUNNING; waiting for the human (items 0, 2, 18); P6-T1s DONE and PARKED (v2.03, 45 wording edits, none applied; to go in with the merge of tasks 3 / 4); P6-B3c DONE (S1 fix, 8f9ee15a: sun times 104.5 s against 120 s, bio g63 12/12; not merged), P6-T2s DONE (e7eab5df: bio g64 28/28, GPU run-path tests 13/13 on ae6474fd; mixing moves larvae in the full GPU run, GPU = CPU; not merged); P6-B6p (Exp B scripts) MERGED (705b75eb), P6-B7r (recruitment) MERGED (6250c199); contract v2.01; 2-day plan D-305 · Updated: 2026-12-28 04:02 (laptop conductor, GTX 1060)
 
 ## NOW (2026-12-26, resumed after the 2026-12-18 interruption):
 ## - State check: main clean; no code lost. P6-B12b attempt 1 hit the account's usage limit on 2026-12-18 after setup
@@ -77,9 +113,12 @@ Phase: 6 (larval biology) · Step: 4 BUILD — tasks 1+2 MERGED (2fd1b9e6); task
 ##   closed. Checks: report P6-B12-merge-checks.md. DONE: P6-B3m (glamt / gphit on the mesh object,
 ##   IF5 (5); 01d56d11). DONE: P6-T2p (refreeze, d39339d3).
 ##   REPORTED: P6-B3a (85f9f37b): sun_times tolerance fails, item S1 stopped (D-303 rule). RUNNING: P6-B3b, P6-B4n, stacked
-##   on 85f9f37b because they do not depend on S1 (sun times are host input); P6-B7r, P6-B6p. DONE: P6-T2o (merged bcfb5c94);
+##   on 85f9f37b because they do not depend on S1 (sun times are host input). DONE: P6-B6p (merged 705b75eb); P6-B7r (merged 6250c199); P6-T2o (merged bcfb5c94);
 ##   P6-T1o (contract v2.01, D-304; docstrings on branch p6-if34-stubs). Until the refreeze, `check` lists 3 contract files.
-## NEXT: B3a -> B3b; B3b, B4n -> B4i; S1 answered -> merge task 3, then task 4 (D-305) -> Exp B with the human's values -> gate P6.
+## NEXT (night order D-310): (1) P6-T1q report; what only applies given decisions is approved in advance, anything else is parked;
+##   tests + code on main for trilinear temperature, egg hatching, beaching. (2) Their tests pass, CPU = GPU bitwise included -> G1 and
+##   G2, 30 days, report marked PROVISIONAL. (3) Full suites; merge only if they pass. (4) Exp B prototype, passive larvae, ready for the
+##   human's release days and hours. (5) Adapt tasks 3 and 4 (with B3c, T2s) to the new code, test; NOT merged without the human.
 
 ## (SUPERSEDED by the 2026-12-26 block above) NOW++ (2026-12-18):
 ## - P6-B12a3 DONE: branch 2632096d, report c919806c. Step 0 passed: OUTSIDE is written only by the movement step.
