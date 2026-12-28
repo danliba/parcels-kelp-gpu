@@ -175,7 +175,7 @@ def test_kz7_run_path_device_kz_equals_the_host_arrays_at_every_step(captured, m
 
 
 @pytest.mark.parametrize("mode", MODES)
-def test_rw_run_path_biology_kernel_equals_the_cpu_twin_on_the_captured_state_at_every_step(captured, mode):
+def test_rw_run_path_biology_kernel_equals_the_cpu_twin_on_the_captured_state_at_every_step(captured, mode, record_property):
     """MB5 / VG7 replay rule on the run path: at every step (both sides of the record change) the CPU twin on the captured
     state gives the GPU's z, codes and biology columns bit for bit. Non-vacuous: the walk moves most larvae (RW7)."""
     assert not G.nan_rule_problems()
@@ -189,15 +189,26 @@ def test_rw_run_path_biology_kernel_equals_the_cpu_twin_on_the_captured_state_at
         return tracers[idx]
 
     mism, first, pairs, moved = {}, None, 0, 0
+    dz_moved, ids_moved, ids_seen = [], set(), set()          # reported only: v_max 0, so a biology change of z is the walk
     for n, c in enumerate(r["steps"]):
         sc = c["scalars"]
         m, rows = G.replay_step(c, tracer(sc.idx_a), tracer(sc.idx_b), c["kz"][0], c["kz"][1], c["nsub"], None)
         pairs += rows
         moved += int((c["post_z"] != c["z"]).sum())
+        hit = c["post_z"] != c["z"]
+        dz_moved.append(np.abs(c["post_z"][hit].astype(np.float64) - c["z"][hit].astype(np.float64)))
+        ids_moved.update(c["particle_id"][hit].tolist())
+        ids_seen.update(c["particle_id"].tolist())
         for k, v in m.items():
             mism[k] = mism.get(k, 0) + v
             if v and first is None:
                 first = (n, k, v)
+    dz_all = np.concatenate(dz_moved) if dz_moved else np.zeros(0)
+    record_property("walk_larvae_moved_of_seen", [len(ids_moved), len(ids_seen)])
+    record_property("walk_larva_steps_moved_of_all", [moved, pairs])
+    if dz_all.size:
+        record_property("walk_abs_dz_per_step_m_median_mean_p95_max",
+                        [float(np.median(dz_all)), float(dz_all.mean()), float(np.percentile(dz_all, 95)), float(dz_all.max())])
     assert not any(mism.values()), f"CPU twin differs from the GPU run path: {mism}; first (step, column, rows) {first}"
     assert pairs > 0.8 * G.RUN_PATH_N * STEPS
     assert moved > 0.3 * pairs, f"only {moved} of {pairs} larva-steps moved by biology: the walk is not exercised"

@@ -322,8 +322,8 @@ def test_rw4_substeps_equal_the_literal_float64_scalar_reading(record_property):
     e3b = np.array([[2.0, 4.5, 3.0, 1.0, 0.0]])                     # H_e = zw[0] + e3b
     synth = SimpleNamespace(nlev=nlev, zw=zw, e3b=e3b, e3t=np.full((3, 1, 5), 5.0))
     kz1 = np.full((3, 1, 5), 7.0, np.float32)
-    kz1[0, 0] = (0.1, 0.05, 0.0, 5.0, 0.0)
-    expected = {settings[0]: [60, 6, 1, 256, 1], settings[1]: [1, 1, 1, 1, 1]}
+    kz1[0, 0] = (0.125, 0.0625, 0.0, 5.0, 0.0)                     # exact in float32 (no rounding at ceil)
+    expected = {settings[0]: [75, 8, 1, 256, 1], settings[1]: [1, 1, 1, 1, 1]}
     for c_curv, c_jump, n_max in settings:
         n, _ = bi.kz_substeps(kz1, synth, DT, c_curv, c_jump, n_max)
         assert n.shape == nlev.shape
