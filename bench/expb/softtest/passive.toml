@@ -1,0 +1,58 @@
+# SOFTWARE TEST, arbitrary values (D-317). Run 'passive': swimming off, mixing off.
+# Not a science run: no value here has a biological meaning or may become a default.
+# Box, depths, G1 growth, lethal limits and seed as in run_proto_g1.toml.
+
+[paths]
+mesh_path = "/home/danli/data/derived/p0/mesh/PSY4V3R1_peru_mesh_mask.nc"
+forcing_stem = "/home/danli/data/derived/p0/forcing/m31/PSY4V3R1_peru_1d_20131001_20131031_grid_"  # + U.nc, V.nc, W.nc, T.nc
+
+[release]
+area = "band"
+lat_south = -18.5             # degrees north, D-309
+lat_north = -14.0             # degrees north, D-309
+offshore_min_nm = 100.0       # nautical miles, D-309
+offshore_max_nm = 150.0       # nautical miles, D-309
+offshore_from = "nearest_land"  # shortest distance to the coast, D-309
+depth_min_m = 0.0             # m
+depth_max_m = 50.0            # m
+larvae_per_day = 40000        # one release: 40,000 larvae
+release_days = ["2013-10-01"]
+release_hours_utc = [12]
+
+[run]
+seed = 12345                  # D-309
+# longer than the 60-day run: no larva is removed
+lifetime_days = 61
+output_interval_h = 6
+on_exhausted = "cycle"        # FW3: period 31 days; 31 Oct 12:00 is followed by 1 Oct
+dt_s = 1200                   # s, D-309
+
+[biology]
+temperature_variable = "votemper"
+# egg development, D-308: D(T) = a * exp(-(b*T + c*i)) * i^d, hours
+egg_duration_a = 4.1544
+egg_duration_b_per_degc = 0.038
+egg_duration_c = 0.0715
+egg_duration_d = 1.6558
+egg_duration_i = 11
+length_hatch_mm = 2.2                   # mm, D-308
+length_feeding_mm = 3.2                 # mm, D-308
+growth_c1_mm_per_day = -0.598              # G1, D-308, D-316
+growth_c2_mm_per_day_per_degc = 0.046      # G1, D-308, D-316
+growth_t_thres_degc = 13.0              # D-308 (no effect where C2 = 0)
+lethal_class_by = "none"                # one class, all stages including eggs
+lethal_cold_degc = 12.0                 # degC, D-307, D-308
+lethal_warm_degc = 24.0                 # degC, D-307, D-308
+lethal_exposure_hours = 24.0            # D-307, D-308
+beaching = false                        # recorded, not a death, D-308
+vmax_m_per_s = 0.0              # swimming OFF
+migration_depth_by = "fixed"
+day_depth_m = 30.0              # m, TEST VALUE
+night_depth_m = 10.0            # m, TEST VALUE
+daynight_mode = "astronomical"  # the real sun
+sun_zenith_deg = 90.833
+kz_source = "constant"
+kz_constant_m2_per_s = 0.0      # mixing OFF
+kz_substep_c_curv = 1.0         # TEST VALUE
+kz_substep_c_jump = 1.0         # TEST VALUE
+kz_substep_max = 10             # TEST VALUE

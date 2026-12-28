@@ -20,7 +20,7 @@ SECTIONS = {
     "paths": ("mesh_path", "forcing_stem"),
     "release": ("area", "lat_south", "lat_north", "offshore_min_nm", "offshore_max_nm", "offshore_from", "polygon",
                 "depth_min_m", "depth_max_m", "larvae_per_day", "release_days", "release_hours_utc"),
-    "run": ("seed", "lifetime_days", "output_interval_h", "dt_s"),
+    "run": ("seed", "lifetime_days", "output_interval_h", "dt_s", "on_exhausted"),
     "biology": None,                                 # validated by the fork
 }
 OFFSHORE_FROM = ("nearest_land", "coast_same_latitude")
@@ -323,9 +323,17 @@ def _toml_value(v) -> str:
     return repr(v)
 
 
+def on_exhausted(s) -> str:
+    """[run] on_exhausted, the fork's run-config key (FW3): "stop" (default) or "cycle" (the forcing is looped)."""
+    v = s["run"].get("on_exhausted", "stop")
+    if v not in ("stop", "cycle"):
+        raise SettingsError(f'[run] on_exhausted = {v!r}: expected "stop" or "cycle"')
+    return v
+
+
 def config_text(s) -> str:
     """The run-config TOML of PARCELS_KELP_CONFIG."""
-    head = {"mesh_path": s["paths"]["mesh_path"], "w_source": W_SOURCE, "w_surface": W_SURFACE, "on_exhausted": "stop",
+    head = {"mesh_path": s["paths"]["mesh_path"], "w_source": W_SOURCE, "w_surface": W_SURFACE, "on_exhausted": on_exhausted(s),
             "lifetime_s": _number(s, "run", "lifetime_days") * DAY_S}
     lines = [f"{k} = {_toml_value(v)}" for k, v in head.items()]
     lines += ["", "[biology]"] + [f"{k} = {_toml_value(v)}" for k, v in biology_table(s).items()]

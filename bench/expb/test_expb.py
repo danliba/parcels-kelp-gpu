@@ -434,3 +434,186 @@ if __name__ == "__main__":
     if sys.argv[1:2] == ["write-dummy"]:
         write_dummy(sys.argv[2], larvae_per_day=sys.argv[3] if len(sys.argv) > 3 else "2000", release_hours_utc="[12]")
         print(f"DUMMY settings written: {sys.argv[2]}")
+
+
+# ------------------------------------------------------------------- SOFTWARE TEST, arbitrary values (P6-B8s, D-317)
+
+sys.path.insert(0, str(HERE / "softtest"))
+import check_softtest as soft  # noqa: E402
+
+SOFT = HERE / "softtest"
+DAY = 86400.0
+STOP_FILES = (*READY, "run_proto_g1.toml", "run_proto_g2.toml")
+
+
+@pytest.mark.parametrize("name", STOP_FILES)
+def test_stop_config_text_unchanged(name):
+    s = lib.load_settings(HERE / name)
+    head = {"mesh_path": s["paths"]["mesh_path"], "w_source": "continuity", "w_surface": "fixw", "on_exhausted": "stop",
+            "lifetime_s": float(s["run"]["lifetime_days"]) * 86400.0}
+    lines = [f"{k} = {lib._toml_value(v)}" for k, v in head.items()]
+    lines += ["", "[biology]"] + [f"{k} = {lib._toml_value(v)}" for k, v in lib.biology_table(s).items()]
+    assert lib.config_text(s) == "\n".join(lines) + "\n"
+
+
+def test_soft_settings_files():
+    s = {t: lib.load_settings(SOFT / f"{t}.toml") for t in soft.RUNS}
+    g1 = lib.load_settings(HERE / "run_proto_g1.toml")
+    on = {"passive": (False, False), "swim": (True, False), "mix": (False, True), "both": (True, True)}
+    for tag, x in s.items():
+        assert (SOFT / f"{tag}.toml").read_text().startswith("# SOFTWARE TEST, arbitrary values")
+        swim, mix = on[tag]
+        assert x["biology"]["vmax_m_per_s"] == (0.001 if swim else 0.0)
+        assert x["biology"]["kz_constant_m2_per_s"] == (1e-4 if mix else 0.0)
+        same = {k: v for k, v in x["biology"].items() if k not in ("vmax_m_per_s", "kz_constant_m2_per_s")}
+        assert same == {k: v for k, v in s["passive"]["biology"].items()
+                        if k not in ("vmax_m_per_s", "kz_constant_m2_per_s")}
+        assert x["release"] == {**g1["release"], "larvae_per_day": 40000, "release_days": ["2013-10-01"]}
+        assert x["run"] == {**g1["run"], "lifetime_days": 61, "on_exhausted": "cycle"}
+        assert {k: v for k, v in x["biology"].items() if k.startswith(("growth", "egg", "lethal", "length"))} == \
+            {k: v for k, v in g1["biology"].items() if k.startswith(("growth", "egg", "lethal", "length"))}
+    b = s["swim"]["biology"]
+    assert (b["day_depth_m"], b["night_depth_m"], b["daynight_mode"], b["sun_zenith_deg"], b["migration_depth_by"],
+            b["kz_substep_c_curv"], b["kz_substep_c_jump"], b["kz_substep_max"]) == \
+        (30.0, 10.0, "astronomical", 90.833, "fixed", 1.0, 1.0, 10)
+
+
+def test_cycle_accepted_and_passed_on(tmp_path):
+    out = []
+    assert run_expb.check(SOFT / "both.toml", out=out.append) == 0, out
+    assert any("cycle" in line for line in out)
+    s = lib.load_settings(SOFT / "both.toml")
+    assert tomllib.loads(lib.config_text(s))["on_exhausted"] == "cycle"
+    with pytest.raises(lib.SettingsError):
+        lib.on_exhausted({"run": {"on_exhausted": "wrap"}})
+    small = tmp_path / "s.toml"
+    small.write_text((SOFT / "both.toml").read_text().replace("larvae_per_day = 40000", "larvae_per_day = 50"))
+    assert run_expb.prepare(small, tmp_path / "c", days=60, out=lambda m: None) == 0
+    sc = json.loads((tmp_path / "c" / "scenario.json").read_text())
+    assert sc["on_exhausted"] == "cycle" and sc["steps"] == 60 * 72
+    stop = write_dummy(tmp_path / "d.toml", larvae_per_day="50")
+    with pytest.raises(lib.SettingsError):
+        run_expb.prepare(stop, tmp_path / "e", days=60, out=lambda m: None)
+    assert run_expb.prepare(stop, tmp_path / "f", days=20, out=lambda m: None) == 0
+    assert "on_exhausted" not in json.loads((tmp_path / "f" / "scenario.json").read_text())
+    with pytest.raises(lib.SettingsError):
+        run_expb.run(tmp_path / "f", "cpu", 60, out=lambda m: None)
+
+
+def test_swim1_step_rules():
+    def counts(stage, z0, z1, day=True, H=100.0):
+        n = len(z0)
+        return soft.evaluate_step(np.full(n, stage) if np.isscalar(stage) else stage, z0, z1, np.full(n, day),
+                                  np.full(n, H), 30.0, 10.0, 1.2)
+
+    def bad(r):
+        return {k: r[k] for k in soft.VIOLATIONS if r[k]}
+
+    assert bad(counts(3, [4.0, 29.5, 30.0, 40.0], [5.0, 30.0, 30.0, 39.0])) == {}
+    assert bad(counts(3, [0.0, 10.5], [1.2, 10.0], day=False)) == {}
+    assert bad(counts(3, [20.0], [20.0], H=20.0)) == {}                                          # floor above target
+    assert bad(counts(3, [20.0], [20.5], H=20.0)) == {"moved_floor_above_target": 1}
+    assert bad(counts(1, [20.0], [20.5])) == {"nonfeeding_moved": 1}
+    assert bad(counts(2, [20.0], [20.0])) == {}
+    assert bad(counts(3, [20.0], [19.5])) == {"wrong_direction": 1}
+    assert bad(counts(3, [29.5], [30.5])) == {"past_target": 1}
+    assert bad(counts(3, [20.0], [20.0])) == {"not_moving": 1}
+    assert bad(counts(3, [20.0], [22.0])) == {"too_fast": 1}
+    r = counts(3, [20.0], [22.0])
+    assert r["too_fast_rounding_only"] == 0
+    z0 = np.random.default_rng(1).uniform(1.0, 20.0, 1000)
+    r = counts(3, z0, z0 + 1.2)                              # DV4's own result: the literal bound fails by rounding
+    assert r["too_fast"] > 0 and r["too_fast"] == r["too_fast_rounding_only"] and r["max_abs_dz_m"] < 1.2 + 1e-14
+    assert counts(0, [20.0], [21.0])["not_living_moved"] == 1 and bad(counts(0, [20.0], [21.0])) == {}
+
+
+def _soft_mesh():
+    from types import SimpleNamespace
+    return SimpleNamespace(glamt=np.full((2, 2), -80.0), gphit=np.full((2, 2), -15.0), nlev=np.array([[0, 3], [3, 3]]),
+                           zw=np.array([0.0, 10.0, 25.0, 50.0]), e3b=np.full((2, 2), 25.0))
+
+
+def test_swim1_sun_table_and_independent_sample():
+    import datetime
+    acc = soft.Swim1(_soft_mesh(), datetime.date(2013, 10, 1), 43200.0, 90.833, 30.0, 10.0, 1.0)
+    n = 700
+    j, i = np.ones(n, int), np.ones(n, int)
+    z = np.full(n, 20.0)
+    acc.add(6 * 3600.0, j, i, np.full(n, 3), z, z + 1.0)               # 18:00 UTC at 80 W: day, towards 30 m
+    acc.add(18 * 3600.0, j, i, np.full(n, 3), z, z - 1.0)              # 06:00 UTC: night, towards 10 m
+    acc.add(40 * DAY + 6 * 3600.0, j, i, np.full(n, 3), z, z + 1.0)    # after the wrap: the clock keeps running
+    r = acc.result()
+    assert r["violations"] == 0 and r["larva_steps"] == 2100 and r["independent"]["n"] == soft.SAMPLE
+    assert 0 < r["independent"]["n_day"] < soft.SAMPLE
+    acc.add(6 * 3600.0, j, i, np.full(n, 3), z, z - 1.0)               # wrong way by day
+    assert acc.result()["wrong_direction"] == n
+    acc.sample[:, 6] = 1 - acc.sample[:, 6]                             # a wrong day flag is seen by the recomputation
+    assert acc.independent()["disagreements"] == soft.SAMPLE
+
+
+
+def test_mix_check():
+    bins = np.repeat(np.arange(10), 4)
+    flat = np.repeat(np.arange(10) * 5.0, 4)
+    assert soft.pooled_variance(flat, bins) == 0.0
+    assert soft.pooled_variance(flat + np.tile([-1.0, 1.0, -1.0, 1.0], 10), bins) == pytest.approx(4.0 / 3.0)
+    small, big = {1: (1.0, 5), 5: (2.0, 5)}, {1: (1.5, 5), 5: (2.5, 5)}
+    assert soft.mix_check(small, big)[0] == "PASS"
+    assert soft.mix_check(small, {1: (1.5, 5), 5: (2.0, 5)})[0] == "FAIL"
+    assert soft.mix_check(small, {1: (1.5, 5)})[0] == "NOT EVALUATED"
+
+
+def _loop_run(jump=1.0, drop=False):
+    nk, n = 34 * 4 + 1, 5
+    present, stage = np.ones((nk, n), bool), np.full((nk, n), 3, np.int8)
+    step = np.full(nk, 1e-3)
+    step[0] = 0.0
+    step[121] *= jump                                        # the interval (30, 30.25] days
+    x = -80.0 + np.cumsum(step)[:, None] * np.ones((1, n))
+    if drop:
+        present[121, 2] = False
+    stage[60:, 4] = 0                                        # a death is no missing row
+    present[80:, 4] = False
+    stage[80:, 4] = 0
+    return {"present": present, "interval": 21600.0,
+            "data": {"x": x, "y": np.full((nk, n), -15.0), "z": np.full((nk, n), 10.0), "bio_stage": stage}}
+
+
+def test_loop_check():
+    assert soft.loop_check(soft.displacements(_loop_run()))[0] == "PASS"
+    assert soft.loop_check(soft.displacements(_loop_run(jump=3.0)))[0] == "FAIL"
+    d = soft.displacements(_loop_run(drop=True))
+    assert d["missing"] == 1 and soft.loop_check(d)[0] == "FAIL"
+
+
+def test_recruit_coast_polygons_and_check(tmp_path):
+    lon, lat = np.arange(-80.0, -77.9, 0.1), np.arange(-17.0, -14.9, 0.1)
+    glamu, gphiv = np.meshgrid(lon, lat)
+    land = np.zeros(glamu.shape, bool)
+    land[:, 15:] = True                                      # coast: the meridian glamu[:, 14]
+    polys = soft.coast_polygons(glamu, gphiv, land, -16.0, -15.5, 5.0)
+    coast = lon[14]
+    d5 = 5.0 * lib.NM_M / soft.M_PER_DEG / np.cos(np.radians(-15.75))
+    px = np.array([coast - 0.95 * d5, coast - 1.05 * d5, coast + 0.5 * d5, coast - 0.5 * d5, coast - 0.5 * d5])
+    py = np.array([-15.75, -15.75, -15.75, -15.45, -16.05])
+    inside = np.zeros(5, bool)
+    for p in polys:
+        inside |= lib.in_polygon(px, py, np.array(p))
+    assert inside.tolist() == [True, False, True, False, False]
+    ok = {"released": 10, "recruited": 2}
+    four = {t: (ok, (10, 2)) for t in soft.RUNS}
+    assert soft.recruit_check(four, 10)[0] == "PASS"
+    assert soft.recruit_check({t: ({"released": 10, "recruited": 0}, (10, 0)) for t in soft.RUNS}, 10)[0] == "PASS"
+    assert soft.recruit_check(four, 11)[0] == "FAIL"
+    assert soft.recruit_check({**four, "mix": (ok, (10, 3))}, 10)[0] == "FAIL"
+    text = soft.recruit_settings_text({"c": polys[0]}, {"box": polys[0]}, "2013-10-01T12:00:00", 21600.0)
+    (tmp_path / "r.toml").write_text(text)
+    import recruitment
+    assert recruitment.load_settings(tmp_path / "r.toml")["age_days"] == 40.0
+
+
+def test_band_polygon_holds_the_release(mesh):
+    s = lib.load_settings(SOFT / "passive.toml")
+    a = lib.release_area(s)
+    lon, lat, _ = lib.draw_positions(mesh, a, 4000, 12345)
+    assert lib.in_polygon(lon, lat, np.array(soft.band_polygon(mesh, a))).all()
