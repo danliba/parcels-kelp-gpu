@@ -198,6 +198,8 @@ def run(folder, device, days, out_dir=None, out=print) -> int:
     shutil.copyfile(prepared / "release.npz", dest / "release.npz")
     shutil.copyfile(prepared / "scenario.json", dest / "scenario.json")
     shutil.copyfile(prepared / "run_config.toml", dest / "run_config.toml")
+    if (prepared / "settings.toml").is_file():                        # report_proto.py draws the release area from it
+        shutil.copyfile(prepared / "settings.toml", dest / "settings.toml")
     os.environ["PARCELS_KELP_CONFIG"] = str(dest / "run_config.toml")
     os.environ["PARCELS_KELP_DEVICE"] = device
     os.environ.pop("PARCELS_KELP_CAPACITY", None)

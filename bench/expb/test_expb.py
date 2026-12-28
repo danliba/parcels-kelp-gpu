@@ -18,6 +18,7 @@ sys.path.insert(0, str(HERE))
 import expb_lib as lib  # noqa: E402
 import report_expb  # noqa: E402
 import report_g1g2  # noqa: E402
+import report_proto  # noqa: E402
 import run_expb  # noqa: E402
 
 DUMMY = {   # DUMMY VALUES, TESTS ONLY
@@ -296,6 +297,137 @@ def test_g1g2_numbers(tmp_path):
     assert "| dead: lethal_temperature | 1 (20.000 %) | 1 (20.000 %) |" in text
     for name in ("egg_duration.png", "deaths.png", "length_day30.png"):
         assert (tmp_path / "rep" / name).is_file()
+
+
+# ------------------------------------------------------------------------------- prototype settings and report (D-316)
+
+PROTO_DAYS = [f"2013-10-{d:02d}" for d in range(1, 12)]
+
+
+def test_proto_settings_files():
+    g1, g2 = (lib.load_settings(HERE / f"run_proto_{g}.toml") for g in ("g1", "g2"))
+    base = lib.load_settings(HERE / "expb_prototype.toml")
+    for s in (g1, g2):
+        assert lib.set_me_keys(s) == []
+        assert s["paths"] == base["paths"]
+        assert s["release"] == {**base["release"], "release_days": PROTO_DAYS, "release_hours_utc": [12]}
+        assert s["release"]["larvae_per_day"] == 20000
+        assert s["run"] == {**base["run"], "lifetime_days": 20.01}
+        assert (s["run"]["seed"], s["run"]["dt_s"], s["run"]["output_interval_h"]) == (12345, 1200, 6)
+    assert g1["biology"] == {**base["biology"], "growth_c1_mm_per_day": -0.598, "growth_c2_mm_per_day_per_degc": 0.046}
+    assert {k: g1["biology"][k] for k in D308_BIOLOGY} == D308_BIOLOGY
+    assert g2["biology"] == {**g1["biology"], "growth_c1_mm_per_day": 0.23, "growth_c2_mm_per_day_per_degc": 0.0}
+
+
+@pytest.mark.parametrize("name", ("run_proto_g1.toml", "run_proto_g2.toml"))
+def test_proto_files_pass_check(name):
+    out = []
+    assert run_expb.check(HERE / name, out=out.append) == 0, out
+    text = "\n".join(out)
+    assert "220000 larvae" in text and "--days 30" in text
+
+
+def test_proto_lifetime_keeps_the_day20_row():
+    """The retirement step (BL2, BL4) lies after the step that ends at day 20; with lifetime 20 it would be that step."""
+    for lifetime, steps in ((20.0, 1440), (20.01, 1441)):
+        assert lib.particle_steps(np.zeros(1), 30 * 86400.0, 1200, lifetime * lib.DAY_S) == steps
+
+
+def _mesh_4x4():
+    """The synthetic GRID as the mesh of the maps and the coast distance."""
+    from types import SimpleNamespace
+    j, i = np.meshgrid(np.arange(4.0), np.arange(4.0), indexing="ij")
+    return SimpleNamespace(glamt=i, gphit=j, glamu=i + 0.5, gphiv=j + 0.5, land=i == 3, _tree=None)
+
+
+def _proto_folder(folder, change=None):
+    """6-hourly rows to 21 days. Larvae: 0 rests; 1 dies of temperature at 2 d; 2 beached alive from 3 d; 3 leaves the
+    domain at 5 d; 4 (released one day later) moves east and back. Rows older than 20 d hold values that must not count."""
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+    folder.mkdir()
+    n, interval = 5, 21600.0
+    t_rel = np.array([0.0, 0.0, 0.0, 0.0, 86400.0])
+    np.savez(folder / "release.npz", lon=np.full(n, 1.2), lat=np.full(n, 1.2), z=np.full(n, 2.0), t_release_s=t_rel)
+    k = np.arange(85)                                                    # age 0 .. 21 days
+    a = {name: [] for name in ("particle_id", "t", "x", "y", "z", "bio_stage", "bio_cause", "bio_length_mm",
+                               "bio_temperature")}
+    for p in range(n):
+        stage, cause = np.full(k.size, 3), np.zeros(k.size, int)
+        x, length = np.full(k.size, 1.2), np.full(k.size, 3.0 + p)
+        if p == 1:
+            stage[8:], cause[8:] = 0, 1
+        if p == 2:
+            cause[12:] = 2
+        if p == 3:
+            stage[20:], cause[20:] = 0, 3
+        if p == 4:
+            x[1:40] = 1.4
+        x[81:], stage[81:], cause[81:] = 3.0, 0, 2
+        a["particle_id"].append(np.full(k.size, p))
+        a["t"].append(t_rel[p] + k * interval)
+        for name, v in (("x", x), ("y", np.full(k.size, 1.2)), ("z", np.full(k.size, 2.0)), ("bio_stage", stage),
+                        ("bio_cause", cause), ("bio_length_mm", length), ("bio_temperature", np.full(k.size, 15.0))):
+            a[name].append(v)
+    types = {"particle_id": np.int64, "t": np.float64, "bio_stage": np.int8, "bio_cause": np.int8}
+    cols = {name: np.concatenate(v).astype(types.get(name, np.float32)) for name, v in a.items()}
+    if change:
+        cols = change(cols)
+    order = np.lexsort((cols["particle_id"], cols["t"]))                 # by output time, as a run writes
+    pq.write_table(pa.table({name: v[order] for name, v in cols.items()}), folder / "traj.parquet", row_group_size=7)
+    (folder / "scenario.json").write_text(json.dumps({"date_utc": "2013-10-01T12:00:00", "output_interval_s": interval}))
+    (folder / "run.json").write_text(json.dumps({"device": "cpu", "bio_nan_t_steps": 0, "plan": {"total_bytes": 11}}))
+    (folder / "gpu_memory.csv").write_text("100\n4321\n200\n")
+    return folder
+
+
+def test_proto_report_numbers(tmp_path):
+    a = report_proto.load(_proto_folder(tmp_path / "g1"))
+    q = report_proto.quantities(a, GRID, _mesh_4x4())
+    assert a["gpu_mib"] == 4321 and a["n_rows"] == 5 * 81                 # ages past 20 days ignored
+    assert q["at20"].all()
+    assert q["dead"].tolist() == [False, True, False, True, False]
+    assert q["cause"].tolist() == [0, 1, 0, 3, 0]
+    assert q["beached"].tolist() == [False, False, True, False, False]
+    assert q["stage20"].tolist() == [3, 0, 3, 0, 3]
+    assert q["living20"].tolist() == [True, False, True, False, True]
+    assert q["length20"][q["living20"]].tolist() == [3.0, 5.0, 7.0]
+    leg = float(lib.great_circle_m(1.2, 1.2, np.float32(1.4), 1.2)) / 1000.0
+    assert q["travel_km"][4] == pytest.approx(2 * leg, rel=1e-5) and q["straight_km"][4] == pytest.approx(0.0, abs=1e-3)
+    assert q["coast_km"][0] == pytest.approx(float(lib.great_circle_m(1.2, 1.2, 3.0, 1.0)) / 1000.0, rel=1e-6)
+    assert [(d, int(m.sum())) for d, m in report_proto.cohorts(a)] == [("2013-10-01", 4), ("2013-10-02", 1), ("all", 5)]
+
+
+def test_proto_identity_and_report(tmp_path):
+    g1 = _proto_folder(tmp_path / "g1")
+
+    def other_growth_and_late_rows(c):                                   # neither is part of the trajectory check
+        c["bio_length_mm"] = c["bio_length_mm"] + 1
+        c["x"][(c["particle_id"] == 0) & (c["t"] == 82 * 21600.0)] = 2.0
+        return c
+
+    same = report_proto.identity(report_proto.load(g1), report_proto.load(_proto_folder(tmp_path / "s",
+                                                                                        other_growth_and_late_rows)))
+    assert same["identical"] and same["rows_differ"] == 0 and same["release_equal"]
+
+    def moved(c):                                                        # one bit of one x, and one row less
+        m = np.flatnonzero((c["particle_id"] == 2) & (c["t"] == 10 * 21600.0))
+        c["x"][m] = np.nextafter(c["x"][m], np.float32(9))
+        keep = ~((c["particle_id"] == 0) & (c["t"] == 80 * 21600.0))
+        return {k: v[keep] for k, v in c.items()}
+
+    g2 = _proto_folder(tmp_path / "g2", moved)
+    d = report_proto.identity(report_proto.load(g1), report_proto.load(g2))
+    assert not d["identical"] and (d["only_g1"], d["only_g2"], d["rows_differ"], d["larvae_differ"]) == (1, 0, 1, 1)
+    assert d["first_t_s"] == 10 * 21600.0 and 0.0 < d["max_horizontal_m"] < 1.0 and d["max_vertical_m"] == 0.0
+    said = []
+    text = report_proto.report(g1, g2, tmp_path / "rep", grid=GRID, mesh=_mesh_4x4(), out=said.append).read_text()
+    assert "G1 and G2 trajectories DIFFER" in text and "larvae without a row at exactly day 20: G1 0, G2 1" in said
+    assert "| 2013-10-01 | 4 | 2 (50.000 %) | 1 (25.000 %) | 1 (25.000 %) | 0 (0.000 %) |" in text
+    for name in ("map_ages_G1.png", "map_ages_G2.png", "map_day20_by_release_G1.png", "map_day20_by_release_G2.png"):
+        assert (tmp_path / "rep" / name).is_file()
+    one = report_proto.report(g1, g1, tmp_path / "rep2", grid=GRID, mesh=_mesh_4x4(), out=said.append).read_text()
+    assert "IDENTICAL" in one and (tmp_path / "rep2" / "map_ages_both.png").is_file()
 
 
 if __name__ == "__main__":
