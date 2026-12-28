@@ -489,29 +489,39 @@ def build_record_tracer(path, variable: str, record: int, mesh) -> RecordTracer:
 def _solar(lat_deg, lon_deg, date_utc, zenith_deg):
     """SN1's arithmetic, host NumPy float64: (sunrise, sunset, polar), s after ``date_utc``'s UTC midnight; ``polar``
     marks the finite points without sunrise or sunset. NOAA's General Solar Position equations: Spencer's 1971 series
-    for the equation of time (minutes) and the declination (radians) in the fractional year gamma, taken at 12 h UTC of
-    the date ((hour - 12) / 24 = 0); the coefficients are the published formula's. Longitude east positive."""
+    for the equation of time (minutes) and the declination (radians) in the fractional year
+    gamma = 2 pi / year_days * (day_of_year - 1 + (hour - 12) / 24); the coefficients are the published formula's.
+    ``hour`` (UTC) is the event's own (S1 option C, D-309): pass 1 takes 12, then sunrise is recomputed with pass 1's
+    sunrise hour and sunset with pass 1's sunset hour, element by element (one extra pass, no iteration). A point is
+    ``polar`` if pass 1 or either event's second pass says so. Longitude east positive."""
     lat = np.asarray(lat_deg, dtype=np.float64)
     lon = np.asarray(lon_deg, dtype=np.float64)
     if lat.shape != lon.shape:
         raise ValueError(f"solar_event_times: lat_deg {lat.shape} and lon_deg {lon.shape} must have equal shapes ({_SN})")
     year_days = datetime.date(date_utc.year, 12, 31).timetuple().tm_yday
-    g = 2.0 * np.pi / year_days * (date_utc.timetuple().tm_yday - 1)
-    eqtime = 229.18 * (0.000075 + 0.001868 * np.cos(g) - 0.032077 * np.sin(g)
-                       - 0.014615 * np.cos(2 * g) - 0.040849 * np.sin(2 * g))
-    decl = (0.006918 - 0.399912 * np.cos(g) + 0.070257 * np.sin(g)
-            - 0.006758 * np.cos(2 * g) + 0.000907 * np.sin(2 * g)
-            - 0.002697 * np.cos(3 * g) + 0.00148 * np.sin(3 * g))
+    day = date_utc.timetuple().tm_yday - 1
     finite = np.isfinite(lat) & np.isfinite(lon)
     with np.errstate(invalid="ignore"):
         phi = np.deg2rad(lat)
-        cos_h0 = np.cos(np.deg2rad(float(zenith_deg))) / (np.cos(phi) * np.cos(decl)) - np.tan(phi) * np.tan(decl)
-        polar = finite & (np.abs(cos_h0) > 1.0)
-        h0 = np.rad2deg(np.arccos(cos_h0))
-        noon = 720.0 - 4.0 * lon - eqtime                     # solar noon, UTC minutes (4 minutes per degree)
-        sunrise = np.where(finite, (noon - 4.0 * h0) * 60.0, np.nan)
-        sunset = np.where(finite, (noon + 4.0 * h0) * 60.0, np.nan)
-    return sunrise, sunset, polar
+
+        def at_hour(hour):
+            """(solar noon in UTC minutes, horizon hour angle in degrees, polar) with the sun taken at ``hour`` UTC."""
+            g = 2.0 * np.pi / year_days * (day + (hour - 12.0) / 24.0)
+            eqtime = 229.18 * (0.000075 + 0.001868 * np.cos(g) - 0.032077 * np.sin(g)
+                               - 0.014615 * np.cos(2 * g) - 0.040849 * np.sin(2 * g))
+            decl = (0.006918 - 0.399912 * np.cos(g) + 0.070257 * np.sin(g)
+                    - 0.006758 * np.cos(2 * g) + 0.000907 * np.sin(2 * g)
+                    - 0.002697 * np.cos(3 * g) + 0.00148 * np.sin(3 * g))
+            cos_h0 = np.cos(np.deg2rad(float(zenith_deg))) / (np.cos(phi) * np.cos(decl)) - np.tan(phi) * np.tan(decl)
+            noon = 720.0 - 4.0 * lon - eqtime                 # 4 minutes per degree
+            return noon, np.rad2deg(np.arccos(cos_h0)), finite & (np.abs(cos_h0) > 1.0)
+
+        noon, h0, polar = at_hour(12.0)
+        rise_noon, rise_h0, rise_polar = at_hour((noon - 4.0 * h0) / 60.0)
+        set_noon, set_h0, set_polar = at_hour((noon + 4.0 * h0) / 60.0)
+        sunrise = np.where(finite, (rise_noon - 4.0 * rise_h0) * 60.0, np.nan)
+        sunset = np.where(finite, (set_noon + 4.0 * set_h0) * 60.0, np.nan)
+    return sunrise, sunset, polar | rise_polar | set_polar
 
 
 def solar_event_times(lat_deg: F64, lon_deg: F64, date_utc: datetime.date, zenith_deg: float) -> tuple[F64, F64]:
