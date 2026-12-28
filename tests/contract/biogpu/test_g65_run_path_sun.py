@@ -3,8 +3,11 @@
 
 Run (TEST INPUTS): Wc (continuity + fixw, explicit), W10 fieldset, clock origin 2013-10-01 12:00 UTC, 300 larvae of the G2.1
 release set with seeded depths in [0, 40] m, dt 1200 s, 108 steps (36 h: the UTC date change to 10-02, two sunsets and one
-sunrise in Peru; the last step's t_end is 00:00 UTC of 10-03, a second date change). Thresholds just above the release length and growth 1 mm/d with T_thres -5 degC, so that the larvae feed (stage 3)
-after a few steps; day depth 25 m, night depth 5 m, v_max 0.002 m/s (2.4 m per step); no lethal range, no beaching, Kz 0.
+sunrise in Peru; the last step's t_end is 00:00 UTC of 10-03, a second date change). v2.02 (D-308; changed P6-T2v): a larva is
+released as an egg (L = 0) and hatches by temperature. TEST INPUT egg_duration_a = 0.08 h (D-308: 4.1544; b, c, d, i as D-308),
+so D(T) is about 1 h and eggs hatch in the first few steps; feeding length just above the hatch length and growth 1 mm/d with
+T_thres -5 degC, so that the larvae feed (stage 3) at hatching; day depth 25 m, night depth 5 m, v_max 0.002 m/s (2.4 m per
+step); no lethal range, no beaching, Kz 0.
 The resume runs checkpoint at step 30 (22:00 UTC, before the date change).
 
 The sun table is compared only with the code's own `sun_table`, never with F-SUN: nothing here depends on SN1's formula.
@@ -27,7 +30,7 @@ DATE_CHANGE_STEP = 35                                  # the first step whose t_
 
 
 def _table() -> dict:
-    return BL.bio_table(length_init_mm=1.0, length_hatch_mm=1.0001, length_feeding_mm=1.0002, growth_c1_mm_per_day=1.0,
+    return BL.bio_table(egg_duration_a=0.08, length_hatch_mm=1.0001, length_feeding_mm=1.0002, growth_c1_mm_per_day=1.0,
                         growth_c2_mm_per_day_per_degc=0.0, growth_t_thres_degc=-5.0, migration_depth_by="fixed",
                         day_depth_m=25.0, night_depth_m=5.0, vmax_m_per_s=0.002, daynight_mode="astronomical",
                         sun_zenith_deg=ZENITH, sunrise_utc_h=None, sunset_utc_h=None)
