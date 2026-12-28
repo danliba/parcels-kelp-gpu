@@ -52,7 +52,7 @@ def _settings(setting: dict, name: str):
                       kz_variable=B.KZ_VARIABLE,
                       kz_substep_c_curv=float(setting["c_curv"]), kz_substep_c_jump=float(setting["c_jump"]),
                       kz_substep_max=int(setting["kz_substep_max"]), growth_c1_mm_per_day=0.0,
-                      growth_c2_mm_per_day_per_degc=0.0, length_init_mm=1.0, length_hatch_mm=2.0, length_feeding_mm=3.0)
+                      growth_c2_mm_per_day_per_degc=0.0, length_hatch_mm=2.0, length_feeding_mm=3.0)
 
 
 def _chi2_p(counts):

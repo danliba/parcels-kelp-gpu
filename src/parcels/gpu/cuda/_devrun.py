@@ -318,6 +318,10 @@ def device_step(dsoa, mesh, slot_a, slot_b, scalars, stream=None, diagnostics=No
     slot_a.ready.wait(st)
     if slot_b is not slot_a:
         slot_b.ready.wait(st)
+    kz_a, kz_b = getattr(bio_hook, "kz_a", None), getattr(bio_hook, "kz_b", None)     # Kz file mode (KZ7), else none
+    kz_slots = tuple(k for k in (kz_a, None if kz_b is kz_a else kz_b) if k is not None)
+    for k in kz_slots:
+        k.ready.wait(st)
     if diagnostics is not None:
         for a in diag:
             driver.device_memset(a, 0, a.nbytes, stream=st)      # 0.0 at every slot not evaluated
@@ -356,6 +360,8 @@ def device_step(dsoa, mesh, slot_a, slot_b, scalars, stream=None, diagnostics=No
     slot_a.released.record(st)
     if slot_b is not slot_a:
         slot_b.released.record(st)
+    for k in kz_slots:
+        k.released.record(st)
     return None
 
 
