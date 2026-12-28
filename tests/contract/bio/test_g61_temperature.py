@@ -5,8 +5,8 @@ comparisons with KELP's F-T values (parts (i) and (ii), KD1-KD5) are gone; F-T i
 Test subject: the CPU twin `sample_temperature`. Reference: `_biolib.tri_reference`, scalar Python floats written from TS2's
 text (same operations in the same order), bitwise.
   TS2  W10 records 0 and 10 at 10^4 positions whose eight T points are water and z >= Z[0]; at the F-T positions that meet the
-       same condition; the stored value at T points (weights 0); the linear field (difference from exact fractions RECORDED,
-       NOT asserted: the 1.0e-12 of temperature_linear is not approved, D-311);
+       same condition; the stored value at T points (weights 0); the linear field (difference from exact fractions recorded
+       and held to temperature_linear's `abs`, approved by the human, D-313);
   TS3  time blend of two synthetic records, alpha_end in {0, 1e-13, 0.37, 1 - 1e-13, 1};
   TS4  failure state in a dry element.
 No test of boundary behaviour (coast, surface, floor): the human's decision (D-308).
@@ -138,8 +138,9 @@ def test_ts2_at_t_points_the_stored_value_exactly(pts):
 
 def test_ts2_linear_field(pts, record_property):
     """temperature_linear: the field 10 + i/64 + j/64 + k/8 (every cell filled) at 10^4 positions. Asserted: bitwise equality
-    with TS2's reference (temperature_rule) and no NaN. RECORDED ONLY: the largest difference from the exact value with the
-    weights as exact fractions of the float64 coordinates (tolerance 1.0e-12 degC PROPOSED, not approved: D-311)."""
+    with TS2's reference (temperature_rule) and no NaN. Recorded, then asserted: the largest difference of the float64 result
+    from the exact value, with the weights as exact fractions of the float64 coordinates, is at most temperature_linear's
+    `abs` (tolerances.yaml; approved by the human before any result, D-313)."""
     field = B.linear_field()
     lon, lat, z = pts
     got = _single(0, lon, lat, z, arr=field)
@@ -158,8 +159,10 @@ def test_ts2_linear_field(pts, record_property):
         wz = (Fraction(float(z[p])) - Fraction(Z[k0])) / (Fraction(Z[k0 + 1]) - Fraction(Z[k0]))
         exact = 10 + (i0 + wx) / 64 + (j0 + wy) / 64 + (k0 + wz) / 8
         worst = max(worst, abs(Fraction(float(got[p])) - exact))
-    print(f"[G6.1 temperature_linear] largest difference {float(worst):.3e} degC (recorded, not judged)")
+    print(f"[G6.1 temperature_linear] largest difference {float(worst):.3e} degC")
     record_property("temperature_linear_max_abs_degC", float(worst))
+    limit = float(B.tolerance("temperature_linear")["abs"])
+    assert worst <= Fraction(limit), f"largest difference {float(worst):.3e} degC above the limit {limit:.3e}"
 
 
 def test_ts6_given_end_element_is_used_as_is_and_agrees_with_the_recomputed_one(ft):
