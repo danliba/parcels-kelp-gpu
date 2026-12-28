@@ -30,6 +30,12 @@ class SettingsError(ValueError):
     pass
 
 
+def death_code(stage, cause) -> np.ndarray:
+    """bio_cause where the larva is dead (bio_stage 0), else 0 (alive). BS9: cause 2 with stage > 0 is a beached larva
+    that lives, so deaths are never counted by bio_cause alone."""
+    return np.where(np.asarray(stage) == 0, np.asarray(cause), 0).astype(np.int64)
+
+
 def load_settings(path) -> dict:
     with open(path, "rb") as f:
         s = tomllib.load(f)

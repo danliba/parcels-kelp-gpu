@@ -159,14 +159,18 @@ def load_fieldset(stem, mesh_path):
 
 
 def deaths_from_output(parquet, n: int) -> dict:
-    """Larvae per cause at their last output record; "no_record" = never written."""
+    """Larvae at their last output record: dead (bio_stage 0) per cause, "alive" (bio_stage > 0), of which
+    "alive_of_which_beached" (bio_cause 2, BS9); "no_record" = never written."""
     import pyarrow.parquet as pq
-    tab = pq.read_table(parquet, columns=["particle_id", "t", "bio_cause"])
+    tab = pq.read_table(parquet, columns=["particle_id", "t", "bio_stage", "bio_cause"])
     pid = tab["particle_id"].to_numpy()
     order = np.lexsort((np.asarray(tab["t"].to_numpy(), np.float64), pid))
-    pid, cause = pid[order], tab["bio_cause"].to_numpy()[order]
+    pid = pid[order]
+    stage, cause = tab["bio_stage"].to_numpy()[order], tab["bio_cause"].to_numpy()[order]
     last = np.append(pid[1:] != pid[:-1], True) if pid.size else np.zeros(0, bool)
-    out = {name: int((cause[last] == code).sum()) for code, name in CAUSES.items()}
+    code = lib.death_code(stage[last], cause[last])
+    out = {name: int((code == c).sum()) for c, name in CAUSES.items()}
+    out["alive_of_which_beached"] = int(((stage[last] > 0) & (cause[last] == 2)).sum())
     out["no_record"] = int(n - last.sum())
     return out
 
