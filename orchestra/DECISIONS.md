@@ -4765,3 +4765,12 @@ change the tolerance to make a result pass. Retiring the old T-cell tests is fin
 - So temperature_linear stays RECORD-ONLY. No test and no tolerance changes. Asked in STATUS: does "exact in float32" count?
 - The two "no land value" tests and the KELP temperature comparison are retired with the human's approval (D-311).
 Recorded by: conductor, 2026-12-28. Decided by: human, 2026-12-28.
+
+## D-313 2026-12-28 The 1.0e-12 degC limit of temperature_linear applies (human; replaces D-312's record-only)
+Human: "Yes, apply the 1e-12 °C limit. The field's values are exact in 32-bit, so the purpose of my condition is met. Record it as my
+decision, made before seeing any result. If the test fails, stop that item and report it; don't change the limit or the field. Carry on
+through the night. Park any further questions like this one and continue."
+- P6.G6.1 temperature_linear, abs 1.0e-12 degC, is approved and gating, on the field 10 + i/64 + j/64 + k/8 as written. The human decided
+  before seeing any result; the conductor had read none either.
+- To do: the test asserts the limit (test-engineer, after P6-T2t reports); the status word PROPOSED at the next contract edit.
+Recorded by: conductor, 2026-12-28. Decided by: human, 2026-12-28.
