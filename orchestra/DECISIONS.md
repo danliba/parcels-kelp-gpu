@@ -4753,3 +4753,15 @@ Contract branch p6-v202, commit 8266c00f (P6-T1q). The conductor compared each c
   the largest difference and does not compare it with the number. temperature_rule stays bitwise (0 / 0).
 - The word PROPOSED in the v2.02 rows is cleaned up at the next contract edit, with the texts of T1, T2 and R3 (D-309).
 Recorded by: conductor, 2026-12-28. Decided by: human (D-308, D-309, D-310); scope check by the conductor.
+
+## D-312 2026-12-28 The 1.0e-12 degC tolerance approved under two conditions; the first is not met: record-only (human)
+Human: "Tolerance 1e-12 °C approved for the linear-field test, set before seeing the result. It applies if the test field is 64-bit and the
+check uses the 64-bit value before it is written to the float32 output. If either isn't true, keep it as record-only and tell me. Don't
+change the tolerance to make a result pass. Retiring the old T-cell tests is fine. Carry on."
+- Checked by the conductor before any result was read:
+  - Field 64-bit: NO. `RecordTracer.temp` is float32 (TS1) and the code refuses anything else. The test's values 10 + i/64 + j/64 + k/8 are
+    exact in float32 and are widened exactly, so the field carries no rounding, but it is not a 64-bit field.
+  - 64-bit value before the float32 output: yes, `sample_temperature` returns float64.
+- So temperature_linear stays RECORD-ONLY. No test and no tolerance changes. Asked in STATUS: does "exact in float32" count?
+- The two "no land value" tests and the KELP temperature comparison are retired with the human's approval (D-311).
+Recorded by: conductor, 2026-12-28. Decided by: human, 2026-12-28.
