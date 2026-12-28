@@ -23,9 +23,11 @@ contract's identity for arbitrary z and will fail on a literal-fold implementati
 """
 from __future__ import annotations
 
+import bisect
 import datetime
 import functools
 import math
+import struct
 from pathlib import Path
 
 import numpy as np
@@ -161,7 +163,9 @@ def mid_level_z(j: int, i: int, k) -> np.ndarray:
 #: Test inputs (recorded; none is a contract number): lengths mm; C1 mm/d, C2 mm/d/degC, T_thres degC; clock hours UTC.
 BASE_SETTINGS = dict(
     seed=20131001, temperature_file="unused_by_cpu_twin_tests.nc", temperature_variable="votemper",
-    length_init_mm=1.0, length_hatch_mm=2.5, length_feeding_mm=4.5,
+    length_hatch_mm=2.5, length_feeding_mm=4.5,
+    egg_duration_a=4.1544, egg_duration_b_per_degc=0.038, egg_duration_c=0.0715, egg_duration_d=1.6558,
+    egg_duration_i=11.0,                                          # D-308's values (changed 2026-12-28, P6-T2t)
     growth_c1_mm_per_day=0.1, growth_c2_mm_per_day_per_degc=0.02, growth_t_thres_degc=10.0,
     lethal_class_by="none", lethal_class_bounds=(), lethal_cold_degc=(-INF,), lethal_warm_degc=(INF,),
     lethal_exposure_hours=0.0, beaching=False, migration_depth_by="fixed", migration_age_bounds_days=(),
@@ -186,8 +190,10 @@ def make_bsoa(n: int, stage=1, length=1.0, age=0, stage_steps=0, out_steps=0, ca
     """A BiologySoA built by hand (not through allocate_biology_soa), scalars broadcast over n slots."""
     def col(v, dt):
         return np.broadcast_to(np.asarray(v, dt), (n,)).copy()
-    return bi.BiologySoA(bio_stage=col(stage, np.int8), bio_cause=col(cause, np.int8), bio_age_steps=col(age, np.int32),
-                         bio_stage_steps=col(stage_steps, np.int32), bio_length=col(length, np.float64),
+    stage_col, length_col = col(stage, np.int8), col(length, np.float64)
+    length_col[(stage_col == 1) & (length_col > 0.0)] = 0.0       # an egg has no length: its column holds -F (GR9)
+    return bi.BiologySoA(bio_stage=stage_col, bio_cause=col(cause, np.int8), bio_age_steps=col(age, np.int32),
+                         bio_stage_steps=col(stage_steps, np.int32), bio_length=length_col,
                          bio_out_steps=col(out_steps, np.uint16),
                          bio_temperature=np.full(n, np.nan, np.float32) if temperature else None)   # T1': float32 (D-273 M2)
 
@@ -198,9 +204,22 @@ def empty_temp_field() -> np.ndarray:
 
 
 def set_column_temp(field: np.ndarray, j: int, i: int, tlev) -> None:
-    """Write the level values tlev (K,) into the wet part of column (j, i) of a (K, ny, nx) float32 field."""
+    """Fill WHOLE levels with the values tlev (K,) down to the deepest wet level of column (j, i): every water cell of
+    level k holds tlev[k] (TS2 reads eight cells; changed 2026-12-28, P6-T2t, reason D-308; was the one column)."""
     nl = int(mesh().nlev[j, i])
-    field[:nl, j, i] = np.asarray(tlev, np.float64)[:nl].astype(np.float32)
+    set_levels(field, np.arange(nl), np.asarray(tlev, np.float64)[:nl])
+
+
+def set_levels(field: np.ndarray, levels, values) -> None:
+    """Every water cell of level levels[m] of a (K, ny, nx) float32 field holds values[m]."""
+    wet = ~land_mask()
+    for k, v in zip(np.asarray(levels).tolist(), np.asarray(values, np.float64).astype(np.float32)):
+        field[k][wet[k]] = v
+
+
+def level_z(k) -> np.ndarray:
+    """The T depth gdept_1d[k]: at a T point of level k every TS2 weight is 0."""
+    return np.asarray(t_axes()[2])[np.asarray(k)]
 
 
 def const_nsub(n: int = 1) -> np.ndarray:
@@ -224,7 +243,8 @@ class Larvae:
 
     @classmethod
     def in_column(cls, j, i, z, bsoa, pid=None):
-        lon, lat = elem_centre(elem_index(j, i))
+        X, Y, _ = t_axes()
+        lon, lat = X[i], Y[j]                                     # the T point: horizontal TS2 weights 0
         z = np.asarray(z, np.float64)
         return cls(np.full(len(z), lon), np.full(len(z), lat), z, bsoa, pid)
 
@@ -734,3 +754,159 @@ def release_pset(lon, lat, z, t0=0.0, fieldset=None):
                                x=np.asarray(lon, np.float64).copy(), y=np.asarray(lat, np.float64).copy(),
                                z=np.asarray(z, np.float64).copy(),
                                t=np.full(n, t0, np.float64).astype("timedelta64[s]"))
+
+
+# =============================================================================================== P6-T2t (2026-12-28, D-308)
+# Independent references written from MERGE_SPEC v2.02 (TS2, TS3, MB4, GR7, GR8), Python floats, one IEEE operation each.
+
+@functools.cache
+def t_axes() -> tuple:
+    """TS2's axes (X = glamt[0, :], Y = gphit[:, 0], Z = gdept_1d) as tuples of Python floats, from the derived mesh file."""
+    import netCDF4
+    with netCDF4.Dataset(str(p2lib.PERU_MESH)) as d:
+        d.set_auto_maskandscale(False)
+        x = np.asarray(d["glamt"][0, :], np.float64)
+        y = np.asarray(d["gphit"][:, 0], np.float64)
+        z = np.asarray(d["gdept_1d"][:], np.float64).ravel()
+    return tuple(x.tolist()), tuple(y.tolist()), tuple(z.tolist())
+
+
+def tri_stencil(lon: float, lat: float, z: float, j_e: int, i_e: int) -> tuple:
+    """(k0, j0, i0, wx, wy, wz) of TS2 (base indices clipped, weights not clipped)."""
+    X, Y, Z = t_axes()
+    i0 = i_e - 1 if lon < X[i_e] else i_e
+    j0 = j_e - 1 if lat < Y[j_e] else j_e
+    k0 = bisect.bisect_right(Z, z) - 1
+    i0 = min(max(i0, 0), len(X) - 2)
+    j0 = min(max(j0, 0), len(Y) - 2)
+    k0 = min(max(k0, 0), len(Z) - 2)
+    wx = (lon - X[i0]) / (X[i0 + 1] - X[i0])
+    wy = (lat - Y[j0]) / (Y[j0 + 1] - Y[j0])
+    wz = (z - Z[k0]) / (Z[k0 + 1] - Z[k0])
+    return k0, j0, i0, wx, wy, wz
+
+
+def tri_value(r: np.ndarray, st: tuple) -> float:
+    """TS2's value of one float32 record at a stencil (all eight points read, weight 0 included)."""
+    k0, j0, i0, wx, wy, wz = st
+    ux, uy, uz = 1.0 - wx, 1.0 - wy, 1.0 - wz
+    h = []
+    for k in (k0, k0 + 1):
+        s = ux * float(r[k, j0, i0]) + wx * float(r[k, j0, i0 + 1])
+        n = ux * float(r[k, j0 + 1, i0]) + wx * float(r[k, j0 + 1, i0 + 1])
+        h.append(uy * s + wy * n)
+    return uz * h[0] + wz * h[1]
+
+
+def tri_reference(ra, rb, alpha: float, mode: int, lon, lat, z, elem=None) -> np.ndarray:
+    """TS2 + TS3 + TS4 per point: the NaN constant for no end element, nlev_e = 0 or a NaN value."""
+    lon, lat, z = (np.asarray(a, np.float64) for a in (lon, lat, z))
+    elem = np.asarray(sm_find(lon, lat) if elem is None else elem, np.int64)
+    ej, nlev = smesh().elem_ji, mesh().nlev
+    out = np.full(len(lon), np.uint64(NAN64_BITS).view(np.float64))
+    for p in range(len(lon)):
+        e = int(elem[p])
+        if e < 0:
+            continue
+        j_e, i_e = int(ej[e, 0]), int(ej[e, 1])
+        if nlev[j_e, i_e] == 0:
+            continue
+        st = tri_stencil(float(lon[p]), float(lat[p]), float(z[p]), j_e, i_e)
+        xa = tri_value(ra, st) if mode != 1 else 0.0
+        xb = tri_value(rb, st) if mode != 0 else 0.0
+        t = xa if mode == 0 else xb if mode == 1 else (1.0 - alpha) * xa + alpha * xb
+        if t == t:
+            out[p] = t
+    return out
+
+
+def interior_points(n: int, seed: int, record: int = 0) -> tuple:
+    """n points (lon, lat, z) in wet elements whose eight TS2 points are water and with z >= Z[0] (no boundary case)."""
+    rng = np.random.default_rng(seed)
+    sm = smesh()
+    m = 6 * n
+    e = rng.integers(0, int(sm.n_wet), m)
+    cl, cb = np.asarray(sm.corner_lon)[e], np.asarray(sm.corner_lat)[e]
+    v, w = rng.integers(0, cl.shape[1], m), rng.random(m) * 0.9
+    lon = cl.mean(axis=1) + w * (cl[np.arange(m), v] - cl.mean(axis=1))
+    lat = cb.mean(axis=1) + w * (cb[np.arange(m), v] - cb.mean(axis=1))
+    ji = np.asarray(sm.elem_ji)[e]
+    H = column_depth(ji[:, 0], ji[:, 1])
+    z0 = t_axes()[2][0]
+    z = z0 + rng.random(m) * np.maximum(H - z0, 0.0)
+    r = t_as_read(record)
+    ref = tri_reference(r, r, 0.0, 0, lon, lat, z)
+    keep = np.nonzero(np.isfinite(ref) & (z >= z0))[0][:n]
+    return lon[keep], lat[keep], z[keep]
+
+
+def linear_field() -> np.ndarray:
+    """G6.1 temperature_linear: T[k, j, i] = 10 + i/64 + j/64 + k/8, every cell filled, exact in float32."""
+    K, ny, nx = mesh().e3t.shape
+    k = np.arange(K, dtype=np.float64)[:, None, None]
+    j = np.arange(ny, dtype=np.float64)[None, :, None]
+    i = np.arange(nx, dtype=np.float64)[None, None, :]
+    return (10.0 + i / 64.0 + j / 64.0 + k / 8.0).astype(np.float32)
+
+
+# ---------------------------------------------------------------------------------------------- eggs (MB4, GR7, GR8)
+def _f64(bits_: int) -> float:
+    return struct.unpack("<d", struct.pack("<Q", bits_))[0]
+
+
+_INV_LN2, _LN2_HI, _LN2_LO = _f64(0x3FF71547652B82FE), _f64(0x3FE62E42FEE00000), _f64(0x3DEA39EF35793C76)
+
+
+def bio_exp_ref(x: float) -> float:
+    """MB4's shared exp, from the row's text."""
+    y = x * _INV_LN2
+    n = math.trunc(y + 0.5) if y >= 0.0 else math.trunc(y - 0.5)
+    r = (x - n * _LN2_HI) - n * _LN2_LO
+    p = 1 / math.factorial(13)
+    for k in range(12, -1, -1):
+        p = p * r + 1 / math.factorial(k)
+    for _ in range(abs(n)):
+        p = p * 2.0 if n > 0 else p * 0.5
+    return p
+
+
+def egg_host(st, dt: float) -> tuple:
+    """(b, f0) of GR7's host part."""
+    a, c, d, i = st.egg_duration_a, st.egg_duration_c, st.egg_duration_d, st.egg_duration_i
+    e0 = a * math.exp(-(c * i)) * i ** d
+    return float(st.egg_duration_b_per_degc), (abs(dt) / 3600.0) / e0
+
+
+def egg_duration_h(T: float, a=4.1544, b=0.038, c=0.0715, d=1.6558, i=11.0) -> float:
+    """D(T) in hours as D-308 writes it."""
+    return a * math.exp(-(b * T + c * i)) * i ** d
+
+
+def egg_recursion(temps, st, dt: float):
+    """Per step (column, stage, stage_steps, out_steps, cause) of one egg released with column +0.0: BS8's order (age, lethal
+    check, then development / hatching with that step's growth, or growth), GR1-GR5, GR8, LT1-LT3."""
+    b, f0 = egg_host(st, dt)
+    cold, warm = st.lethal_cold_degc[0], st.lethal_warm_degc[0]
+    d_steps = math.ceil(st.lethal_exposure_hours * 3600.0 / abs(dt))
+    dt_d = abs(dt) / 86400.0
+    col, stage, sst, outs, cause = 0.0, 1, 0, 0, 0
+    for T in temps:
+        T = float(T)
+        if stage > 0:
+            sst += 1
+            outs = outs + 1 if (T < cold or T > warm) else 0
+            if outs > 0 and outs >= d_steps:
+                stage, cause = 0, 1
+            else:
+                grow = stage > 1
+                if stage == 1:
+                    col = col - f0 * bio_exp_ref(b * T)
+                    if col <= -1.0:
+                        col, grow = st.length_hatch_mm, True
+                if grow:
+                    rate = st.growth_c1_mm_per_day + st.growth_c2_mm_per_day_per_degc * max(T, st.growth_t_thres_degc)
+                    col = col + rate * dt_d
+                    new = 2 if col < st.length_feeding_mm else 3
+                    if new != stage:
+                        stage, sst = new, 0
+        yield col, stage, sst, outs, cause

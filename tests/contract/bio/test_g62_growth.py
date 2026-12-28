@@ -28,8 +28,8 @@ N_VAR = 6                                            # larvae with a fresh rando
 def _setup(st=None, length0=1.0):
     j, i = B.columns()["deep"]
     k = np.arange(len(CONST_T) + N_VAR)
-    z = B.mid_level_z(j, i, k)
-    lv = B.Larvae.in_column(j, i, z, B.make_bsoa(len(k), stage=1, length=length0))
+    z = B.level_z(k)
+    lv = B.Larvae.in_column(j, i, z, B.make_bsoa(len(k), stage=2, length=length0))
     field = B.empty_temp_field()
     tlev = np.zeros(field.shape[0])
     tlev[: len(CONST_T)] = CONST_T
@@ -41,7 +41,7 @@ def _setup(st=None, length0=1.0):
 
 
 def _ref_stage(L, hatch, feeding):
-    return np.where(L < hatch, 1, np.where(L < feeding, 2, 3)).astype(np.int8)
+    return np.where(L < feeding, 2, 3).astype(np.int8)                 # hatched larvae (GR4; eggs: GR8)
 
 
 def test_gr2_host_constants_follow_the_conversions():
@@ -70,7 +70,7 @@ def test_gr1_recursion_constant_and_varying_T_bitwise(record_property):
     rng = np.random.default_rng(6202)
     dtd = DT / 86400.0
     ref_L = np.full(n, 1.0)
-    ref_stage = np.ones(n, np.int8)
+    ref_stage = np.full(n, 2, np.int8)
     ref_ss = np.zeros(n, np.int32)
     prevL = ref_L.copy()
     kvar = np.arange(len(CONST_T), n)
@@ -78,7 +78,7 @@ def test_gr1_recursion_constant_and_varying_T_bitwise(record_property):
     L_rows = []
     for step in range(NSTEPS):
         tvar = rng.uniform(-5.0, 40.0, N_VAR).astype(np.float32)
-        field[kvar, j, i] = tvar
+        B.set_levels(field, kvar, tvar)
         T = np.concatenate([np.asarray(CONST_T, np.float32), tvar]).astype(np.float64)
         run.step(step)
         teff = np.maximum(T, TTHRES)
@@ -129,27 +129,27 @@ def test_gr1_closed_form_constant_T(record_property):
 
 def test_gr3_gr4_gr5_exact_landing_and_skipped_stage():
     """GR4 / GR5 / BS1 (stage_transitions, exact): dt = 43200 s (dt_d = 0.5 exactly), C1 = 1.0, C2 = 0: L moves in exact
-    steps of 0.5 mm. hatch 2.5, feeding 4.0 mm. Larva A: L0 0.5 (egg -> stage 2 at L == 2.5 exactly, stage 3 at L == 4.0
-    exactly); larva B: L0 3.8 skips stage 2; larva C: L0 3.5 lands exactly on 4.0 in one step. stage_steps sequence
-    ..., k, 0, 1, ... around a transition."""
-    st = B.settings(length_init_mm=0.5, length_hatch_mm=2.5, length_feeding_mm=4.0, growth_c1_mm_per_day=1.0,
+    steps of 0.5 mm. hatch 3.6, feeding 4.0 mm. Larva A: L0 0.5 (stage 2; stage 3 at L == 4.0 exactly); larva B: L0 3.8;
+    larva C: L0 3.5 lands exactly on 4.0 in one step; D: an egg at F = 0.9 hatches in step 1 to 3.6 + 0.5 mm and skips
+    stage 2. stage_steps sequence ..., k, 0, 1, ... around a transition."""
+    st = B.settings(length_hatch_mm=3.6, length_feeding_mm=4.0, growth_c1_mm_per_day=1.0,
                     growth_c2_mm_per_day_per_degc=0.0, growth_t_thres_degc=10.0)
     j, i = B.columns()["deep"]
-    z = B.mid_level_z(j, i, np.arange(3))
-    lv = B.Larvae.in_column(j, i, z, B.make_bsoa(3, stage=1, length=np.array([0.5, 3.8, 3.5])))
-    lv.bsoa.bio_length[:] = [0.5, 3.8, 3.5]
+    z = B.level_z(np.arange(4))
+    lv = B.Larvae.in_column(j, i, z, B.make_bsoa(4, stage=np.array([2, 2, 2, 1]), length=0.0))
+    lv.bsoa.bio_length[:] = [0.5, 3.8, 3.5, -0.9]
     field = B.empty_temp_field()
     B.set_column_temp(field, j, i, np.full(field.shape[0], 15.0))
     run = B.Run(st, 43200.0, lv, tracer=bi.RecordTracer(0, field))
     assert run.constants.dt_days == 0.5
-    L = np.array([0.5, 3.8, 3.5])
-    stage = np.ones(3, np.int8)
-    ss = np.zeros(3, np.int32)
+    L = np.array([0.5, 3.8, 3.5, 3.6])                     # D: the length at hatching, before that step's growth
+    stage = np.array([2, 2, 2, 1], np.int8)
+    ss = np.zeros(4, np.int32)
     seq_a = []
     for step in range(14):
         run.step(step)
         L = L + 0.5
-        new = np.where(L < 2.5, 1, np.where(L < 4.0, 2, 3)).astype(np.int8)
+        new = np.where(L < 4.0, 2, 3).astype(np.int8)
         ss = np.where(new != stage, 0, ss + 1).astype(np.int32)
         stage = new
         b = lv.bsoa
@@ -157,25 +157,27 @@ def test_gr3_gr4_gr5_exact_landing_and_skipped_stage():
         assert np.array_equal(b.bio_stage, stage), f"step {step}: stage {b.bio_stage} != {stage}"
         assert np.array_equal(b.bio_stage_steps, ss), f"step {step}: stage_steps {b.bio_stage_steps} != {ss}"
         seq_a.append((int(b.bio_stage[0]), int(b.bio_stage_steps[0])))
-    # larva A: 0.5 + 0.5 n == 2.5 at n = 4 -> stage 2 at step 4 with stage_steps 0 (the step of the transition)
-    assert seq_a[2] == (1, 3) and seq_a[3] == (2, 0) and seq_a[4] == (2, 1)
-    # larva B skipped stage 2 in its first step: stage 3 at once
-    assert int(lv.bsoa.bio_stage[1]) == 3
+        assert int(b.bio_stage[3]) == 3, "the egg that hatched above length_feeding_mm skips stage 2"
+    # larva A: 0.5 + 0.5 n == 4.0 at n = 7 -> stage 3 at step 7 with stage_steps 0 (the step of the transition)
+    assert seq_a[5] == (2, 6) and seq_a[6] == (3, 0) and seq_a[7] == (3, 1)
     # larva C: 3.5 + 0.5 == 4.0 exactly -> stage 3 at step 1 (stage_steps 0 then 1, 2, ...)
     assert int(lv.bsoa.bio_stage[2]) == 3
 
 
-def test_gr3_eggs_and_yolk_sac_grow_by_the_same_law():
-    """GR3: stages 1 and 2 grow by GR1 exactly as stage 3 (length is the development variable): three larvae started in
-    stages 1, 2, 3 at the same length gain the same ΔL in one step (bitwise)."""
+def test_gr3_yolk_sac_and_feeding_grow_by_the_same_law_eggs_do_not():
+    """GR3 (D-308): stages 2 and 3 at the same length gain the same dL in one step (bitwise); an egg beside them does not
+    grow: its column goes down by its development (GR9) and it stays stage 1."""
     st = B.settings(growth_c1_mm_per_day=C1, growth_c2_mm_per_day_per_degc=C2, growth_t_thres_degc=TTHRES,
-                    length_init_mm=1.0, length_hatch_mm=2.5, length_feeding_mm=4.5)
+                    length_hatch_mm=2.5, length_feeding_mm=4.5)
     j, i = B.columns()["deep"]
-    z = B.mid_level_z(j, i, np.arange(3))
+    z = B.level_z(np.arange(3))
     lv = B.Larvae.in_column(j, i, z, B.make_bsoa(3, stage=np.array([1, 2, 3]), length=3.0))
     field = B.empty_temp_field()
     B.set_column_temp(field, j, i, np.full(field.shape[0], 16.0))
     run = B.Run(st, DT, lv, tracer=bi.RecordTracer(0, field))
     run.step(0)
     ref = B.growth_recursion(3.0, [16.0], C1, C2, TTHRES, DT / 86400.0)[0]
-    assert all(B.same_bits(np.float64(x), np.float64(ref)) for x in lv.bsoa.bio_length)
+    assert all(B.same_bits(np.float64(x), np.float64(ref)) for x in lv.bsoa.bio_length[1:])
+    b_egg, f0 = B.egg_host(st, DT)
+    assert B.same_bits(np.float64(lv.bsoa.bio_length[0]), np.float64(0.0 - f0 * B.bio_exp_ref(b_egg * 16.0)))
+    assert int(lv.bsoa.bio_stage[0]) == 1

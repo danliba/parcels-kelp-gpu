@@ -28,11 +28,12 @@ BIO_COLS = ("bio_stage", "bio_cause", "bio_age_s", "bio_length_mm", "bio_death_t
 BASE_COLS = ["t", "z", "y", "x", "particle_id", "kelp_status", "failure_reason"]
 BO1_NAMES = BASE_COLS + list(BIO_COLS)
 BO1_TYPES = ["double", "float", "float", "float", "int64", "int8", "int8", "int8", "int8", "double", "double", "double", "float"]
-C1, HATCH, FEEDING, L0 = 0.5, 2.5, 4.5, 1.0
+C1, HATCH, FEEDING = 0.5, 2.5, 4.5
+A_QUICK = 4.1544e-3       # egg_duration_a / 1000: D below one step of 1200 s at W10 temperatures, hatch in step 1
 
 
 def _live_table():
-    return B.bio_table(growth_c1_mm_per_day=C1, growth_c2_mm_per_day_per_degc=0.0)
+    return B.bio_table(growth_c1_mm_per_day=C1, growth_c2_mm_per_day_per_degc=0.0, egg_duration_a=A_QUICK)
 
 
 def _dead_table():
@@ -155,15 +156,15 @@ def test_bo1_the_file_of_a_run_without_biology_is_todays_file(tmp_path):
 # ------------------------------------------------------------------------------------------------- BO3, BO8 values
 def test_bo3_live_rows_equal_the_formulas_and_the_accessors(live):
     """BO3 (output_values): per row of the LIVE run: at the write t = n*dt after release the larva has bio_age_s n*dt
-    (float64, exact), bio_length_mm equal to the GR1 recursion bitwise (C2 = 0), stage by length (GR4), cause 0, bio_death_t
+    (float64, exact), bio_length_mm equal to the GR1 recursion from the hatching step on, bitwise (C2 = 0), stage by length (GR4), cause 0, bio_death_t
     NaN while stage > 0, kelp_status 1 after release; the row at t = t_release is (kelp_status 4, failure_reason 0) (O3 /
-    O4; BO3 "Rows: O4 unchanged") and holds the release values (stage 1, length_init_mm, age 0, T NaN bits 0x7FC00000),
+    O4; BO3 "Rows: O4 unchanged") and holds the release values (stage 1, length 0.0, age 0, T NaN bits 0x7FC00000),
     for the larvae released at 0 (t = 0 write) as for the queued larva (id 8, released at 2 dt, first row at 2 dt); row count 8 x 4 + 2; and at the LAST write every biology value equals `kelp_output_biology` bitwise (and the
     stored float32 of `kelp_biology_state`)."""
     _, c = _rows(live)
     ids = np.arange(9)
     assert len(c["t"]) == 8 * 4 + 2, f"rows: {len(c['t'])}"
-    ref = np.array(B.growth_recursion(L0, [0.0] * 3, C1, 0.0, 10.0, DT / 86400.0))
+    ref = np.array(B.growth_recursion(HATCH, [0.0] * 3, C1, 0.0, 10.0, DT / 86400.0))
     for pid in ids:
         t_rel = 0.0 if pid < 8 else 2 * DT
         for k in range(4):
@@ -178,10 +179,10 @@ def test_bo3_live_rows_equal_the_formulas_and_the_accessors(live):
                 assert c["kelp_status"][r] == 4 and c["failure_reason"][r] == 0, (pid, t)
             else:
                 assert c["kelp_status"][r] == 1 and c["failure_reason"][r] == 0
-            length = L0 if n == 0 else float(ref[n - 1])
+            length = 0.0 if n == 0 else float(ref[n - 1])
             assert c["bio_age_s"][r] == n * DT and c["bio_cause"][r] == 0
             assert c["bio_length_mm"].view(np.uint64)[r] == np.float64(length).view(np.uint64), (pid, t)
-            assert c["bio_stage"][r] == (1 if length < HATCH else 2 if length < FEEDING else 3)
+            assert c["bio_stage"][r] == (1 if n == 0 else 2 if length < FEEDING else 3)
             assert np.isnan(c["bio_death_t"][r]), "bio_death_t is NaN while bio_stage > 0"
             tb = B.bits32(c["bio_temperature"][r:r + 1])[0]
             if n == 0:
@@ -210,7 +211,7 @@ def test_bo3_live_rows_equal_the_formulas_and_the_accessors(live):
 def test_bo3_bo8_dead_larvae_are_written_at_every_write_with_frozen_values(dead):
     """BO3 / BO8 / BS4 / BS5 (output_values): in the DEAD run every larva has a row at each of the 4 writes (24 rows); at
     t = 0, the release row, it is (kelp_status 4, failure_reason 0) (O3 / O4, BO3) with stage 1, age 0, death_t NaN; at t >= dt: bio_stage 0, bio_cause 1, kelp_status 5, failure_reason 0,
-    bio_age_s dt (the death step counted, BS8 (2)), bio_length_mm 1.0 (no growth after the killing step), bio_death_t ==
+    bio_age_s dt (the death step counted, BS8 (2)), bio_length_mm 0.0 (a dead egg, GR9), bio_death_t ==
     t_release + 1 x dt = 1200.0 exactly, position and every biology value bitwise equal across the three later writes;
     bio_temperature is the killing T: finite, equal bits at the three later writes."""
     _, c = _rows(dead)
@@ -222,7 +223,7 @@ def test_bo3_bo8_dead_larvae_are_written_at_every_write_with_frozen_values(dead)
         assert c["kelp_status"][r0] == 4 and c["failure_reason"][r0] == 0, pid
         r1 = _row_of(c, pid, DT)
         assert c["bio_stage"][r1] == 0 and c["bio_cause"][r1] == 1 and c["kelp_status"][r1] == 5 and c["failure_reason"][r1] == 0
-        assert c["bio_age_s"][r1] == DT and c["bio_length_mm"][r1] == L0 and c["bio_death_t"][r1] == 0.0 + 1 * DT
+        assert c["bio_age_s"][r1] == DT and c["bio_length_mm"][r1] == 0.0 and c["bio_death_t"][r1] == 0.0 + 1 * DT
         assert np.isfinite(c["bio_temperature"][r1])
         for k in (2, 3):
             rk = _row_of(c, pid, k * DT)

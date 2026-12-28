@@ -56,7 +56,7 @@ def _three(nper, rng, dyadic=False, nsub=(1, 2, 3)):
 
 def _st(kc, **over):
     base = dict(growth_c1_mm_per_day=0.0, growth_c2_mm_per_day_per_degc=0.0, kz_constant_m2_per_s=kc,
-                length_init_mm=1.0, length_hatch_mm=2.0, length_feeding_mm=3.0)
+                length_hatch_mm=2.0, length_feeding_mm=3.0)
     base.update(over)
     return B.settings(**base)
 

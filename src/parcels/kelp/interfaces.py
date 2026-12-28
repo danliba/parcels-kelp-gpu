@@ -27,6 +27,9 @@ Change log
 - 2026-11-22 P2-T1c, reason D-052 (the human approved P2-T1a / P2-T1b at checkpoint 1). Status marks only: every
   "DRAFT, pending human" of the P2-T1a amendments -> "contract v1, approved 2026-11-22 (D-052)". No signature,
   docstring rule, shape, dtype, unit, ``_CONTRACT_NAMES`` entry or stub changed.
+- 2026-12-28 P6-T1r, reason D-308 (MERGE_SPEC v2.02, v1.95 IF5 (5), (6); in force for the build by D-311). The
+  ``convert_mesh`` docstring states the host-only attributes ``glamt``, ``gphit``, ``gdept_1d``. Docstring only; no
+  signature, dataclass field, ``_CONTRACT_NAMES`` entry or stub changed.
 
 Path choice: ``parcels.kelp`` holds everything that maps Parcels/SGRID data to KELP's raster layout (the seam on
 the data side). ``parcels.gpu`` holds the numerics (continuity W, surface fix, later the kernels). Neither imports
@@ -170,7 +173,14 @@ def detect_layout(mesh_path: str | PathLike) -> KelpLayout:
 
 def convert_mesh(mesh_path: str | PathLike) -> ConvertedMesh:
     """Read the derived mesh file (~/data/derived/p0/mesh/PSY4V3R1_peru_mesh_mask.nc, MERGE_SPEC section 4) and
-    return the KELP-layout static quantities. No fork-side mesh adapter: the file is the adapter output (D-003)."""
+    return the KELP-layout static quantities. No fork-side mesh adapter: the file is the adapter output (D-003).
+
+    Host-only attributes (MERGE_SPEC v1.95 IF5 (5), (6); added 2026-12-28, P6-T1r, reason D-308): the returned object also
+    carries ``glamt``, ``gphit`` (float64 (ny, nx), T-point lon / lat, degrees east / north) and ``gdept_1d`` (float64
+    (K,), reference T-point depths, m positive down), read once from the mesh file, values unchanged. They are plain
+    attributes, not dataclass fields: ``ConvertedMesh``'s fields, constructor, equality and repr are unchanged. An
+    attribute is None when the file lacks the variable (the mesh is still converted); a ``dataclasses.replace`` copy does
+    not carry them. The biology functions that need them refuse with a ValueError naming the variable."""
     raise NotImplementedError
 
 

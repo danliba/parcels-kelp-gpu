@@ -36,6 +36,12 @@ Change log
 - 2026-12-26 (P6-T1n architect; MERGE_SPEC v2.00, v1.83 BS6 (4), BS5, v1.95 IF3). Reason: D-296 M1 (the biology kernel
   writes state 0 for already-dead larvae; the step kernel unchanged). Docstring of ``BiologyLaunch`` only. No name,
   field, default, signature or ``_CONTRACT_NAMES`` entry changed.
+- 2026-12-28 (P6-T1r architect; MERGE_SPEC v2.02, v1.95 IF5 (6)). Reason: D-308 (trilinear temperature, egg
+  development by temperature), in force for the build by D-311. ``DeviceBioTables`` gains the field ``t_axes`` at the END
+  (default None, because ``sun_date`` before it has a default); ``upload_bio_tables`` gains the parameter ``t_axes`` at
+  the END (no default). Docstrings of ``DeviceBiology``, ``sample_temperature``, ``bio_apply`` and the math-mode text
+  follow TS2, TS4, GR7-GR9, MB4. No other signature and no ``_CONTRACT_NAMES`` entry changed. By design the binding
+  raises ImportError until ``_biodev.py`` has the same field and parameter (D-205: committed with the implementation).
 
 Import rule (v1.47 DM6, v1.53 CX1, CX2): this file imports neither ``numba`` nor ``numba.cuda`` nor an implementation
 module (cross-references only under ``typing.TYPE_CHECKING``). ``_biodev`` may import ``numba.cuda`` at module level
@@ -44,9 +50,10 @@ when the device is "cuda" and the run has biology (BS14: a run without biology n
 
 Conventions: as ``parcels.gpu.bio.interfaces`` (units, codes, math mode MB1-MB4) and ``parcels.gpu.cuda.interfaces``
 (device arrays, ledger, streams). Every ``cuda.jit`` of biology: literal ``fastmath=False``, ``lto=False``,
-``cache=True``; float64 arithmetic only through the FK10 ``_rn`` helpers; no transcendental; listed by
-``device_kernels()`` and scanned (MB1, MB2). The one float32 narrowing is bio_temperature = ``cvt.rn.f32.f64`` of T
-(MB3's one FK9 exception, D-273 M2). Comparisons per particle_id after download; no result depends on the slot, list
+``cache=True``; float64 arithmetic only through the FK10 ``_rn`` helpers; no transcendental but the shared ``bio_exp``
+of MB4, itself built from those helpers (no libdevice exp; changed 2026-12-28, P6-T1r, reason D-308; was "no
+transcendental"); listed by ``device_kernels()`` and scanned (MB1, MB2). The one float32 narrowing is
+bio_temperature = ``cvt.rn.f32.f64`` of T (MB3's one FK9 exception, D-273 M2). Comparisons per particle_id after download; no result depends on the slot, list
 order, block size or chunking (FK1, MB5).
 Placement (option B, MERGE_SPEC v1.83 BS6; added 2026-12-18, P6-T1m, reason D-291 P1): biology runs in its own
 kernel, the biology kernel, launched by ``device_step`` right after the unchanged production step kernel, on the same
@@ -92,7 +99,8 @@ class DeviceBiology:
     indexing), allocated iff the run has biology (BS14). Not frozen; arrays never reallocated during a run, written in
     place. Dtypes equal ``BiologySoA``'s (no narrowing): 20 B per slot for the six columns, ledger tag "biology".
 
-    bio_stage, bio_cause : int8; bio_age_steps, bio_stage_steps : int32; bio_length : float64 (mm);
+    bio_stage, bio_cause : int8; bio_age_steps, bio_stage_steps : int32; bio_length : float64 (L in mm, > 0, for a
+    hatched larva; -F, <= 0.0, for an egg, GR9; 0 extra bytes; changed 2026-12-28, P6-T1r, reason D-308; was "(mm)");
     bio_out_steps : uint16.
     bio_temperature : float32 (+ 4 B: 24 B per slot in all, BS10; OPEN-P6-21 T1', D-273 M2), degC, float32(T) of the
     T B sampled, NaN constant 0x7FC00000 until sampled and after a TS4 failure-state step; None only without the
@@ -153,6 +161,12 @@ class DeviceBioTables:
     kz_nsub_const : device int32 (ny, nx) or None   constant-mode sub-step counts (RW4), uploaded once (FK5's rule).
     sunrise, sunset : device float64 (3, ny, nx)    the current SunTable (SN2); unused (still allocated) in clock mode.
     sun_date : the SunTable's date_utc held, or None before the first upload.
+    t_axes : device float64 (nx + ny + K,)   the T-point axes of TS2 end to end: X (nx, degrees east), Y (ny, degrees
+                                 north), Z (K, m positive down); so X[i] = t_axes[i], Y[j] = t_axes[nx + j], Z[k] =
+                                 t_axes[nx + ny + k]. 8*(nx + ny + K) B (6,504 B on the Peru mesh), listed in the plan's
+                                 static_bytes as "bio_t_axes" (BS10). None only by the default, never after
+                                 ``upload_bio_tables``. (Added at the END 2026-12-28, P6-T1r, reason D-308; MERGE_SPEC
+                                 v1.95 IF5 (6).)
     """
 
     lethal_bounds: DevArray
@@ -165,12 +179,17 @@ class DeviceBioTables:
     sunrise: DevArray
     sunset: DevArray
     sun_date: object | None = None
+    t_axes: DevArray | None = None                  # added 2026-12-28, P6-T1r, D-308 (at the END)
 
 
-def upload_bio_tables(constants: BiologyConstants, kz_nsub_const: I32 | None, ny: int, nx: int) -> DeviceBioTables:
-    """Allocate and fill DeviceBioTables once at setup (MERGE_SPEC v1.87 LT4, v1.88 DV2, v1.89 RW4): the arrays of
-    ``constants`` and ``kz_nsub_const`` uploaded bit for bit; the sun arrays allocated (3, ny, nx) and filled by
-    ``upload_sun_table``. ValueError if kz_nsub_const is given in file mode or missing in constant mode."""
+def upload_bio_tables(constants: BiologyConstants, kz_nsub_const: I32 | None, ny: int, nx: int,
+                      t_axes: F64) -> DeviceBioTables:
+    """Allocate and fill DeviceBioTables once at setup (MERGE_SPEC v1.87 LT4, v1.88 DV2, v1.89 RW4, v1.83 BS10): the
+    arrays of ``constants``, ``kz_nsub_const`` and ``t_axes`` uploaded bit for bit; the sun arrays allocated (3, ny, nx)
+    and filled by ``upload_sun_table``. ValueError if kz_nsub_const is given in file mode or missing in constant mode.
+    ``t_axes`` (parameter added at the END 2026-12-28, P6-T1r, reason D-308): host float64 (nx + ny + K,), X = glamt[0, :],
+    Y = gphit[:, 0], Z = gdept_1d end to end, values unchanged (TS2; from the attributes ``convert_mesh`` sets on the
+    ConvertedMesh); one ledger allocation, tag LEDGER_TAG_BIOLOGY."""
     raise NotImplementedError
 
 
@@ -299,10 +318,11 @@ class BiologyLaunch:
 def sample_temperature(mesh: StepMesh, tracer_a: RecordTracer, tracer_b: RecordTracer, scalars: BioStepScalars,
                        lon: F64, lat: F64, z: F64, elem_end: I64 | None = None) -> F64:
     """GPU twin of ``parcels.gpu.bio.interfaces.sample_temperature`` (MERGE_SPEC v1.85 TS2-TS4, TS6): the device
-    sampling function, water cells only (TS2, D-273 M4: the level clipped to nlev_e - 1, no land value at any weight;
-    no water cell -> the NaN constant 0x7FF8000000000000, no level index, no ``temp`` read, TS4); ``elem_end`` None:
-    the end element by FK6's device search. Bitwise equal to the CPU twin on identical inputs (the element included),
-    P6.G6.5. (Water-only sentence added 2026-12-17, P6-T1d2, reason D-273 M4.)"""
+    sampling function, trilinear in the CPU twin's operation order (TS2, D-308), the axes from ``mesh.converted`` as there;
+    TS4's failure states (nlev_e = 0 or no end element, no ``temp`` read; or a stencil that touches a land T point) give
+    the NaN constant 0x7FF8000000000000; ``elem_end`` None: the end element by FK6's device search. Bitwise equal to the
+    CPU twin on identical inputs (the element included), P6.G6.5. (Changed 2026-12-28, P6-T1r, reason D-308; was "water
+    cells only (TS2, D-273 M4: the level clipped to nlev_e - 1, no land value at any weight; ...)".)"""
     raise NotImplementedError
 
 
@@ -312,7 +332,8 @@ def bio_apply(mesh: StepMesh, bsoa: BiologySoA, slots: I64, particle_id: I64, lo
               constants: BiologyConstants, scalars: BioStepScalars,
               elem_end: I64 | None = None) -> tuple[F64, I8, I8]:
     """GPU twin of ``parcels.gpu.bio.interfaces.bio_apply`` (MERGE_SPEC v1.83 BS8; MB5): the device function B in a
-    test kernel; writes the biology columns of the host ``bsoa`` at ``slots`` after the download and returns (z,
+    test kernel (trilinear T, egg development and hatching, beaching mark as in the CPU twin; D-308, 2026-12-28, P6-T1r);
+    writes the biology columns of the host ``bsoa`` at ``slots`` after the download and returns (z,
     kelp_status, failure_reason). Bitwise equal to the CPU twin on identical inputs, P6.G6.5."""
     raise NotImplementedError
 

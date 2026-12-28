@@ -30,8 +30,12 @@ dt_s = 1200                   # s, time step (the project's October runs)
 
 [biology]
 temperature_variable = "votemper"      # variable of the T file (D-267 (d)); the file is forcing_stem + "T.nc"
-length_init_mm = "SET_ME"              # mm, length at release (egg)
-length_hatch_mm = "SET_ME"             # mm, egg -> yolk-sac larva (> length_init_mm)
+egg_duration_a = "SET_ME"              # h; egg duration D(T) = a * exp(-(b*T + c*i)) * i^d (D-308; run_g1.toml holds its values)
+egg_duration_b_per_degc = "SET_ME"     # 1/degC
+egg_duration_c = "SET_ME"              # dimensionless
+egg_duration_d = "SET_ME"              # dimensionless
+egg_duration_i = "SET_ME"              # stage index i (> 0)
+length_hatch_mm = "SET_ME"             # mm, length given at hatching (eggs have length 0)
 length_feeding_mm = "SET_ME"           # mm, yolk-sac -> feeding larva (>= length_hatch_mm)
 growth_c1_mm_per_day = "SET_ME"        # mm/day, growth = c1 + c2 * max(T, t_thres)
 growth_c2_mm_per_day_per_degc = "SET_ME"  # mm/day/degC (>= 0)
@@ -41,7 +45,7 @@ lethal_class_bounds = "SET_ME"         # list: days ("age") or mm ("length"); de
 lethal_cold_degc = "SET_ME"            # degC, number or list (one per class); -inf = side off
 lethal_warm_degc = "SET_ME"            # degC, number or list (one per class); inf = side off
 lethal_exposure_hours = "SET_ME"       # hours outside the range before death (0 = at once)
-beaching = "SET_ME"                    # true: a larva reaching a coastal (dry) element dies; false: it stays
+beaching = "SET_ME"                    # true: a larva reaching a coastal (dry) element dies; false: recorded (bio_cause 2), lives
 migration_depth_by = "SET_ME"          # "fixed" or "age"
 migration_age_bounds_days = "SET_ME"   # list of days; delete if migration_depth_by = "fixed"
 day_depth_m = "SET_ME"                 # m positive down, number or list (one per age class)

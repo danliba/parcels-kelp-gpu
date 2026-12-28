@@ -45,7 +45,7 @@ def _st_file(name, nmax=1, c_curv=1.0, c_jump=0.5):
     return B.settings(kz_source="file", kz_constant_m2_per_s=None, kz_file=str(B.KZ_DIR / f"kz_{name}.nc"),
                       kz_variable=B.KZ_VARIABLE, kz_substep_c_curv=c_curv, kz_substep_c_jump=c_jump,
                       kz_substep_max=nmax, growth_c1_mm_per_day=0.0, growth_c2_mm_per_day_per_degc=0.0,
-                      length_init_mm=1.0, length_hatch_mm=2.0, length_feeding_mm=3.0)
+                      length_hatch_mm=2.0, length_feeding_mm=3.0)
 
 
 @pytest.mark.parametrize("name", NAMES)

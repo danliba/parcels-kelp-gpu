@@ -23,9 +23,9 @@ BELOW_COLD = float(np.nextafter(np.float32(COLD), np.float32(-np.inf)))
 ABOVE_WARM = float(np.nextafter(np.float32(WARM), np.float32(np.inf)))
 
 
-def _rig(n, st, length0=1.0, age=0, dt=DT, stage=1):
+def _rig(n, st, length0=1.0, age=0, dt=DT, stage=2):
     j, i = B.columns()["deep"]
-    z = B.mid_level_z(j, i, np.arange(n))
+    z = B.level_z(np.arange(n))
     lv = B.Larvae.in_column(j, i, z, B.make_bsoa(n, stage=stage, length=length0, age=age))
     field = B.empty_temp_field()
     B.set_column_temp(field, j, i, np.full(field.shape[0], 15.0))
@@ -37,7 +37,7 @@ def _drive(run, field, j, i, seqs):
     """seqs (n_steps, n) float: T of larva q (level q) at each step; yields a snapshot after each step."""
     out = []
     for step, row in enumerate(seqs):
-        field[np.arange(len(row)), j, i] = np.asarray(row, np.float64).astype(np.float32)
+        B.set_levels(field, np.arange(len(row)), row)
         run.step(step)
         out.append(B.snapshot(run.lv))
     return out
@@ -94,7 +94,7 @@ def test_lt3_zero_exposure_kills_at_the_first_outside_step_and_lt5_death_state()
     j, i, field, lv, run = _rig(3, st, length0=1.0, stage=3)
     assert run.constants.d_steps == 0
     z0 = lv.z.copy()
-    field[np.arange(3), j, i] = np.array([15.0, 5.0, 30.0], np.float32)
+    B.set_levels(field, np.arange(3), [15.0, 5.0, 30.0])
     run.step(0)
     s = B.snapshot(lv)
     assert list(s["status"]) == [B.ALIVE, B.DEAD, B.DEAD]
@@ -139,7 +139,7 @@ def test_lt4_class_by_age_uses_the_age_after_the_increment():
                  lethal_warm_degc=(25.0, 30.0), lethal_exposure_hours=0.0)
     j, i, field, lv, run = _rig(3, st, age=np.array([142, 141, 150], np.int32))
     assert list(run.constants.lethal_bounds) == [144.0] and run.constants.lethal_class_mode == 1
-    field[np.arange(3), j, i] = np.float32(8.0)
+    B.set_levels(field, np.arange(3), [8.0] * 3)
     died = {}
     for step in range(4):
         run.step(step)
@@ -159,7 +159,7 @@ def test_lt4_class_by_length_uses_the_length_before_growth():
                  lethal_warm_degc=(25.0, 30.0), lethal_exposure_hours=0.0, growth_c1_mm_per_day=10.0)
     j, i, field, lv, run = _rig(3, st, length0=np.array([2.49, 2.5, 1.0]))
     assert list(run.constants.lethal_bounds) == [2.5] and run.constants.lethal_class_mode == 2
-    field[np.arange(3), j, i] = np.float32(8.0)
+    B.set_levels(field, np.arange(3), [8.0] * 3)
     run.step(0)
     assert list(lv.status) == [B.ALIVE, B.DEAD, B.ALIVE]
     assert lv.bsoa.bio_length[0] > 2.5, "the larva ended step 0 above the bound"
@@ -169,15 +169,27 @@ def test_lt4_class_by_length_uses_the_length_before_growth():
     assert lv.status[2] == B.ALIVE and lv.bsoa.bio_length[2] > 1.0     # class 0 for a short larva: T = 8 inside
 
 
+def test_lt4_class_by_length_an_egg_has_length_zero_not_F():
+    """LT4 / GR9 (D-308): an egg's length is 0.0 in the length class, never F: an egg at F = 0.5 with bounds [0.25 mm],
+    cold (5, 12), D = 0, T = 8 is in class 0 and lives; a yolk-sac larva of 2.5 mm beside it is in class 1 and dies."""
+    st = _lethal(lethal_class_by="length", lethal_class_bounds=(0.25,), lethal_cold_degc=(5.0, 12.0),
+                 lethal_warm_degc=(25.0, 30.0), lethal_exposure_hours=0.0)
+    j, i, field, lv, run = _rig(2, st, length0=np.array([0.0, 2.5]), stage=np.array([1, 2]))
+    lv.bsoa.bio_length[0] = -0.5
+    B.set_levels(field, np.arange(2), [8.0] * 2)
+    run.step(0)
+    assert list(lv.status) == [B.ALIVE, B.DEAD] and lv.bsoa.bio_length[0] < -0.5
+
+
 def test_lt1_infinite_limits_turn_a_side_off():
     """LT1: cold = -inf and warm = +inf turn a side off; D = 0; T = -40 and T = 80 inside when the limit is off."""
     st = _lethal(lethal_cold_degc=(-B.INF,), lethal_warm_degc=(30.0,), lethal_exposure_hours=0.0)
     j, i, field, lv, run = _rig(3, st)
-    field[np.arange(3), j, i] = np.array([-40.0, 29.0, 31.0], np.float32)
+    B.set_levels(field, np.arange(3), [-40.0, 29.0, 31.0])
     run.step(0)
     assert list(lv.status) == [B.ALIVE, B.ALIVE, B.DEAD]
     st = _lethal(lethal_cold_degc=(0.0,), lethal_warm_degc=(B.INF,), lethal_exposure_hours=0.0)
     j, i, field, lv, run = _rig(3, st)
-    field[np.arange(3), j, i] = np.array([80.0, 1.0, -1.0], np.float32)
+    B.set_levels(field, np.arange(3), [80.0, 1.0, -1.0])
     run.step(0)
     assert list(lv.status) == [B.ALIVE, B.ALIVE, B.DEAD]

@@ -528,9 +528,9 @@ def _register_reader(thread, state, req_q, set_no) -> "_ReaderEntry":
     return entry
 
 
-def _biology_static_bytes(constants, ny: int, nx: int) -> dict:
+def _biology_static_bytes(constants, ny: int, nx: int, n_axes: int) -> dict:
     """The named biology entries of the plan's static_bytes (MERGE_SPEC v1.95 IF5 (1), BS10): the failure-state counter and
-    the DeviceBioTables arrays as allocated (an empty table holds one element)."""
+    the DeviceBioTables arrays as allocated (an empty table holds one element); ``bio_t_axes``: float64 (nx + ny + K,)."""
     tables = {"lethal_bounds": np.float64, "lethal_cold": np.float64, "lethal_warm": np.float64,
               "migration_bounds_steps": np.int64, "day_depth_m": np.float64, "night_depth_m": np.float64}
     out = {"bio_nan_counter": 8}
@@ -538,6 +538,7 @@ def _biology_static_bytes(constants, ny: int, nx: int) -> dict:
         out[f"bio_{name}"] = max(1, int(np.asarray(getattr(constants, name)).size)) * np.dtype(dtype).itemsize
     out["bio_sunrise"] = 24 * ny * nx
     out["bio_sunset"] = 24 * ny * nx
+    out["bio_t_axes"] = 8 * n_axes
     if constants.kz_mode == 0:
         out["bio_kz_nsub_const"] = 4 * ny * nx
     return out
@@ -570,7 +571,10 @@ def setup_gpu_set(*, mesh, host_step_mesh, config, ds, file_times, capacity_requ
         plan = plan_device_memory(capacity_request, (K, ny, nx), static, config.w_source, budget=BUDGET_BYTES,
                                   device_free=free)
     else:
-        static = {**static, **_biology_static_bytes(biology[0], ny, nx)}
+        from parcels.gpu.bio._bio import t_axes_of
+
+        t_axes = t_axes_of(mesh)                                              # TS2's axes (refuses before any allocation)
+        static = {**static, **_biology_static_bytes(biology[0], ny, nx, t_axes.shape[0])}
         plan = plan_device_memory(capacity_request, (K, ny, nx), static, config.w_source, budget=BUDGET_BYTES,
                                   device_free=free, tracers=("temp",), biology=True)
     file_w = config.w_source is gi.WSource.FILE
@@ -585,7 +589,7 @@ def setup_gpu_set(*, mesh, host_step_mesh, config, ds, file_times, capacity_requ
         for s in slots:
             s.temp = ci.device_alloc((K, ny, nx), np.float32, "ring")
         bio_launch = gbi.BiologyLaunch(biology=gbi.allocate_device_biology(plan.capacity, np.float32),
-                                       tables=gbi.upload_bio_tables(constants, kz_nsub, ny, nx), constants=constants,
+                                       tables=gbi.upload_bio_tables(constants, kz_nsub, ny, nx, t_axes), constants=constants,
                                        scalars=None)
         bio_launch.nan_counter()                                    # allocated now: ledger == plan from the start
     gpu = _GpuSet(ci, cuda, plan, dsoa, slots, w_staging, step_mesh, (K, ny, nx), file_w, config, ds, mesh, file_times,

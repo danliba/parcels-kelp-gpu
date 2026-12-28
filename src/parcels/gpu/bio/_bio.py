@@ -10,8 +10,8 @@ operation per helper call, in the rows' order, no FMA (a Numba CPU build without
 transcendental function (MB4).
 
 Done here (BUILD tasks 1 and 2, numerics part): the settings (BC1-BC3), the host constants (BC1 conversions, GR2, LT3,
-LT4, DV2, DV4), the biology columns (BS3, BS11), the temperature record and sampling (TS1-TS4, TS6, KD1-KD5), growth
-and stage (GR1-GR6), the lethal counter (LT1-LT5), the death records (BS4, BS5, BS6 (3), BS9), the early exit (BS2),
+LT4, DV2, DV4), the biology columns (BS3, BS11), the temperature record and trilinear sampling (TS1-TS4, TS6; D-308),
+egg development, hatching, growth and stage (GR1-GR9), the lethal counter (LT1-LT5), the death records (BS4, BS5, BS6 (3), BS9), the early exit (BS2),
 the per-step scalars (TS3, SN5) and the accessors. B also holds the diel migration (clock mode) and the vertical random
 walk in constant Kz mode, because BS8's order includes them and the G6.2 tests of those rows run with them on.
 
@@ -57,8 +57,9 @@ _NAN32_BITS = 0x7FC00000
 _NAN32 = np.uint32(_NAN32_BITS).view(np.float32)
 
 _KEYS = (
-    "seed", "temperature_file", "temperature_variable", "length_init_mm", "length_hatch_mm", "length_feeding_mm",
-    "growth_c1_mm_per_day", "growth_c2_mm_per_day_per_degc", "growth_t_thres_degc", "lethal_class_by",
+    "seed", "temperature_file", "temperature_variable", "length_hatch_mm", "length_feeding_mm", "egg_duration_a",
+    "egg_duration_b_per_degc", "egg_duration_c", "egg_duration_d", "egg_duration_i", "growth_c1_mm_per_day",
+    "growth_c2_mm_per_day_per_degc", "growth_t_thres_degc", "lethal_class_by",
     "lethal_class_bounds", "lethal_cold_degc", "lethal_warm_degc", "lethal_exposure_hours", "beaching",
     "migration_depth_by", "migration_age_bounds_days", "day_depth_m", "night_depth_m", "vmax_m_per_s",
     "daynight_mode", "sun_zenith_deg", "sunrise_utc_h", "sunset_utc_h", "kz_source", "kz_constant_m2_per_s",
@@ -77,9 +78,13 @@ class BiologySettings:
     seed: int
     temperature_file: str
     temperature_variable: str
-    length_init_mm: float
     length_hatch_mm: float
     length_feeding_mm: float
+    egg_duration_a: float
+    egg_duration_b_per_degc: float
+    egg_duration_c: float
+    egg_duration_d: float
+    egg_duration_i: float
     growth_c1_mm_per_day: float
     growth_c2_mm_per_day_per_degc: float
     growth_t_thres_degc: float
@@ -162,6 +167,11 @@ def _strictly_increasing(key, v, vals):
             _refuse(key, v, "must be strictly increasing")
 
 
+def _egg_e0(a: float, c: float, d: float, i: float) -> float:
+    """GR7's host factor of D(T), hours, Python float in this order (MB4): a * exp(-(c * i)) * i**d."""
+    return a * math.exp(-(c * i)) * i**d
+
+
 def resolve_biology_table(table: Mapping[str, object]) -> BiologySettings:
     """Validate and resolve the ``[biology]`` table of the run config (MERGE_SPEC v1.84 BC1-BC3)."""
     if not isinstance(table, Mapping):
@@ -170,8 +180,8 @@ def resolve_biology_table(table: Mapping[str, object]) -> BiologySettings:
         if k not in _KEYS:
             raise ValueError(f"[biology] unknown key {k!r} ({_BC3}; valid keys: {', '.join(_KEYS)})")
     t = dict(table)
-    for k in ("seed", "temperature_file", "temperature_variable", "length_init_mm", "length_hatch_mm", "length_feeding_mm",
-              "growth_c1_mm_per_day", "growth_c2_mm_per_day_per_degc", "growth_t_thres_degc", "lethal_cold_degc",
+    for k in ("seed", "temperature_file", "temperature_variable", "length_hatch_mm", "length_feeding_mm", "egg_duration_a",
+              "egg_duration_b_per_degc", "egg_duration_c", "egg_duration_d", "egg_duration_i", "growth_c1_mm_per_day", "growth_c2_mm_per_day_per_degc", "growth_t_thres_degc", "lethal_cold_degc",
               "lethal_warm_degc", "lethal_exposure_hours", "beaching", "day_depth_m", "night_depth_m", "vmax_m_per_s",
               "kz_substep_c_curv", "kz_substep_c_jump", "kz_substep_max"):
         _need(t, k)
@@ -182,15 +192,23 @@ def resolve_biology_table(table: Mapping[str, object]) -> BiologySettings:
         if not isinstance(t[k], str) or not t[k]:
             _refuse(k, t[k], "a non-empty string is required")
     # growth and stage lengths
-    init = _scalar(t, "length_init_mm", lo=0.0)
-    hatch = _scalar(t, "length_hatch_mm")
+    hatch = _scalar(t, "length_hatch_mm", lo=0.0, lo_open=True)
     feeding = _scalar(t, "length_feeding_mm")
-    if not init < hatch:
-        raise ValueError(f"[biology] length_init_mm = {t['length_init_mm']!r} must be < length_hatch_mm = "
-                         f"{t['length_hatch_mm']!r} ({_BC1})")
     if not hatch <= feeding:
         raise ValueError(f"[biology] length_hatch_mm = {t['length_hatch_mm']!r} must be <= length_feeding_mm = "
                          f"{t['length_feeding_mm']!r} ({_BC1})")
+    # egg development (GR7)
+    ea = _scalar(t, "egg_duration_a", lo=0.0, lo_open=True)
+    eb = _scalar(t, "egg_duration_b_per_degc", lo=-1.0, hi=1.0)
+    ec = _scalar(t, "egg_duration_c")
+    ed = _scalar(t, "egg_duration_d")
+    ei = _scalar(t, "egg_duration_i", lo=0.0, lo_open=True)
+    try:
+        e0 = _egg_e0(ea, ec, ed, ei)
+    except OverflowError:
+        e0 = math.inf
+    if not (math.isfinite(e0) and e0 > 0.0):
+        _refuse("egg_duration_i", t["egg_duration_i"], "egg_duration_a * exp(-(c * i)) * i**d must be finite and > 0")
     c1 = _scalar(t, "growth_c1_mm_per_day")
     c2 = _scalar(t, "growth_c2_mm_per_day_per_degc", lo=0.0)
     tth = _scalar(t, "growth_t_thres_degc")
@@ -309,7 +327,8 @@ def resolve_biology_table(table: Mapping[str, object]) -> BiologySettings:
         _refuse("kz_substep_max", nmax, "an integer >= 1 is required")
     return BiologySettings(
         seed=int(seed), temperature_file=t["temperature_file"], temperature_variable=t["temperature_variable"],
-        length_init_mm=init, length_hatch_mm=hatch, length_feeding_mm=feeding, growth_c1_mm_per_day=c1,
+        length_hatch_mm=hatch, length_feeding_mm=feeding, egg_duration_a=ea, egg_duration_b_per_degc=eb,
+        egg_duration_c=ec, egg_duration_d=ed, egg_duration_i=ei, growth_c1_mm_per_day=c1,
         growth_c2_mm_per_day_per_degc=c2, growth_t_thres_degc=tth, lethal_class_by=by, lethal_class_bounds=bounds,
         lethal_cold_degc=cold, lethal_warm_degc=warm, lethal_exposure_hours=expo, beaching=bool(t["beaching"]),
         migration_depth_by=mby, migration_age_bounds_days=mbounds, day_depth_m=day, night_depth_m=night, vmax_m_per_s=vmax,
@@ -367,6 +386,8 @@ class BiologyConstants:
     kz_mode: int
     kz_constant: float
     seed: int
+    egg_b: float
+    egg_f0: float
 
 
 def biology_constants(settings: BiologySettings, dt: float) -> BiologyConstants:
@@ -402,7 +423,9 @@ def biology_constants(settings: BiologySettings, dt: float) -> BiologyConstants:
         daynight_mode=0 if settings.daynight_mode == "astronomical" else 1,
         kz_mode=0 if settings.kz_source == "constant" else 1,
         kz_constant=0.0 if settings.kz_constant_m2_per_s is None else float(settings.kz_constant_m2_per_s),
-        seed=int(settings.seed))
+        seed=int(settings.seed), egg_b=float(settings.egg_duration_b_per_degc),
+        egg_f0=(a / 3600.0) / _egg_e0(settings.egg_duration_a, settings.egg_duration_c, settings.egg_duration_d,
+                                      settings.egg_duration_i))
 
 
 # ============================================================================================= state columns (v1.83)
@@ -414,7 +437,7 @@ class BiologySoA:
     bio_cause: I8
     bio_age_steps: I32
     bio_stage_steps: I32
-    bio_length: F64
+    bio_length: F64                  # GR9: L > 0 (mm) for a larva, -F <= 0 for an egg
     bio_out_steps: U16
     bio_temperature: F32 | None = None
 
@@ -446,7 +469,7 @@ def release_biology(bsoa: BiologySoA, slots: I64, settings: BiologySettings) -> 
     bsoa.bio_cause[slots] = 0
     bsoa.bio_age_steps[slots] = 0
     bsoa.bio_stage_steps[slots] = 0
-    bsoa.bio_length[slots] = settings.length_init_mm
+    bsoa.bio_length[slots] = 0.0                     # an egg: F = 0, held as -F (GR9)
     bsoa.bio_out_steps[slots] = 0
     if bsoa.bio_temperature is not None:
         bsoa.bio_temperature[slots] = _NAN32
@@ -659,20 +682,21 @@ def _c_u1(h):
     return hi * _INV_2_32 + _HALF_INV_2_32
 
 
-def _loop_apply_src(n, slots, pid, step_i, z_in, status_in, reason_in, elem,
-                    elem_ji, nlev_e, nx, zw, e3b_f, temp_a, temp_b, mode_end, alpha_end, beta_end,
+def _loop_apply_src(n, slots, pid, step_i, lon, lat, z_in, status_in, reason_in, elem,
+                    elem_ji, nlev_e, nx, zw, e3b_f, t_axes, temp_a, temp_b, mode_end, alpha_end, beta_end,
                     bio_stage, bio_cause, bio_age, bio_ssteps, bio_length, bio_out, bio_temp,
                     lethal_bounds, lethal_cold, lethal_warm, mig_bounds, day_depth, night_depth, kz_nsub,
                     dt_days, d_steps, dz_max, c1, c2, tthres, hatch, feeding, beaching, lethal_mode, mig_mode,
-                    day_flag, kz_mode, kz_const, abs_dt, seed, nlb, nmb, z_out, status_out, reason_out):
+                    day_flag, kz_mode, kz_const, abs_dt, seed, nlb, nmb, egg_b, egg_f0, z_out, status_out, reason_out):
     nfail = 0
     for i in range(n):
-        zo, so, ro, f = _bio_b(slots[i], pid[i], step_i, z_in[i], status_in[i], reason_in[i], elem[i],  # noqa: F821
-                               elem_ji, nlev_e, nx, zw, e3b_f, temp_a, temp_b, mode_end, alpha_end, beta_end,
-                               bio_stage, bio_cause, bio_age, bio_ssteps, bio_length, bio_out, bio_temp,
-                               lethal_bounds, lethal_cold, lethal_warm, mig_bounds, day_depth, night_depth, kz_nsub,
-                               dt_days, d_steps, dz_max, c1, c2, tthres, hatch, feeding, beaching, lethal_mode,
-                               mig_mode, day_flag, kz_mode, kz_const, abs_dt, seed, nlb, nmb)
+        zo, so, ro, f = _bio_b(slots[i], pid[i], step_i, lon[i], lat[i], z_in[i], status_in[i],  # noqa: F821
+                               reason_in[i], elem[i], elem_ji, nlev_e, nx, zw, e3b_f, t_axes, temp_a, temp_b, mode_end,
+                               alpha_end, beta_end, bio_stage, bio_cause, bio_age, bio_ssteps, bio_length, bio_out,
+                               bio_temp, lethal_bounds, lethal_cold, lethal_warm, mig_bounds, day_depth, night_depth,
+                               kz_nsub, dt_days, d_steps, dz_max, c1, c2, tthres, hatch, feeding, beaching,
+                               lethal_mode, mig_mode, day_flag, kz_mode, kz_const, abs_dt, seed, nlb, nmb, egg_b,
+                               egg_f0)
         z_out[i] = zo
         status_out[i] = so
         reason_out[i] = ro
@@ -680,10 +704,11 @@ def _loop_apply_src(n, slots, pid, step_i, z_in, status_in, reason_in, elem,
     return nfail
 
 
-def _loop_sample_src(n, elem, z, elem_ji, nlev_e, nx, zw, temp_a, temp_b, mode_end, alpha_end, beta_end, out):
+def _loop_sample_src(n, elem, lon, lat, z, elem_ji, nlev_e, t_axes, temp_a, temp_b, mode_end, alpha_end, beta_end,
+                     out):
     for i in range(n):
-        T, w = _sample_t(elem[i], z[i], elem_ji, nlev_e, nx, zw, temp_a, temp_b, mode_end, alpha_end, beta_end)  # noqa: F821
-        out[i] = T
+        out[i] = _sample_t(elem[i], lon[i], lat[i], z[i], elem_ji, nlev_e, t_axes, temp_a, temp_b,  # noqa: F821
+                           mode_end, alpha_end, beta_end)
 
 
 _CPU: dict = {}
@@ -698,7 +723,8 @@ def _cpu_build() -> dict:
     g = dict(vars(_bcore))
     g.update(add=_c_add, sub=_c_sub, mul=_c_mul, div=_c_div, sqrt=_c_sqrt, fabs=_c_fabs, fmod=_c_fmod, np_max=_c_np_max,
              u64=_c_u64, f32=_c_f32, sm64=_rng_cpu._splitmix64, rng_hash5=_rng_cpu._hash_one, rng_u1=_c_u1)
-    for name, src in (("_fold", _bcore._fold), ("_sample_t", _bcore._sample_t), ("_bio_b", _bcore._bio_b),
+    for name, src in (("_fold", _bcore._fold), ("bio_exp", _bcore.bio_exp), ("_t_level", _bcore._t_level),
+                      ("_trilinear", _bcore._trilinear), ("_sample_t", _bcore._sample_t), ("_bio_b", _bcore._bio_b),
                       ("_loop_apply", _loop_apply_src), ("_loop_sample", _loop_sample_src)):
         fn = types.FunctionType(src.__code__, g, name, src.__defaults__, src.__closure__)
         fn.__qualname__ = f"{name}__cpu_{tag}"
@@ -719,6 +745,33 @@ def _statics(mesh):
     st = mesh.search
     return (np.ascontiguousarray(st.elem_ji, dtype=np.int64), np.ascontiguousarray(st.nlev_e, dtype=np.int32), int(st.nx),
             np.ascontiguousarray(st.zw, dtype=np.float64), np.ascontiguousarray(st.e3b_f, dtype=np.float64))
+
+
+def t_axes_of(converted) -> F64:
+    """TS2's axes end to end, float64 (nx + ny + K,): X = glamt[0, :], Y = gphit[:, 0], Z = gdept_1d, values unchanged,
+    from the host-only attributes ``convert_mesh`` sets (v1.95 IF5 (6)). ValueError naming the variable if one is absent
+    or does not fit the mesh, or if the mesh is not separable (all rows of glamt, all columns of gphit, bit for bit)."""
+    ny, nx = (int(a) for a in np.shape(converted.nlev))
+    K = int(np.shape(converted.zw)[0]) - 1
+    got = {}
+    for name, shape in (("glamt", (ny, nx)), ("gphit", (ny, nx)), ("gdept_1d", (K,))):
+        v = getattr(converted, name, None)
+        if v is None:
+            raise ValueError(f"the mesh has no {name}: trilinear temperature needs it from the derived mesh file "
+                             f"(MERGE_SPEC v1.85 TS2)")
+        v = np.ascontiguousarray(v, dtype=np.float64)
+        if v.shape != shape:
+            raise ValueError(f"{name} has shape {v.shape}, the mesh needs {shape} (MERGE_SPEC v1.85 TS2)")
+        got[name] = v
+    if min(ny, nx, K) < 2:
+        raise ValueError(f"glamt / gphit / gdept_1d: trilinear temperature needs at least 2 T points along each axis, got "
+                         f"nx = {nx}, ny = {ny}, K = {K} (MERGE_SPEC v1.85 TS2)")
+    x, y = got["glamt"], got["gphit"]
+    if not np.array_equal(x.view(np.int64), np.broadcast_to(x[0:1].view(np.int64), x.shape)):
+        raise ValueError("glamt: the mesh is not separable, its rows differ (MERGE_SPEC v1.85 TS2)")
+    if not np.array_equal(y.view(np.int64), np.broadcast_to(y[:, 0:1].view(np.int64), y.shape)):
+        raise ValueError("gphit: the mesh is not separable, its columns differ (MERGE_SPEC v1.85 TS2)")
+    return np.concatenate((x[0], y[:, 0], got["gdept_1d"]))
 
 
 def _check_tracers(tracer_a, tracer_b, scalars):
@@ -747,17 +800,17 @@ def _end_elements(mesh, lon, lat, elem_end, n):
 
 def sample_temperature(mesh, tracer_a: RecordTracer, tracer_b: RecordTracer, scalars: BioStepScalars,
                        lon: F64, lat: F64, z: F64, elem_end: I64 | None = None) -> F64:
-    """CPU twin of the temperature sampling (MERGE_SPEC v1.85 TS2-TS4, TS6; water cells only; D-273 M4)."""
+    """CPU twin of the temperature sampling (MERGE_SPEC v1.85 TS2-TS4, TS6; trilinear, D-308)."""
     _check_tracers(tracer_a, tracer_b, scalars)
     n = int(np.shape(lon)[0])
     _check_arrays(n, lon=(np.asarray(lon), np.float64), lat=(np.asarray(lat), np.float64), z=(np.asarray(z), np.float64))
     lon, lat, z = (np.ascontiguousarray(a, dtype=np.float64) for a in (lon, lat, z))
     e = _end_elements(mesh, lon, lat, elem_end, n)
-    elem_ji, nlev_e, nx, zw, _e3b = _statics(mesh)
+    elem_ji, nlev_e, _nx, _zw, _e3b = _statics(mesh)
     out = np.empty(n, dtype=np.float64)
-    _cpu_build()["sample"](n, e, z, elem_ji, nlev_e, nx, zw, np.ascontiguousarray(tracer_a.temp),
-                           np.ascontiguousarray(tracer_b.temp), int(scalars.mode_end), float(scalars.alpha_end),
-                           float(scalars.beta_end), out)
+    _cpu_build()["sample"](n, e, lon, lat, z, elem_ji, nlev_e, t_axes_of(mesh.converted),
+                           np.ascontiguousarray(tracer_a.temp), np.ascontiguousarray(tracer_b.temp),
+                           int(scalars.mode_end), float(scalars.alpha_end), float(scalars.beta_end), out)
     return out
 
 
@@ -802,8 +855,9 @@ def bio_apply_counted(mesh, bsoa: BiologySoA, slots: I64, particle_id: I64, lon:
     r_out = np.empty(n, dtype=np.int8)
     c = constants
     nfail = _cpu_build()["apply"](
-        n, slots, np.ascontiguousarray(particle_id), int(scalars.step_i), z, np.ascontiguousarray(kelp_status),
-        np.ascontiguousarray(failure_reason), e, elem_ji, nlev_e, nx, zw, e3b, np.ascontiguousarray(tracer_a.temp),
+        n, slots, np.ascontiguousarray(particle_id), int(scalars.step_i), lon, lat, z, np.ascontiguousarray(kelp_status),
+        np.ascontiguousarray(failure_reason), e, elem_ji, nlev_e, nx, zw, e3b, t_axes_of(mesh.converted),
+        np.ascontiguousarray(tracer_a.temp),
         np.ascontiguousarray(tracer_b.temp), int(scalars.mode_end), float(scalars.alpha_end), float(scalars.beta_end),
         bsoa.bio_stage, bsoa.bio_cause, bsoa.bio_age_steps, bsoa.bio_stage_steps, bsoa.bio_length, bsoa.bio_out_steps,
         temp_col, np.ascontiguousarray(c.lethal_bounds, dtype=np.float64), np.ascontiguousarray(c.lethal_cold, np.float64),
@@ -813,7 +867,7 @@ def bio_apply_counted(mesh, bsoa: BiologySoA, slots: I64, particle_id: I64, lon:
         float(c.growth_t_thres), float(c.length_hatch_mm), float(c.length_feeding_mm), int(bool(c.beaching)),
         int(c.lethal_class_mode), int(c.migration_mode), int(scalars.day_flag), int(c.kz_mode), float(c.kz_constant),
         float(c.abs_dt_s), np.uint64(c.seed), int(c.lethal_bounds.shape[0]), int(c.migration_bounds_steps.shape[0]),
-        z_out, s_out, r_out)
+        float(c.egg_b), float(c.egg_f0), z_out, s_out, r_out)
     return z_out, s_out, r_out, int(nfail)
 
 
@@ -929,14 +983,15 @@ def kelp_output_biology(pset, particle_ids: I64) -> Mapping[str, np.ndarray]:
     stage = np.ones(m, np.int8)
     cause = np.zeros(m, np.int8)
     age_s = np.zeros(m, np.float64)
-    length = np.full(m, st.length_init_mm, np.float64)
+    length = np.zeros(m, np.float64)                 # BO3: a queued egg has L = 0.0
     death = np.full(m, np.nan, np.float64)
     temp = np.full(m, _NAN32, np.float32)
     sl = slots[live]
     stage[live] = b.bio_stage[sl]
     cause[live] = b.bio_cause[sl]
     age_s[live] = b.bio_age_steps[sl].astype(np.float64) * c.abs_dt_s
-    length[live] = b.bio_length[sl]
+    col = b.bio_length[sl]
+    length[live] = np.where(col > 0.0, col, 0.0)     # GR9: an egg's column is -F; never written out
     death[live] = bio_death_time(soa.t_release[sl], b.bio_stage[sl], b.bio_age_steps[sl], c.dt_s)
     if b.bio_temperature is not None:
         temp[live] = b.bio_temperature[sl]
