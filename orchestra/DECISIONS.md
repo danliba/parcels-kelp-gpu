@@ -4722,3 +4722,20 @@ Send me the contract list to approve as soon as it's ready."
   column; no tolerance changes. R3: a K rounded below 0 counts as 0; one sentence at the v2.02 edit.
 - Frozen-test changes from R1, R2 and T1: P6-T2s, refreeze after it.
 Recorded by: conductor, 2026-12-28. Decided by: human, 2026-12-28.
+
+## D-310 2026-12-28 Overnight order; contract approval in advance for decisions already given (human)
+Human: "I'm away overnight. Keep working all night, 80/20: results first." The answers of D-309 are repeated unchanged. Then:
+"Contract: you have my approval in advance for changes that only apply the decisions I already gave you. Don't wait for me on those.
+Park anything that needs a new scientific choice or changes a tolerance, and list it for the morning.
+Order of work
+Contract, code and tests for trilinear temperature, egg hatching and beaching.
+Once the tests for the changed code pass (including CPU = GPU bitwise), run G1 and G2 for 30 days and write the report, marked
+provisional.
+Run the full suites. Merge only if they pass.
+Prepare the Exp B prototype with passive larvae, ready for my release days and hours.
+Adapt tasks 3 and 4 to the new temperature code and test them. Don't merge them without me.
+If something blocks, park it and move to the next item that doesn't depend on it. After a guard refusal or a failed tolerance, stop
+that item, log it and never work around it. Put the results and everything you need from me in one block at the top of STATUS."
+- Replaces D-305's permission to merge task 4 (and task 3) without the human: both now wait.
+- The new code is built on main, not on top of tasks 3 and 4.
+Recorded by: conductor, 2026-12-28. Decided by: human, 2026-12-28.
