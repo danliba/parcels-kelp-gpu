@@ -11,7 +11,8 @@ synthetic float32 field (_bglib.synthetic_tracer), land NaN; F-T's groups are th
 TEST INPUTS (recorded; none is a contract number): dt 1200 s; seed 20131001; 10^5 larvae, 5 % at dry-ring elements (no water cell: TS4's
 failure state, so no growth and no lethal check), z in [0, H_e] with 15 % exactly at 0, H_e or the top of the bottom level; stages 0
 (dead but ALIVE: the BS2 early exit), 1, 2, 3 in proportions .03 / .30 / .30 / .37; lengths within 5e-4 mm of a threshold for a third
-of them; growth C1 0.1 mm/d, C2 0.02 mm/(d degC), T_thres 10 degC, hatch 2.5 mm, feeding 4.5 mm, init 1 mm; lethal age classes by
+of them; eggs hold minus F in the length column (GR9); egg duration D-308's values; growth C1 0.1 mm/d, C2 0.02 mm/(d degC),
+T_thres 10 degC, hatch 2.5 mm, feeding 4.5 mm (the egg case: G1 / G2, 2.2 / 3.2 mm; changed 2026-12-28, P6-T2t); lethal age classes by
 2 and 4 days (cold 12 / 10 / 8, warm 26 / 28 / 30 degC), length classes by 2 and 4 mm, exposure D = 1 h (3 steps).
 
 "State after a death" (D-296 M1; BS6 (4) and its test idea, BS5; added by P6-T2k): one run per build (a child process each; this file
@@ -29,6 +30,7 @@ if __name__ == "__main__":                                  # the child run of "
         sys.path.insert(0, str(_p))
 
 import numpy as np
+import pytest
 
 import parcels.gpu.bio.interfaces as bi
 import _biolib as BL
@@ -64,6 +66,30 @@ def test_growth_and_stage_bitwise():
     staged = int((b.bio_stage != a.bio_stage).sum())
     assert grew > 0.3 * N, f"only {grew} larvae grew: the test does not exercise growth"
     assert staged > 100, f"only {staged} stage changes: the thresholds are not exercised"
+
+
+@pytest.mark.parametrize("growth", [(-0.598, 0.046), (0.23, 0.0)], ids=["G1", "G2"])
+def test_eggs_through_hatching_bitwise(growth):
+    """GR7-GR9, MB4: eggs develop with the shared bio_exp on the trilinear T, hatch at F >= 1 and grow from that step, CPU vs
+    GPU bitwise (every column, F included), with G1 and G2 among the inputs, lethal limits 12 / 24 degC (1 h). FAILS if no egg
+    hatches, none stays an egg with a larger F, none dies, or no egg lacks a temperature."""
+    _guard()
+    st = BL.settings(seed=SEED, length_hatch_mm=2.2, length_feeding_mm=3.2, growth_c1_mm_per_day=growth[0],
+                     growth_c2_mm_per_day_per_degc=growth[1], growth_t_thres_degc=13.0, lethal_cold_degc=(12.0,),
+                     lethal_warm_degc=(24.0,), lethal_exposure_hours=1.0)
+    r = _run(st, SEED + 6, stage_weights=(0.02, 0.78, 0.10, 0.10))
+    assert r.total == 0, G.result_message(r)
+    assert r.ts4_bad == 0
+    a, b = r.initial.bsoa, r.final.bsoa
+    egg = a.bio_stage == 1
+    hatched = egg & (b.bio_stage >= 2)
+    developing = egg & (b.bio_stage == 1) & (b.bio_length < a.bio_length)
+    died = egg & (b.bio_stage == 0)
+    unchanged = egg & (b.bio_stage == 1) & (b.bio_length == a.bio_length)
+    counts = (int(hatched.sum()), int(developing.sum()), int(died.sum()), int(unchanged.sum()))
+    assert counts[0] > 1000 and counts[1] > 1000 and counts[2] > 100 and counts[3] > 100, f"vacuous: {counts}"
+    assert (np.abs(b.bio_length[hatched] - 2.2) < 0.2).all(), "a newly hatched larva is not near 2.2 mm"
+    assert ((b.bio_length[developing] <= 0.0) & (b.bio_length[developing] > -1.0)).all()
 
 
 def test_lethal_age_classes_bitwise():

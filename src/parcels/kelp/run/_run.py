@@ -1053,6 +1053,9 @@ def _prepare_biology(run: _KelpRun, fieldset):
     settings = run.config.biology
     constants = bi.biology_constants(settings, run.dt)
     _check_temperature_file(settings, run)
+    from parcels.gpu.bio._bio import t_axes_of
+
+    t_axes_of(run.mesh)                                              # TS2: setup refuses a mesh without the axes
     run.bio_origin_s = _origin_offset_s(fieldset, run.ds, settings.daynight_mode == "clock")
     if constants.kz_mode == 1:
         raise NotImplementedError("[biology] kz_source = 'file' is not built yet: BUILD task B4 (KZ2-KZ6, RW4)")

@@ -19,12 +19,12 @@ BINS = 50
 COLUMNS = ("particle_id", "t", "x", "y", "z", "bio_stage", "bio_cause", "bio_age_s", "bio_length_mm")
 
 
-def load_run(folder) -> dict:
+def load_run(folder, columns=COLUMNS) -> dict:
     """The output rows from each larva's release on, sorted by (particle_id, t), plus the release set."""
     import pyarrow.parquet as pq
     folder = Path(folder)
-    tab = pq.read_table(folder / "traj.parquet", columns=list(COLUMNS))
-    rows = {k: np.asarray(tab[k].to_numpy(zero_copy_only=False)) for k in COLUMNS}
+    tab = pq.read_table(folder / "traj.parquet", columns=list(columns))
+    rows = {k: np.asarray(tab[k].to_numpy(zero_copy_only=False)) for k in columns}
     if rows["t"].dtype.kind in "mM":
         raise ValueError("t column: expected seconds since record 0")
     with np.load(folder / "release.npz") as r:
@@ -78,7 +78,8 @@ def quantities(run) -> dict:
     n = rel["lon"].size
     last = last_rows(rows)
     ids = rows["particle_id"][last]
-    cause, stage = rows["bio_cause"][last].astype(int), rows["bio_stage"][last].astype(int)
+    stage, mark = rows["bio_stage"][last].astype(int), rows["bio_cause"][last].astype(int)
+    cause = lib.death_code(stage, mark)
     dist = lib.great_circle_m(rel["lon"][ids], rel["lat"][ids], rows["x"][last], rows["y"][last]) / 1000.0
     day = is_day(run)
     alive = (rows["bio_stage"] > 0) & (rows["t"] > rel["t_release_s"][rows["particle_id"]])
@@ -90,6 +91,7 @@ def quantities(run) -> dict:
     return {
         "n": n, "n_recorded": int(last.size),
         "cause": {name: int((cause == c).sum()) for c, name in CAUSES.items()},
+        "alive_beached": int(((stage > 0) & (mark == 2)).sum()),
         "stage": {name: int((stage == c).sum()) for c, name in STAGES.items()},
         "length_mm": rows["bio_length_mm"][last], "age_days": rows["bio_age_s"][last] / lib.DAY_S,
         "distance_km": dist, "final_lon": rows["x"][last], "final_lat": rows["y"][last], "depth": depth,
@@ -166,10 +168,11 @@ def figures(runs, qs, out: Path) -> list:
     for r in runs:
         rows = r["rows"]
         age = np.floor(rows["bio_age_s"] / lib.DAY_S).astype(np.int64)
+        dead_code = lib.death_code(rows["bio_stage"], rows["bio_cause"])
         if age.size:
             total = np.bincount(age)
             for code, name in CAUSES.items():
-                frac = np.bincount(age[rows["bio_cause"] == code], minlength=total.size) / np.maximum(total, 1)
+                frac = np.bincount(age[dead_code == code], minlength=total.size) / np.maximum(total, 1)
                 ax.plot(np.arange(total.size)[total > 0], frac[total > 0], label=f"{r['name']} {name}")
     ax.set_xlabel("age (days; a dead larva's age stops at death)")
     ax.set_ylabel("fraction of output records")
@@ -226,6 +229,7 @@ def report(folders, out_dir) -> Path:
         md.append(f"| {key} | " + " | ".join(str(r["run"].get(key, "-")) for r in runs) + " |")
     md += ["", "## Survival by cause (larvae, at their last output record)", "", head, sep]
     md += [f"| {c} | " + " | ".join(str(q["cause"][c]) for q in qs) + " |" for c in CAUSES.values()]
+    md.append("| alive and beached (counted in alive) | " + " | ".join(str(q["alive_beached"]) for q in qs) + " |")
     md.append("| no output record | " + " | ".join(str(q["n"] - q["n_recorded"]) for q in qs) + " |")
     md += ["", "## Stage at the last output record (larvae)", "", head, sep]
     md += [f"| {c} | " + " | ".join(str(q["stage"][c]) for q in qs) + " |" for c in STAGES.values()]

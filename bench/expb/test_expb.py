@@ -17,12 +17,14 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import expb_lib as lib  # noqa: E402
 import report_expb  # noqa: E402
+import report_g1g2  # noqa: E402
 import run_expb  # noqa: E402
 
 DUMMY = {   # DUMMY VALUES, TESTS ONLY
     "offshore_from": '"nearest_land"', "release_days": '["2013-10-02"]', "release_hours_utc": "[0, 6]",
     "seed": "12345", "lifetime_days": "20", "output_interval_h": "4",
-    "length_init_mm": "1.0", "length_hatch_mm": "1.05", "length_feeding_mm": "1.1",
+    "egg_duration_a": "2.0", "egg_duration_b_per_degc": "0.05", "egg_duration_c": "0.1", "egg_duration_d": "1.0",
+    "egg_duration_i": "5", "length_hatch_mm": "1.05", "length_feeding_mm": "1.1",
     "growth_c1_mm_per_day": "0.5", "growth_c2_mm_per_day_per_degc": "0.01", "growth_t_thres_degc": "10.0",
     "lethal_class_by": '"none"', "lethal_cold_degc": "17.0", "lethal_warm_degc": "30.0", "lethal_exposure_hours": "2.0",
     "beaching": "true", "migration_depth_by": '"fixed"', "day_depth_m": "30.0", "night_depth_m": "5.0",
@@ -62,7 +64,7 @@ def test_example_refused_lists_every_set_me():
     assert run_expb.check(example, out=out.append) == 1
     text = "\n".join(out)
     keys = lib.set_me_keys(lib.load_settings(example))
-    assert len(keys) == 30
+    assert len(keys) == 34
     for k in keys:
         assert k in text
     assert "wet cells" in text
@@ -78,8 +80,8 @@ def test_dummy_accepted_and_one_set_me_refused(tmp_path):
 
 def test_fork_refusals_reach_check(tmp_path):
     out = []
-    assert run_expb.check(write_dummy(tmp_path / "bad.toml", length_hatch_mm="0.5"), out=out.append) == 1
-    assert "length_init_mm" in "\n".join(out)
+    assert run_expb.check(write_dummy(tmp_path / "bad.toml", length_feeding_mm="1.0"), out=out.append) == 1
+    assert "length_feeding_mm" in "\n".join(out)
     with pytest.raises(lib.SettingsError):
         lib.load_settings(write_dummy(tmp_path / "typo.toml") and _append(tmp_path / "typo.toml", "[oops]\n"))
 
@@ -132,7 +134,7 @@ def _synthetic(folder, lon_shift=0.0, die=True):
              t_release_s=np.zeros(n))
     t = np.array([0.0, 864000.0])
     stage = np.array([[1, 3], [1, 0 if die else 3], [1, 2], [1, 0]], np.int8)
-    cause = np.array([[0, 0], [0, 1 if die else 0], [0, 0], [0, 2]], np.int8)
+    cause = np.array([[0, 0], [0, 1 if die else 0], [0, 2], [0, 2]], np.int8)      # larva 2: beached, alive (BS9)
     pid = np.repeat(np.arange(n), 2)
     x = np.tile([-80.0, -79.0 + lon_shift], n)
     pq.write_table(pa.table({"particle_id": pid, "t": np.tile(t, n), "x": x, "y": np.full(2 * n, -15.0),
@@ -148,6 +150,10 @@ def test_report_numbers(tmp_path):
     a = report_expb.load_run(_synthetic(tmp_path / "cpu"))
     q = report_expb.quantities(a)
     assert q["cause"] == {"alive": 2, "lethal_temperature": 1, "beached": 1, "left_domain": 0}
+    assert q["alive_beached"] == 1
+    deaths = run_expb.deaths_from_output(tmp_path / "cpu" / "traj.parquet", 4)
+    assert deaths == {"alive": 2, "lethal_temperature": 1, "beached": 1, "left_domain": 0, "alive_of_which_beached": 1,
+                      "no_record": 0}
     assert q["stage"] == {"dead": 2, "egg": 0, "yolk_sac": 1, "feeding": 1}
     assert np.allclose(q["distance_km"], lib.great_circle_m(-80.0, -15.0, -79.0, -15.0) / 1000.0)
     assert q["depth"][("day", "feeding")].tolist() == [20.0] and q["depth"][("day", "yolk_sac")].tolist() == [20.0]
@@ -161,6 +167,135 @@ def test_report_numbers(tmp_path):
     assert d["vertical_m"]["max"] == 0.0
     path = report_expb.report([tmp_path / "cpu", tmp_path / "gpu"], tmp_path / "rep")
     assert "Kolmogorov" in path.read_text() and (tmp_path / "rep" / "depth.png").is_file()
+
+# ------------------------------------------------------------------------------- ready settings files (D-308, D-309)
+
+READY = ("run_g1.toml", "run_g2.toml", "run_hatch.toml")
+D308_BIOLOGY = {   # the human's numbers (D-307, D-308), copied; G1 growth
+    "egg_duration_a": 4.1544, "egg_duration_b_per_degc": 0.038, "egg_duration_c": 0.0715, "egg_duration_d": 1.6558,
+    "egg_duration_i": 11, "length_hatch_mm": 2.2, "length_feeding_mm": 3.2, "growth_c1_mm_per_day": -0.598,
+    "growth_c2_mm_per_day_per_degc": 0.046, "growth_t_thres_degc": 13.0, "lethal_class_by": "none",
+    "lethal_cold_degc": 12.0, "lethal_warm_degc": 24.0, "lethal_exposure_hours": 24.0, "beaching": False,
+    "vmax_m_per_s": 0.0, "kz_constant_m2_per_s": 0.0,
+}
+
+
+def test_ready_files_hold_the_given_values():
+    s = {name: lib.load_settings(HERE / name) for name in READY}
+    for name, x in s.items():
+        assert lib.set_me_keys(x) == [], name
+        assert "length_init_mm" not in x["biology"]
+        assert x["release"] == {"area": "band", "lat_south": -18.5, "lat_north": -14.0, "offshore_min_nm": 100.0,
+                                "offshore_max_nm": 150.0, "offshore_from": "nearest_land", "depth_min_m": 0.0,
+                                "depth_max_m": 50.0, "larvae_per_day": 40000, "release_days": ["2013-10-01"],
+                                "release_hours_utc": [12]}, name
+        assert (x["run"]["seed"], x["run"]["lifetime_days"], x["run"]["dt_s"]) == (12345, 31, 1200)
+    g1, g2, hatch = (s[name] for name in READY)
+    assert {k: g1["biology"][k] for k in D308_BIOLOGY} == D308_BIOLOGY
+    assert g2["biology"] == {**g1["biology"], "growth_c1_mm_per_day": 0.23, "growth_c2_mm_per_day_per_degc": 0.0}
+    assert hatch["biology"] == g1["biology"]
+    assert (g1["run"]["output_interval_h"], g2["run"]["output_interval_h"]) == (6, 6)
+    assert hatch["run"]["output_interval_h"] * 3600.0 == 1200.0
+
+
+@pytest.mark.parametrize("name", READY)
+def test_ready_files_pass_check(name):
+    """Needs the D-308 keys in the fork (P6-B8n)."""
+    out = []
+    assert run_expb.check(HERE / name, out=out.append) == 0, out
+    assert "40000 larvae" in "\n".join(out) and "--days 30" in "\n".join(out)
+
+
+def test_prototype_names_its_set_me():
+    proto = HERE / "expb_prototype.toml"
+    s = lib.load_settings(proto)
+    keys = ["[release] release_days", "[release] release_hours_utc", "[run] lifetime_days",
+            "[biology] growth_c1_mm_per_day", "[biology] growth_c2_mm_per_day_per_degc"]
+    assert lib.set_me_keys(s) == keys and s["release"]["larvae_per_day"] == 20000
+    given = {k: v for k, v in D308_BIOLOGY.items() if k not in ("growth_c1_mm_per_day", "growth_c2_mm_per_day_per_degc")}
+    assert {k: s["biology"][k] for k in given} == given
+    out = []
+    assert run_expb.check(proto, out=out.append) == 1
+    assert all(k in "\n".join(out) for k in keys)
+
+
+# ------------------------------------------------------------------------------------------------- G1 / G2 report
+
+GRID = {   # synthetic: 4 x 4 T points, the easternmost column is land
+    "X": np.arange(4.0), "Y": np.arange(4.0), "Z": np.array([0.5, 1.5, 3.0]), "faces_x": np.arange(4) + 0.5,
+    "faces_y": np.arange(4) + 0.5, "nlev": np.array([[2, 2, 2, 0]] * 4),
+}
+
+
+def test_boundary_cases():
+    nan = np.nan
+    got = report_g1g2.boundary_cases(GRID, [1.2, 2.2, 1.8, 1.2], [1.2] * 4, [2.0, 2.0, 2.0, 0.2],
+                                     np.array([nan, nan, nan, 15.0]))
+    assert got["coast"].tolist() == [False, True, False, False]
+    assert got["sea_floor"].tolist() == [True, False, True, False]
+    assert got["surface"].tolist() == [False, False, False, True]
+
+
+def _run_folder(folder, times, larvae, interval):
+    """larvae: per larva a dict of per-time lists (stage, cause, length) and optional x, z, temp, death_t, age."""
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+    folder.mkdir()
+    n, m = len(larvae), len(times)
+    np.savez(folder / "release.npz", lon=np.full(n, 1.2), lat=np.full(n, 1.2), z=np.full(n, 2.0), t_release_s=np.zeros(n))
+
+    def column(key, default):
+        return np.array([v for a in larvae for v in a.get(key, default)])
+
+    t = np.tile(np.array(times, np.float64), n)
+    death_t = np.repeat([a.get("death_t", np.nan) for a in larvae], m)
+    age = np.where(np.isnan(death_t), t, np.fmin(t, death_t))
+    pq.write_table(pa.table({
+        "particle_id": np.repeat(np.arange(n), m), "t": t, "x": column("x", [1.2] * m), "y": np.full(n * m, 1.2),
+        "z": column("z", [2.0] * m), "bio_stage": column("stage", [1] * m).astype(np.int8),
+        "bio_cause": column("cause", [0] * m).astype(np.int8), "bio_age_s": age,
+        "bio_length_mm": column("length", [0.0] * m).astype(np.float64), "bio_death_t": death_t,
+        "bio_temperature": column("temp", [15.0] * m).astype(np.float32)}), folder / "traj.parquet")
+    (folder / "scenario.json").write_text(json.dumps({"date_utc": "2013-10-01T12:00:00", "dt": 1200.0,
+                                                      "output_interval_s": interval, "biology": {"beaching": False}}))
+    return folder
+
+
+def test_g1g2_numbers(tmp_path):
+    nan, day = float("nan"), 86400.0
+    hatch = _run_folder(tmp_path / "hatch", [0.0, 1200.0, 2400.0, 3600.0], [
+        {"stage": [1, 1, 2, 2], "length": [0, 0, 2.2, 2.3]},
+        {"stage": [1, 1, 1, 2], "length": [0, 0, 0, 2.2]},
+        {"stage": [1, 0, 0, 0], "cause": [0, 1, 1, 1], "death_t": 1200.0},
+        {},
+        {"cause": [0, 2, 2, 2]},                                                  # beached egg, alive
+    ], 1200.0)
+    g = _run_folder(tmp_path / "g1", [0.0, 30 * day], [
+        {"stage": [1, 3], "length": [0, 4.0], "z": [2.0, 0.2], "temp": [15.0, nan]},   # above Z[0] and no stencil land
+        {"stage": [1, 2], "length": [0, 3.0], "cause": [0, 2], "x": [1.2, 2.2], "temp": [15.0, nan]},   # coast
+        {"stage": [1, 0], "cause": [0, 1], "death_t": 2 * day, "x": [1.2, 2.2], "temp": [15.0, nan]},   # dead: no case
+        {"stage": [1, 0], "length": [0, 2.5], "cause": [0, 2], "death_t": 1.5 * day},
+        {"stage": [1, 0], "cause": [0, 3], "death_t": 5 * day},
+    ], 21600.0)
+    h = report_g1g2.quantities(report_g1g2.load(hatch), GRID)
+    assert h["egg_hours"].tolist() == [pytest.approx(2400 / 3600), 1.0]
+    assert h["unhatched"] == {"still_egg_alive": 2, "died_as_egg_lethal_temperature": 1, "died_as_egg_beached": 0,
+                              "died_as_egg_left_domain": 0, "no_output_record": 0}
+    assert h["alive_beached"] == 1
+    q = report_g1g2.quantities(report_g1g2.load(g), GRID)
+    assert (q["n"], q["dead"], q["alive"], q["alive_beached"], q["beached_alive_ever"]) == (5, 3, 2, 1, 1)
+    assert q["cause"] == {"lethal_temperature": 1, "beached": 1, "left_domain": 1}
+    assert q["death_age_days"].tolist() == [2.0, 1.5, 5.0]
+    assert q["final_length_mm"].tolist() == [4.0, 3.0] and q["final_day"] == 30.0
+    assert q["final_stage"] == {"egg": 0, "yolk_sac": 1, "feeding": 1}
+    assert q["cases"] == {"coast": 1, "surface": 1, "sea_floor": 1}
+    assert q["t_range"] is None and h["t_range"] == [15.0, 15.0]      # g: no living row after release has a T
+    text = report_g1g2.report(g, g, hatch, tmp_path / "rep", grid=GRID).read_text()
+    assert text.startswith("# PROVISIONAL")
+    assert "| min (h) | 0.667 |" in text and "| max (h) | 1.000 |" in text
+    assert "| dead: lethal_temperature | 1 (20.000 %) | 1 (20.000 %) |" in text
+    for name in ("egg_duration.png", "deaths.png", "length_day30.png"):
+        assert (tmp_path / "rep" / name).is_file()
 
 
 if __name__ == "__main__":

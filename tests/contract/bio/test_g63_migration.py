@@ -39,7 +39,7 @@ def _rig(st, z, stage=3, age=0, dt=DT, sun=None, tfill=15.0, column="deep", leng
 
 
 def _neutral(**over):
-    base = dict(growth_c1_mm_per_day=0.0, growth_c2_mm_per_day_per_degc=0.0, length_init_mm=1.0, length_hatch_mm=2.0,
+    base = dict(growth_c1_mm_per_day=0.0, growth_c2_mm_per_day_per_degc=0.0, length_hatch_mm=2.0,
                 length_feeding_mm=3.0)
     base.update(over)
     return B.settings(**base)

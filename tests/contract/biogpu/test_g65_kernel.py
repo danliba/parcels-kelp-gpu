@@ -21,7 +21,7 @@ v1.48 FK9, FK11; D-273 M2, M3). DRAFT (P6-T2c), not frozen.
     (record_property, printed) and NOT checked against 140 / 150 (D-273 M3).
 (3) bio_neutral_identity: W10 10k set plus the 27 F-E "S2" starts (BS6 test idea; D-296 M2), 72 steps of 1200 s, biology on with every process neutral vs the production kernel (biology off):
     lon, lat, z, kelp_status, failure_reason, state per particle_id bitwise; the biology columns as predicted (alive: stage 1, cause 0,
-    age 72, length unchanged, out_steps 0; outside: stage 0 cause 3, length unchanged). The test FAILS if no larva is OUTSIDE
+    age 72, column minus F in (-1, 0] (eggs, D-308), out_steps 0; outside: stage 0 cause 3, column minus F). The test FAILS if no larva is OUTSIDE
     at step 72.
 
 TEST INPUTS (recorded): neutral settings C1 = C2 = 0 (T_thres 10 degC), lethal none, limits -inf / +inf, D 0 h, beaching false, vmax 0, fixed
@@ -46,7 +46,6 @@ import _bglib as G
 
 HOOK = re.compile(r"bio|hook", re.I)
 ALLOWED_CVT = re.compile(r"^cvt\.rn\.f32\.f64 \(line \d+\)$")
-LENGTH_INIT = 1.0
 STEPS = 72
 N_EDGE_S2 = 27          # F-E starts with row == "S2" (v1.28 F-E), BS6's test idea
 
@@ -164,7 +163,7 @@ def test_the_scan_with_the_exception_can_still_fail():
 
 # ------------------------------------------------------------------------------------------------- the runs of (2) and (3)
 NEUTRAL = dict(BL.BASE_SETTINGS)
-NEUTRAL.update(temperature_file=str(p0lib.forcing_paths("w10")["T"]), temperature_variable="votemper", length_init_mm=LENGTH_INIT,
+NEUTRAL.update(temperature_file=str(p0lib.forcing_paths("w10")["T"]), temperature_variable="votemper",
                growth_c1_mm_per_day=0.0, growth_c2_mm_per_day_per_degc=0.0, kz_constant_m2_per_s=0.0)
 
 
@@ -292,7 +291,7 @@ def test_neutral_biology_leaves_the_kinematics_bitwise_equal_to_the_production_k
 
 def test_neutral_biology_columns_are_as_predicted(runs, record_property):
     """Release set: the W10 10k set plus the 27 F-E "S2" starts (BS6 test idea). FAILS if no larva is OUTSIDE at step 72. Alive at the end: stage 1, cause 0, age == 72 steps (every step lived), length == length_init_mm, out_steps 0; left the domain: stage 0
-    and cause 3 (BS6 (3)), length unchanged, age <= 72. bio_temperature is float32."""
+    and cause 3 (BS6 (3)), column minus F, age <= 72. bio_temperature is float32."""
     neu, _ = _dump(runs, "neutral")
     occ = G.occupied(neu)
     status = neu["soa__kelp_status"][occ]
@@ -306,7 +305,8 @@ def test_neutral_biology_columns_are_as_predicted(runs, record_property):
     g = lambda c: neu[f"bio__{c}"][occ]          # noqa: E731
     assert (g("bio_stage")[alive] == 1).all() and (g("bio_cause")[alive] == 0).all()
     assert (g("bio_age_steps")[alive] == STEPS).all() and (g("bio_out_steps")[alive] == 0).all()
-    assert (g("bio_length") == LENGTH_INIT).all()
+    column = g("bio_length")                      # every larva is still an egg: minus F (GR9, D-308)
+    assert ((column <= 0.0) & (column > -1.0)).all() and (column[alive] < 0.0).any()
     assert (g("bio_stage")[out] == 0).all() and (g("bio_cause")[out] == 3).all() and (g("bio_age_steps")[out] <= STEPS).all()
     assert neu["bio__bio_temperature"].dtype == np.float32
 

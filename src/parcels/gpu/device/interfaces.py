@@ -64,6 +64,10 @@ Change log
   points to it; the ``BIOLOGY_SLOT_BYTES`` comment's "DRAFT r2 pending the human's final OK" reads "approved
   2026-12-17 (D-273)". Docstrings and comments only; no signature, field, default, constant value,
   ``_CONTRACT_NAMES`` entry or binding-block statement changed.
+- 2026-12-28 P6-T1r architect, reason D-308 (MERGE_SPEC v2.02, v1.95 IF5 (6), v1.83 BS10; in force for the build by
+  D-311). The ``plan_device_memory`` docstring lists the static entry "bio_t_axes". Docstring only; no signature, field,
+  default, constant value (``BIOLOGY_SLOT_BYTES`` stays 24 B), ``_CONTRACT_NAMES`` entry or binding-block statement
+  changed.
 
 Import rule (v1.47 DM6, v1.53 CX1): neither this file nor ``parcels.gpu.device._device`` imports ``numba.cuda`` or
 ``parcels.gpu.cuda`` at module level; ``_device`` imports them lazily, inside functions that run only on the GPU path.
@@ -213,7 +217,9 @@ def plan_device_memory(capacity_request: int | None, record_shape: tuple[int, in
     static_bytes holds, beside FK5's arrays, the named biology entries "bio_nan_counter" 8 (TS4's failure-state
     counter, an int64 (1,) device array allocated through ``device_alloc`` with tag "biology"), the setting tables
     of ``DeviceBioTables`` as allocated (padding included), "bio_sunrise" and "bio_sunset" 24*ny*nx each (float64
-    (3, ny, nx), SN2) and, in constant Kz mode only, "bio_kz_nsub_const" 4*ny*nx (int32 (ny, nx), RW4); these
+    (3, ny, nx), SN2), "bio_t_axes" 8*(nx + ny + K) (float64 (nx + ny + K,), the T-point axes X, Y, Z of TS2 end to
+    end; 6,504 B on the Peru mesh; added 2026-12-28, P6-T1r, reason D-308, BS10) and, in constant Kz mode only,
+    "bio_kz_nsub_const" 4*ny*nx (int32 (ny, nx), RW4); these
     entries reach the plan through the ``static_bytes`` argument (the table lengths are known to the caller only);
     ring_bytes includes the "temp" tracer and, in Kz file mode ("kz" in ``tracers``), the Kz ring slots of KZ7;
     total_bytes is AS1's sum (soa + index + staging + ring + sum(static)). ``DeviceMemoryPlan`` is unchanged and the
