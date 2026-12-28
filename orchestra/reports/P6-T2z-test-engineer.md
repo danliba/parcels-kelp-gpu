@@ -4,4 +4,4 @@ Main checkout, on 26f14571. No test edit, no guard refusals.
 2. `check.py freeze-ids bio biogpu`: bio 232 ids, biogpu 68 ids (the first id files of these suites).
 3. `verify_manifests.py freeze tests`: "froze 218 files".
 4. `verify_manifests.py check`: only the 3 golden lines remain; they go with the human's golden freeze (STATUS item 9).
-Cost: not returned with the hand-back.
+Cost: 14,760 tokens, 6 tool uses, 105.0 s.
