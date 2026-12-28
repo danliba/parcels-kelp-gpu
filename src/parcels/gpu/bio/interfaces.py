@@ -28,6 +28,15 @@ Change log
   ``sample_temperature``, ``bio_apply`` and ``BiologyCounts`` docstrings state TS2 / TS4 as corrected (water cells
   only, clip to the deepest water level, the "no water cell" failure state with its NaN constant, no read, counted
   and reported). No signature other than the removed field changed; no stub body other than NotImplementedError.
+- 2026-12-28 (P6-T1r architect; MERGE_SPEC v2.02, v1.95 IF5 (6)). Reason: D-308 (trilinear temperature, egg
+  development by temperature, beaching recorded), in force for the build by D-311. ``BIOLOGY_KEYS`` and
+  ``BiologySettings`` lose ``length_init_mm`` and gain ``egg_duration_a``, ``egg_duration_b_per_degc``,
+  ``egg_duration_c``, ``egg_duration_d``, ``egg_duration_i`` right after ``length_feeding_mm`` (35 keys, was 31);
+  ``BiologyConstants`` gains ``egg_b``, ``egg_f0`` at the END. Docstrings of ``biology_constants``, ``BiologySoA``,
+  ``release_biology``, ``sample_temperature``, ``bio_apply``, ``BiologyCounts``, ``kelp_output_biology``,
+  ``kelp_biology_state`` and the conventions below follow TS2-TS4, BS9, BS11, GR3, GR4, GR7-GR9, MB4, BO1, BO3. No
+  signature and no ``_CONTRACT_NAMES`` entry changed. By design ``import parcels`` raises ImportError until ``_bio.py``
+  has the same fields (D-205: committed with the implementation).
 
 Import rule (v1.53 CX1): neither this file nor ``parcels.gpu.bio._bio`` imports ``numba.cuda`` or ``parcels.gpu.cuda``;
 Numba ``@njit`` (CPU) with fastmath off and without ``parallel`` is allowed (MB1). Names of other interfaces files are
@@ -40,14 +49,22 @@ Conventions (MERGE_SPEC v1.82-v1.91):
 - Length mm; temperature degC; Kz m^2 s^-1; K' = dK/dz m s^-1 with z positive down.
 - Stage codes (BS1) and cause codes (BS3, BS4) as the constants below.
 - Math mode (MB1-MB4): fastmath off, no FMA (one IEEE float64 rounding per operation, in the rows' stated order), IEEE
-  division and sqrt, float64 from the first use (float32 T and Kz widened exactly), NO transcendental function in B or
-  its CPU twin; everything needing one is a host function here (sun times, Kz cleaning, sub-step counts, day / hour
-  -> step conversions), whose results go to both builds unchanged (D-267 GR). The one narrowing (MB3's one FK9
-  exception, D-273 M2): bio_temperature = float32(T), IEEE round to nearest even (``cvt.rn.f32.f64`` / ``np.float32``).
-- Temperature (TS2, TS4, D-273 M4, a hard requirement): only water cells (k < nlev) enter; a land value (a NaN / fill /
-  land marker read from the file, or any value of a land cell of the derived mask, rule-4 cells included) never enters
-  any expression at any weight; no water cell -> the failure state (float64 NaN constant 0x7FF8000000000000, float32
-  0x7FC00000 in bio_temperature), no read, counted and reported.
+  division and sqrt, float64 from the first use (float32 T and Kz widened exactly). One transcendental in B and its CPU
+  twin: exp(b * T) of GR7, as the shared function ``bio_exp`` of MB4, built only from the add / sub / mul helpers of
+  FK10 (no libm or libdevice exp; bit-identical on both builds). Everything else needing one is a host function here
+  (sun times, Kz cleaning, sub-step counts, day / hour -> step conversions, ``egg_f0``), whose results go to both
+  builds unchanged (D-267 GR). The one narrowing (MB3's one FK9 exception, D-273 M2): bio_temperature = float32(T),
+  IEEE round to nearest even (``cvt.rn.f32.f64`` / ``np.float32``). (Changed 2026-12-28, P6-T1r, reason D-308; was "NO
+  transcendental function in B or its CPU twin; everything needing one is a host function here ...".)
+- Temperature (TS2-TS4, D-308): trilinear between the 8 surrounding T points (bilinear horizontal, linear vertical),
+  linear in time; no T-cell option. T is the failure state (float64 NaN constant 0x7FF8000000000000, float32 0x7FC00000
+  in bio_temperature; counted and reported) if (a) there is no end element or nlev_e = 0 (no ``temp`` element read), or
+  (b) the trilinear value is NaN because the stencil touches a land T point, even with weight 0. (Changed 2026-12-28,
+  P6-T1r, reason D-308; was "only water cells (k < nlev) enter; a land value ... never enters any expression at any
+  weight; no water cell -> the failure state", the hard requirement of D-273 M4, which no longer applies.)
+- Eggs (GR7-GR9, D-308): development fraction F (dimensionless, 0 at release), held as -F in ``bio_length`` while the
+  larva is an egg; one rule reads the column everywhere: L = column if column > 0.0 else 0.0; F = -column if
+  column <= 0.0.
 - CPU twin vs GPU: bit-identical on identical inputs (MB5); NaN compared as NaN == NaN (MB3).
 """
 from __future__ import annotations
@@ -82,7 +99,9 @@ STAGE_YOLK_SAC: int = 2
 STAGE_FEEDING: int = 3
 STAGE_RESERVED: int = 4
 
-#: Cause codes of ``bio_cause`` (MERGE_SPEC v1.83 BS3, BS4, BS5, BS6 (3)).
+#: Cause codes of ``bio_cause`` (MERGE_SPEC v1.83 BS3, BS4, BS5, BS6 (3)). CAUSE_BEACHED with bio_stage > 0 marks a
+#: beached larva that is alive (``beaching`` false); deaths are counted by bio_stage == 0, never by bio_cause alone (BS9;
+#: added 2026-12-28, P6-T1r, reason D-308).
 CAUSE_NONE: int = 0
 CAUSE_LETHAL: int = 1
 CAUSE_BEACHED: int = 2
@@ -108,10 +127,14 @@ BIOLOGY_TEMPERATURE_COLUMN: str = "bio_temperature"
 #: Name of the run-config table (MERGE_SPEC v1.84 BC2, OPEN-P6-18 (a)).
 BIOLOGY_TABLE: str = "biology"
 
-#: The ``[biology]`` keys of MERGE_SPEC v1.84 BC1, in the table's order.
+#: The ``[biology]`` keys of MERGE_SPEC v1.84 BC1, 35 keys, in the order of ``BiologySettings``'s fields: the table's
+#: order, with the five ``egg_duration_*`` keys right after ``length_feeding_mm`` as v1.95 IF5 (6) states.
+#: (Changed 2026-12-28, P6-T1r, reason D-308: ``length_init_mm`` removed, now an unknown key (BC3); the
+#: ``egg_duration_*`` keys added; was 31 keys "in the table's order".)
 BIOLOGY_KEYS: tuple[str, ...] = (
-    "seed", "temperature_file", "temperature_variable", "length_init_mm", "length_hatch_mm", "length_feeding_mm",
-    "growth_c1_mm_per_day", "growth_c2_mm_per_day_per_degc", "growth_t_thres_degc", "lethal_class_by",
+    "seed", "temperature_file", "temperature_variable", "length_hatch_mm", "length_feeding_mm", "egg_duration_a",
+    "egg_duration_b_per_degc", "egg_duration_c", "egg_duration_d", "egg_duration_i", "growth_c1_mm_per_day",
+    "growth_c2_mm_per_day_per_degc", "growth_t_thres_degc", "lethal_class_by",
     "lethal_class_bounds", "lethal_cold_degc", "lethal_warm_degc", "lethal_exposure_hours", "beaching",
     "migration_depth_by", "migration_age_bounds_days", "day_depth_m", "night_depth_m", "vmax_m_per_s",
     "daynight_mode", "sun_zenith_deg", "sunrise_utc_h", "sunset_utc_h", "kz_source", "kz_constant_m2_per_s",
@@ -133,14 +156,24 @@ class BiologySettings:
     """The resolved ``[biology]`` table (MERGE_SPEC v1.84 BC1-BC3). Units as the field names say; every list-valued
     key is a tuple with one entry per class (n classes, n - 1 bounds; a single number becomes a 1-tuple). A key not
     used by the chosen mode is None (scalars) or () (lists). No field has a default: every value comes from the
-    table (the contract holds no biology number, v1.82)."""
+    table (the contract holds no biology number, v1.82).
+
+    Eggs (BC1, GR7, GR8; added 2026-12-28, P6-T1r, reason D-308): ``length_hatch_mm`` is the length given to the larva
+    when it hatches (was the length at which an egg becomes a larva). The egg duration is D(T) = a * exp(-(b*T + c*i))
+    * i^d in hours, T in degC, with a = ``egg_duration_a`` (h), b = ``egg_duration_b_per_degc`` (1/degC), c =
+    ``egg_duration_c``, d = ``egg_duration_d``, i = ``egg_duration_i`` (dimensionless; the stage index, a float here: an
+    integer in the table is widened). Field ``length_init_mm`` removed (an egg has L = 0)."""
 
     seed: int
     temperature_file: str
     temperature_variable: str
-    length_init_mm: float
     length_hatch_mm: float
     length_feeding_mm: float
+    egg_duration_a: float
+    egg_duration_b_per_degc: float
+    egg_duration_c: float
+    egg_duration_d: float
+    egg_duration_i: float
     growth_c1_mm_per_day: float
     growth_c2_mm_per_day_per_degc: float
     growth_t_thres_degc: float
@@ -175,7 +208,11 @@ def resolve_biology_table(table: Mapping[str, object]) -> BiologySettings:
     "constant"). ValueError, before any file is opened: an unknown key (as C2); a required key missing; a value outside
     its validity form, naming the key, the value and "MERGE_SPEC v1.84 BC1"; a key that only the other mode uses (e.g.
     ``kz_file`` with ``kz_source = "constant"``, ``sunrise_utc_h`` in astronomical mode). File existence and time
-    axes are checked at K3 (TS1, KZ2), not here."""
+    axes are checked at K3 (TS1, KZ2), not here.
+    Validity since v2.02 (2026-12-28, P6-T1r, reason D-308): all five ``egg_duration_*`` keys are required;
+    ``egg_duration_a`` finite and > 0; ``egg_duration_b_per_degc`` finite, abs(b) <= 1; ``egg_duration_c`` and
+    ``egg_duration_d`` finite; ``egg_duration_i`` finite and > 0, and a * exp(-(c*i)) * i^d finite and > 0;
+    ``length_hatch_mm`` finite, > 0, <= ``length_feeding_mm``; ``length_init_mm`` is an unknown key."""
     raise NotImplementedError
 
 
@@ -206,7 +243,7 @@ class BiologyConstants:
     d_steps : int                ceil(D * 3600 / abs(dt)), D = 0 -> 0 (LT3).
     dz_max_m : float             rn(vmax * abs(dt)) (DV4), m.
     growth_c1, growth_c2, growth_t_thres : float     GR1's C1 (mm/d), C2 (mm/d/degC), T_thres (degC).
-    length_hatch_mm, length_feeding_mm : float       GR4.
+    length_hatch_mm, length_feeding_mm : float       GR8 (the length at hatching), GR4.
     beaching : bool              BS9.
     lethal_class_mode : int      0 none, 1 age, 2 length (LT4).
     lethal_bounds : (n-1,) float64   age bounds in steps (exact integers) or length bounds in mm (LT4).
@@ -218,6 +255,11 @@ class BiologyConstants:
     kz_mode : int                0 constant (RW3), 1 file (KZ2).
     kz_constant : float          Kc, m^2/s (0.0 in file mode).
     seed : int                   the RNG seed (BS13), 0 <= seed < 2^64.
+    egg_b : float                GR7's b, 1/degC (= settings.egg_duration_b_per_degc).
+    egg_f0 : float               GR7's f0, dimensionless: the step's development at b*T = 0. Python float, in this
+                                 order (MB4): e0 = a * math.exp(-(c * i)) * i**d (h); dt_h = abs(dt) / 3600.0 (h);
+                                 f0 = dt_h / e0. B then uses dF = rn(f0 * bio_exp(rn(b * T))) = dt_h / D(T).
+    (Fields ``egg_b``, ``egg_f0`` added at the END 2026-12-28, P6-T1r, reason D-308; MERGE_SPEC v1.95 IF5 (6).)
     (Field ``temperature_way`` removed 2026-12-17, P6-T1d2, reason D-273 M2: OPEN-P6-21 is decided T1', one way only;
     was "temperature_way : str  "T1", "T2" or "T1'" (OPEN-P6-21, the human's choice; BO8).")
     """
@@ -245,11 +287,14 @@ class BiologyConstants:
     kz_mode: int
     kz_constant: float
     seed: int
+    egg_b: float                                    # added 2026-12-28, P6-T1r, D-308 (at the END)
+    egg_f0: float                                   # added 2026-12-28, P6-T1r, D-308 (at the END)
 
 
 def biology_constants(settings: BiologySettings, dt: float) -> BiologyConstants:
     """The BiologyConstants of a run (MERGE_SPEC v1.84 BC1; conversions: a duration of a days -> ceil(a * 86400 /
-    abs(dt)) steps; D hours -> ceil(D * 3600 / abs(dt)); Python float, then int). ValueError if dt is not a non-zero
+    abs(dt)) steps; D hours -> ceil(D * 3600 / abs(dt)); Python float, then int; ``egg_b``, ``egg_f0`` by GR7's host
+    expressions, D-308). ValueError if dt is not a non-zero
     integer value, or if a conversion gives D_steps > 65535 (BC1, LT2). Pure host function, no CUDA call."""
     raise NotImplementedError
 
@@ -266,7 +311,9 @@ class BiologySoA:
     bio_cause : (C,) int8         BS3 cause code.
     bio_age_steps : (C,) int32    completed living steps since activation.
     bio_stage_steps : (C,) int32  completed steps in the current stage (GR5).
-    bio_length : (C,) float64     mm.
+    bio_length : (C,) float64     L in mm (> 0) for a hatched larva; -F (<= 0.0, dimensionless; 0.0 at release) for an
+                                  egg; a dead slot keeps what it held. Read everywhere as L = column if > 0.0 else 0.0
+                                  and F = -column if <= 0.0 (GR9; changed 2026-12-28, P6-T1r, reason D-308; was "mm.").
     bio_out_steps : (C,) uint16   consecutive steps with T outside the lethal range (LT2).
     bio_temperature : (C,) float32, degC (BO8, OPEN-P6-21 T1', D-273 M2): float32(T) of the T B sampled, round to
                       nearest even; the NaN constant 0x7FC00000 until sampled and after a TS4 failure-state step. Output
@@ -298,9 +345,11 @@ def allocate_biology_soa(capacity: int, temperature_dtype: object | None) -> Bio
 
 def release_biology(bsoa: BiologySoA, slots: I64, settings: BiologySettings) -> None:
     """The biology release values (MERGE_SPEC v1.83 BS11), written by the run path for the slots that
-    ``release_into_soa`` filled in the same release write: bio_stage 1 (egg), bio_length = ``length_init_mm``,
+    ``release_into_soa`` filled in the same release write: bio_stage 1 (egg), bio_length = 0.0 (F = 0, GR9),
     bio_temperature NaN (the float32 constant 0x7FC00000, BS11, D-273 M2), every other column 0. ``slots`` (n,) int64. ValueError naming the slots outside [0, capacity).
-    Activation (NOT_RELEASED -> ALIVE) changes no biology column."""
+    Activation (NOT_RELEASED -> ALIVE) changes no biology column. ``settings`` stays in the signature (v1.95 IF5 (6):
+    signatures unchanged) although no release value is read from it. (Changed 2026-12-28, P6-T1r, reason D-308; was
+    "bio_length = ``length_init_mm``".)"""
     raise NotImplementedError
 
 
@@ -336,20 +385,31 @@ def build_record_tracer(path: str | PathLike, variable: str, record: int, mesh: 
 
 def sample_temperature(mesh: StepMesh, tracer_a: RecordTracer, tracer_b: RecordTracer, scalars: BioStepScalars,
                        lon: F64, lat: F64, z: F64, elem_end: I64 | None = None) -> F64:
-    """CPU twin of the temperature sampling (MERGE_SPEC v1.85 TS2-TS4, TS6; D-273 M4, water cells only, a hard
-    requirement): per particle, with e the end element and nlev_e >= 1, the value of the water cell (k_e, j_e, i_e),
-    k_e = clip(searchsorted(zw, z, side="right") - 1, 0, nlev_e - 1) (FK7's integer forms; at and below the deepest
-    water level, z >= zw[nlev_e] up to and beyond z = H_e, the deepest water level's value), widened exactly, blended
-    in time by ``scalars`` (TS3: mode_end A, B or BLEND with rn(rn(beta_end * x_A) + rn(alpha_end * x_B)), the same
-    cell in both records); degC float64. A land value (a NaN / fill / land marker read from the file, or any value of
-    a land cell k >= nlev of the derived mask, rule-4 cells included) never enters, at any weight. No water cell
-    (nlev_e = 0, or no end element): TS4's failure state, the NaN constant 0x7FF8000000000000, no level index formed
-    and no ``temp`` element read. ``tracer_a``, ``tracer_b`` hold scalars.idx_a / idx_b (the same object when equal);
+    """CPU twin of the temperature sampling (MERGE_SPEC v1.85 TS2-TS4, TS6; D-308): per particle, the trilinear value
+    between the 8 surrounding T points at (lon, lat, z), degC float64. lon, lat degrees east / north, z m positive down.
+
+    Axes (from ``mesh.converted``, the host-only attributes that ``convert_mesh`` sets): X[i] = glamt[0, i], Y[j] =
+    gphit[j, 0], Z[k] = gdept_1d[k]. ValueError naming glamt / gphit if an attribute is absent or None, or if the mesh
+    is not separable (all rows of glamt equal, all columns of gphit equal, bit for bit).
+    Base indices, with (j_e, i_e) of the end element: i0 = i_e - 1 if lon < X[i_e] else i_e; j0 = j_e - 1 if lat <
+    Y[j_e] else j_e; k0 = count(Z[k] <= z) - 1; then clipped to [0, nx - 2], [0, ny - 2], [0, K - 2]; the weights are
+    not clipped.
+    Weights (rn = one IEEE float64 operation, this order): wx = rn(rn(lon - X[i0]) / rn(X[i0+1] - X[i0])), ux =
+    rn(1.0 - wx); wy, uy with lat, Y, j0; wz, uz with z, Z, k0.
+    One record r (float32 widened exactly), for k = k0, k0 + 1: s = rn(rn(ux * r[k, j0, i0]) + rn(wx * r[k, j0, i0+1]));
+    n = the same at j0 + 1; h_k = rn(rn(uy * s) + rn(wy * n)); x_r = rn(rn(uz * h_k0) + rn(wz * h_k0+1)).
+    Time (TS3): mode_end A, B, or BLEND with rn(rn(beta_end * x_A) + rn(alpha_end * x_B)), the same indices and weights
+    in both records; in mode A or B the other record is not read.
+    Failure state (TS4), the NaN constant 0x7FF8000000000000: (a) nlev_e = 0 or no end element, no ``temp`` element
+    read; (b) nlev_e >= 1 but the value is NaN because the stencil touches a land T point (NaN in ``temp``, weight 0
+    included): replaced by the constant before any use. Above the first T point (z < Z[0]) the line through the two top
+    levels is extended.
+    ``tracer_a``, ``tracer_b`` hold scalars.idx_a / idx_b (the same object when equal);
     ValueError otherwise. ``elem_end`` None: the end element is recomputed with the CPU ``find_elements`` (TS6); given
-    (the G6.7 replay, MB5 "identical inputs"): used as is; -1 = no element. Inputs never modified. Differs from
-    KELP's ``sample_field_nemo_cgrid`` at the points of KD1-KD5. (Changed 2026-12-17, P6-T1d2, reason D-273 M2, M4;
-    was "... the T-cell value of the end element at the particle's level (TS2, FK7's integer forms), blended ...,
-    NaN in a dry element (TS4); ... Also the CPU side of OPEN-P6-21 way T2's output pass (BO8). ...")"""
+    (the G6.7 replay, MB5 "identical inputs"): used as is; -1 = no element. Inputs never modified. Signature unchanged.
+    (Changed 2026-12-28, P6-T1r, reason D-308; was D-273 M4's rule: the value of the one water cell (k_e, j_e, i_e),
+    k_e = clip(searchsorted(zw, z, side="right") - 1, 0, nlev_e - 1), a land value never entering at any weight, and
+    the differences from KELP's ``sample_field_nemo_cgrid`` at KD1-KD5.)"""
     raise NotImplementedError
 
 
@@ -513,15 +573,22 @@ def bio_apply(mesh: StepMesh, bsoa: BiologySoA, slots: I64, particle_id: I64, lo
     """CPU twin of the biology function B (MERGE_SPEC v1.83 BS2, BS7, BS8, BS9; v1.85-v1.89), for the particles at
     ``slots`` that were ALIVE before and after the kinematic step (BS7). Arrays of length n, aligned with ``slots``:
     particle_id (RNG key, never the slot, I5), lon, lat, z (post-kinematic), kelp_status, failure_reason. Per particle,
-    in BS8's order: early exit (BS2); age counters; beaching (BS9); T (TS2-TS4: water cells only; no water cell -> the
-    failure state, counted in BiologyCounts.n_nan_t_steps, no growth, no lethal check), stored as float32(T) in
-    bio_temperature (BS8 (4), BO8; changed 2026-12-17, P6-T1d2, reason D-273 M2, M4; was "T (TS2-TS4; under
-    OPEN-P6-21 T1 / T1' stored in bio_temperature)"); lethal (LT1-LT5); growth and stage (GR1-GR5); diel migration,
+    in BS8's order: early exit (BS2); age counters; beaching (BS9: a dry end element kills with cause 2 if
+    constants.beaching, else sets bio_cause = 2 and changes no code and no stage); T (TS2-TS4: trilinear, axes from
+    ``mesh.converted`` as in ``sample_temperature``; the failure state is counted in BiologyCounts.n_nan_t_steps: no egg
+    development, no growth, no lethal check, bio_out_steps unchanged), stored as float32(T) in bio_temperature
+    (BS8 (4), BO8); lethal (LT1-LT5; an egg's length class uses L = 0.0, LT4); eggs, stage 1: development and hatching
+    (GR7, GR8): dF = rn(egg_f0 * bio_exp(rn(egg_b * T))), column = rn(column - dF) (the column holds -F, GR9), hatched
+    when it is <= -1.0: L = length_hatch_mm, then this step's full growth GR1, then GR4 gives stage 2 or 3 and
+    bio_stage_steps = 0; growth and stage of larvae, stages 2 and 3 (GR1-GR5) (changed 2026-12-28, P6-T1r, reason
+    D-308; was "beaching (BS9); T (TS2-TS4: water cells only; no water cell -> the failure state ...); lethal
+    (LT1-LT5); growth and stage (GR1-GR5)"); diel migration,
     stage 3 (DV1-DV6, day / night by ``sun`` (astronomical) or scalars.day_flag (clock)); random walk, stages 1-3 (RW1-RW7; Kz from ``kz_a`` / ``kz_b``
     (file mode) or constants.kz_constant with ``kz_nsub_const`` (constant mode)). Writes the biology columns of
     ``bsoa`` at ``slots`` in place; returns new (z, kelp_status, failure_reason) arrays (inputs not modified).
     ``elem_end`` as in ``sample_temperature`` (None: recomputed, TS6; given: the G6.7 replay). Fastmath off, the rows'
-    operation order, no transcendental (MB1-MB4); bit-identical to the GPU B on identical inputs (MB5, P6.G6.5)."""
+    operation order, no transcendental but the shared ``bio_exp`` (MB1-MB4); bit-identical to the GPU B on
+    identical inputs (MB5, P6.G6.5)."""
     raise NotImplementedError
 
 
@@ -540,11 +607,12 @@ class BiologyCounts:
     """Run counters of a biology set (MERGE_SPEC v1.85 TS4, v1.89 RW4, KZ3), summed since the set's first KELP-path
     execute (a resumed set: since the resume).
 
-    n_nan_t_steps : int          larva-steps in TS4's failure state "no water cell" (end element with nlev_e = 0:
-                                 dry-ring and rule-4 elements, beaching off); also reported in the INFO record
+    n_nan_t_steps : int          larva-steps in TS4's failure state: (a) an end element with nlev_e = 0 (dry-ring and
+                                 rule-4 elements, beaching off), or (b) a water element whose trilinear stencil touches
+                                 a land T point (coast, sea floor); also reported in the INFO record
                                  ``KELP biology: bio_nan_t_steps=<n>`` at the end of every execute and in the G6.8
-                                 report (TS4, VG8). (Changed 2026-12-17, P6-T1d2, reason D-273 M4; was "larva-steps
-                                 with T NaN (dry element, beaching off; TS4).")
+                                 report (TS4, VG8). (Changed 2026-12-28, P6-T1r, reason D-308: case (b) added; was
+                                 'the failure state "no water cell"', case (a) only, D-273 M4.)
     n_kz_capped_columns : int    sum over loaded Kz records of KzRecord.n_capped (RW4).
     n_kz_land : int              sum of KzCleaningCounts.n_land.
     n_kz_negative : int          sum of KzCleaningCounts.n_negative.
@@ -567,7 +635,7 @@ def kelp_biology_settings(pset) -> BiologySettings | None:
 def kelp_biology_state(pset) -> BiologySoA | None:
     """A copy of the set's host biology columns at the current step boundary (MERGE_SPEC v1.83 BS3; on the GPU build
     after the boundary's download, HD2), None for a set without biology (BS14). ValueError if the set has not run on
-    the KELP path."""
+    the KELP path. ``bio_length`` is the raw column, -F for an egg (GR9; added 2026-12-28, P6-T1r, reason D-308)."""
     raise NotImplementedError
 
 
@@ -575,8 +643,9 @@ def kelp_output_biology(pset, particle_ids: I64) -> Mapping[str, np.ndarray]:
     """The biology output values a write at the current step boundary gives each particle (MERGE_SPEC v1.91 BO1, BO3,
     BO8): {column: (m,) array} for the BO1 columns in BO1 order (bio_stage, bio_cause, bio_age_s, bio_length_mm,
     bio_death_t, bio_temperature), in the order of ``particle_ids``; a queued id gets BO3's release values. The twin
-    of ``kelp_output_codes``. ValueError for a set without biology, a set that has not run on the KELP path, or naming
-    ids that are not particles of the set."""
+    of ``kelp_output_codes``. bio_length_mm is L by GR9's rule: +0.0 for an egg (dead and queued eggs included), never
+    negative and never F (BO1, BO3; added 2026-12-28, P6-T1r, reason D-308). ValueError for a set without
+    biology, a set that has not run on the KELP path, or naming ids that are not particles of the set."""
     raise NotImplementedError
 
 
