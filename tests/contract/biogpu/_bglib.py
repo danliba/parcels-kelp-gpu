@@ -335,7 +335,8 @@ def child_tail(p: subprocess.CompletedProcess) -> str:
 
 
 def segments(device: str, out: Path, release: Path, biology_json: Path | None = None, permutation: int | None = None,
-             total: int = 72, only: str = "ABC") -> list[tuple[str, subprocess.CompletedProcess]]:
+             total: int = 72, only: str = "ABC", scenario: Path | None = None,
+             timeout: float = 5400.0) -> list[tuple[str, subprocess.CompletedProcess]]:
     """The segments of F-OFF's scripts (A: steps 0-total straight; B: 0-total/2 with a checkpoint; C: a new process resumes
     total/2-total), one process each, in this order (`only` selects, e.g. "A")."""
     half = total // 2
@@ -344,24 +345,31 @@ def segments(device: str, out: Path, release: Path, biology_json: Path | None = 
         common += ["--biology-json", biology_json]
     if permutation is not None:
         common += ["--release-permutation", permutation]
+    if scenario is not None:
+        common += ["--scenario", scenario]
     runs = [("A", ["--tag", "A", "--from-step", 0, "--to-step", total]),
             ("B", ["--tag", "B", "--from-step", 0, "--to-step", half, "--ckpt-out", out / "B_ckpt.npz"]),
             ("C", ["--tag", "C", "--from-step", half, "--to-step", total, "--ckpt-in", out / "B_ckpt.npz"])]
     res = []
     for tag, extra in [r for r in runs if r[0] in only]:
-        res.append((tag, run_child(list(common) + extra)))        # C resumes from B's checkpoint; --release is then not read
+        res.append((tag, run_child(list(common) + extra, timeout)))   # C resumes from B's checkpoint; --release is then not read
         if res[-1][1].returncode != 0:
             break
     return res
 
 
-def resume_segment(device: str, out: Path, ckpt_in: Path, biology_json: Path | None = None, total: int = 72) -> subprocess.CompletedProcess:
-    """One resume segment (tag C: steps total/2 -> total) in a NEW process from the checkpoint file `ckpt_in` (any path; VG7 G-2's
+def resume_segment(device: str, out: Path, ckpt_in: Path, biology_json: Path | None = None, total: int = 72,
+                   from_step: int | None = None, scenario: Path | None = None,
+                   timeout: float = 5400.0) -> subprocess.CompletedProcess:
+    """One resume segment (tag C: steps from_step (default total/2) -> total) in a NEW process from the checkpoint file `ckpt_in` (any path; VG7 G-2's
     original and permuted copies), outputs in `out`."""
-    args = ["--device", device, "--out", out, "--tag", "C", "--from-step", total // 2, "--to-step", total, "--ckpt-in", ckpt_in]
+    args = ["--device", device, "--out", out, "--tag", "C", "--from-step", total // 2 if from_step is None else from_step, "--to-step", total,
+            "--ckpt-in", ckpt_in]
     if biology_json is not None:
         args += ["--biology-json", biology_json]
-    return run_child(args)
+    if scenario is not None:
+        args += ["--scenario", scenario]
+    return run_child(args, timeout)
 
 
 def permute_checkpoint(src: Path, dst: Path, seed: int) -> np.ndarray:
@@ -771,7 +779,8 @@ def ts4_constant_bad(p_bsoa_temperature: np.ndarray, rows_no_water: np.ndarray, 
 def proto_problems() -> list[str]:
     """What is missing of F-PROTO (made at BUILD task 6 after the human defines Exp A/B, OPEN-P6-17); [] when complete. Assumed layout
     (to be matched or amended by that task): <PROTO_ROOT>/release.npz (lon, lat, z, t_release_s in id order, M31), scenario.json
-    (steps, dt, biology: the [biology] table as BC1 keys, file_times_s of the M31 records, date_utc of the clock origin), PROVENANCE.json."""
+    (steps, dt, biology: the [biology] table as BC1 keys, file_times_s of the M31 records, date_utc of the clock origin; and, read
+    by the children and the capture driver (P6-T2x): forcing_stem, mesh_path, lifetime_s, output_interval_s), PROVENANCE.json."""
     out = []
     for f in ("release.npz", "scenario.json", "PROVENANCE.json"):
         if not (PROTO_ROOT / f).is_file():
