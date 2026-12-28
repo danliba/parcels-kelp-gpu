@@ -576,6 +576,15 @@
 #               rel or horizon number): G6.4 kz_cleaning quantity (the Kz file's identity at resume). No entry added or
 #               removed; no tests field changed; no entry of any group other than P6 changed. Decision record:
 #               DECISIONS D-298 (human); the entry for this pass is proposed in the P6-T1o report.
+#   2026-12-28  Trilinear temperature and egg development by P6-T1q (architect), reason D-308; PROPOSED, pending the
+#               human's approval; MERGE_SPEC v2.02; brief
+#               orchestra/briefs/P6-T1q-architect-trilinear-egg-development.md. Group P6 only. No existing abs, rel or
+#               horizon number changed. Added: G6.1 temperature_linear (abs 1.0e-12 degC, PROPOSED), G6.2
+#               egg_development (0 / 0). Retired, text kept: G6.1 temperature_no_land_value, G6.2 no_land_value_run.
+#               Texts: G6.1 temperature_rule (the reference is the trilinear rule, no longer KELP's F-T value),
+#               temperature_land; G6.2 stage_transitions, lethal_counter, death_record; G6.5 cpu_gpu_bitwise,
+#               bio_neutral_identity; G6.6 output_values. Decision record: DECISIONS D-308 (human); the entry for this
+#               pass is proposed in the P6-T1q report.
 #
 # Comparison rule (all entries unless stated otherwise):
 #   a = value under test, b = reference. Both widened to float64 (exact for float32 -> float64).
@@ -4985,10 +4994,36 @@ P5c:
 P6:
 
   G6.1:
+    temperature_linear:
+      tests: tests/contract/bio/test_g61_temperature.py
+      quantity: >-
+        MERGE_SPEC v1.85 TS2 (trilinear, D-308): T from the CPU twin on a synthetic record T[k, j, i] = 10 + i/64 +
+        j/64 + k/8 degC (exact in float32, below 30 degC on this mesh, every cell filled) at 10^4 positions in water
+        whose 8 surrounding T points exist, vs the exact value 10 + (i0 + wx)/64 + (j0 + wy)/64 + (k0 + wz)/8 with the
+        weights as exact fractions of the float64 coordinates.
+      reference: Python fractions
+      dataset: synthetic record on the peru mesh
+      subsets: [all]
+      abs: 1.0e-12      # degC, PROPOSED
+      rel: 0
+      horizon: static (one record, no step)
+      metric: max
+      exact_expected: false (rounding of the weights and sums)
+      nan_rule: a NaN fails
+      reason: >-
+        About 25 rounded operations on numbers of at most 30 (half an ulp is 1.8e-15): bound about 1e-13; 1.0e-12 is
+        about 10 times that. A wrong index or a swapped weight misses by about 1e-3 or more. It catches a mistake
+        that temperature_rule's reference could share with the code.
+      status: PROPOSED, pending the human's approval (entry added 2026-12-28, P6-T1q architect, reason D-308, MERGE_SPEC v2.02)
     temperature_rule:
       tests: tests/contract/bio/test_g61_temperature.py
       quantity: >-
-        MERGE_SPEC v1.85 TS2 (OPEN-P6-7 (a); water cells only, D-273 M4): T at 10^4 F-T positions (element edges and
+        Since v2.02 (2026-12-28, P6-T1q, reason D-308; PROPOSED): T of the trilinear rule of MERGE_SPEC v1.85 TS2 from
+        the CPU twin at 10^4 positions for W10 records 0 and 10, vs an independent Python float reference written from
+        TS2's text (same operations in the same order), bitwise; where the reference is NaN (a land T point among the
+        8, or no water element) the bits are 0x7FF8000000000000. KELP's F-T values are no longer a reference; parts
+        (i), (ii) and the class counts below, and the nan_rule and reason written for them, are v2.01's record. abs 0,
+        rel 0 unchanged. Until v2.01: MERGE_SPEC v1.85 TS2 (OPEN-P6-7 (a); water cells only, D-273 M4): T at 10^4 F-T positions (element edges and
         nodes, level interfaces z = zw[k] exactly, partial bottom cells, z = H) for W10 records 0 and 10, from the CPU
         twin with the end element recomputed by find_elements (TS6). Part (i), class-W points (KELP reads a water
         cell, MERGE_SPEC v1.93 VG1a): vs KELP's sample_field_nemo_cgrid in the oracle env (F-T t_kelp). Part (ii),
@@ -5047,6 +5082,8 @@ P6:
         0x7FC00000 at every step, no read of the T records for them, bio_nan_t_steps (BiologyCounts.n_nan_t_steps and
         the INFO record) equals 3 per larva. (Changed 2026-12-17, P6-T1d, reason D-273 M4; was "a larva in a dry-ring
         element with beaching off over 3 steps: length and bio_out_steps unchanged, the NaN-T step count equals 3.")
+        (Added 2026-12-28, P6-T1q, reason D-308, PROPOSED: for an egg, F is the unchanged quantity, MERGE_SPEC v1.86
+        GR8; bio_cause is 2 from step 1 on, v1.83 BS9.)
       reference: rule
       dataset: peru, W10
       subsets: [coast]
@@ -5084,6 +5121,8 @@ P6:
     temperature_no_land_value:
       tests: tests/contract/bio/test_g61_no_land_value.py
       quantity: >-
+        RETIRED 2026-12-28, P6-T1q, reason D-308 (PROPOSED, pending the human): the trilinear rule replaces the
+        water-only rule, so no test uses this entry; text kept as the record.
         Test test_no_land_value_coast_bottom. MERGE_SPEC v1.85 TS2, TS4 (D-273 M4, the human's test: "larvae next to the coast and at / near the bottom,
         and check that no land value ever appears, at any weight"): T from the CPU twin at every point of the F-T
         coastal_bottom group (MERGE_SPEC v1.93 VG1a) for W10 records 0 and 10 and alpha_end in {0, 0.37, 1}, once on
@@ -5111,6 +5150,28 @@ P6:
       status: contract v1, approved 2026-12-17 (D-273 M4; entry added 2026-12-17, P6-T1d architect, MERGE_SPEC v1.93 tolerance table row P6.G6.1 temperature_no_land_value)
 
   G6.2:
+    egg_development:
+      tests: tests/contract/bio/test_g62_egg_development.py
+      quantity: >-
+        MERGE_SPEC v1.86 GR7-GR9, v1.82 MB4 (D-308): (1) F, length, stage, bio_stage_steps and bio_out_steps per step
+        of eggs at constant T = 12, 14, 15, 16, 17, 18, 20, 22, 24 degC and on designed T series, from the CPU twin, vs
+        a Python float recursion (bio_exp, development, the hatching step with its growth); (2) D(T) = dt_h / dF
+        rounded to 0.1 h equals 63.6, 58.9, 56.7, 54.6, 52.6, 50.6, 46.9, 43.5, 40.3 h; (3) at constant T the hatching
+        time n*dt satisfies 0 <= n*dt - D(T) < dt; (4) T outside the lethal range and back resets bio_out_steps and
+        leaves F's recursion unchanged, and F changes no counter value.
+      reference: Python float recursion; the human's nine values (D-308)
+      dataset: synthetic
+      subsets: [all]
+      abs: 0
+      rel: 0
+      horizon: from release to 10 steps after hatching, steps of 1200 s
+      metric: bitwise per step for (1); equality at 0.1 h for (2); the inequality for (3); exact integers for (4)
+      exact_expected: true
+      nan_rule: n/a (finite T)
+      reason: >-
+        The same operations in the same order (MERGE_SPEC v1.82 MB3, MB4). 0.1 h is the precision at which the human
+        gave D(T) and one time step is the human's own criterion, so no new number is needed.
+      status: PROPOSED, pending the human's approval (entry added 2026-12-28, P6-T1q architect, reason D-308, MERGE_SPEC v2.02)
     growth_recursion:
       tests: tests/contract/bio/test_g62_growth.py
       quantity: >-
@@ -5152,7 +5213,9 @@ P6:
       quantity: >-
         MERGE_SPEC v1.86 GR3-GR5, v1.83 BS1: stage and bio_stage_steps per step vs the reference recursion (stage by
         length after growth; stage_steps reset to 0 in the transition step); L == length_feeding_mm exactly gives
-        stage 3; a step may skip stage 2.
+        stage 3; a step may skip stage 2. (Since v2.02, 2026-12-28, P6-T1q, reason D-308, PROPOSED: stage by length
+        holds for stages 2 and 3 only; the step 1 -> 2 is egg_development's. growth_recursion and growth_closed_form
+        start from a hatched larva.)
       reference: Python reference of GR4 / GR5
       dataset: synthetic
       subsets: [all]
@@ -5170,7 +5233,7 @@ P6:
         MERGE_SPEC v1.87 LT1-LT5: designed T sequences: the counter (increments, reset), death step and cause for D =
         0 (death in the first outside step), D = k*dt/3600 h (death at the k-th consecutive outside step), T equal to
         a limit (inside), -inf / +inf sides off, age and length class tables (class from the age after the increment
-        and the length before growth).
+        and the length before growth; an egg has length 0.0 there, added 2026-12-28, P6-T1q, reason D-308, PROPOSED).
       reference: rule
       dataset: synthetic
       subsets: [all]
@@ -5189,7 +5252,8 @@ P6:
         ring element) and a domain exit (an F-E S2 / S3 position): stage 0, the cause, the KELP codes (OPEN-P6-5 (a)),
         t_death = t_release + age_steps*dt (dt signed) at the stated step boundary, position bitwise the recorded one, and
         every column and the position bitwise unchanged for 10 more steps; release values and no ageing while
-        PENDING.
+        PENDING. (Added 2026-12-28, P6-T1q, reason D-308, PROPOSED: the release value of bio_length is 0.0; with
+        beaching false the larva in a ring element stays alive, stage unchanged, bio_cause 2 from step 1.)
       reference: rule; F-E positions for the exits
       dataset: peru, W10
       subsets: [coast, edges]
@@ -5204,6 +5268,8 @@ P6:
     no_land_value_run:
       tests: tests/contract/bio/test_g62_no_land_value_run.py
       quantity: >-
+        RETIRED 2026-12-28, P6-T1q, reason D-308 (PROPOSED, pending the human): the trilinear rule replaces the
+        water-only rule, so no test uses this entry; text kept as the record.
         Test test_no_land_value_run_coast_bottom. MERGE_SPEC v1.85 TS2, TS4, v1.93 VG1a (D-273 M4, the human's
         coast / bottom test at run level): the F-T coastal_bottom release table run with [biology] (neutral growth
         and lethal settings, beaching false, no random walk, no migration) on the CPU build, once with the W10 grid_T
@@ -5508,7 +5574,9 @@ P6:
         BS5, v2.00; in test_g65_growth_lethal_bitwise.py): in a run designed so that every evaluated larva dies in the
         first step on both builds, the Parcels state per particle_id at the end of that step and of later steps, and
         the checkpoint member soa__state, are equal CPU vs GPU and 0 for every DEAD larva (integers by value); the test
-        fails if no larva is DEAD. Only state is compared between the two whole runs, not positions (MB5).
+        fails if no larva is DEAD. Only state is compared between the two whole runs, not positions (MB5). (Added
+        2026-12-28, P6-T1q, reason D-308, PROPOSED; MERGE_SPEC v2.02: the inputs include eggs through hatching
+        (bio_exp, GR7-GR9) and the trilinear T; the poisoned records are dropped.)
       reference: the CPU twin (an input builder on the same inputs, as v1.58 CR7)
       dataset: synthetic and peru (W10, F-T, F-KZ)
       subsets: [all]
@@ -5589,7 +5657,9 @@ P6:
         was the W10 10k set alone:) both runs are released with the W10 10k set (ids 0-9999) followed by the 27 F-E
         starts with row "S2" (~/data/golden/p2/kelp_edge/cases.npz, fixture order, column 0 of lon, lat, z; ids
         10000-10026) at t = 0; the identity covers every particle_id; larvae OUTSIDE at step 72 have stage 0, cause 3
-        and unchanged length (BS6 (3)); the test fails if no larva is OUTSIDE at step 72.
+        and unchanged length (BS6 (3)); the test fails if no larva is OUTSIDE at step 72. (Since v2.02, 2026-12-28,
+        P6-T1q, reason D-308, PROPOSED: "length constant" reads: every larva is still an egg, bio_length holds minus F
+        in (-1, 0], output length 0.0.)
       reference: the production kernel's run
       dataset: peru, W10, continuity + fixw
       subsets: [all]
@@ -5673,7 +5743,8 @@ P6:
         write with frozen values; bio_temperature vs the stored float32 value of the SoA (OPEN-P6-21 T1'; changed
         2026-12-17, P6-T1d, reason D-273 M2; was "vs its source under the way chosen in OPEN-P6-21 (T1: the stored T;
         T2: sample_temperature at the written position and time; T1': the stored float32 value)"). (r2 2026-12-16,
-        P6-T1b2, reason D-270 F2, OPEN-P6-20.)
+        P6-T1b2, reason D-270 F2, OPEN-P6-20.) (Added 2026-12-28, P6-T1q, reason D-308, PROPOSED: bio_length_mm is the
+        SoA value if it is > 0, else 0.0, MERGE_SPEC v1.86 GR9.)
       reference: the SoA at each write
       dataset: peru, W10, one short run
       subsets: [all]
