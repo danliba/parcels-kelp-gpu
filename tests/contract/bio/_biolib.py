@@ -190,8 +190,10 @@ def make_bsoa(n: int, stage=1, length=1.0, age=0, stage_steps=0, out_steps=0, ca
     """A BiologySoA built by hand (not through allocate_biology_soa), scalars broadcast over n slots."""
     def col(v, dt):
         return np.broadcast_to(np.asarray(v, dt), (n,)).copy()
-    return bi.BiologySoA(bio_stage=col(stage, np.int8), bio_cause=col(cause, np.int8), bio_age_steps=col(age, np.int32),
-                         bio_stage_steps=col(stage_steps, np.int32), bio_length=col(length, np.float64),
+    stage_col, length_col = col(stage, np.int8), col(length, np.float64)
+    length_col[(stage_col == 1) & (length_col > 0.0)] = 0.0       # an egg has no length: its column holds -F (GR9)
+    return bi.BiologySoA(bio_stage=stage_col, bio_cause=col(cause, np.int8), bio_age_steps=col(age, np.int32),
+                         bio_stage_steps=col(stage_steps, np.int32), bio_length=length_col,
                          bio_out_steps=col(out_steps, np.uint16),
                          bio_temperature=np.full(n, np.nan, np.float32) if temperature else None)   # T1': float32 (D-273 M2)
 
@@ -202,9 +204,22 @@ def empty_temp_field() -> np.ndarray:
 
 
 def set_column_temp(field: np.ndarray, j: int, i: int, tlev) -> None:
-    """Write the level values tlev (K,) into the wet part of column (j, i) of a (K, ny, nx) float32 field."""
+    """Fill WHOLE levels with the values tlev (K,) down to the deepest wet level of column (j, i): every water cell of
+    level k holds tlev[k] (TS2 reads eight cells; changed 2026-12-28, P6-T2t, reason D-308; was the one column)."""
     nl = int(mesh().nlev[j, i])
-    field[:nl, j, i] = np.asarray(tlev, np.float64)[:nl].astype(np.float32)
+    set_levels(field, np.arange(nl), np.asarray(tlev, np.float64)[:nl])
+
+
+def set_levels(field: np.ndarray, levels, values) -> None:
+    """Every water cell of level levels[m] of a (K, ny, nx) float32 field holds values[m]."""
+    wet = ~land_mask()
+    for k, v in zip(np.asarray(levels).tolist(), np.asarray(values, np.float64).astype(np.float32)):
+        field[k][wet[k]] = v
+
+
+def level_z(k) -> np.ndarray:
+    """The T depth gdept_1d[k]: at a T point of level k every TS2 weight is 0."""
+    return np.asarray(t_axes()[2])[np.asarray(k)]
 
 
 def const_nsub(n: int = 1) -> np.ndarray:
@@ -228,7 +243,8 @@ class Larvae:
 
     @classmethod
     def in_column(cls, j, i, z, bsoa, pid=None):
-        lon, lat = elem_centre(elem_index(j, i))
+        X, Y, _ = t_axes()
+        lon, lat = X[i], Y[j]                                     # the T point: horizontal TS2 weights 0
         z = np.asarray(z, np.float64)
         return cls(np.full(len(z), lon), np.full(len(z), lat), z, bsoa, pid)
 

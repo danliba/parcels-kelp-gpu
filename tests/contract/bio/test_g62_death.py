@@ -19,10 +19,10 @@ import _biolib as B
 DT = 1200.0
 
 
-def _ring_rig(beaching, n=2, length0=1.0):
+def _ring_rig(beaching, n=2, length0=1.0, stage=1):
     e = B.ring_element()
     lon, lat = B.elem_centre(e)
-    bs = B.make_bsoa(n, stage=1, length=length0)
+    bs = B.make_bsoa(n, stage=np.resize(stage, n), length=length0)
     lv = B.Larvae(np.full(n, lon), np.full(n, lat), np.zeros(n), bs)
     st = B.settings(beaching=beaching, growth_c1_mm_per_day=0.5, growth_c2_mm_per_day_per_degc=0.0)
     run = B.Run(st, DT, lv, tracer=bi.RecordTracer(0, B.empty_temp_field()))    # all NaN: a dry element has no T
@@ -92,7 +92,7 @@ def test_bs9_beaching_true_kills_in_a_dry_ring_element_and_freezes():
     s = B.snapshot(lv)
     assert list(s["status"]) == [B.DEAD] * 2 and list(s["reason"]) == [0, 0]
     assert list(s["cause"]) == [2, 2] and list(s["stage"]) == [0, 0] and list(s["age"]) == [1, 1]
-    assert B.same_bits(s["length"], np.array([1.0, 1.0])) and B.same_bits(s["z"], z0)
+    assert B.same_bits(s["length"], np.zeros(2)) and B.same_bits(s["z"], z0)                 # eggs: column +0.0
     assert B.same_bits(lv.lon, lon0) and B.same_bits(lv.lat, lat0)
     for step in range(1, 11):
         run.step(step)
@@ -102,15 +102,17 @@ def test_bs9_beaching_true_kills_in_a_dry_ring_element_and_freezes():
 
 
 def test_bs9_beaching_false_stays_alive_with_the_ts4_land_rule():
-    """BS9 + TS4 (temperature_land): beaching false, a larva in a ring element stays ALIVE with z 0.0 for 3 steps; T is
-    NaN there: no growth (length bitwise unchanged), bio_out_steps unchanged, the age counts; bio_temperature stays NaN;
-    the codes stay NONE."""
-    e, lv, run = _ring_rig(beaching=False, length0=1.5)
+    """BS9 + TS4 (temperature_land): beaching false, an egg and a yolk-sac larva in a ring element stay ALIVE with z 0.0
+    for 3 steps; T is NaN there: no development and no growth (columns bitwise unchanged), bio_out_steps unchanged, the age
+    counts; bio_temperature stays NaN; the KELP codes stay NONE; bio_cause is 2 with a positive stage ("beached, alive",
+    D-308)."""
+    e, lv, run = _ring_rig(beaching=False, length0=np.array([0.0, 1.5]), stage=np.array([1, 2]))
     for step in range(3):
         run.step(step)
         s = B.snapshot(lv)
-        assert list(s["status"]) == [B.ALIVE] * 2 and list(s["stage"]) == [1, 1] and list(s["cause"]) == [0, 0]
-        assert B.same_bits(s["length"], np.array([1.5, 1.5])) and B.same_bits(s["z"], np.zeros(2))
+        assert list(s["status"]) == [B.ALIVE] * 2 and list(s["stage"]) == [1, 2] and list(s["cause"]) == [2, 2]
+        assert list(s["reason"]) == [0, 0]
+        assert B.same_bits(s["length"], np.array([0.0, 1.5])) and B.same_bits(s["z"], np.zeros(2))
         assert list(s["out"]) == [0, 0] and list(s["age"]) == [step + 1] * 2
 
 
@@ -142,7 +144,7 @@ def test_bs6_3_bio_record_exit_marks_only_alive_to_outside_with_a_living_stage()
 
 
 def test_bs11_release_values_and_allocation():
-    """BS11 / BS3: release_biology writes bio_stage 1, bio_length = length_init_mm, bio_temperature NaN, every other
+    """BS11 / BS3: release_biology writes bio_stage 1, bio_length = +0.0 (F = 0, GR9), bio_temperature NaN, every other
     column 0 at the given slots only; ValueError naming slots outside [0, capacity); allocate_biology_soa: FREE slots,
     every column 0 (temperature NaN), dtypes of BIOLOGY_COLUMNS, ValueError for capacity < 1 or another dtype."""
     # T1' (D-273 M2, BS3, BS10, BO8): bio_temperature is float32 only; np.float64 is a ValueError (stub docstring)
@@ -160,7 +162,7 @@ def test_bs11_release_values_and_allocation():
         bi.allocate_biology_soa(3, np.int32)
     with pytest.raises(ValueError):
         bi.allocate_biology_soa(2, np.float64)                  # refused under T1'
-    st = B.settings(length_init_mm=1.25)
+    st = B.settings()
     soa.bio_stage[:] = 3
     soa.bio_cause[:] = 1
     soa.bio_age_steps[:] = 7
@@ -170,7 +172,7 @@ def test_bs11_release_values_and_allocation():
     soa.bio_temperature[:] = np.float32(12.0)
     bi.release_biology(soa, np.array([1, 4], np.int64), st)
     for q in (1, 4):
-        assert soa.bio_stage[q] == 1 and soa.bio_length[q] == 1.25
+        assert soa.bio_stage[q] == 1 and soa.bio_length[q:q + 1].view(np.uint64)[0] == 0
         assert soa.bio_temperature[q:q + 1].view(np.uint32)[0] == 0x7FC00000, "released bio_temperature: float32 NaN bits"
         assert soa.bio_cause[q] == 0 and soa.bio_age_steps[q] == 0 and soa.bio_stage_steps[q] == 0
         assert soa.bio_out_steps[q] == 0
