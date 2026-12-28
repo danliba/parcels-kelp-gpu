@@ -4797,3 +4797,28 @@ failures only needed tasks 3 and 4. Confirm they're gone after this merge. If a 
   touches a protected file; the one merge commit that resolved conflicts in test files (846b97f0) adds no line of its own.
 - Next: bio and biogpu in full on 773ecbea; v2.03 (P6-T1t applies the P6-T1s list); refreeze.
 Recorded by: conductor, 2026-12-28. Decided by: human, 2026-12-28.
+
+## D-316 2026-12-28 Exp B prototype values and the day's order (human)
+Values ("Exp B prototype values, approved by me"): box 14 to 18.5 degS, 100 to 150 nm from the nearest coast, 0 to 50 m. "Releases: every day
+from 1 to 11 October 2013 at 12:00 UTC (11 releases). Larvae: 20,000 per day, 220,000 in total. Each larva is followed for exactly 20 days, so
+the last ones end on 31 October at 12:00 UTC. Growth: two runs, G1 and G2, with the same releases and seed. Everything else as in last night's
+runs: lethal 12-24 degC with D = 24 h, the same egg and stage rules, passive (v_max = 0), mixing off, Wc on, beaching recorded only, 1200 s,
+seed 12345, output every 6 h." "Run it once tasks 3 and 4 are merged and the tests are refrozen. The gate tests that were waiting for the
+prototype release set can then use it."
+Report: "for G1 and G2, by release day: % dead and cause, number beached, number that left the domain, and lengths at day 20. Also give me: maps
+of where the larvae are at days 5, 10 and 20; distance travelled, and distance from the coast at day 20; run time and memory on the GPU."
+"G1 and G2 should have identical trajectories, since the larvae are passive and nothing should die. Check that, and tell me if they differ."
+Day's order (human away): "Merge tasks 3 and 4, make the v2.03 wording edits and refreeze the tests. Run the Exp B prototype with G1 and G2, and
+write the report. Run the gate tests that needed the prototype release set, then prepare the golden freeze commands and everything for gate P6
+that doesn't need me. You have my approval in advance for anything that only applies decisions I already gave you. If a commit is refused, leave
+the files as they are, list the exact command for me and continue with whatever doesn't depend on it. Never work around the guard. Park new
+scientific choices and tolerance changes, and never change a tolerance to make something pass. If a test fails or G1 and G2 trajectories differ,
+stop that item, report it and go on with the rest. Put the Exp B results and everything you need from me in one block at the top of STATUS, with
+commands ready to copy."
+Conductor's technical notes (told to the human):
+- lifetime_days = 20.01 instead of 20. A larva is removed at the end of its last step, before the output of that time (BL3, BL4), so with 20 the
+  last row is at age 19.75 days. With 20.01 it is removed one step (20 min) later and has a row at exactly day 20. The report uses no row
+  older than 20 days. The run ends 2013-10-31 12:00 UTC.
+- F-PROTO (G6.7) uses this release set with G1, because G1's growth depends on temperature and so tests more than G2.
+- G6.7 horizons as the contract says: restart 360 / 720 steps; replay and permuted rerun over the whole prototype run (2160 steps).
+Recorded by: conductor, 2026-12-28. Decided by: human, 2026-12-28.
