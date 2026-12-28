@@ -129,6 +129,11 @@ def test_ts2_at_t_points_the_stored_value_exactly(pts):
         assert np.isfinite(want).all()
         got = _single(rec, np.array(lon), np.array(lat), np.array(z))
         assert _mismatch(got, want) == 0, f"record {rec}: {_mismatch(got, want)} of 500 T points differ from the stored value"
+        # halfway down to the next T level (kmax left room for it): no longer a stored value but TS2's blend
+        half = np.array([0.5 * (Z[k] + Z[k + 1]) for k, _, _ in cell])
+        mid = B.tri_reference(raw, raw, 0.0, 0, np.array(lon), np.array(lat), half)
+        got = _single(rec, np.array(lon), np.array(lat), half)
+        assert np.isfinite(mid).all() and _mismatch(got, mid) == 0, f"record {rec}: {_mismatch(got, mid)} of 500 half levels differ"
 
 
 def test_ts2_linear_field(pts, record_property):
