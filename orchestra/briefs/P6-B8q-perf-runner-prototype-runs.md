@@ -10,6 +10,7 @@ On main, with P6-B8p merged and the tests refrozen ("manifests OK"). From the ma
    GPU or heavy on the CPU: check first, and say in the report what else was running. The script takes the locks (ORCHESTRA_LOCK_TIMEOUT=21600).
 4. `orchestra/bin/run python bench/expb/report_proto.py --g1 <proto_g1/run_cuda> --g2 <proto_g2/run_cuda> --out /home/danli/bench-runs/p6-expb/report_proto`.
 5. If the identity check reports any difference between the G1 and G2 trajectories: change nothing, look for no cause, report the numbers.
+`run` refuses a run folder that exists: sample into your scratch area, copy the file into run_cuda after the run.
 If a run fails: report the last lines of its log; one retry only if the cause is plainly outside the code (another job on the GPU).
 
 ## Files to read
