@@ -4701,5 +4701,24 @@ doesn't need task 3, since nothing swims."
   for eggs; for this run, D-281's 20,000 larvae a day and daily releases.
 - Checked by the conductor: the formula gives all nine expected D values at 0.1 h. The forcing runs from 2013-10-01 12:00 to 2013-10-31
   12:00 UTC, exactly 30 days, so 2013-10-01 12:00 UTC is the only release time that gives 30 full days.
-- S1, T1, T2, R1-R3 were not answered in this message and stay open.
+- S1, T1, T2, R1-R3 were not answered in this message and stay open. [Answered: D-309.]
+Recorded by: conductor, 2026-12-28. Decided by: human, 2026-12-28.
+
+## D-309 2026-12-28 Exp B box, run choices, S1, T1, T2, R1-R3 (human)
+Human: "Exp B box: 14°–18.5°S, 100–150 nm offshore (latitudes from Ayón & Correa 2013; distance from Dioses 2013, pp. 69–70, citing
+Dioses et al. 1989). Measure "offshore" as the shortest distance to the coast, matching the cruise sections perpendicular to the
+coast that the distance comes from.
+Your run choices are fine: 1200 s, seed 12345, output every 6 h, plus the short 20-minute-output run for hatch times, and
+placeholders for the unused swimming and mixing settings.
+Coast handling as you describe is fine until my own kernel comes; report the count.
+S1, T1, T2, R1, R2, R3: yes, as recommended.
+Send me the contract list to approve as soon as it's ready."
+- offshore_from = "nearest_land". Checked by the conductor: islands do not matter, 870 cells with all land and with the mainland only.
+- Coast handling described to the human: a land T point is "no value"; a larva with one in its stencil gets no temperature in that
+  step, so F, growth and the lethal clock do not advance.
+- S1: option C, NOAA's hour term at the event's own hour (P6-B3a). The 120 s limit is unchanged.
+- T1: the run-path tests of P6-T2q may capture; VG7's sentence is reworded at the v2.02 edit. T2: both files join G6.5 at the same edit.
+- R1: constant Kz keeps full strength at the sea floor; the test helper is corrected. R2: the one-level case uses a small synthetic
+  column; no tolerance changes. R3: a K rounded below 0 counts as 0; one sentence at the v2.02 edit.
+- Frozen-test changes from R1, R2 and T1: P6-T2s, refreeze after it.
 Recorded by: conductor, 2026-12-28. Decided by: human, 2026-12-28.
