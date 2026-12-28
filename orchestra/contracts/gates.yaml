@@ -425,13 +425,19 @@
 #               file's identity at resume). No gate, kind, suite, suite flag, heavy flag, gpu flag, test prefix or
 #               report path changed; no gate added or removed. Decision record: DECISIONS D-298 (human); the entry for
 #               this pass is proposed in the P6-T1o report.
-#   2026-12-28  Trilinear temperature and egg development by P6-T1q (architect), reason D-308; PROPOSED, pending the
-#               human's approval; MERGE_SPEC v2.02; brief
+#   2026-12-28  Trilinear temperature and egg development by P6-T1q (architect), reason D-308; in force
+#               (D-310, D-311; was PROPOSED, changed 2026-12-28, P6-T1s); MERGE_SPEC v2.02; brief
 #               orchestra/briefs/P6-T1q-architect-trilinear-egg-development.md. Group P6 only. Test lists: G6.1 without
 #               test_g61_no_land_value.py, G6.2 without test_g62_no_land_value_run.py (both retired: D-308 replaces the
 #               water-only rule of D-273 M4) and with the new test_g62_egg_development.py. Notes: G6.1, G6.2, G6.5, G6.6.
 #               No gate, kind, suite, suite flag, heavy flag, gpu flag or report path changed. Decision record:
 #               DECISIONS D-308 (human); the entry for this pass is proposed in the P6-T1q report.
+#   2026-12-28  Decided wording only by P6-T1s (architect), reasons D-309 to D-313; MERGE_SPEC v2.03; brief
+#               orchestra/briefs/P6-T1s-architect-v203-decided-wording.md. Group P6 only. Test list: G6.5 gains
+#               test_g65_run_path_sun.py and test_g65_run_path_kz.py (D-309 T2; BUILD tasks 3 and 4, on main since
+#               773ecbea, D-315).
+#               Notes: v2.02 in force (G6.1, G6.2, G6.5, G6.6); the two retired tests marked (D-308, D-312). No gate,
+#               kind, suite, suite flag, heavy flag, gpu flag or report path changed.
 #
 # Memory policy and check.py evidence task (added 2026-11-22, P3-T1a, approved 2026-11-22 (D-073); MERGE_SPEC v1.37; the
 # test-engineer implements it in tests/check.py and tests/contract/conftest.py as the first Phase 3 task):
@@ -1850,8 +1856,9 @@ P5c:
 # Tolerances: tolerances.yaml P6 (approved 2026-12-17, D-273). The tests do not exist yet; until they are written and
 # frozen at CP2, `gates P6` FAILs as "missing" (intended). Every test that advances larvae with biology runs on
 # continuity + fixw (MERGE_SPEC v1.90 WB1, WB2; no parity test in Phase 6); G6.10 runs without `[biology]` on the
-# configuration of F-OFF. G6.1 and G6.2 list the two new no-land-value tests of D-273 M4 by node id (MERGE_SPEC v1.93
-# test map). (Changed 2026-12-17, P6-T1d, reason D-273 M1, M4; was "Proposed rule: ...", "tolerances.yaml P6 (DRAFT
+# configuration of F-OFF. The two no-land-value tests of D-273 M4 are retired (D-308, D-312) and in no list (changed
+# 2026-12-28, P6-T1s; was "G6.1 and G6.2 list the two new no-land-value tests of D-273 M4 by node id (MERGE_SPEC v1.93
+# test map)."). (Changed 2026-12-17, P6-T1d, reason D-273 M1, M4; was "Proposed rule: ...", "tolerances.yaml P6 (DRAFT
 # r2)" and "Nothing below is part of any phase gate rule until the human gives the final OK.")
 P6:
 
@@ -1863,10 +1870,10 @@ P6:
       - tests/contract/bio/test_g61_temperature.py
       - tests/contract/bio/test_g61_temperature_config.py
     note: >-
-      Since v2.02 (2026-12-28, P6-T1q, reason D-308; PROPOSED, pending the human): T is trilinear between the 8
+      Since v2.02 (2026-12-28, P6-T1q, reason D-308; in force, D-310, D-311): T is trilinear between the 8
       surrounding T points and linear in time (MERGE_SPEC v1.85 TS2-TS4), checked bitwise against an independent
       Python float reference and on a linear field against exact fractions; no T-cell rule, no comparison with KELP's
-      sampling, no test of boundary behaviour; test_g61_no_land_value.py retired (removed from this list). The text
+      sampling, no test of boundary behaviour; test_g61_no_land_value.py retired (D-308, D-312; removed from this list). The text
       below is v2.01's and holds for the time blend, the failure state in a dry element and the config cases.
       Contract v1, approved 2026-12-17 (D-273; changed 2026-12-17, P6-T1d, was "DRAFT r2, CP1 answered (D-270),
       pending the human's final OK") (P6-T1 r1, P6-T1b2 r2, 2026-12-16; MERGE_SPEC
@@ -1878,7 +1885,7 @@ P6:
       (floor of a full cell, thickened bottom cells, below the floor, dry and rule-4 elements), class counts
       reported; the time blend at the step end (FK4's form); the failure state (no water cell: NaN constant, no read,
       counted and reported); the temperature_file and temperature_variable settings and their refusals (variable
-      name a setting, D-267 (d)); and the new test tests/contract/bio/test_g61_no_land_value.py::
+      name a setting, D-267 (d)); and the new test (retired, D-308, D-312) tests/contract/bio/test_g61_no_land_value.py::
       test_no_land_value_coast_bottom (D-273 M4: larvae next to the coast and at / near the bottom, no land value
       ever appears, at any weight). (Changed 2026-12-17, P6-T1d, reason D-273 M4; was "on the CPU build: the spatial
       rule against the KELP oracle fixture F-T (T-cell value of the end element at the larva's level), the time
@@ -1896,11 +1903,11 @@ P6:
       - tests/contract/bio/test_g62_death.py
       - tests/contract/bio/test_g62_egg_development.py
     note: >-
-      Since v2.02 (2026-12-28, P6-T1q, reason D-308; PROPOSED, pending the human): eggs develop by temperature and
+      Since v2.02 (2026-12-28, P6-T1q, reason D-308; in force, D-310, D-311): eggs develop by temperature and
       hatch at F >= 1 (MERGE_SPEC v1.86 GR7-GR9; the new test_g62_egg_development.py: D(T) at nine temperatures,
       hatching within one time step, F independent of the lethal counter, bitwise against a Python recursion); growth
       and stage by length hold from hatching on; a beached larva that stays alive carries cause 2 (BS9);
-      test_g62_no_land_value_run.py retired (removed from this list). The text below is v2.01's.
+      test_g62_no_land_value_run.py retired (D-308, D-312; removed from this list). The text below is v2.01's.
       Contract v1, approved 2026-12-17 (D-273; changed 2026-12-17, P6-T1d, was "DRAFT r2, CP1 answered (D-270),
       pending the human's final OK") (P6-T1 r1, P6-T1b2 r2, 2026-12-16; MERGE_SPEC
       v1.83 BS1-BS13, v1.86 GR1-GR6, v1.87 LT1-LT6; OPEN-P6-5 (a), -6 (a) decided, D-270 F2, F4, F5; was "DRAFT r1,
@@ -1910,7 +1917,7 @@ P6:
       death records (cause, frozen slot and position, time derived from the age, which requires a fixed dt: a
       biology run or resume with another dt is refused, D-270 F2) and the KELP codes of a death (DEAD 5 with cause
       1 lethal / 2 beached; left the domain OUTSIDE with cause 3; reachable only with biology on, D-270 F5). Also
-      tests/contract/bio/test_g62_no_land_value_run.py::test_no_land_value_run_coast_bottom (D-273 M4; sentence
+      (retired, D-308, D-312) tests/contract/bio/test_g62_no_land_value_run.py::test_no_land_value_run_coast_bottom (D-273 M4; sentence
       added 2026-12-17, P6-T1d): the F-T coast / bottom release set run 72 steps on the CPU run path with the W10
       T file and with a copy holding 999.0 at every land cell; both runs bitwise equal, no land value in
       bio_temperature, NaN only in the counted failure state. It sits in G6.2 because it needs B2's run path.
@@ -1994,6 +2001,9 @@ P6:
       - tests/contract/biogpu/test_g65_migration_bitwise.py
       - tests/contract/biogpu/test_g65_random_walk_bitwise.py
       - tests/contract/biogpu/test_g65_kernel.py
+      # The next two came with BUILD tasks 3 (sun) and 4 (Kz); on main since 773ecbea, D-315 (2026-12-28, P6-T1s, reason D-309 T2).
+      - tests/contract/biogpu/test_g65_run_path_sun.py
+      - tests/contract/biogpu/test_g65_run_path_kz.py
     note: >-
       Contract v1, approved 2026-12-17 (D-273; changed 2026-12-17, P6-T1d, was "DRAFT r2, CP1 answered (D-270),
       pending the human's final OK") (P6-T1 r1, P6-T1b2 r2, 2026-12-16; MERGE_SPEC
@@ -2019,10 +2029,13 @@ P6:
       2026-12-26, P6-T1n, reason D-296 M1, M2; MERGE_SPEC v1.83 BS6, v2.00:) test_g65_growth_lethal_bitwise.py also
       compares the Parcels state of dead larvae CPU vs GPU at the steps after the death and in the checkpoint; the
       neutral-settings runs are released with the W10 10k set plus the 27 F-E "S2" starts, and the test fails if no
-      larva leaves the domain. (Added 2026-12-28, P6-T1q, reason D-308, PROPOSED; MERGE_SPEC v2.02:) the temperature
+      larva leaves the domain. (Added 2026-12-28, P6-T1q, reason D-308, D-311; MERGE_SPEC v2.02:) the temperature
       and growth files also cover the trilinear T, bio_exp and eggs through hatching, CPU vs GPU bitwise; the poisoned
       records are dropped; still no library transcendental (bio_exp is add / sub / mul only, MB4); in the
-      neutral-settings run the larvae stay eggs, so bio_length holds minus F.
+      neutral-settings run the larvae stay eggs, so bio_length holds minus F. (Added
+      2026-12-28, P6-T1s, reason D-309 T1, T2; MERGE_SPEC v1.93 VG7, v2.03:) the two run-path files test the sun table
+      and Kz through ParticleSet.execute and may capture the step's state; they came with BUILD tasks 3 and 4, on main
+      since 773ecbea (D-315).
 
   G6.6:
     kind: P
@@ -2046,7 +2059,7 @@ P6:
       output columns (stage, age, length, cause of death and death time, temperature at the particle bio_temperature
       as float32 (BO8, T1'); names, dtypes, attributes, values, stock reader), and the post-run recruitment script on
       synthetic fork-format and Ichthyop-format tables with known answers. (Changed 2026-12-17, P6-T1d, reason D-273
-      M2, M6.) (Added 2026-12-28, P6-T1q, reason D-308, PROPOSED; MERGE_SPEC v2.02:) length_init_mm is an unknown key,
+      M2, M6.) (Added 2026-12-28, P6-T1q, reason D-308, D-311; MERGE_SPEC v2.02:) length_init_mm is an unknown key,
       the five egg_duration_* keys are required, and bio_length_mm is 0.0 for eggs, dead eggs included.
 
   G6.7:
