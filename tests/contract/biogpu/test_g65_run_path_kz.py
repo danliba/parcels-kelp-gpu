@@ -1,6 +1,6 @@
 """Vertical random walk through the GPU RUN PATH (ParticleSet.execute, PARCELS_KELP_DEVICE=cuda), constant Kz > 0 and Kz
 file mode over a Kz record change (MERGE_SPEC v1.89 RW3, RW4, KZ2, KZ6-KZ8, v1.93 VG7, v1.82 MB3, MB5, v1.83 BS10, BS12,
-v1.95 IF5 (1)). P6-T2q, not frozen. BUILD task 4 is not built: every test here fails with NotImplementedError until then.
+v1.95 IF5 (1)). P6-T2q, not frozen. The capturing tests read the step's state during a run (allowed for these tests: D-309 T1).
 
 Run (TEST INPUTS): Wc (continuity + fixw, explicit), W10 fieldset (records 24 h apart from 2013-10-01 12:00 UTC), 300 larvae of
 the G2.1 release set with seeded depths in [0, 40] m, dt 1200 s, 90 steps (the bracket changes from records (0, 1) to (1, 2)

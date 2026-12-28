@@ -17,6 +17,8 @@ particle ids 0, 1, 2, 2^31, 2^53 + 1, 2^63 - 1, -1, -2^63 plus 56 random int64.
 """
 from __future__ import annotations
 
+from types import SimpleNamespace
+
 import numpy as np
 
 import parcels.gpu.bio.interfaces as bi
@@ -288,9 +290,11 @@ def _scalar_n(zwc, kc, abs_dt, c_curv, c_jump, n_max):
 def test_rw4_substeps_equal_the_literal_float64_scalar_reading(record_property):
     """RW4 "read literally" (confirmed 2026-12-17, P6-T1g, D-276 Q5): the sub-step count of a sample of columns (shelf, deep, partial,
     every nlev = 1 column up to 20, and 400 random wet columns) of the cleaned F-KZ curved records computed with plain Python float64
-    scalars (K'' at the interior W points only, K_nlev = 0.0, z_w[nlev] = H_e, no K'' at k = 0 or the floor point, n = 1 where
+    scalars (K'' at the interior W points only, K_nlev = 0.0 (file mode), z_w[nlev] = H_e, no K'' at k = 0 or the floor point, n = 1 where
     dt_max is +inf) equals `kz_substeps` exactly, for two settings (c_curv 0.025 / c_jump 0.5 / n_max 256 and c_curv 0.5 / c_jump 1e9 /
-    n_max 16)."""
+    n_max 16). The mesh has no one-level column, so the one-level case is checked on a small synthetic mesh object (the fields
+    `kz_substeps` reads: nlev, zw, e3b, e3t) against the same reference for both settings; the record holds 7.0 below the floor,
+    which KZ4 does not read (changed 2026-12-28, P6-T2s, D-309 R2)."""
     m = B.mesh()
     cols = B.columns()
     wet = np.argwhere(m.nlev > 0)
@@ -300,8 +304,9 @@ def test_rw4_substeps_equal_the_literal_float64_scalar_reading(record_property):
     sample = [tuple(int(v) for v in cols[n]) for n in ("deep", "shelf", "partial")] + [tuple(int(v) for v in x) for x in one] + \
              [tuple(int(v) for v in x) for x in pick]
     checked = 0
+    settings = ((0.025, 0.5, 256), (0.5, 1.0e9, 16))
     for rec, kz in enumerate(_kz_curved_cases()):
-        for c_curv, c_jump, n_max in ((0.025, 0.5, 256), (0.5, 1.0e9, 16)):
+        for c_curv, c_jump, n_max in settings:
             n, _ = bi.kz_substeps(kz, m, DT, c_curv, c_jump, n_max)
             for j, i in sample:
                 nl = int(m.nlev[j, i])
@@ -311,14 +316,32 @@ def test_rw4_substeps_equal_the_literal_float64_scalar_reading(record_property):
                 want = _scalar_n(zwc, kc, DT, c_curv, c_jump, n_max)
                 assert int(n[j, i]) == want, f"record {rec} column ({j}, {i}) nlev {nl}: kz_substeps {int(n[j, i])} != literal reading {want}"
                 checked += 1
-    assert len(one) >= 1, "the mesh has no nlev = 1 column"
+    # one level: no interior W point (curvature term +inf), one jump term over the layer [0, H_e] with K_1 = 0.0 (KZ4)
+    zw = np.array([0.0, 5.0, 10.0, 15.0])
+    nlev = np.array([[1, 1, 1, 1, 0]], np.int32)                    # three wet one-level profiles, a capped one, a dry one
+    e3b = np.array([[2.0, 4.5, 3.0, 1.0, 0.0]])                     # H_e = zw[0] + e3b
+    synth = SimpleNamespace(nlev=nlev, zw=zw, e3b=e3b, e3t=np.full((3, 1, 5), 5.0))
+    kz1 = np.full((3, 1, 5), 7.0, np.float32)
+    kz1[0, 0] = (0.1, 0.05, 0.0, 5.0, 0.0)
+    expected = {settings[0]: [60, 6, 1, 256, 1], settings[1]: [1, 1, 1, 1, 1]}
+    for c_curv, c_jump, n_max in settings:
+        n, _ = bi.kz_substeps(kz1, synth, DT, c_curv, c_jump, n_max)
+        assert n.shape == nlev.shape
+        for i in range(nlev.shape[1]):
+            if nlev[0, i] == 0:
+                want = 1
+            else:
+                want = _scalar_n([float(zw[0]), float(zw[0] + e3b[0, i])], [float(kz1[0, 0, i]), 0.0], DT, c_curv, c_jump, n_max)
+            assert want == expected[(c_curv, c_jump, n_max)][i], f"reference on the synthetic column {i}: {want}"
+            assert int(n[0, i]) == want, f"one-level column {i}: kz_substeps {int(n[0, i])} != literal reading {want}"
     record_property("columns_checked", checked)
 
 
 def test_rw4_substeps_synthetic_profiles_and_constant_mode(record_property):
     """RW4 on synthetic profiles: (a) a (K, ny, nx) record with K = 1e-3 + 4e-2 * exp(-((z - 40) / 3)^2) of strong curvature
     at every wet W point; (b) a linear profile (K'' = 0 inside, the floor drop K_nlev = 0 gives the only curvature and jump
-    terms); (c) constant mode, Kc = 1e-3 (K'' = 0, jump term only: n > 1 in the thin top layers) and Kc = 0 (every
+    terms); (c) constant mode (Kc at every W point, the floor included: RW3, D-309 R1), Kc = 1e-3 (K'' = 0, jump term only:
+    n > 1 in the thin top layers) and Kc = 0 (every
     denominator zero: n = 1, capped 0). Exact integers vs the reference."""
     m = B.mesh()
     zw = m.zw[:-1][:, None, None] * np.ones(m.e3t.shape)

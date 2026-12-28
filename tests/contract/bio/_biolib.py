@@ -395,7 +395,9 @@ def matches_any_variant(actual, make_ref) -> tuple[bool, dict]:
 # ---------------------------------------------------------------------------------------------- RW4 reference (sub-steps)
 def substeps_reference(kz, abs_dt: float, c_curv: float, c_jump: float, n_max: int) -> tuple[np.ndarray, int]:
     """Python / NumPy reference of RW4 on the whole mesh. kz: (K, ny, nx) cleaned float32 array or a float Kc.
-    K_k at the W points of KZ4 (K_{nlev} = 0.0), K'' at the interior W points k = 1 .. nlev-1 (difference of the adjacent
+    K_k at the W points of KZ4: in file mode (array) the record's value for k < nlev and K_{nlev} = 0.0; in constant mode
+    (float) Kc at EVERY W point of a wet column, the floor point k = nlev included (RW3; changed 2026-12-28, P6-T2s,
+    D-309 R1). K'' at the interior W points k = 1 .. nlev-1 (difference of the adjacent
     layer slopes over the mean layer thickness), dt_max = min(c_curv / max|K''|, c_jump * min_k dz_k^2 / max(K_k,
     K_{k+1})), zero denominator = +inf, n = min(n_max, max(1, ceil(abs_dt / dt_max))); dry columns 1."""
     m = mesh()
@@ -406,7 +408,7 @@ def substeps_reference(kz, abs_dt: float, c_curv: float, c_jump: float, n_max: i
     zwc = np.where(kk < nlev[None], m.zw[:, None, None], 0.0)                      # (K+1, ny, nx), W points k < nlev
     zwc = np.where(kk == nlev[None], H[None], zwc)
     if np.isscalar(kz):
-        kc = np.where(kk < nlev[None], float(kz), 0.0)
+        kc = np.where((kk <= nlev[None]) & (nlev[None] > 0), float(kz), 0.0)        # RW3: the floor point too
     else:
         kfull = np.concatenate([np.asarray(kz, np.float32).astype(np.float64), np.zeros((1, ny, nx))], axis=0)
         kc = np.where(kk < nlev[None], kfull, 0.0)                                   # K_{nlev} = 0.0 (and beyond)
