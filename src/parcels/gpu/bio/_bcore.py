@@ -219,12 +219,9 @@ def _bio_b(slot, pid, step_i, lon, lat, z, status, reason, e,
                 if float(age) >= lethal_bounds[q]:
                     cls += 1
         elif lethal_mode == 2:
-            size = 0.0
-            if col > 0.0:
-                size = col
-            for q in range(nlb):
-                if size >= lethal_bounds[q]:
-                    cls += 1
+            for q in range(nlb):                       # L >= b with L = col if col > 0.0 else 0.0 (GR9), written as
+                if col >= lethal_bounds[q] or 0.0 >= lethal_bounds[q]:    # two compares: a value select would be
+                    cls += 1                                               # compiled to max.f64 (FK9)
         outside = T < lethal_cold[cls] or T > lethal_warm[cls]       # LT1
         nout = 0
         if outside:
