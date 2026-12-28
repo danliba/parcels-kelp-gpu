@@ -4739,3 +4739,17 @@ that item, log it and never work around it. Put the results and everything you n
 - Replaces D-305's permission to merge task 4 (and task 3) without the human: both now wait.
 - The new code is built on main, not on top of tasks 3 and 4.
 Recorded by: conductor, 2026-12-28. Decided by: human, 2026-12-28.
+
+## D-311 2026-12-28 MERGE_SPEC v2.02 in force for the build, under D-310's advance approval; one tolerance parked
+Contract branch p6-v202, commit 8266c00f (P6-T1q). The conductor compared each changed row with D-308 and D-309:
+- In force, because they only apply given decisions: TS2-TS4 trilinear, no T-cell option; land = no value for that step (D-309); above
+  the first T level and at other edges whatever the simplest code gives (D-308 "keep whatever the trilinear code does by default"); GR7-GR9
+  eggs; MB4 shared exp; BS9 beaching recorded; BC1 keys. The hatching step adds that step's full growth ("the growth formula applies from
+  the hatching step on"). F is stored as -F in `bio_length` for eggs: 24 B unchanged.
+- Retired as a direct consequence of D-308 (it replaces the T-cell rule and D-273 M4): test_g61_no_land_value.py,
+  test_g62_no_land_value_run.py, the comparison with KELP's temperature. Files are kept until the human has seen this; the gate lists no
+  longer name them.
+- PARKED for the human: the new tolerance P6.G6.1 temperature_linear, 1.0e-12 degC. Until approved it decides nothing: the test records
+  the largest difference and does not compare it with the number. temperature_rule stays bitwise (0 / 0).
+- The word PROPOSED in the v2.02 rows is cleaned up at the next contract edit, with the texts of T1, T2 and R3 (D-309).
+Recorded by: conductor, 2026-12-28. Decided by: human (D-308, D-309, D-310); scope check by the conductor.
