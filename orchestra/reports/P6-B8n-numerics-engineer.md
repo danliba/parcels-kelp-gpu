@@ -27,3 +27,4 @@ result. Tasks 3 and 4 can meet the same trap.
 - Its note on bench/expb is already covered by P6-B8i.
 
 Slip: commit 2ac11f78 has a co-author line. Guard check: no refusals.
+Cost: 257,189 tokens, 119 tool uses, 3,737.6 s.
