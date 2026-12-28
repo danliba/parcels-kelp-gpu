@@ -218,6 +218,18 @@ def _draw(ax, mesh, run, q, k, mask, outline, norm):
     return image, int(h.sum()), float(h.max())
 
 
+def map_limits(run, margin=1.0) -> tuple:
+    """(west, east, south, north): every release point and every living position at the map ages, plus a margin."""
+    lon, lat = [run["release"]["lon"]], [run["release"]["lat"]]
+    for day in MAP_DAYS:
+        k = round(day * lib.DAY_S / run["interval"])
+        m = run["present"][k] & (run["data"]["bio_stage"][k] > 0)
+        lon.append(run["data"]["x"][k][m])
+        lat.append(run["data"]["y"][k][m])
+    return (min(v.min() for v in lon if v.size) - margin, max(v.max() for v in lon if v.size) + margin,
+            min(v.min() for v in lat if v.size) - margin, max(v.max() for v in lat if v.size) + margin)
+
+
 def maps(runs, qs, mesh, out: Path) -> list:
     """runs: {tag: run}; one set of maps per entry."""
     import matplotlib
@@ -225,12 +237,18 @@ def maps(runs, qs, mesh, out: Path) -> list:
     import matplotlib.pyplot as plt
     from matplotlib.colors import LogNorm
     names = []
+    boxes = [map_limits(r) for r in runs.values()]                     # one view for every panel
+    west, east, south, north = (f(b[i] for b in boxes) for i, f in enumerate((min, max, min, max)))
     for tag, run in runs.items():
         outline = release_outline(run, mesh)
         everyone = np.ones(run["n"], bool)
         index = {day: round(day * lib.DAY_S / run["interval"]) for day in MAP_DAYS}
 
         def save(fig, name):
+            for ax in fig.axes:
+                if ax.get_label() != "<colorbar>":
+                    ax.set_xlim(west, east)
+                    ax.set_ylim(south, north)
             fig.savefig(out / name, dpi=130, bbox_inches="tight")
             plt.close(fig)
             names.append(name)
@@ -255,7 +273,7 @@ def maps(runs, qs, mesh, out: Path) -> list:
             ax.clear()
         for ax, (label, mask) in zip(axes.ravel(), days):
             image, shown, _ = _draw(ax, mesh, run, qs[tag], index[DAYS], mask, outline, LogNorm(1, top))
-            ax.set_title(f"{tag}: released {label}, day {DAYS}, n = {shown}")
+            ax.set_title(f"{tag}: released {label[5:]}, day {DAYS}, n = {shown}", fontsize=10)
         for ax in axes.ravel()[len(days):]:
             ax.axis("off")
         fig.colorbar(image, ax=list(axes.ravel()), label="larvae per grid cell", shrink=0.6)
